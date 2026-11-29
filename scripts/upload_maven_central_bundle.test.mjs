@@ -9,7 +9,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { PortalError, uploadMavenCentralBundle } from "./upload_maven_central_bundle.mjs";
 
-const VERSION = "0.4.6";
+const VERSION = "0.4.7";
 const DEPLOYMENT = "12345678-1234-1234-1234-123456789abc";
 const environment = { CENTRAL_PORTAL_USERNAME: "fixture-user", CENTRAL_PORTAL_PASSWORD: "fixture-password" };
 const published = { deploymentId: DEPLOYMENT, deploymentState: "PUBLISHED",

@@ -111,17 +111,18 @@ def null_error_returns(header: str, body: str, width: int) -> bool:
     positions = offsets(body, base)
     uncertain = unresolved_aliases(body, positions)
     body_blocks, edges = blocks(body)
-    pending = [(next(iter(body_blocks)), None, False)]
+    pending = [(next(iter(body_blocks)), None, None, False)]
     visited = set()
     returned = False
     while pending:
-        name, tag, null = pending.pop()
-        state = name, tag, null
+        name, predecessor, tag, null = pending.pop()
+        state = name, predecessor, tag, null
         if state in visited:
             continue
         if name not in body_blocks:
             return False
         visited.add(state)
+        local_values = dict(re.findall(rf'^(%{SYMBOL}) = (.*)', '\n'.join(body_blocks[name]), re.M))
         for line in body_blocks[name]:
             store = re.match(rf"store (ptr|i\d+) ([^,]+), ptr (%{SYMBOL})(?:,|$)", line)
             written = store_destination(line)
@@ -139,7 +140,19 @@ def null_error_returns(header: str, body: str, width: int) -> bool:
                 start = positions[store[3]]
                 size = width if store[1] == "ptr" else (int(store[1][1:]) + 7) // 8
                 if start < width and start + size > 0:
-                    tag = int(store[2]) if start == 0 and size == width and store[2] in {"0", "1"} else None
+                    tag = None
+                    if start == 0 and size == width:
+                        if store[2] in {'0', '1'}:
+                            tag = int(store[2])
+                        else:
+                            phi = re.fullmatch(rf'phi i{width * 8} (.*?)(?:, ![\w.-]+ !\d+)*',
+                                               local_values.get(store[2], ''))
+                            if phi is not None:
+                                selected = [int(value) for value, source in re.findall(
+                                    rf'\[\s*([01])\s*,\s*%({SYMBOL})\s*\]', phi[1])
+                                    if source == predecessor]
+                                if len(selected) == 1:
+                                    tag = selected[0]
                 if start < 2 * width and start + size > width:
                     null = start == width and size == width and store[2] in {"null", "0"}
             call = re.search(rf"\b(?:call|invoke)\b[^@]*@({SYMBOL})\(", line)
@@ -169,9 +182,12 @@ def null_error_returns(header: str, body: str, width: int) -> bool:
                             tag, null = None, False
             if line.startswith("ret "):
                 returned = True
-                if tag is None or tag == 1 and not null:
+                # A null source excludes the erased drop call regardless
+                # of a discriminant whose scalar value stayed opaque. Only
+                # a proven success tag can make a non-null payload safe.
+                if tag != 0 and not null:
                     return False
-        pending.extend((child, tag, null) for child in edges[name])
+        pending.extend((child, name, tag, null) for child in edges[name])
     return returned
 
 
@@ -285,6 +301,11 @@ def null_error_cleanup(header: str, body: str, line: str, functions: dict, width
             if call is None or call[1].startswith("llvm.lifetime."):
                 continue
             params = arguments(instruction)
+            # LLVM memory-copy intrinsics never write through their source.
+            # An inlined success path may read the Result payload without
+            # repeating a readonly attribute at this particular call site.
+            if call[1].startswith(('llvm.memcpy.', 'llvm.memmove.')) and params:
+                params = params[:1]
             writable = [(index, operand(arg)) for index, arg in enumerate(params)
                         if arg.startswith("ptr ") and not has_attribute(arg, "readonly")
                         and (operand(arg) in uncertain or operand(arg) in positions

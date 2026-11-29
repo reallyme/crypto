@@ -1,5 +1,15 @@
 # Release Notes
 
+## 0.4.7
+
+- Clears a bounded retired stack region and native volatile registers after
+  affected NIST and Brainpool operations, including unwind cleanup. Secret
+  owners require their own clearing; process aborts and WASM host registers
+  are outside this cleanup boundary.
+- P-256 operations require 64 KiB of clearing space on native targets and
+  192 KiB on WASM. Larger curves and NIST/ML-KEM hybrids require 192 KiB.
+  Caller stacks also need room for live frames and backend execution.
+
 ## 0.4.6
 
 - Updates Codec dependencies to 0.4.6 across Rust, Swift, Kotlin, Android and

@@ -2,6 +2,11 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+// Register routines have a fixed leaf ABI and do not read caller memory.
+#[allow(unsafe_code)]
+#[path = "clear_retired_stack/registers.rs"]
+mod registers;
+
 // This is a stack-use budget, not a key or field width. Backend and compiler
 // changes require checking the optimized call paths against this budget.
 #[cfg(not(target_arch = "wasm32"))]
@@ -17,11 +22,14 @@ const SENSITIVE_LARGE_STACK_BYTES: usize = 196_608;
 ///
 /// Inputs should be borrowed and secret outputs must retain their clearing
 /// owners. This supplements owner-based cleanup; it does not clear live caller
-/// frames, heap allocations, registers, other threads, or aborted computations.
-/// Stack coverage is best effort and requires optimized-code and stack-depth
+/// frames, heap allocations, other threads, or aborted computations. On x86,
+/// x86-64, AArch64, and ARM Linux and Android, it also clears volatile
+/// general-purpose and vector registers; ABI-preserved registers, WebAssembly
+/// host registers, and registers on other ARM operating systems remain outside
+/// that boundary. Stack coverage requires optimized-code and stack-depth
 /// verification for the target, compiler, profile, and backend being shipped.
-/// Unwinding attempts cleanup but can copy values into runtime frames and
-/// exception state outside this region; it does not guarantee panic-time erasure.
+/// Unwinding runs the same cleanup. Runtime exception state and arbitrary panic
+/// payloads remain owned by the runtime or caller and need their own policy.
 /// Clearing reserves 64 KiB on native targets and 192 KiB on WASM below this
 /// frame after the backend returns. Callers must provision additional space
 /// for their live frames and backend work.
@@ -40,9 +48,11 @@ pub fn with_sensitive_large_stack<R>(operation: impl FnOnce() -> R) -> R {
 
 #[inline(never)]
 fn with_stack<const BYTES: usize, R>(operation: impl FnOnce() -> R) -> R {
-    // Drop also attempts clearing after the backend's frames unwind. An abort
-    // cannot run destructors; neither path promises complete panic-time erasure.
-    let cleanup = RetiredStack::<BYTES>;
+    // Drop also clears after the backend's frames unwind. An abort cannot run
+    // destructors; handling process termination belongs to the embedding host.
+    let cleanup = RetiredStack::<BYTES> {
+        registers: registers::RetiredRegisters::detect(),
+    };
     let result = invoke(operation);
     drop(cleanup);
     result
@@ -55,12 +65,15 @@ fn invoke<R>(operation: impl FnOnce() -> R) -> R {
     operation()
 }
 
-struct RetiredStack<const BYTES: usize>;
+struct RetiredStack<const BYTES: usize> {
+    registers: registers::RetiredRegisters,
+}
 
 impl<const BYTES: usize> Drop for RetiredStack<BYTES> {
     #[inline(never)]
     fn drop(&mut self) {
         zeroize::zeroize_stack::<BYTES>();
+        self.registers.clear();
     }
 }
 

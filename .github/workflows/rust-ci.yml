@@ -148,11 +148,8 @@ jobs:
       - name: Test reallyme-crypto-core at its declared MSRV
         run: cargo +1.100.0 test --locked --package reallyme-crypto-core --all-features
 
-      - name: Test stack-cleanup inspectors and non-LTO field boundaries
-        run: |
-          python3 -m unittest discover -s scripts/tests -p 'test_sensitive_stack*.py'
-          python3 scripts/check_sensitive_stack.py --target x86_64-unknown-linux-gnu --profile consumer --boundary-only
-          python3 scripts/check_sensitive_stack.py --target x86_64-unknown-linux-gnu --profile consumer-overflow --boundary-only
+      - name: Test stack-cleanup inspectors
+        run: python3 -m unittest discover -s scripts/tests -p 'test_sensitive_stack*.py'
 
       - name: Test reallyme-crypto-csprng at its declared MSRV
         run: cargo +1.100.0 test --locked --package reallyme-crypto-csprng --all-features
@@ -601,6 +598,12 @@ jobs:
         include:
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-24.04
+            profile: consumer
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            profile: consumer-overflow
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
             profile: release
           - target: x86_64-unknown-linux-gnu
             runner: ubuntu-24.04
@@ -608,6 +611,18 @@ jobs:
           - target: wasm32-unknown-unknown
             runner: ubuntu-24.04
             profile: release
+          - target: wasm32-unknown-unknown
+            runner: ubuntu-24.04
+            profile: consumer-lto
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            profile: consumer-lto
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+            profile: release-ffi
+          - target: x86_64-pc-windows-msvc
+            runner: windows-2025
+            profile: release-ffi
           - target: aarch64-linux-android
             runner: ubuntu-24.04
             profile: release-ffi
@@ -663,10 +678,24 @@ jobs:
       matrix:
         include:
           - runner: ubuntu-24.04
+            profile: consumer
+          - runner: ubuntu-24.04
+            profile: consumer-overflow
+          - runner: macos-15
+            profile: consumer
+          - runner: macos-15-intel
+            profile: consumer-overflow
+          - runner: ubuntu-24.04-arm
+            profile: consumer
+          - runner: ubuntu-24.04
             profile: release
           - runner: ubuntu-24.04
             profile: release-ffi
           - runner: macos-15-intel
+            profile: release-ffi
+          - runner: macos-15
+            profile: release-ffi
+          - runner: ubuntu-24.04-arm
             profile: release-ffi
     steps:
       - name: Checkout

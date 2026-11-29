@@ -73,7 +73,11 @@ where
     AeadCtxR<Aead, Kdf, Kem>: Send,
 {
     fn open(&mut self, aad: &[u8], ciphertext: &[u8]) -> Result<Zeroizing<Vec<u8>>, HpkeError> {
-        crate::open_record::open_record(&mut self.inner, aad, ciphertext)
+        // Decrypted plaintext and AEAD keystream blocks pass through backend
+        // frames; clear them with the same budget as the context's KEM.
+        crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
+            crate::open_record::open_record(&mut self.inner, aad, ciphertext)
+        })
     }
 }
 

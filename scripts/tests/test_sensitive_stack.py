@@ -6,9 +6,12 @@
 
 import importlib.util
 import copy
+import re
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 import sys
+import tomllib
 
 SCRIPT = Path(__file__).resolve().parents[1] / "check_sensitive_stack.py"
 sys.path.insert(0, str(SCRIPT.parent))
@@ -42,6 +45,103 @@ def fixture() -> str:
 
 
 class StackInspectionTests(unittest.TestCase):
+    def test_saved_cpu_mode_is_the_only_post_scrub_load(self) -> None:
+        source = fixture()
+        leaf = 'registers14clear_selected'
+        for kind in ('curve', 'kem'):
+            source = source.replace(f'@RetiredStack_{kind}() #0', f'@RetiredStack_{kind}(ptr %state) #0')
+            source = source.replace(f'call void @RetiredStack_{kind}()',
+                                    f'call void @RetiredStack_{kind}(ptr @mode)')
+            source = source.replace(f'call void @zeroize_stack_{kind}()\n  ret void',
+                f'call void @zeroize_stack_{kind}()\n  %mode = load i8, ptr %state, align 1\n'
+                f'  call void @{leaf}(i8 %mode)\n  ret void')
+        source += '\n@mode = internal global i8 0\n'
+        with patch('inspect_sensitive_stack_boundary.inspect_register_leaves', return_value={leaf}):
+            MODULE.inspect_ir(source, target='x86_64-unknown-linux-gnu')
+            for changed in (
+                source.replace('load i8, ptr %state', 'load i8, ptr @mode'),
+                source.replace('load i8, ptr %state', 'load i64, ptr %state'),
+                source.replace(f'@{leaf}(i8 %mode)', f'@{leaf}(i8 2)'),
+                source.replace('%mode = load i8, ptr %state, align 1',
+                               '%mode = load i8, ptr %state, align 1\n  store i8 0, ptr %state'),
+            ):
+                with self.subTest(changed=changed != source):
+                    with self.assertRaises(MODULE.StackCheckError):
+                        MODULE.inspect_ir(changed, target='x86_64-unknown-linux-gnu')
+
+    def test_full_operation_mode_cannot_lose_an_entire_boundary(self) -> None:
+        source = fixture()
+        for root in MODULE.OPERATION_ROOTS | MODULE.NATIVE_OPERATION_ROOTS:
+            source += (f"\ndefine void @{root}() #0 {{\n"
+                       "  call void @sensitive_stack10with_stack_0()\n  ret void\n}\n")
+        MODULE.inspect_ir(source, field_probe=False)
+        for symbol in ("sensitive_stack6invoke_0", "sensitive_stack10with_stack_0"):
+            source = re.sub(rf"define void @{symbol}\(\) #0 \{{\n.*?\n\}}", "", source, flags=re.S)
+        source = source.replace("  call void @sensitive_stack10with_stack_0()\n", "")
+        with self.assertRaises(MODULE.StackCheckError):
+            MODULE.inspect_ir(source, field_probe=False)
+
+    def test_each_public_operation_requires_its_own_reachable_boundary(self) -> None:
+        source = fixture()
+        for root in MODULE.OPERATION_ROOTS | MODULE.NATIVE_OPERATION_ROOTS:
+            source += (f"\ndefine void @{root}() #0 {{\n"
+                       "  call void @sensitive_stack10with_stack_0()\n  ret void\n}\n")
+        MODULE.inspect_ir(source, field_probe=False)
+        broken = source.replace("define void @probe_import_p256() #0 {\n  call void @sensitive_stack10with_stack_0()",
+                                "define void @probe_import_p256() #0 {")
+        with self.assertRaisesRegex(MODULE.StackCheckError, "STACK_OPERATION_BYPASSES_BOUNDARY"):
+            MODULE.inspect_ir(broken, field_probe=False)
+
+    def test_merged_computations_stay_inside_boundary_frames(self) -> None:
+        source = fixture()
+        for root in MODULE.OPERATION_ROOTS | MODULE.NATIVE_OPERATION_ROOTS:
+            source += (f"\ndefine void @{root}() #0 {{\n"
+                       "  call void @sensitive_stack10with_stack_0()\n  ret void\n}\n")
+        shared = source + ("\ndefine void @sensitive_stack10with_stack_merged() #0 {\n"
+                           "  call void @sensitive_stack6invoke_0()\n"
+                           "  call void @RetiredStack_curve()\n  ret void\n}\n")
+        MODULE.inspect_ir(shared, field_probe=False)
+        escapes = (
+            shared + "\ndefine void @bypass() #0 {\n  call void @sensitive_stack6invoke_0()\n  ret void\n}\n",
+            shared + "\n@table = constant ptr @sensitive_stack6invoke_0\n",
+        )
+        for broken in escapes:
+            with self.subTest(global_reference=broken.endswith("_0\n")):
+                with self.assertRaisesRegex(MODULE.StackCheckError, "STACK_COMPUTATION_ESCAPES_BOUNDARY"):
+                    MODULE.inspect_ir(broken, field_probe=False)
+        orphan = source + "\ndefine void @sensitive_stack6invoke_orphan() #0 {\n  ret void\n}\n"
+        with self.assertRaisesRegex(MODULE.StackCheckError, "STACK_BOUNDARY_COUNT_INVALID"):
+            MODULE.inspect_ir(orphan, field_probe=False)
+
+    def test_apple_clang_uses_platform_architecture_spelling(self) -> None:
+        from check_sensitive_stack_runtime import apple_clang_arch
+        self.assertEqual(apple_clang_arch("aarch64-apple-darwin"), "arm64")
+        self.assertEqual(apple_clang_arch("x86_64-apple-darwin"), "x86_64")
+        with self.assertRaises(MODULE.StackCheckError):
+            apple_clang_arch("aarch64-linux-android")
+
+    def test_exact_reader_lto_profile(self) -> None:
+        workspace = {"profile": {"release": {"opt-level": 3, "lto": True, "overflow-checks": True},
+                                 "release-ffi": {"inherits": "release", "panic": "unwind"}}}
+        profile = tomllib.loads(MODULE.profile_settings(workspace))["profile"]["consumer-lto"]
+        self.assertEqual(profile["codegen-units"], 1)
+        self.assertIs(profile["lto"], True)
+        self.assertIs(profile["overflow-checks"], False)
+        self.assertEqual(profile["panic"], "abort")
+
+    def test_windows_cleanupret_requires_completed_cleanup(self) -> None:
+        source = fixture().replace(
+            '  call void @sensitive_stack6invoke_0()\n  call void @RetiredStack_curve()\n  ret void',
+            '  invoke void @sensitive_stack6invoke_0()\n    to label %normal unwind label %failed\n'
+            'normal:\n  call void @RetiredStack_curve()\n  ret void\n'
+            'failed:\n  %token = cleanuppad within none []\n'
+            '  call void @RetiredStack_curve()\n  cleanupret from %token unwind to caller')
+        MODULE.inspect_ir(source)
+        with self.assertRaises(MODULE.StackCheckError):
+            MODULE.inspect_ir(source.replace('failed:\n  %token = cleanuppad within none []\n'
+                                            '  call void @RetiredStack_curve()',
+                                            'failed:\n  %token = cleanuppad within none []'))
+
     def test_probe_uses_actual_workspace_profiles(self) -> None:
         workspace = {"profile": {"release": {"opt-level": "s", "lto": True},
                                  "release-ffi": {"inherits": "release", "panic": "unwind"}}}

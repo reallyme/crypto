@@ -14,12 +14,16 @@ const ACCUMULATOR_FACTOR: u64 = 257;
 const CANARY_MASK: u64 = 0xaaaa_aaaa_aaaa_aaaa;
 static INPUT: AtomicU64 = AtomicU64::new(0);
 static FIELD: AtomicU32 = AtomicU32::new(0);
+#[cfg(all(not(target_arch = "wasm32"), panic = "unwind"))]
+struct ProbeUnwind;
 
-#[inline(never)]
+#[inline(always)]
 fn dirty_canary(seed: u64) {
     // Deliberately dirty non-secret test memory is the positive control for
     // the observer. An optimizer may already coalesce every upstream
     // serialization temporary into the independently cleared output owner.
+    // Keep the canary in the operation frame to observe retired bytes nearest
+    // the caller as well as the deeper serialization frames.
     let canary = [seed ^ CANARY_MASK; 8];
     zeroize::optimization_barrier(&canary);
 }
@@ -41,13 +45,21 @@ pub extern "C" fn stack_check_input(field: u32, low: u32, high: u32) -> u32 {
 }
 
 #[inline(never)]
-fn serialize_input() -> u64 {
+fn serialize_input(unwind_during_encoding: bool) -> u64 {
+    #[cfg(not(all(not(target_arch = "wasm32"), panic = "unwind")))]
+    let _ = unwind_during_encoding;
     let seed = Zeroizing::new(INPUT.load(Ordering::Relaxed));
     zeroize::optimization_barrier(&*seed);
     macro_rules! encode {
         ($field:ident) => {{
             let mut element = core::hint::black_box($field::Element::from_u64(*seed));
             let encoded = Zeroizing::new(element.to_bytes());
+            // Exercise the actual encoding frame before its ordinary cleanup,
+            // including the normal panic hook and backtrace machinery.
+            #[cfg(all(not(target_arch = "wasm32"), panic = "unwind"))]
+            if unwind_during_encoding {
+                std::panic::panic_any(ProbeUnwind);
+            }
             // Clear the returned representation and input owner independently.
             // The unprotected control may expose upstream scratch copies;
             // the separate dirty canary validates the observer independently.
@@ -81,7 +93,7 @@ fn serialize_input() -> u64 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn stack_check_control() -> u64 {
-    serialize_input()
+    serialize_input(false)
 }
 
 #[derive(Debug)]
@@ -93,13 +105,13 @@ macro_rules! boundaries {
     ($normal:ident, $error:ident, $unwind:ident, $guard:ident) => {
         #[unsafe(no_mangle)]
         pub extern "C" fn $normal() -> u64 {
-            crypto_core::$guard(serialize_input)
+            crypto_core::$guard(|| serialize_input(false))
         }
 
         #[unsafe(no_mangle)]
         pub extern "C" fn $error() -> u64 {
             let result: Result<(), ProbeFailure> = crypto_core::$guard(|| {
-                let _digest = serialize_input();
+                let _digest = serialize_input(false);
                 Err(ProbeFailure::Expected)
             });
             match result {
@@ -111,12 +123,8 @@ macro_rules! boundaries {
         #[cfg(all(not(target_arch = "wasm32"), panic = "unwind"))]
         #[unsafe(no_mangle)]
         pub extern "C" fn $unwind() -> u64 {
-            struct ProbeUnwind;
             let result = std::panic::catch_unwind(|| {
-                crypto_core::$guard(|| {
-                    let _digest = serialize_input();
-                    std::panic::resume_unwind(Box::new(ProbeUnwind));
-                });
+                crypto_core::$guard(|| serialize_input(true));
             });
             match result {
                 Err(payload) if payload.is::<ProbeUnwind>() => UNWIND_RESULT,

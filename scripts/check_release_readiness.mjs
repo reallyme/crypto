@@ -162,18 +162,18 @@ for (const path of ["packages/kotlin/build.gradle.kts", "packages/kotlin-android
   assertContains(path, 'name.set("Apache License, Version 2.0")');
 }
 
-const rustRootVersion = "0.4.6";
-const cryptoProtoPackageVersion = "0.4.6";
-const typescriptPackageVersion = "0.4.6";
-const kotlinPackageVersion = "0.4.6";
-const kotlinAndroidPackageVersion = "0.4.6";
+const rustRootVersion = "0.4.7";
+const cryptoProtoPackageVersion = "0.4.7";
+const typescriptPackageVersion = "0.4.7";
+const kotlinPackageVersion = "0.4.7";
+const kotlinAndroidPackageVersion = "0.4.7";
 const rustCodecVersion = "0.4.6";
 const tsCodecVersion = "0.4.6";
 const swiftCodecVersion = "0.4.6";
 const mavenCodecVersion = "0.4.6";
 const cargoSemverChecksVersion = "0.51.0";
 const buffaVersion = "0.1.3";
-const releaseReadinessCommit = "16aab5287de498e858ff3b85d9e66d7c9f7ebb74";
+const releaseReadinessCommit = "f1bfe27f6a732adb9e8dc65252dd4070f34470da";
 const releaseReadinessCommand = "node scripts/run_pinned_release_readiness.mjs";
 const gradleWrapperValidationAction =
   "gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c";
@@ -2367,7 +2367,7 @@ const primaryOperationBoundaryPolicy = {
 const repositoryPolicy = {
   generatedFreshnessMode,
   vendoredCore: {
-    version: "0.9.9",
+    version: "0.9.10",
     scriptPath: "scripts/check_release_readiness.mjs",
     corePath: "scripts/release-readiness/core.mjs",
   },
@@ -2669,7 +2669,7 @@ const repositoryPolicy = {
         path: "scripts/run_pinned_release_readiness.mjs",
         required: [
           `const RELEASE_READINESS_COMMIT = "${releaseReadinessCommit}";`,
-          'const RELEASE_READINESS_CORE_SHA256 =\n  "56ae3823215f5bca908d2fce3c9304d4ea6bab0334038f37ebe33023dadb8594";',
+          'const RELEASE_READINESS_CORE_SHA256 =\n  "ac5a8cff0404a9f433664ee4ff10a7c402773e6d442a4b6e48c39d4301ff01bb";',
           "const LOCAL_CHECKER_SHA256 =",
           "const LOCAL_CHECKER_DEPENDENCIES =",
           "scripts/crypto_operation_route_readiness.mjs",

@@ -44,11 +44,32 @@ struct operation {
 struct worker_state {
     uint64_t (*run)(void);
     uint64_t result;
+    const unsigned char *memory;
+    size_t copies;
 };
 
 static void *worker(void *argument) {
     struct worker_state *state = argument;
     state->result = state->run();
+    // Observe before pthread teardown can overwrite the nearest retired frames.
+    // Keep the scan in this already-live caller frame, without another call.
+    // Volatile reads inspect the backing bytes rather than cached live locals.
+    const volatile unsigned char *content = state->memory;
+    size_t count = 0;
+    for (size_t offset = 0; offset <= STACK_BYTES - sizeof(patterns[0]); ++offset) {
+        for (size_t marker = 0; marker < sizeof(patterns) / sizeof(patterns[0]); ++marker) {
+            int forward = 1;
+            int reverse = 1;
+            for (size_t byte = 0; byte < sizeof(patterns[0]); ++byte) {
+                forward &= content[offset + byte] == patterns[marker][byte];
+                reverse &= content[offset + byte] == patterns[marker][sizeof(patterns[0]) - 1 - byte];
+            }
+            if (forward || reverse) {
+                ++count;
+            }
+        }
+    }
+    state->copies = count;
     return NULL;
 }
 
@@ -66,8 +87,9 @@ static enum check_status run_owned_stack(uint64_t (*operation)(void),
     if (posix_memalign(&memory, alignment, STACK_BYTES) != 0) {
         return CHECK_ALLOCATION;
     }
-    // The C caller owns and initializes the backing allocation. Inspect only
-    // after pthread_join, while it is still allocated; never read freed stacks.
+    // The C caller owns and initializes the backing allocation. The worker
+    // scans its own still-live allocation; join before reading its count or
+    // reclaiming either allocation. Never inspect freed thread stacks.
     memset(memory, 0, STACK_BYTES);
     pthread_attr_t attributes;
     if (pthread_attr_init(&attributes) != 0) {
@@ -85,7 +107,7 @@ static enum check_status run_owned_stack(uint64_t (*operation)(void),
         free(memory);
         return CHECK_ALLOCATION;
     }
-    *state = (struct worker_state){operation, 0};
+    *state = (struct worker_state){operation, 0, memory, 0};
     pthread_t thread;
     if (pthread_create(&thread, &attributes, worker, state) != 0) {
         (void)pthread_attr_destroy(&attributes);
@@ -104,22 +126,7 @@ static enum check_status run_owned_stack(uint64_t (*operation)(void),
         free(memory);
         return CHECK_THREAD;
     }
-    const unsigned char *content = memory;
-    size_t count = 0;
-    for (size_t offset = 0; offset <= STACK_BYTES - sizeof(patterns[0]); ++offset) {
-        for (size_t marker = 0; marker < sizeof(patterns) / sizeof(patterns[0]); ++marker) {
-            int forward = 1;
-            int reverse = 1;
-            for (size_t byte = 0; byte < sizeof(patterns[0]); ++byte) {
-                forward &= content[offset + byte] == patterns[marker][byte];
-                reverse &= content[offset + byte] == patterns[marker][sizeof(patterns[0]) - 1 - byte];
-            }
-            if (forward || reverse) {
-                ++count;
-            }
-        }
-    }
-    *copies = count;
+    *copies = state->copies;
     *result = state->result;
     free(state);
     free(memory);
@@ -149,6 +156,7 @@ int main(void) {
             return status;
         }
         if (copies == 0) {
+            (void)fprintf(stderr, "STACK_RUNTIME_CONTROL_MISSING field=%" PRIu32 "\n", field);
             return CHECK_CONTROL;
         }
         controls += copies;

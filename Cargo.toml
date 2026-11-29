@@ -79,6 +79,8 @@ thiserror = "2.0.21"
 zeroize = "1.9.2"
 secrecy = "0.10.3"
 subtle = "2.6.1"
+# Native CPU and operating-system register support
+cpufeatures = "0.3.1"
 # Randomness
 getrandom = "0.4.3"
 # Hashing / KDF
@@ -105,7 +107,7 @@ aes-kw = { version = "0.3.1", default-features = false }
 chacha20poly1305 = "0.11.0"
 # Signatures / key agreement
 ed25519-dalek = "3.0.0"
-curve25519-dalek = "5.0.0"
+curve25519-dalek = "5.1.0"
 x25519-dalek = "3.0.0"
 # These Curve448 releases remain prereleases upstream. Keep the current reviewed
 # versions until newer releases are available; older stable releases would be a

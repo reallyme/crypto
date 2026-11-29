@@ -18,12 +18,18 @@ import tempfile
 import tomllib
 
 from check_sensitive_stack import (
-    CORE, ROOT, check_build_environment, check_inherited_configuration,
+    CORE, ROOT, PROFILES, check_build_environment, check_inherited_configuration,
     check_probe_lock, profile_settings, registry_identities,
 )
 from sensitive_stack_error import StackCheckError, require
 
 FIELDS = 12
+
+
+def apple_clang_arch(target: str) -> str:
+    architectures = {"aarch64-apple-darwin": "arm64", "x86_64-apple-darwin": "x86_64"}
+    require(target in architectures, "STACK_RUNTIME_HOST_UNSUPPORTED")
+    return architectures[target]
 
 
 def run(command: list[str], directory: Path, environment: dict, log: Path) -> str:
@@ -37,7 +43,8 @@ def run(command: list[str], directory: Path, environment: dict, log: Path) -> st
     return contents
 
 
-def execute(kind: str, profile: str, *, check_unwind: bool = False) -> None:
+def execute(kind: str, profile: str, *, check_unwind: bool = False,
+            native_target: str | None = None) -> None:
     require(kind != "wasm" or profile == "release", "STACK_RUNTIME_PROFILE_UNSUPPORTED")
     require(not check_unwind or kind == "native", "STACK_RUNTIME_PROFILE_UNSUPPORTED")
     environment = dict(os.environ)
@@ -67,6 +74,10 @@ def execute(kind: str, profile: str, *, check_unwind: bool = False) -> None:
     require(host is not None, "STACK_RUNTIME_HOST_UNAVAILABLE")
     if host is None:
         raise StackCheckError("STACK_RUNTIME_HOST_UNAVAILABLE")
+    target = native_target or host[1]
+    require(native_target is None or kind == "native", "STACK_RUNTIME_HOST_UNSUPPORTED")
+    require(target == host[1] or (host[1] == "aarch64-apple-darwin" and target == "x86_64-apple-darwin"),
+            "STACK_RUNTIME_HOST_UNSUPPORTED")
     require(kind != "native" or host[1].endswith(("apple-darwin", "unknown-linux-gnu")),
             "STACK_RUNTIME_HOST_UNSUPPORTED")
     with tempfile.TemporaryDirectory(prefix="stack-runtime-") as folder:
@@ -119,15 +130,16 @@ def execute(kind: str, profile: str, *, check_unwind: bool = False) -> None:
             result = run(["node", str(ROOT / "scripts/fixtures/sensitive_stack_runtime.mjs"),
                           str(directory / "pkg")], directory, environment, directory / "runtime.log")
         else:
-            run(["cargo", f"+{channel}", "build", "--offline", "--target", host[1], "--profile", profile],
+            run(["cargo", f"+{channel}", "build", "--offline", "--target", target, "--profile", profile],
                 directory, environment, directory / "build.log")
-            profiles = workspace["profile"]
+            profiles = tomllib.loads(profile_settings(workspace))["profile"]
             settings = dict(profiles["release"])
             if profile != "release":
                 settings.update(profiles[profile])
             unwind = settings.get("panic", "unwind") == "unwind"
+            check_unwind = check_unwind or unwind
             require(not check_unwind or unwind, "STACK_RUNTIME_PROFILE_UNSUPPORTED")
-            archive = directory / "target" / host[1] / profile / "libsensitive_stack_probe.a"
+            archive = directory / "target" / target / profile / "libsensitive_stack_probe.a"
             executable = directory / "runtime-check"
             command = ["cc", "-std=c11", "-D_POSIX_C_SOURCE=200112L", "-O2",
                        "-Wall", "-Wextra", "-Wpedantic", "-Werror",
@@ -136,22 +148,26 @@ def execute(kind: str, profile: str, *, check_unwind: bool = False) -> None:
                        "-pthread", "-o", str(executable)]
             command += (["-framework", "Security", "-framework", "CoreFoundation"]
                         if "apple" in host[1] else ["-ldl", "-lm", "-lrt", "-lutil"])
+            if "apple" in target:
+                command += ["-arch", apple_clang_arch(target)]
             run(command, directory, environment, directory / "link.log")
+            environment["RUST_BACKTRACE"] = "1"
             result = run([str(executable)], directory, environment, directory / "runtime.log")
         check_probe_lock(tomllib.loads((directory / "Cargo.lock").read_text()), production)
         require("STACK_RUNTIME_VALID" in result, "STACK_RUNTIME_RESULT_MISSING")
-        print(result.strip())
+        print("\n".join(line for line in result.splitlines() if line.startswith("STACK_")))
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kind", choices=("native", "wasm"), required=True)
-    parser.add_argument("--profile", choices=("release", "release-ffi"), default="release")
+    parser.add_argument("--profile", choices=PROFILES, default="release")
     parser.add_argument("--check-unwind", action="store_true",
                         help="also diagnose post-unwind retention outside the returned-backend-frame guarantee")
+    parser.add_argument("--target", choices=("aarch64-apple-darwin", "x86_64-apple-darwin"))
     args = parser.parse_args()
     try:
-        execute(args.kind, args.profile, check_unwind=args.check_unwind)
+        execute(args.kind, args.profile, check_unwind=args.check_unwind, native_target=args.target)
     except StackCheckError as error:
         print(str(error))
         return 1

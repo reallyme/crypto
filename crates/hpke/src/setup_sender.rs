@@ -72,7 +72,7 @@ pub struct HpkePskSenderSetupOutput {
 }
 
 trait SenderContextBackend: Send {
-    fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, hpke::HpkeError>;
+    fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, HpkeError>;
 }
 
 #[cfg(any(
@@ -101,8 +101,14 @@ where
     Kem: HpkeKem,
     AeadCtxS<Aead, Kdf, Kem>: Send,
 {
-    fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, hpke::HpkeError> {
-        self.inner.seal(plaintext, aad)
+    fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, HpkeError> {
+        // Traffic-key expansion and AEAD keystream blocks are secret backend
+        // state; clear them with the same budget as the context's KEM.
+        crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
+            self.inner
+                .seal(plaintext, aad)
+                .map_err(map_context_seal_error)
+        })
     }
 }
 
@@ -141,10 +147,7 @@ impl HpkeSenderContext {
             .len()
             .checked_add(self.authentication_tag_len)
             .ok_or(HpkeError::PRIMITIVE_INVALID_LENGTH)?;
-        let ciphertext = self
-            .backend
-            .seal(aad, plaintext)
-            .map_err(map_context_seal_error)?;
+        let ciphertext = self.backend.seal(aad, plaintext)?;
         if ciphertext.len() != expected_length {
             return Err(HpkeError::BACKEND_INTERNAL);
         }
@@ -297,6 +300,11 @@ fn map_setup_error(error: hpke::HpkeError) -> HpkeError {
     }
 }
 
+#[cfg(any(
+    feature = "aead-aes128-gcm",
+    feature = "aead-aes256-gcm",
+    feature = "aead-chacha20-poly1305"
+))]
 fn map_context_seal_error(error: hpke::HpkeError) -> HpkeError {
     match error {
         hpke::HpkeError::InvalidPskBundle
