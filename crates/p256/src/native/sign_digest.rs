@@ -18,17 +18,19 @@ pub fn sign_p256_sha256_digest_low_s_der(
     secret_key: &[u8],
     digest: &P256Sha256Digest,
 ) -> Result<Vec<u8>, CryptoError> {
-    let secret_key = copy_secret_key(secret_key)?;
-    let signing_key = SigningKey::from_slice(secret_key.as_slice())
-        .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
-    let signature: Signature = signing_key
-        .sign_prehash(digest.as_bytes())
-        .map_err(|_| crypto_core::CryptoError::BACKEND_INTERNAL)?;
+    crypto_core::with_sensitive_stack(|| {
+        let secret_key = copy_secret_key(secret_key)?;
+        let signing_key = SigningKey::from_slice(secret_key.as_slice())
+            .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+        let signature: Signature = signing_key
+            .sign_prehash(digest.as_bytes())
+            .map_err(|_| crypto_core::CryptoError::BACKEND_INTERNAL)?;
 
-    // Canonical low-S output prevents the keystore boundary from returning
-    // the second, malleated ECDSA representation of the same signature.
-    let signature = signature.normalize_s();
-    Ok(signature.to_der().as_bytes().to_vec())
+        // Canonical low-S output prevents the keystore boundary from returning
+        // the second, malleated ECDSA representation of the same signature.
+        let signature = signature.normalize_s();
+        Ok(signature.to_der().as_bytes().to_vec())
+    })
 }
 
 /// Compatibility boundary for signing an untyped digest byte slice.

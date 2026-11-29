@@ -17,18 +17,22 @@ const P256_MAX_KEY_PEM_LEN: usize = crypto_core::contract_constants::p256::P256_
 
 /// Import a P-256 private scalar from PKCS#8 DER.
 pub fn private_key_from_pkcs8_der(der: &[u8]) -> Result<Zeroizing<[u8; 32]>, CryptoError> {
-    validate_der_input(der)?;
-    let secret_key =
-        SecretKey::from_pkcs8_der(der).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    secret_key_to_scalar(secret_key)
+    crypto_core::with_sensitive_stack(|| {
+        validate_der_input(der)?;
+        let secret_key =
+            SecretKey::from_pkcs8_der(der).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
+        secret_key_to_scalar(secret_key)
+    })
 }
 
 /// Import a P-256 private scalar from SEC1 ECPrivateKey DER.
 pub fn private_key_from_sec1_der(der: &[u8]) -> Result<Zeroizing<[u8; 32]>, CryptoError> {
-    validate_der_input(der)?;
-    let secret_key =
-        SecretKey::from_sec1_der(der).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    secret_key_to_scalar(secret_key)
+    crypto_core::with_sensitive_stack(|| {
+        validate_der_input(der)?;
+        let secret_key =
+            SecretKey::from_sec1_der(der).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
+        secret_key_to_scalar(secret_key)
+    })
 }
 
 /// Import a compressed P-256 SEC1 public key from SPKI DER.
@@ -83,9 +87,11 @@ pub fn public_key_from_spki_pem(pem: &str) -> Result<[u8; 33], CryptoError> {
 pub fn compressed_public_key_from_private_key(
     secret_key: &[u8; 32],
 ) -> Result<[u8; 33], CryptoError> {
-    let secret =
-        SecretKey::from_slice(secret_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    public_key_to_compressed(secret.public_key())
+    crypto_core::with_sensitive_stack(|| {
+        let secret =
+            SecretKey::from_slice(secret_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
+        public_key_to_compressed(secret.public_key())
+    })
 }
 
 fn pem_policy(allowed_labels: &[PemLabel]) -> PemDecodePolicy<'_> {

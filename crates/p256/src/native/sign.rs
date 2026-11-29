@@ -38,16 +38,19 @@ pub fn sign_p256_sha256_message_low_s_der(
     note = "use sign_p256_sha256_message_low_s_der; this legacy name accepts message bytes and preserves backend S"
 )]
 pub fn sign_p256_der_prehash(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    if secret_key.len() != 32 {
-        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
-    }
+    crypto_core::with_sensitive_stack(|| {
+        if secret_key.len() != 32 {
+            return Err(CryptoError::PRIMITIVE_INVALID_KEY);
+        }
 
-    let sk = SigningKey::from_slice(secret_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
+        let sk =
+            SigningKey::from_slice(secret_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
 
-    let digest = Sha256::digest(message);
-    let sig: Signature = sk
-        .sign_prehash(&digest)
-        .map_err(|_| crypto_core::CryptoError::BACKEND_INTERNAL)?;
+        let digest = Sha256::digest(message);
+        let sig: Signature = sk
+            .sign_prehash(&digest)
+            .map_err(|_| crypto_core::CryptoError::BACKEND_INTERNAL)?;
 
-    Ok(sig.to_der().as_bytes().to_vec())
+        Ok(sig.to_der().as_bytes().to_vec())
+    })
 }

@@ -1984,6 +1984,8 @@ dependencies = [
 name = "reallyme-crypto-core"
 version = "0.4.6"
 dependencies = [
+ "hex",
+ "primefield",
  "reallyme-buffa",
  "reallyme-crypto-proto",
  "serde_json",

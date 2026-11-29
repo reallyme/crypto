@@ -22,6 +22,9 @@ export const REQUIRED_WORKFLOW_GATES = [
     "cargo clippy --locked --workspace --all-targets --all-features -- -D warnings",
     "cargo nextest run --locked --workspace --no-default-features --features native",
     "cargo +1.100.0 test --locked --workspace --all-features",
+    "python3 scripts/check_sensitive_stack.py --target '${{ matrix.target }}' --profile '${{ matrix.profile }}'",
+    "python3 scripts/check_sensitive_stack_runtime.py --kind native --profile '${{ matrix.profile }}'",
+    "python3 scripts/check_sensitive_stack_runtime.py --kind wasm",
     LOCKED_DEPENDENCY_AUDIT,
   ]],
   [".github/workflows/release-readiness.yml", [
@@ -68,9 +71,17 @@ export const REQUIRED_WORKFLOW_GATES = [
   ]],
 ];
 
-export const workflowGateViolation = (source, requiredCommands) => {
+export const workflowGateViolation = (rawSource, requiredCommands) => {
+  const source = rawSource.split("\n").filter((line) => !line.trimStart().startsWith("#")).join("\n");
   if (CONDITIONAL_GATE.test(source)) {
     return "conditional-gate";
+  }
+  if (requiredCommands.some((command) => command.startsWith("python3 scripts/check_sensitive_stack.py "))) {
+    const verified = source.match(/^  verified:\n(?<body>(?:^(?!  [\w-]+:)[^\n]*\n?)*)/mu)?.groups?.body;
+    const dependencies = verified?.match(/^    needs: \[(?<jobs>[^\]]+)\]/mu)?.groups?.jobs.split(",").map((job) => job.trim());
+    if (dependencies === undefined || !["sensitive-stack-depth", "sensitive-stack-runtime", "typescript"].every((job) => dependencies.includes(job))) {
+      return "unattested-stack-gate";
+    }
   }
 
   for (const command of requiredCommands) {

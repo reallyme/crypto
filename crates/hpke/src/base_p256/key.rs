@@ -21,16 +21,18 @@ impl P256RecipientKey {
     /// Import an RFC 9180 big-endian private scalar, checking its range.
     /// The caller retains responsibility for clearing its borrowed source.
     pub fn import(private: &[u8]) -> Result<Self, P256BaseError> {
-        if private.len() != PRIVATE_KEY_LEN {
-            return Err(P256BaseError::PRIMITIVE_INVALID_PRIVATE_KEY);
-        }
-        let parsed = <Kem as KemTrait>::PrivateKey::from_bytes(private)
-            .map_err(|_| P256BaseError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
-        let public = Kem::sk_to_pk(&parsed).to_bytes();
-        let mut owner = Self::empty()?;
-        owner.public.copy_from_slice(public.as_slice());
-        owner.private.expose_secret_mut().copy_from_slice(private);
-        Ok(owner)
+        crypto_core::with_sensitive_stack(|| {
+            if private.len() != PRIVATE_KEY_LEN {
+                return Err(P256BaseError::PRIMITIVE_INVALID_PRIVATE_KEY);
+            }
+            let parsed = <Kem as KemTrait>::PrivateKey::from_bytes(private)
+                .map_err(|_| P256BaseError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+            let public = Kem::sk_to_pk(&parsed).to_bytes();
+            let mut owner = Self::empty()?;
+            owner.public.copy_from_slice(public.as_slice());
+            owner.private.expose_secret_mut().copy_from_slice(private);
+            Ok(owner)
+        })
     }
 
     /// Generate a fresh key using operating-system entropy and RFC 9180
@@ -41,15 +43,17 @@ impl P256RecipientKey {
 
     /// Generate a key using an injected cryptographic entropy source.
     pub fn generate_with_rng(rng: &mut impl P256BaseRng) -> Result<Self, P256BaseError> {
-        let mut ikm = Zeroizing::new([0; PRIVATE_KEY_LEN]);
-        rng.fill(ikm.as_mut_slice())?;
-        let (private, public) = Kem::derive_keypair(ikm.as_slice());
-        let mut owner = Self::empty()?;
-        owner.public.copy_from_slice(public.to_bytes().as_slice());
-        // Write directly through the secrecy owner, avoiding an owned scalar
-        // serialization temporary. Its size is fixed by this concrete KEM.
-        private.write_exact(owner.private.expose_secret_mut());
-        Ok(owner)
+        crypto_core::with_sensitive_stack(|| {
+            let mut ikm = Zeroizing::new([0; PRIVATE_KEY_LEN]);
+            rng.fill(ikm.as_mut_slice())?;
+            let (private, public) = Kem::derive_keypair(ikm.as_slice());
+            let mut owner = Self::empty()?;
+            owner.public.copy_from_slice(public.to_bytes().as_slice());
+            // Write directly through the secrecy owner, avoiding an owned scalar
+            // serialization temporary. Its size is fixed by this concrete KEM.
+            private.write_exact(owner.private.expose_secret_mut());
+            Ok(owner)
+        })
     }
 
     /// RFC 9180 uncompressed public key corresponding to the owned scalar.

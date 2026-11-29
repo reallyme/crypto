@@ -149,38 +149,40 @@ where
     Kdf: HpkeKdf,
     Kem: HpkeKem,
 {
-    let expected_ciphertext_length = request
-        .plaintext
-        .len()
-        .checked_add(request.suite.tag_len())
-        .ok_or(HpkeError::PRIMITIVE_INVALID_LENGTH)?;
-    let recipient_public_key =
-        <Kem::PublicKey as Deserializable>::from_bytes(request.recipient_public_key)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
-    let mut rng = FixedRandomness::new(randomness);
-    let (encapsulated_key, ciphertext) = hpke::single_shot_seal_with_rng::<Aead, Kdf, Kem>(
-        &OpModeS::Base,
-        &recipient_public_key,
-        request.info,
-        request.plaintext,
-        request.aad,
-        &mut rng,
-    )
-    .map_err(map_seal_error)?;
+    crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
+        let expected_ciphertext_length = request
+            .plaintext
+            .len()
+            .checked_add(request.suite.tag_len())
+            .ok_or(HpkeError::PRIMITIVE_INVALID_LENGTH)?;
+        let recipient_public_key =
+            <Kem::PublicKey as Deserializable>::from_bytes(request.recipient_public_key)
+                .map_err(|_| HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
+        let mut rng = FixedRandomness::new(randomness);
+        let (encapsulated_key, ciphertext) = hpke::single_shot_seal_with_rng::<Aead, Kdf, Kem>(
+            &OpModeS::Base,
+            &recipient_public_key,
+            request.info,
+            request.plaintext,
+            request.aad,
+            &mut rng,
+        )
+        .map_err(map_seal_error)?;
 
-    if !rng.was_consumed_exactly() {
-        return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
-    }
-    let encapsulated_key = encapsulated_key.to_bytes().as_slice().to_vec();
-    let parameters = kem_parameters(request.suite.kem)?;
-    if encapsulated_key.len() != parameters.encapsulated_key_len
-        || ciphertext.len() != expected_ciphertext_length
-    {
-        return Err(HpkeError::BACKEND_INTERNAL);
-    }
-    Ok(HpkeSealOutput {
-        encapsulated_key,
-        ciphertext,
+        if !rng.was_consumed_exactly() {
+            return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
+        }
+        let encapsulated_key = encapsulated_key.to_bytes().as_slice().to_vec();
+        let parameters = kem_parameters(request.suite.kem)?;
+        if encapsulated_key.len() != parameters.encapsulated_key_len
+            || ciphertext.len() != expected_ciphertext_length
+        {
+            return Err(HpkeError::BACKEND_INTERNAL);
+        }
+        Ok(HpkeSealOutput {
+            encapsulated_key,
+            ciphertext,
+        })
     })
 }
 
@@ -220,22 +222,25 @@ where
     Kdf: HpkeKdf,
     Kem: HpkeKem,
 {
-    let recipient_private_key =
-        <Kem::PrivateKey as Deserializable>::from_bytes(request.recipient_private_key)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
-    let encapsulated_key =
-        <Kem::EncappedKey as Deserializable>::from_bytes(request.encapsulated_key)
-            .map_err(|_| HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
-    let mut context = hpke::setup_receiver::<Aead, Kdf, Kem>(
-        &OpModeR::Base,
-        &recipient_private_key,
-        &encapsulated_key,
-        request.info,
-    )
-    .map_err(map_open_error)?;
+    crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
+        let recipient_private_key =
+            <Kem::PrivateKey as Deserializable>::from_bytes(request.recipient_private_key)
+                .map_err(|_| HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+        let encapsulated_key =
+            <Kem::EncappedKey as Deserializable>::from_bytes(request.encapsulated_key)
+                .map_err(|_| HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
+        let mut context = hpke::setup_receiver::<Aead, Kdf, Kem>(
+            &OpModeR::Base,
+            &recipient_private_key,
+            &encapsulated_key,
+            request.info,
+        )
+        .map_err(map_open_error)?;
 
-    let plaintext = crate::open_record::open_record(&mut context, request.aad, request.ciphertext)?;
-    Ok(HpkeOpenOutput { plaintext })
+        let plaintext =
+            crate::open_record::open_record(&mut context, request.aad, request.ciphertext)?;
+        Ok(HpkeOpenOutput { plaintext })
+    })
 }
 
 #[cfg(any(

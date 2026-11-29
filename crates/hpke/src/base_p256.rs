@@ -8,6 +8,10 @@
 //! interfaces remain available for applications that require nonempty AAD.
 //! Successful opening authenticates the ciphertext under this recipient and
 //! context. It does not authenticate a sender or establish document trust.
+//!
+//! Operations reserve 64 KiB on native targets and 192 KiB on WASM for
+//! retired-stack clearing after backend work.
+//! Caller stacks need additional headroom for their own frames and the backend.
 
 mod crypt;
 mod key;

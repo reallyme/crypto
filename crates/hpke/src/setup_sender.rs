@@ -243,35 +243,37 @@ where
     Kem: HpkeKem + 'static,
     AeadCtxS<Aead, Kdf, Kem>: Send,
 {
-    let recipient_public_key =
-        <Kem::PublicKey as Deserializable>::from_bytes(request.recipient_public_key)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
-    let psk_bundle = PskBundle::new(request.psk.as_slice(), request.psk_id.as_slice())
-        .map_err(|_| HpkeError::PRIMITIVE_INVALID_PARAMETER)?;
-    let operation_mode = OpModeS::Psk(psk_bundle);
-    let mut rng = FixedRandomness::new(randomness);
-    let (encapsulated_key, context) = hpke::setup_sender_with_rng::<Aead, Kdf, Kem>(
-        &operation_mode,
-        &recipient_public_key,
-        request.info,
-        &mut rng,
-    )
-    .map_err(map_setup_error)?;
+    crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
+        let recipient_public_key =
+            <Kem::PublicKey as Deserializable>::from_bytes(request.recipient_public_key)
+                .map_err(|_| HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
+        let psk_bundle = PskBundle::new(request.psk.as_slice(), request.psk_id.as_slice())
+            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PARAMETER)?;
+        let operation_mode = OpModeS::Psk(psk_bundle);
+        let mut rng = FixedRandomness::new(randomness);
+        let (encapsulated_key, context) = hpke::setup_sender_with_rng::<Aead, Kdf, Kem>(
+            &operation_mode,
+            &recipient_public_key,
+            request.info,
+            &mut rng,
+        )
+        .map_err(map_setup_error)?;
 
-    if !rng.was_consumed_exactly() {
-        return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
-    }
-    let encapsulated_key = encapsulated_key.to_bytes().as_slice().to_vec();
-    if encapsulated_key.len() != kem_parameters(request.suite.kem)?.encapsulated_key_len {
-        return Err(HpkeError::BACKEND_INTERNAL);
-    }
+        if !rng.was_consumed_exactly() {
+            return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
+        }
+        let encapsulated_key = encapsulated_key.to_bytes().as_slice().to_vec();
+        if encapsulated_key.len() != kem_parameters(request.suite.kem)?.encapsulated_key_len {
+            return Err(HpkeError::BACKEND_INTERNAL);
+        }
 
-    Ok(HpkePskSenderSetupOutput {
-        encapsulated_key,
-        context: HpkeSenderContext {
-            backend: Box::new(TypedSenderContext { inner: context }),
-            authentication_tag_len: request.suite.tag_len(),
-        },
+        Ok(HpkePskSenderSetupOutput {
+            encapsulated_key,
+            context: HpkeSenderContext {
+                backend: Box::new(TypedSenderContext { inner: context }),
+                authentication_tag_len: request.suite.tag_len(),
+            },
+        })
     })
 }
 

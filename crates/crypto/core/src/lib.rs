@@ -14,6 +14,8 @@ mod authenticate_record;
 /// Canonical schema-defined error types.
 pub mod error;
 mod sec1;
+#[path = "clear_retired_stack.rs"]
+mod sensitive_stack;
 
 /// Random output-purpose vocabulary shared with entropy providers.
 pub mod random;
@@ -27,6 +29,8 @@ pub use error::{CryptoError, CryptoErrorBranch, CryptoErrorReason};
 pub use random::RngOutputKind;
 #[doc(hidden)]
 pub use sec1::has_standard_sec1_encoding;
+#[doc(hidden)]
+pub use sensitive_stack::{with_sensitive_large_stack, with_sensitive_stack};
 
 /// Owner-local conversions from schema-defined algorithm identities.
 #[cfg(feature = "protobuf")]

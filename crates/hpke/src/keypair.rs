@@ -67,18 +67,20 @@ fn derive_keypair_for<Kem>(
 where
     Kem: HpkeKem,
 {
-    let (private_key, public_key) = Kem::derive_keypair(input_key_material);
-    let public_key = public_key.to_bytes().as_slice().to_vec();
-    let mut serialized_private_key = private_key.to_bytes();
-    let private_key = HpkePrivateKeyBytes::new(serialized_private_key.as_slice().to_vec());
-    serialized_private_key.as_mut_slice().zeroize();
+    crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
+        let (private_key, public_key) = Kem::derive_keypair(input_key_material);
+        let public_key = public_key.to_bytes().as_slice().to_vec();
+        let mut serialized_private_key = private_key.to_bytes();
+        let private_key = HpkePrivateKeyBytes::new(serialized_private_key.as_slice().to_vec());
+        serialized_private_key.as_mut_slice().zeroize();
 
-    let parameters = kem_parameters(suite.kem)?;
-    if public_key.len() != parameters.public_key_len
-        || private_key.as_slice().len() != parameters.private_key_len
-    {
-        return Err(HpkeError::BACKEND_INTERNAL);
-    }
+        let parameters = kem_parameters(suite.kem)?;
+        if public_key.len() != parameters.public_key_len
+            || private_key.as_slice().len() != parameters.private_key_len
+        {
+            return Err(HpkeError::BACKEND_INTERNAL);
+        }
 
-    Ok(HpkeKeyPair::new(public_key, private_key))
+        Ok(HpkeKeyPair::new(public_key, private_key))
+    })
 }

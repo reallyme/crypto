@@ -54,25 +54,27 @@ where
     Kdf: HpkeKdf,
     Kem: HpkeKem,
 {
-    let recipient_private_key =
-        <Kem::PrivateKey as Deserializable>::from_bytes(request.recipient_private_key)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
-    let encapsulated_key =
-        <Kem::EncappedKey as Deserializable>::from_bytes(request.encapsulated_key)
-            .map_err(|_| HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
-    let context = hpke::setup_receiver::<Aead, Kdf, Kem>(
-        &OpModeR::Base,
-        &recipient_private_key,
-        &encapsulated_key,
-        request.info,
-    )
-    .map_err(map_receiver_setup_error)?;
+    crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
+        let recipient_private_key =
+            <Kem::PrivateKey as Deserializable>::from_bytes(request.recipient_private_key)
+                .map_err(|_| HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+        let encapsulated_key =
+            <Kem::EncappedKey as Deserializable>::from_bytes(request.encapsulated_key)
+                .map_err(|_| HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
+        let context = hpke::setup_receiver::<Aead, Kdf, Kem>(
+            &OpModeR::Base,
+            &recipient_private_key,
+            &encapsulated_key,
+            request.info,
+        )
+        .map_err(map_receiver_setup_error)?;
 
-    let mut exporter_secret = Zeroizing::new(vec![0_u8; request.output_length]);
-    context
-        .export(request.exporter_context, exporter_secret.as_mut_slice())
-        .map_err(map_export_error)?;
-    Ok(HpkeExporterSecret::new(exporter_secret))
+        let mut exporter_secret = Zeroizing::new(vec![0_u8; request.output_length]);
+        context
+            .export(request.exporter_context, exporter_secret.as_mut_slice())
+            .map_err(map_export_error)?;
+        Ok(HpkeExporterSecret::new(exporter_secret))
+    })
 }
 
 fn map_receiver_setup_error(error: hpke::HpkeError) -> HpkeError {

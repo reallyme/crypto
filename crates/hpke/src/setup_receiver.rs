@@ -166,25 +166,27 @@ where
     Kem: HpkeKem + 'static,
     AeadCtxR<Aead, Kdf, Kem>: Send,
 {
-    let recipient_private_key =
-        <Kem::PrivateKey as Deserializable>::from_bytes(request.recipient_private_key)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
-    let encapsulated_key =
-        <Kem::EncappedKey as Deserializable>::from_bytes(request.encapsulated_key)
-            .map_err(|_| HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
-    let psk_bundle = PskBundle::new(request.psk.as_slice(), request.psk_id.as_slice())
-        .map_err(|_| HpkeError::PRIMITIVE_INVALID_PARAMETER)?;
-    let context = hpke::setup_receiver::<Aead, Kdf, Kem>(
-        &OpModeR::Psk(psk_bundle),
-        &recipient_private_key,
-        &encapsulated_key,
-        request.info,
-    )
-    .map_err(map_setup_error)?;
+    crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
+        let recipient_private_key =
+            <Kem::PrivateKey as Deserializable>::from_bytes(request.recipient_private_key)
+                .map_err(|_| HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+        let encapsulated_key =
+            <Kem::EncappedKey as Deserializable>::from_bytes(request.encapsulated_key)
+                .map_err(|_| HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
+        let psk_bundle = PskBundle::new(request.psk.as_slice(), request.psk_id.as_slice())
+            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PARAMETER)?;
+        let context = hpke::setup_receiver::<Aead, Kdf, Kem>(
+            &OpModeR::Psk(psk_bundle),
+            &recipient_private_key,
+            &encapsulated_key,
+            request.info,
+        )
+        .map_err(map_setup_error)?;
 
-    Ok(HpkeReceiverContext {
-        backend: Box::new(TypedReceiverContext { inner: context }),
-        authentication_tag_len: request.suite.tag_len(),
+        Ok(HpkeReceiverContext {
+            backend: Box::new(TypedReceiverContext { inner: context }),
+            authentication_tag_len: request.suite.tag_len(),
+        })
     })
 }
 
