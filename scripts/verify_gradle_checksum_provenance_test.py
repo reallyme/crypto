@@ -155,6 +155,21 @@ class ProvenanceTests(unittest.TestCase):
             status, _, _ = provenance.verify(item)
         self.assertEqual(status, "unavailable")
 
+    def test_transient_retries_preserve_http_failure_and_checksum_gate(self):
+        item = (("example.org", "artifact", "1.0", "artifact-1.0.jar"), "0" * 64)
+
+        def rate_limited(args, **_):
+            self.assertIn("--retry", args)
+            self.assertIn("--retry-max-time", args)
+            self.assertNotIn("--retry-all-errors", args)
+            return subprocess.CompletedProcess(args, 22, "429" if "-o" in args else "", "rate limited")
+
+        with patch.object(provenance.subprocess, "run", side_effect=rate_limited):
+            status, _, detail = provenance.verify(item)
+        self.assertEqual(status, "unavailable")
+        self.assertEqual(len(detail[4]), len(provenance.REPOSITORIES))
+        self.assertTrue(all(code == 22 and http == "429" for _, code, http in detail[4]))
+
     def test_timeout_resumes_partial_artifact_before_hashing(self):
         payload = b"publisher artifact after resume"
         digest = hashlib.sha256(payload).hexdigest()

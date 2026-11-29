@@ -30,6 +30,8 @@ REPOSITORIES = (
 )
 ARTIFACT_DOWNLOAD_TIMEOUT_SECONDS = 600
 ARTIFACT_DOWNLOAD_ATTEMPTS = 3
+PUBLISHER_DOWNLOAD_WORKERS = 4
+CURL_TRANSIENT_RETRY_OPTIONS = ("--retry", "4", "--retry-max-time", "60")
 COORDINATE_PART = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._+-]*\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 
@@ -83,11 +85,13 @@ def verify(item):
     # matching artifact when that source omits SHA-256 sidecars.
     with tempfile.TemporaryDirectory(prefix="crypto-gradle-check-") as directory:
         destination = Path(directory) / "artifact"
+        failures = []
         for base in preferred:
             destination.unlink(missing_ok=True)
             sidecar = subprocess.run(
                 (
                     "curl", "-fLsS", "--proto", "=https", "--proto-redir", "=https",
+                    *CURL_TRANSIENT_RETRY_OPTIONS,
                     "--max-time", "8", "--max-filesize", "1024", base + path,
                 ),
                 capture_output=True,
@@ -107,9 +111,11 @@ def verify(item):
                 completed = subprocess.run(
                     (
                         "curl", "-fLsS", "--proto", "=https", "--proto-redir", "=https",
+                        *CURL_TRANSIENT_RETRY_OPTIONS,
                         "--max-time", str(ARTIFACT_DOWNLOAD_TIMEOUT_SECONDS),
                         "--max-filesize", "134217728",
-                        "-C", "-", "-o", str(destination), base + path[:-7],
+                        "-C", "-", "-o", str(destination), "--write-out", "%{http_code}",
+                        base + path[:-7],
                     ),
                     capture_output=True,
                     text=True,
@@ -121,6 +127,10 @@ def verify(item):
                 # received. Resume only timeouts, then hash the complete file
                 # so a changed publisher response cannot pass verification.
             if completed.returncode != 0:
+                http_status = completed.stdout.strip()
+                if re.fullmatch(r"[0-9]{3}", http_status) is None:
+                    http_status = "unknown"
+                failures.append((base, completed.returncode, http_status))
                 continue
             with destination.open("rb") as stream:
                 published_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
@@ -128,7 +138,7 @@ def verify(item):
                 return ("match-artifact-sha256", base, (group, name, version, artifact))
             return ("mismatch", base, (group, name, version, artifact, expected, published_sha256))
 
-    return ("unavailable", "", (group, name, version, artifact))
+    return ("unavailable", "", (group, name, version, artifact, tuple(failures)))
 
 
 def tooling_records(artifacts):
@@ -154,7 +164,10 @@ if __name__ == "__main__":
         args.osv_lockfile.parent.mkdir(parents=True, exist_ok=True)
         args.osv_lockfile.write_text(records)
         raise SystemExit(0)
-    with ThreadPoolExecutor(max_workers=12) as executor:
+    # Publisher services can rate-limit shared CI egress. Keep the request
+    # fan-out small; curl retries transient HTTP failures without accepting
+    # cached bytes or weakening the independent SHA-256 comparison.
+    with ThreadPoolExecutor(max_workers=PUBLISHER_DOWNLOAD_WORKERS) as executor:
         results = list(executor.map(verify, all_entries.items()))
     counts = Counter(result[0] for result in results)
     sources = Counter(result[1] for result in results if result[0].startswith("match"))
