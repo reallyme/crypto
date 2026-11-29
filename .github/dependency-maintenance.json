@@ -630,6 +630,15 @@
       "latest": "683b588c487a69d01f6c6ddf40f036ff682cc2c8",
       "reason": "The reviewed current commit is two commits ahead of the v1 tag. Selecting the older tag commit would downgrade the action; retain this exact newer pin.",
       "expires": "2026-12-19"
+    },
+    {
+      "kind": "action",
+      "path": ".github/workflows/rust-ci.yml",
+      "name": "taiki-e/install-action",
+      "current": "8cc60bf3fae718106a605be1298e3683fb739edf",
+      "latest": "2.90.11",
+      "reason": "This reviewed upstream commit adds cargo-deny 0.22.2 checksums and is newer than v2.90.11. Reverting to that release tag would prevent installing the approved tool with verified downloads and fallback disabled.",
+      "expires": "2026-12-19"
     }
   ]
 }
