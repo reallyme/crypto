@@ -39,14 +39,23 @@ test("every pinned tool installer disables fallback downloads", () => {
   assert.ok(installers > 0);
 });
 
-test("dependency review uses cargo-deny 0.21.0 with verified downloads", () => {
+test("dependency review uses cargo-deny 0.22.2 with verified downloads", () => {
   const path = ".github/workflows/rust-ci.yml";
   const installer = steps(path).find((step) => step.job === "rust" && step.name === "Install cargo-deny");
   assert.ok(installer);
   const inputs = context.readWorkflowStepInputs(path, installer, source(path).split(/\r?\n/u));
-  assert.equal(inputs.get("tool"), "cargo-deny@0.21.0");
+  assert.equal(inputs.get("tool"), "cargo-deny@0.22.2");
   assert.equal(inputs.get("checksum"), "true");
   assert.equal(inputs.get("fallback"), "none");
+});
+
+test("offline stack probes fetch the complete committed dependency graph", () => {
+  const fetch = steps(".github/workflows/rust-ci.yml").find((step) =>
+    step.job === "sensitive-stack-depth" && step.name === "Fetch committed dependency pins");
+  assert.ok(fetch);
+  assert.equal(fetch.run, "cargo fetch --locked");
+  assert.equal(fetch.condition, null);
+  assert.equal(fetch.continueOnError, null);
 });
 
 test("package preflights install dependency review tools after pin verification", () => {
@@ -66,7 +75,7 @@ test("package preflights install dependency review tools after pin verification"
     assert.equal(inputs.get("tool"), "cargo-audit@0.23.0");
     assert.equal(inputs.get("checksum"), "true");
     assert.equal(inputs.get("fallback"), "none");
-    assert.equal(job[outdated].run, "cargo +1.100.0 install cargo-outdated --version '=0.19.0' --locked");
+    assert.equal(job[outdated].run, "cargo +1.100.0 install cargo-outdated --version '=0.20.0' --locked");
     assert.equal(job[outdated].condition, null);
     assert.equal(job[outdated].continueOnError, null);
   }

@@ -3102,7 +3102,7 @@ if (denyInstaller === undefined || denyAudit === undefined || denyInstaller.inde
 const denyInstallerInputs = readWorkflowStepInputs(
   `${rustWorkflow} rust/Install cargo-deny`, denyInstaller, readText(rustWorkflow).split(/\r?\n/u),
 );
-if (denyInstallerInputs.size !== 3 || denyInstallerInputs.get("tool") !== "cargo-deny@0.21.0" ||
+if (denyInstallerInputs.size !== 3 || denyInstallerInputs.get("tool") !== "cargo-deny@0.22.2" ||
     denyInstallerInputs.get("checksum") !== "true" || denyInstallerInputs.get("fallback") !== "none") {
   fail(`${rustWorkflow} must install the pinned Cargo Deny binary with checksum verification`);
 }

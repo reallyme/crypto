@@ -18,7 +18,7 @@
 import Foundation
 import PackageDescription
 
-let ffiArtifactChecksum = "66a09381e4faba1cb298a36969fb4e0f91eadcf42d71d5325817275bde29a5a3"
+let ffiArtifactChecksum = "4180050967926f25d84da324d374b2af96a1de22e6ac6e117428b0805b2cea41"
 let ffiArtifactVersion = "0.4.7"
 let ffiArtifactLocalPathOverride = ""
 // Source-tree CI explicitly exercises the runtime loader before testing the

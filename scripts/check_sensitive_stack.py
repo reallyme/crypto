@@ -329,8 +329,7 @@ def inspect_operations(probe: Path, fields: str, production: dict, target: str,
     toolchain = reviewed_toolchain(compiler, target)
     metadata = json.loads(subprocess.check_output([
         'cargo', f'+{channel}', 'metadata', '--locked', '--offline', '--format-version', '1',
-        # CI fetches only this target's packages; other platforms' manifests
-        # are absent offline and are not part of the inspected build.
+        # Only this target's selected graph belongs to the inspected build.
         '--filter-platform', target,
         '--manifest-path', str(probe / 'Cargo.toml')], text=True))
     sources = reviewed_backend_sources(production, metadata)
