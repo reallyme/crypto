@@ -141,7 +141,7 @@ Review downloaded artifacts before updating the verification metadata:
 ```
 
 The JVM package, Kotlin conformance lane, and Android package use Gradle 9.9.2.
-The Android package uses Android Gradle Plugin 9.5.2 with built-in Kotlin.
+The Android package uses Android Gradle Plugin 9.5.3 with built-in Kotlin.
 
 ## More Examples
 
