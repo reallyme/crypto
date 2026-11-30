@@ -111,9 +111,25 @@ test("fuzz, sanitizer and Miri jobs share the pinned nightly", () => {
 test("the MSRV job and cache identify the declared workspace compiler", () => {
   const msrv = /^rust-version = "(\d+\.\d+)"$/mu.exec(source("Cargo.toml"))?.[1];
   assert.ok(msrv);
-  const workflow = source(".github/workflows/rust-ci.yml");
+  const path = ".github/workflows/rust-ci.yml";
+  const workflow = source(path);
   assert.ok(workflow.includes(`name: Rust ${msrv} minimum version`));
   assert.ok(workflow.includes(`shared-key: msrv-${msrv}`));
+
+  const minimum = `${msrv}.0`;
+  const job = steps(path).filter((step) => step.job === "rust-msrv");
+  const installer = job.find((step) => step.name === "Install minimum Rust toolchain");
+  assert.ok(installer);
+  const inputs = context.readWorkflowStepInputs(path, installer, workflow.split(/\r?\n/u));
+  assert.equal(inputs.get("toolchain"), minimum);
+
+  const packageTests = job.filter((step) => step.name.endsWith(" at its declared MSRV"));
+  assert.ok(packageTests.length > 0);
+  for (const step of packageTests) {
+    const crate = /^Test ([\w-]+) at its declared MSRV$/u.exec(step.name)?.[1];
+    assert.ok(crate);
+    assert.equal(step.run, `cargo +${minimum} test --locked --package ${crate} --all-features`);
+  }
 });
 
 test("only signature processing has CLA write permissions", () => {

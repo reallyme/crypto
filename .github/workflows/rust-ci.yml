@@ -102,7 +102,7 @@ jobs:
       - name: Install minimum Rust toolchain
         uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
-          toolchain: 1.100.1
+          toolchain: 1.100.0
 
       - name: Cache Rust rust-msrv
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -114,141 +114,141 @@ jobs:
         env:
           NUM_JOBS: '4'
         run: |
-          cargo +1.100.1 run --locked -p optional-provider-build -- --target x86_64-unknown-linux-gnu --out-dir "$PWD/target/optional-provider"
+          cargo +1.100.0 run --locked -p optional-provider-build -- --target x86_64-unknown-linux-gnu --out-dir "$PWD/target/optional-provider"
           echo "OPENSSL_DIR=$PWD/target/optional-provider/install" >> "$GITHUB_ENV"
           echo "OPENSSL_STATIC=1" >> "$GITHUB_ENV"
 
       - name: Check workspace at declared minimum Rust version
-        run: cargo +1.100.1 check --locked --workspace --all-features
+        run: cargo +1.100.0 check --locked --workspace --all-features
 
       - name: Test reallyme-crypto at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto --all-features
 
       - name: Test reallyme-crypto-aes-kw at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-aes-kw --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-aes-kw --all-features
 
       - name: Test reallyme-crypto-aes256-gcm at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-aes256-gcm --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-aes256-gcm --all-features
 
       - name: Test reallyme-crypto-aes256-gcm-siv at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-aes256-gcm-siv --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-aes256-gcm-siv --all-features
 
       - name: Test reallyme-crypto-argon2id at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-argon2id --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-argon2id --all-features
 
       - name: Test reallyme-crypto-chacha20-poly1305 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-chacha20-poly1305 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-chacha20-poly1305 --all-features
 
       - name: Test reallyme-crypto-concat-kdf at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-concat-kdf --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-concat-kdf --all-features
 
       - name: Test reallyme-crypto-constant-time at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-constant-time --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-constant-time --all-features
 
       - name: Test reallyme-crypto-core at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-core --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-core --all-features
 
       - name: Test stack-cleanup inspectors
         run: python3 -m unittest discover -s scripts/tests -p 'test_sensitive_stack*.py'
 
       - name: Test reallyme-crypto-csprng at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-csprng --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-csprng --all-features
 
       - name: Test reallyme-crypto-dispatch at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-dispatch --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-dispatch --all-features
 
       - name: Test reallyme-crypto-ed25519 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-ed25519 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-ed25519 --all-features
 
       - name: Test reallyme-crypto-hkdf at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-hkdf --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-hkdf --all-features
 
       - name: Test reallyme-crypto-hmac at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-hmac --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-hmac --all-features
 
       - name: Test reallyme-crypto-hpke at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-hpke --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-hpke --all-features
 
       - name: Test NIST HPKE stack limits in release mode
-        run: cargo +1.100.1 test --locked --release --package reallyme-crypto-hpke --all-features --test stack_limits
+        run: cargo +1.100.0 test --locked --release --package reallyme-crypto-hpke --all-features --test stack_limits
 
       - name: Test reallyme-crypto-jwk at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-jwk --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-jwk --all-features
 
       - name: Test reallyme-crypto-jwk-multikey at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-jwk-multikey --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-jwk-multikey --all-features
 
       - name: Test reallyme-crypto-kmac at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-kmac --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-kmac --all-features
 
       - name: Test reallyme-crypto-ml-dsa-44 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-ml-dsa-44 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-ml-dsa-44 --all-features
 
       - name: Test reallyme-crypto-ml-dsa-65 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-ml-dsa-65 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-ml-dsa-65 --all-features
 
       - name: Test reallyme-crypto-ml-dsa-87 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-ml-dsa-87 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-ml-dsa-87 --all-features
 
       - name: Test reallyme-crypto-ml-kem-1024 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-ml-kem-1024 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-ml-kem-1024 --all-features
 
       - name: Test reallyme-crypto-ml-kem-512 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-ml-kem-512 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-ml-kem-512 --all-features
 
       - name: Test reallyme-crypto-ml-kem-768 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-ml-kem-768 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-ml-kem-768 --all-features
 
       - name: Test reallyme-crypto-p256 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-p256 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-p256 --all-features
 
       - name: Test reallyme-crypto-p384 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-p384 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-p384 --all-features
 
       - name: Test reallyme-crypto-p521 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-p521 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-p521 --all-features
 
       - name: Test reallyme-crypto-pbkdf2 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-pbkdf2 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-pbkdf2 --all-features
 
       - name: Test reallyme-crypto-poseidon2 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-poseidon2 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-poseidon2 --all-features
 
       - name: Test reallyme-crypto-proto at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-proto --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-proto --all-features
 
       - name: Test reallyme-crypto-rsa at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-rsa --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-rsa --all-features
 
       - name: Test reallyme-crypto-secp256k1 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-secp256k1 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-secp256k1 --all-features
 
       - name: Test reallyme-crypto-sha2 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-sha2 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-sha2 --all-features
 
       - name: Test reallyme-crypto-sha2-256 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-sha2-256 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-sha2-256 --all-features
 
       - name: Test reallyme-crypto-sha3 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-sha3 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-sha3 --all-features
 
       - name: Test reallyme-crypto-sha3-256 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-sha3-256 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-sha3-256 --all-features
 
       - name: Test reallyme-crypto-signer at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-signer --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-signer --all-features
 
       - name: Test reallyme-crypto-slh-dsa at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-slh-dsa --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-slh-dsa --all-features
 
       - name: Test reallyme-crypto-x-wing at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-x-wing --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-x-wing --all-features
 
       - name: Test reallyme-crypto-x25519 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-x25519 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-x25519 --all-features
 
       - name: Test reallyme-crypto-x448 at its declared MSRV
-        run: cargo +1.100.1 test --locked --package reallyme-crypto-x448 --all-features
+        run: cargo +1.100.0 test --locked --package reallyme-crypto-x448 --all-features
 
   rust-semver:
     name: Rust public API semver
