@@ -105,10 +105,8 @@ pub unsafe extern "C" fn rm_crypto_slh_dsa_sha2_128s_verify(
 ///
 /// # Safety
 ///
-/// The caller keeps input ranges initialized and readable and output ranges
-/// writable for their specified lengths until return. Outputs must be
-/// disjoint from inputs and each other. Buffer ownership stays with the caller,
-/// who must clear any secret key output after use.
+/// The caller keeps all input ranges initialized and readable for their stated
+/// lengths until return. This function borrows the buffers without taking ownership.
 #[no_mangle]
 pub unsafe extern "C" fn rm_crypto_slh_dsa_verify(
     suite: i32,
