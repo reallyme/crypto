@@ -81,25 +81,35 @@ test("native resource manifests reject wrong revisions, modified bytes and unexp
 function nativeBuildRunner(f, scenario) {
   const names = f.manifest.entries.map((entry) => entry.path.split("/")[0]);
   const payloads = names.map((name) => Buffer.from(name));
+  const preflight = scenario.startsWith("preflight-");
+  const nativeWorkflow = preflight ? "kotlin-android-package-preflight.yml" : "jvm-native-resources.yml";
+  const outcome = preflight ? scenario.slice("preflight-".length) : scenario;
   return (command, args, message, options = {}) => {
     if (command === "git") return args[0] === "rev-parse" ? SHA : "";
     if (command === "gh") {
       assert.deepEqual(args.slice(0, 3), ["api", "--hostname", "github.com"]);
       const endpoint = args[3];
-      assert.ok(!endpoint.includes("package-preflight"));
       if (endpoint.includes("/workflows/")) {
-        return JSON.stringify({ workflow_runs: [{ id: 81, head_sha: scenario === "wrong-source" ? "b".repeat(40) : SHA,
-          status: "completed", conclusion: "success", path: ".github/workflows/jvm-native-resources.yml",
-          repository: { full_name: "reallyme/crypto" } }] });
+        if (!endpoint.includes(`/workflows/${nativeWorkflow}/`) || outcome === "missing-run") {
+          return JSON.stringify({ workflow_runs: [] });
+        }
+        return JSON.stringify({ workflow_runs: [{ id: 81, head_sha: outcome === "wrong-source" ? "b".repeat(40) : SHA,
+          status: outcome === "in-progress" ? "in_progress" : "completed",
+          conclusion: outcome === "failed" ? "failure" : "success",
+          path: outcome === "wrong-workflow" ? ".github/workflows/ci.yml" : `.github/workflows/${nativeWorkflow}`,
+          repository: { full_name: outcome === "wrong-repository" ? "other/crypto" : "reallyme/crypto" } }] });
       }
       if (endpoint.endsWith("/artifacts?per_page=100")) {
-        return JSON.stringify({ artifacts: names.map((name, index) => ({ id: index + 1, name: `kotlin-native-${name}`,
-          size_in_bytes: payloads[index].length, expired: scenario === "expired",
-          digest: "sha256:" + createHash("sha256").update(payloads[index]).digest("hex") })) });
+        const artifacts = names.map((name, index) => ({ id: index + 1, name: `kotlin-native-${name}`,
+          size_in_bytes: payloads[index].length, expired: outcome === "expired",
+          digest: "sha256:" + createHash("sha256").update(payloads[index]).digest("hex") }));
+        if (outcome === "missing-artifact") artifacts.pop();
+        if (outcome === "duplicate-artifact") artifacts.push(artifacts[0]);
+        return JSON.stringify({ artifacts });
       }
       const match = /\/artifacts\/([1-5])\/zip$/u.exec(endpoint);
       assert.ok(match);
-      const bytes = scenario === "bad-digest" ? Buffer.from("modified") : payloads[Number(match[1]) - 1];
+      const bytes = outcome === "bad-digest" ? Buffer.from("modified") : payloads[Number(match[1]) - 1];
       writeFileSync(options.stdio[1], bytes);
       return "";
     }
@@ -131,11 +141,38 @@ test("local staging can obtain only matching native-build artifacts without a pa
   assert.equal(readFileSync(join(f.destination, "me/really/crypto/0.4.7/crypto-0.4.7.jar"), "utf8"), "local publication");
 });
 
-for (const scenario of ["wrong-source", "expired", "bad-digest"]) {
+test("local staging reuses matching Maven preflight native artifacts when the standalone build is absent", async (t) => {
+  const f = fixture(t);
+  const calls = [];
+  const run = nativeBuildRunner(f, "preflight-valid");
+  await buildLocalMavenPublications(f.root, "0.4.7", SHA, f.destination, f.scratch, {
+    environment: {}, run: (command, args, ...rest) => {
+      calls.push({ command, args });
+      return run(command, args, ...rest);
+    },
+  });
+  const endpoints = calls.filter(({ command }) => command === "gh").map(({ args }) => args[3]);
+  assert.deepEqual(endpoints.slice(0, 2), [
+    `repos/reallyme/crypto/actions/workflows/jvm-native-resources.yml/runs?status=success&head_sha=${SHA}&per_page=100`,
+    `repos/reallyme/crypto/actions/workflows/kotlin-android-package-preflight.yml/runs?status=success&head_sha=${SHA}&per_page=100`,
+  ]);
+  assert.equal(endpoints.filter((endpoint) => endpoint.endsWith("/zip")).length, 5);
+  await verifyLocalNativeResources(join(f.scratch, "native-resources"), SHA);
+  assert.equal(readFileSync(join(f.destination, "me/really/crypto/0.4.7/crypto-0.4.7.jar"), "utf8"), "local publication");
+});
+
+for (const scenario of ["wrong-source", "expired", "bad-digest", "preflight-wrong-source", "preflight-expired",
+  "preflight-bad-digest", "preflight-wrong-workflow", "preflight-wrong-repository", "preflight-failed",
+  "preflight-in-progress", "preflight-missing-run", "preflight-missing-artifact", "preflight-duplicate-artifact"]) {
   test(`local staging rejects ${scenario} native-build artifacts`, async (t) => {
     const f = fixture(t);
+    const run = nativeBuildRunner(f, scenario);
     await assert.rejects(buildLocalMavenPublications(f.root, "0.4.7", SHA, f.destination, f.scratch, {
-      environment: {}, run: nativeBuildRunner(f, scenario),
+      environment: {}, run: (command, args, ...rest) => {
+        assert.ok(!command.endsWith("/gradlew"));
+        assert.ok(command !== "bash");
+        return run(command, args, ...rest);
+      },
     }), MavenPublicationError);
   });
 }

@@ -14,6 +14,9 @@ const REQUEST_TIMEOUT_MS = 120_000;
 const MAX_NATIVE_BYTES = 536_870_912;
 const MAX_MANIFEST_BYTES = 65_536;
 const NATIVE_ROOT = "me/really/crypto/native";
+const NATIVE_WORKFLOWS = Object.freeze([
+  "jvm-native-resources.yml", "kotlin-android-package-preflight.yml",
+]);
 const LOCAL_PUBLICATION_TOOLS = Object.freeze([
   "scripts/maven-central-bundle.local.sh", "scripts/maven_central_bundle.test.mjs",
   "scripts/build_maven_publications.mjs", "scripts/build_maven_publications.test.mjs",
@@ -132,12 +135,18 @@ async function acquireNativeResources(root, sourceSha, scratch, environment, run
   }
   const repository = "reallyme/crypto";
   const api = (path) => parseJson(run("gh", ["api", "--hostname", "github.com", `repos/${repository}/${path}`], "could not read native-build artifact metadata"));
-  const response = api(`actions/workflows/jvm-native-resources.yml/runs?status=success&head_sha=${sourceSha}&per_page=100`);
-  if (!record(response) || !Array.isArray(response.workflow_runs)) fail("invalid native-build run metadata");
-  const candidates = response.workflow_runs.filter((item) => record(item) && item.head_sha === sourceSha &&
-    item.status === "completed" && item.conclusion === "success" && item.path === ".github/workflows/jvm-native-resources.yml" &&
-    record(item.repository) && item.repository.full_name === repository && Number.isSafeInteger(item.id) && item.id > 0);
-  const selected = candidates.sort((left, right) => right.id - left.id)[0];
+  let selected;
+  // The Maven preflight builds the same five JNI artifacts. Reuse its verified
+  // output when no standalone native build exists for this exact commit.
+  for (const workflow of NATIVE_WORKFLOWS) {
+    const response = api(`actions/workflows/${workflow}/runs?status=success&head_sha=${sourceSha}&per_page=100`);
+    if (!record(response) || !Array.isArray(response.workflow_runs)) fail("invalid native-build run metadata");
+    const candidates = response.workflow_runs.filter((item) => record(item) && item.head_sha === sourceSha &&
+      item.status === "completed" && item.conclusion === "success" && item.path === `.github/workflows/${workflow}` &&
+      record(item.repository) && item.repository.full_name === repository && Number.isSafeInteger(item.id) && item.id > 0);
+    selected = candidates.sort((left, right) => right.id - left.id)[0];
+    if (selected !== undefined) break;
+  }
   if (selected === undefined) {
     fail("provide KOTLIN_NATIVE_RESOURCES_DIR for this source SHA, or run JVM Native Resources to build the other desktop platforms");
   }
