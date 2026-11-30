@@ -2644,6 +2644,12 @@ pub enum RngOutputKind {
     RNG_OUTPUT_KIND_ED25519_SEED = 500i32,
     /// One 16-byte SLH-DSA-SHA2-128s key-generation seed component.
     RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED = 1110i32,
+    /// One 16-byte SLH-DSA key-generation seed component.
+    RNG_OUTPUT_KIND_SLH_DSA_SEED_16 = 1111i32,
+    /// One 24-byte SLH-DSA key-generation seed component.
+    RNG_OUTPUT_KIND_SLH_DSA_SEED_24 = 1112i32,
+    /// One 32-byte SLH-DSA key-generation seed component.
+    RNG_OUTPUT_KIND_SLH_DSA_SEED_32 = 1113i32,
 }
 impl RngOutputKind {
     ///Idiomatic alias for [`Self::RNG_OUTPUT_KIND_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -2676,6 +2682,15 @@ impl RngOutputKind {
     ///Idiomatic alias for [`Self::RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const SlhDsaSha2128sSeed: Self = Self::RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED;
+    ///Idiomatic alias for [`Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_16`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSeed16: Self = Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_16;
+    ///Idiomatic alias for [`Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_24`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSeed24: Self = Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_24;
+    ///Idiomatic alias for [`Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_32`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSeed32: Self = Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_32;
 }
 impl ::core::default::Default for RngOutputKind {
     fn default() -> Self {
@@ -2734,6 +2749,15 @@ impl ::buffa::Enumeration for RngOutputKind {
                     Self::RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED,
                 )
             }
+            1111i32 => {
+                ::core::option::Option::Some(Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_16)
+            }
+            1112i32 => {
+                ::core::option::Option::Some(Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_24)
+            }
+            1113i32 => {
+                ::core::option::Option::Some(Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_32)
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -2754,6 +2778,9 @@ impl ::buffa::Enumeration for RngOutputKind {
             Self::RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED => {
                 "RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED"
             }
+            Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_16 => "RNG_OUTPUT_KIND_SLH_DSA_SEED_16",
+            Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_24 => "RNG_OUTPUT_KIND_SLH_DSA_SEED_24",
+            Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_32 => "RNG_OUTPUT_KIND_SLH_DSA_SEED_32",
         }
     }
     fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
@@ -2790,6 +2817,15 @@ impl ::buffa::Enumeration for RngOutputKind {
                     Self::RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED,
                 )
             }
+            "RNG_OUTPUT_KIND_SLH_DSA_SEED_16" => {
+                ::core::option::Option::Some(Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_16)
+            }
+            "RNG_OUTPUT_KIND_SLH_DSA_SEED_24" => {
+                ::core::option::Option::Some(Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_24)
+            }
+            "RNG_OUTPUT_KIND_SLH_DSA_SEED_32" => {
+                ::core::option::Option::Some(Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_32)
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -2805,6 +2841,9 @@ impl ::buffa::Enumeration for RngOutputKind {
             Self::RNG_OUTPUT_KIND_ML_DSA_87_SEED,
             Self::RNG_OUTPUT_KIND_ED25519_SEED,
             Self::RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED,
+            Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_16,
+            Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_24,
+            Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_32,
         ]
     }
 }

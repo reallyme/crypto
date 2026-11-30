@@ -893,6 +893,17 @@ pub enum KeyAlgorithm {
     KEY_ALGORITHM_ML_DSA_65 = 1010i32,
     KEY_ALGORITHM_ML_DSA_87 = 1020i32,
     KEY_ALGORITHM_SLH_DSA_SHA2_128S = 1100i32,
+    KEY_ALGORITHM_SLH_DSA_SHA2_128F = 1101i32,
+    KEY_ALGORITHM_SLH_DSA_SHA2_192S = 1102i32,
+    KEY_ALGORITHM_SLH_DSA_SHA2_192F = 1103i32,
+    KEY_ALGORITHM_SLH_DSA_SHA2_256S = 1104i32,
+    KEY_ALGORITHM_SLH_DSA_SHA2_256F = 1105i32,
+    KEY_ALGORITHM_SLH_DSA_SHAKE_128S = 1106i32,
+    KEY_ALGORITHM_SLH_DSA_SHAKE_128F = 1107i32,
+    KEY_ALGORITHM_SLH_DSA_SHAKE_192S = 1108i32,
+    KEY_ALGORITHM_SLH_DSA_SHAKE_192F = 1109i32,
+    KEY_ALGORITHM_SLH_DSA_SHAKE_256S = 1110i32,
+    KEY_ALGORITHM_SLH_DSA_SHAKE_256F = 1111i32,
     KEY_ALGORITHM_ML_KEM_512 = 2000i32,
     KEY_ALGORITHM_ML_KEM_768 = 2010i32,
     KEY_ALGORITHM_ML_KEM_1024 = 2020i32,
@@ -932,6 +943,39 @@ impl KeyAlgorithm {
     ///Idiomatic alias for [`Self::KEY_ALGORITHM_SLH_DSA_SHA2_128S`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const SlhDsaSha2128s: Self = Self::KEY_ALGORITHM_SLH_DSA_SHA2_128S;
+    ///Idiomatic alias for [`Self::KEY_ALGORITHM_SLH_DSA_SHA2_128F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2128f: Self = Self::KEY_ALGORITHM_SLH_DSA_SHA2_128F;
+    ///Idiomatic alias for [`Self::KEY_ALGORITHM_SLH_DSA_SHA2_192S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2192s: Self = Self::KEY_ALGORITHM_SLH_DSA_SHA2_192S;
+    ///Idiomatic alias for [`Self::KEY_ALGORITHM_SLH_DSA_SHA2_192F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2192f: Self = Self::KEY_ALGORITHM_SLH_DSA_SHA2_192F;
+    ///Idiomatic alias for [`Self::KEY_ALGORITHM_SLH_DSA_SHA2_256S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2256s: Self = Self::KEY_ALGORITHM_SLH_DSA_SHA2_256S;
+    ///Idiomatic alias for [`Self::KEY_ALGORITHM_SLH_DSA_SHA2_256F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2256f: Self = Self::KEY_ALGORITHM_SLH_DSA_SHA2_256F;
+    ///Idiomatic alias for [`Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake128s: Self = Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128S;
+    ///Idiomatic alias for [`Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake128f: Self = Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128F;
+    ///Idiomatic alias for [`Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake192s: Self = Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192S;
+    ///Idiomatic alias for [`Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake192f: Self = Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192F;
+    ///Idiomatic alias for [`Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake256s: Self = Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256S;
+    ///Idiomatic alias for [`Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake256f: Self = Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256F;
     ///Idiomatic alias for [`Self::KEY_ALGORITHM_ML_KEM_512`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const MlKem512: Self = Self::KEY_ALGORITHM_ML_KEM_512;
@@ -999,6 +1043,39 @@ impl ::buffa::Enumeration for KeyAlgorithm {
             1100i32 => {
                 ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHA2_128S)
             }
+            1101i32 => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHA2_128F)
+            }
+            1102i32 => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHA2_192S)
+            }
+            1103i32 => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHA2_192F)
+            }
+            1104i32 => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHA2_256S)
+            }
+            1105i32 => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHA2_256F)
+            }
+            1106i32 => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128S)
+            }
+            1107i32 => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128F)
+            }
+            1108i32 => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192S)
+            }
+            1109i32 => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192F)
+            }
+            1110i32 => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256S)
+            }
+            1111i32 => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256F)
+            }
             2000i32 => ::core::option::Option::Some(Self::KEY_ALGORITHM_ML_KEM_512),
             2010i32 => ::core::option::Option::Some(Self::KEY_ALGORITHM_ML_KEM_768),
             2020i32 => ::core::option::Option::Some(Self::KEY_ALGORITHM_ML_KEM_1024),
@@ -1022,6 +1099,17 @@ impl ::buffa::Enumeration for KeyAlgorithm {
             Self::KEY_ALGORITHM_ML_DSA_65 => "KEY_ALGORITHM_ML_DSA_65",
             Self::KEY_ALGORITHM_ML_DSA_87 => "KEY_ALGORITHM_ML_DSA_87",
             Self::KEY_ALGORITHM_SLH_DSA_SHA2_128S => "KEY_ALGORITHM_SLH_DSA_SHA2_128S",
+            Self::KEY_ALGORITHM_SLH_DSA_SHA2_128F => "KEY_ALGORITHM_SLH_DSA_SHA2_128F",
+            Self::KEY_ALGORITHM_SLH_DSA_SHA2_192S => "KEY_ALGORITHM_SLH_DSA_SHA2_192S",
+            Self::KEY_ALGORITHM_SLH_DSA_SHA2_192F => "KEY_ALGORITHM_SLH_DSA_SHA2_192F",
+            Self::KEY_ALGORITHM_SLH_DSA_SHA2_256S => "KEY_ALGORITHM_SLH_DSA_SHA2_256S",
+            Self::KEY_ALGORITHM_SLH_DSA_SHA2_256F => "KEY_ALGORITHM_SLH_DSA_SHA2_256F",
+            Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128S => "KEY_ALGORITHM_SLH_DSA_SHAKE_128S",
+            Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128F => "KEY_ALGORITHM_SLH_DSA_SHAKE_128F",
+            Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192S => "KEY_ALGORITHM_SLH_DSA_SHAKE_192S",
+            Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192F => "KEY_ALGORITHM_SLH_DSA_SHAKE_192F",
+            Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256S => "KEY_ALGORITHM_SLH_DSA_SHAKE_256S",
+            Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256F => "KEY_ALGORITHM_SLH_DSA_SHAKE_256F",
             Self::KEY_ALGORITHM_ML_KEM_512 => "KEY_ALGORITHM_ML_KEM_512",
             Self::KEY_ALGORITHM_ML_KEM_768 => "KEY_ALGORITHM_ML_KEM_768",
             Self::KEY_ALGORITHM_ML_KEM_1024 => "KEY_ALGORITHM_ML_KEM_1024",
@@ -1063,6 +1151,39 @@ impl ::buffa::Enumeration for KeyAlgorithm {
             "KEY_ALGORITHM_SLH_DSA_SHA2_128S" => {
                 ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHA2_128S)
             }
+            "KEY_ALGORITHM_SLH_DSA_SHA2_128F" => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHA2_128F)
+            }
+            "KEY_ALGORITHM_SLH_DSA_SHA2_192S" => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHA2_192S)
+            }
+            "KEY_ALGORITHM_SLH_DSA_SHA2_192F" => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHA2_192F)
+            }
+            "KEY_ALGORITHM_SLH_DSA_SHA2_256S" => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHA2_256S)
+            }
+            "KEY_ALGORITHM_SLH_DSA_SHA2_256F" => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHA2_256F)
+            }
+            "KEY_ALGORITHM_SLH_DSA_SHAKE_128S" => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128S)
+            }
+            "KEY_ALGORITHM_SLH_DSA_SHAKE_128F" => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128F)
+            }
+            "KEY_ALGORITHM_SLH_DSA_SHAKE_192S" => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192S)
+            }
+            "KEY_ALGORITHM_SLH_DSA_SHAKE_192F" => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192F)
+            }
+            "KEY_ALGORITHM_SLH_DSA_SHAKE_256S" => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256S)
+            }
+            "KEY_ALGORITHM_SLH_DSA_SHAKE_256F" => {
+                ::core::option::Option::Some(Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256F)
+            }
             "KEY_ALGORITHM_ML_KEM_512" => {
                 ::core::option::Option::Some(Self::KEY_ALGORITHM_ML_KEM_512)
             }
@@ -1091,6 +1212,17 @@ impl ::buffa::Enumeration for KeyAlgorithm {
             Self::KEY_ALGORITHM_ML_DSA_65,
             Self::KEY_ALGORITHM_ML_DSA_87,
             Self::KEY_ALGORITHM_SLH_DSA_SHA2_128S,
+            Self::KEY_ALGORITHM_SLH_DSA_SHA2_128F,
+            Self::KEY_ALGORITHM_SLH_DSA_SHA2_192S,
+            Self::KEY_ALGORITHM_SLH_DSA_SHA2_192F,
+            Self::KEY_ALGORITHM_SLH_DSA_SHA2_256S,
+            Self::KEY_ALGORITHM_SLH_DSA_SHA2_256F,
+            Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128S,
+            Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128F,
+            Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192S,
+            Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192F,
+            Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256S,
+            Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256F,
             Self::KEY_ALGORITHM_ML_KEM_512,
             Self::KEY_ALGORITHM_ML_KEM_768,
             Self::KEY_ALGORITHM_ML_KEM_1024,
@@ -1498,7 +1630,19 @@ pub enum SignatureAlgorithm {
     SIGNATURE_ALGORITHM_ML_DSA_44 = 1000i32,
     SIGNATURE_ALGORITHM_ML_DSA_65 = 1010i32,
     SIGNATURE_ALGORITHM_ML_DSA_87 = 1020i32,
+    /// SLH-DSA suites use pure FIPS 205 with an empty context and deterministic signing.
     SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S = 1100i32,
+    SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F = 1101i32,
+    SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S = 1102i32,
+    SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F = 1103i32,
+    SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S = 1104i32,
+    SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F = 1105i32,
+    SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S = 1106i32,
+    SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F = 1107i32,
+    SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S = 1108i32,
+    SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F = 1109i32,
+    SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S = 1110i32,
+    SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F = 1111i32,
 }
 impl SignatureAlgorithm {
     ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -1558,6 +1702,39 @@ impl SignatureAlgorithm {
     ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const SlhDsaSha2128s: Self = Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S;
+    ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2128f: Self = Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F;
+    ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2192s: Self = Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S;
+    ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2192f: Self = Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F;
+    ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2256s: Self = Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S;
+    ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaSha2256f: Self = Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F;
+    ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake128s: Self = Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S;
+    ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake128f: Self = Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F;
+    ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake192s: Self = Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S;
+    ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake192f: Self = Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F;
+    ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake256s: Self = Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S;
+    ///Idiomatic alias for [`Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const SlhDsaShake256f: Self = Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F;
 }
 impl ::core::default::Default for SignatureAlgorithm {
     fn default() -> Self {
@@ -1665,6 +1842,51 @@ impl ::buffa::Enumeration for SignatureAlgorithm {
             1100i32 => {
                 ::core::option::Option::Some(Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S)
             }
+            1101i32 => {
+                ::core::option::Option::Some(Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F)
+            }
+            1102i32 => {
+                ::core::option::Option::Some(Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S)
+            }
+            1103i32 => {
+                ::core::option::Option::Some(Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F)
+            }
+            1104i32 => {
+                ::core::option::Option::Some(Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S)
+            }
+            1105i32 => {
+                ::core::option::Option::Some(Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F)
+            }
+            1106i32 => {
+                ::core::option::Option::Some(
+                    Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S,
+                )
+            }
+            1107i32 => {
+                ::core::option::Option::Some(
+                    Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F,
+                )
+            }
+            1108i32 => {
+                ::core::option::Option::Some(
+                    Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S,
+                )
+            }
+            1109i32 => {
+                ::core::option::Option::Some(
+                    Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F,
+                )
+            }
+            1110i32 => {
+                ::core::option::Option::Some(
+                    Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S,
+                )
+            }
+            1111i32 => {
+                ::core::option::Option::Some(
+                    Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -1719,6 +1941,39 @@ impl ::buffa::Enumeration for SignatureAlgorithm {
             Self::SIGNATURE_ALGORITHM_ML_DSA_87 => "SIGNATURE_ALGORITHM_ML_DSA_87",
             Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S => {
                 "SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S"
+            }
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F => {
+                "SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F"
+            }
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S => {
+                "SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S"
+            }
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F => {
+                "SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F"
+            }
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S => {
+                "SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S"
+            }
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F => {
+                "SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F"
+            }
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S => {
+                "SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S"
+            }
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F => {
+                "SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F"
+            }
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S => {
+                "SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S"
+            }
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F => {
+                "SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F"
+            }
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S => {
+                "SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S"
+            }
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F => {
+                "SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F"
             }
         }
     }
@@ -1799,6 +2054,51 @@ impl ::buffa::Enumeration for SignatureAlgorithm {
             "SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S" => {
                 ::core::option::Option::Some(Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S)
             }
+            "SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F" => {
+                ::core::option::Option::Some(Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F)
+            }
+            "SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S" => {
+                ::core::option::Option::Some(Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S)
+            }
+            "SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F" => {
+                ::core::option::Option::Some(Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F)
+            }
+            "SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S" => {
+                ::core::option::Option::Some(Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S)
+            }
+            "SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F" => {
+                ::core::option::Option::Some(Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F)
+            }
+            "SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S" => {
+                ::core::option::Option::Some(
+                    Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S,
+                )
+            }
+            "SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F" => {
+                ::core::option::Option::Some(
+                    Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F,
+                )
+            }
+            "SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S" => {
+                ::core::option::Option::Some(
+                    Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S,
+                )
+            }
+            "SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F" => {
+                ::core::option::Option::Some(
+                    Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F,
+                )
+            }
+            "SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S" => {
+                ::core::option::Option::Some(
+                    Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S,
+                )
+            }
+            "SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F" => {
+                ::core::option::Option::Some(
+                    Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -1823,6 +2123,17 @@ impl ::buffa::Enumeration for SignatureAlgorithm {
             Self::SIGNATURE_ALGORITHM_ML_DSA_65,
             Self::SIGNATURE_ALGORITHM_ML_DSA_87,
             Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S,
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F,
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S,
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F,
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S,
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F,
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S,
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F,
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S,
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F,
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S,
+            Self::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F,
         ]
     }
 }
@@ -35148,6 +35459,8 @@ pub struct CryptoSignatureDeriveKeyPairRequest {
         ::buffa::Inline<CryptoAlgorithmIdentifier>,
     >,
     /// Secret-bearing seed or private key input, depending on the algorithm.
+    /// SLH-DSA uses SK.seed || SK.prf || PK.seed, each 16, 24, or 32 bytes
+    /// as determined by the parameter set.
     ///
     /// Field 2: `secret_key`
     #[serde(

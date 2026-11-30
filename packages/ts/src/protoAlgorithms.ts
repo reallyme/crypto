@@ -75,6 +75,28 @@ export const signatureAlgorithmFromProto = (
       return "ML-DSA-87";
     case SignatureAlgorithm.SLH_DSA_SHA2_128S:
       return "SLH-DSA-SHA2-128s";
+    case SignatureAlgorithm.SLH_DSA_SHA2_128F:
+      return "SLH-DSA-SHA2-128f";
+    case SignatureAlgorithm.SLH_DSA_SHA2_192S:
+      return "SLH-DSA-SHA2-192s";
+    case SignatureAlgorithm.SLH_DSA_SHA2_192F:
+      return "SLH-DSA-SHA2-192f";
+    case SignatureAlgorithm.SLH_DSA_SHA2_256S:
+      return "SLH-DSA-SHA2-256s";
+    case SignatureAlgorithm.SLH_DSA_SHA2_256F:
+      return "SLH-DSA-SHA2-256f";
+    case SignatureAlgorithm.SLH_DSA_SHAKE_128S:
+      return "SLH-DSA-SHAKE-128s";
+    case SignatureAlgorithm.SLH_DSA_SHAKE_128F:
+      return "SLH-DSA-SHAKE-128f";
+    case SignatureAlgorithm.SLH_DSA_SHAKE_192S:
+      return "SLH-DSA-SHAKE-192s";
+    case SignatureAlgorithm.SLH_DSA_SHAKE_192F:
+      return "SLH-DSA-SHAKE-192f";
+    case SignatureAlgorithm.SLH_DSA_SHAKE_256S:
+      return "SLH-DSA-SHAKE-256s";
+    case SignatureAlgorithm.SLH_DSA_SHAKE_256F:
+      return "SLH-DSA-SHAKE-256f";
     default:
       throw new ReallyMeCryptoError("unsupported-algorithm");
   }
@@ -120,6 +142,28 @@ export const signatureAlgorithmToProto = (
       return SignatureAlgorithm.ML_DSA_87;
     case "SLH-DSA-SHA2-128s":
       return SignatureAlgorithm.SLH_DSA_SHA2_128S;
+    case "SLH-DSA-SHA2-128f":
+      return SignatureAlgorithm.SLH_DSA_SHA2_128F;
+    case "SLH-DSA-SHA2-192s":
+      return SignatureAlgorithm.SLH_DSA_SHA2_192S;
+    case "SLH-DSA-SHA2-192f":
+      return SignatureAlgorithm.SLH_DSA_SHA2_192F;
+    case "SLH-DSA-SHA2-256s":
+      return SignatureAlgorithm.SLH_DSA_SHA2_256S;
+    case "SLH-DSA-SHA2-256f":
+      return SignatureAlgorithm.SLH_DSA_SHA2_256F;
+    case "SLH-DSA-SHAKE-128s":
+      return SignatureAlgorithm.SLH_DSA_SHAKE_128S;
+    case "SLH-DSA-SHAKE-128f":
+      return SignatureAlgorithm.SLH_DSA_SHAKE_128F;
+    case "SLH-DSA-SHAKE-192s":
+      return SignatureAlgorithm.SLH_DSA_SHAKE_192S;
+    case "SLH-DSA-SHAKE-192f":
+      return SignatureAlgorithm.SLH_DSA_SHAKE_192F;
+    case "SLH-DSA-SHAKE-256s":
+      return SignatureAlgorithm.SLH_DSA_SHAKE_256S;
+    case "SLH-DSA-SHAKE-256f":
+      return SignatureAlgorithm.SLH_DSA_SHAKE_256F;
   }
 };
 

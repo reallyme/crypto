@@ -92,6 +92,30 @@ public enum RngOutputKind
    * <code>RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED = 1110;</code>
    */
   RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED(1110),
+  /**
+   * <pre>
+   * One 16-byte SLH-DSA key-generation seed component.
+   * </pre>
+   *
+   * <code>RNG_OUTPUT_KIND_SLH_DSA_SEED_16 = 1111;</code>
+   */
+  RNG_OUTPUT_KIND_SLH_DSA_SEED_16(1111),
+  /**
+   * <pre>
+   * One 24-byte SLH-DSA key-generation seed component.
+   * </pre>
+   *
+   * <code>RNG_OUTPUT_KIND_SLH_DSA_SEED_24 = 1112;</code>
+   */
+  RNG_OUTPUT_KIND_SLH_DSA_SEED_24(1112),
+  /**
+   * <pre>
+   * One 32-byte SLH-DSA key-generation seed component.
+   * </pre>
+   *
+   * <code>RNG_OUTPUT_KIND_SLH_DSA_SEED_32 = 1113;</code>
+   */
+  RNG_OUTPUT_KIND_SLH_DSA_SEED_32(1113),
   UNRECOGNIZED(-1),
   ;
 
@@ -171,6 +195,30 @@ public enum RngOutputKind
    * <code>RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED = 1110;</code>
    */
   public static final int RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED_VALUE = 1110;
+  /**
+   * <pre>
+   * One 16-byte SLH-DSA key-generation seed component.
+   * </pre>
+   *
+   * <code>RNG_OUTPUT_KIND_SLH_DSA_SEED_16 = 1111;</code>
+   */
+  public static final int RNG_OUTPUT_KIND_SLH_DSA_SEED_16_VALUE = 1111;
+  /**
+   * <pre>
+   * One 24-byte SLH-DSA key-generation seed component.
+   * </pre>
+   *
+   * <code>RNG_OUTPUT_KIND_SLH_DSA_SEED_24 = 1112;</code>
+   */
+  public static final int RNG_OUTPUT_KIND_SLH_DSA_SEED_24_VALUE = 1112;
+  /**
+   * <pre>
+   * One 32-byte SLH-DSA key-generation seed component.
+   * </pre>
+   *
+   * <code>RNG_OUTPUT_KIND_SLH_DSA_SEED_32 = 1113;</code>
+   */
+  public static final int RNG_OUTPUT_KIND_SLH_DSA_SEED_32_VALUE = 1113;
 
 
   @java.lang.Override
@@ -203,6 +251,9 @@ public enum RngOutputKind
       case 1100: return RNG_OUTPUT_KIND_ML_DSA_87_SEED;
       case 500: return RNG_OUTPUT_KIND_ED25519_SEED;
       case 1110: return RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED;
+      case 1111: return RNG_OUTPUT_KIND_SLH_DSA_SEED_16;
+      case 1112: return RNG_OUTPUT_KIND_SLH_DSA_SEED_24;
+      case 1113: return RNG_OUTPUT_KIND_SLH_DSA_SEED_32;
       default: return null;
     }
   }

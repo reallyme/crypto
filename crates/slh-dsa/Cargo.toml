@@ -4,14 +4,14 @@
 
 [package]
 name = "reallyme-crypto-slh-dsa"
-version = "0.4.7"
+version = "0.4.8"
 include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE", "/NOTICE"]
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = true
-description = "SLH-DSA-SHA2-128s signature primitive for ReallyMe Crypto."
+description = "Pure FIPS 205 SLH-DSA signature primitives for ReallyMe Crypto."
 readme = "README.md"
 
 [lib]
@@ -23,16 +23,19 @@ native = [
     "crypto-csprng/native",
     "dep:crypto-csprng",
     "dep:slh-dsa",
+    "dep:hybrid-array",
 ]
 wasm = [
     "crypto-csprng/wasm",
     "dep:crypto-csprng",
     "dep:slh-dsa",
+    "dep:hybrid-array",
 ]
 
 [dependencies]
-crypto-core = { package = "reallyme-crypto-core", version = "=0.4.7", path = "../crypto/core" }
-crypto-csprng = { package = "reallyme-crypto-csprng", version = "=0.4.7", path = "../csprng", optional = true, default-features = false }
+crypto-core = { package = "reallyme-crypto-core", version = "=0.4.8", path = "../crypto/core" }
+crypto-csprng = { package = "reallyme-crypto-csprng", version = "=0.4.8", path = "../csprng", optional = true, default-features = false }
+hybrid-array = { workspace = true, optional = true }
 zeroize = { workspace = true }
 slh-dsa = { workspace = true, features = ["zeroize"], optional = true }
 

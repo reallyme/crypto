@@ -203,17 +203,27 @@ const allowedWasmImportNames = [
   /^__wbg_length_[0-9a-f]+$/,
   /^__wbg_prototypesetcall_[0-9a-f]+$/,
   /^__wbg_new_from_slice_[0-9a-f]+$/,
-  /^__wbg_fill_6ab2ffab47cad7ab$/,
   /^__wbg_set_[0-9a-f]+$/,
   /^__wbg_getRandomValues_[0-9a-f]+$/,
   /^__wbg___wbindgen_throw_[0-9a-f]+$/,
   /^__wbindgen_init_externref_table$/,
   /^__wbindgen_cast_[0-9a-f]+$/,
-  /^__wbindgen_generic_000000000000000[12]$/,
 ];
 // wasm-bindgen 0.2.130 emits these helpers. Review their exact glue
 // so the allowlist cannot silently admit a new ambient JavaScript dependency.
 const reviewedWasmImports = [
+  {
+    // SLH-DSA suite validation must distinguish JS numbers from coercible values.
+    name: "__wbg___wbindgen_number_get_934b640d0889af78",
+    body: [
+      "__wbg___wbindgen_number_get_934b640d0889af78: function(arg0, arg1) {",
+      "            const obj = arg1;",
+      "            const ret = typeof(obj) === 'number' ? obj : undefined;",
+      "            getDataViewMemory0().setFloat64((arg0 >>> 0) + 8 * 1, isLikeNone(ret) ? 0 : ret, true);",
+      "            getDataViewMemory0().setInt32((arg0 >>> 0) + 4 * 0, !isLikeNone(ret), true);",
+      "        },",
+    ].join("\n"),
+  },
   {
     name: "__wbg_fill_6ab2ffab47cad7ab",
     body: [
@@ -255,7 +265,8 @@ for (const wasmImport of WebAssembly.Module.imports(wasmModule)) {
   const allowed =
     wasmImport.module === "./reallyme_crypto_wasm_bg.js" &&
     wasmImport.kind === "function" &&
-    allowedWasmImportNames.some((pattern) => pattern.test(wasmImport.name));
+    (allowedWasmImportNames.some((pattern) => pattern.test(wasmImport.name)) ||
+      reviewedWasmImports.some(({ name }) => name === wasmImport.name));
   if (!allowed) {
     // Keep this as a hard failure: a semantic import here could otherwise make
     // generated WASM glue reference an ambient crypto-provider global.

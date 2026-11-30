@@ -24,6 +24,12 @@ pub enum RngOutputKind {
     Ed25519Seed,
     /// One 16-byte SLH-DSA-SHA2-128s key-generation seed component.
     SlhDsaSha2_128sSeed,
+    /// One 32-byte SLH-DSA key-generation seed component.
+    SlhDsaSeed32,
+    /// One 24-byte SLH-DSA key-generation seed component.
+    SlhDsaSeed24,
+    /// One 16-byte SLH-DSA key-generation seed component.
+    SlhDsaSeed16,
 }
 
 impl core::fmt::Display for RngOutputKind {
@@ -38,6 +44,9 @@ impl core::fmt::Display for RngOutputKind {
             RngOutputKind::MlDsa87Seed => "ML-DSA-87 seed",
             RngOutputKind::Ed25519Seed => "Ed25519 seed",
             RngOutputKind::SlhDsaSha2_128sSeed => "SLH-DSA-SHA2-128s seed",
+            RngOutputKind::SlhDsaSeed32 => "SLH-DSA seed (32 bytes)",
+            RngOutputKind::SlhDsaSeed24 => "SLH-DSA seed (24 bytes)",
+            RngOutputKind::SlhDsaSeed16 => "SLH-DSA seed (16 bytes)",
         };
         write!(f, "{detail}")
     }

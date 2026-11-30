@@ -16,6 +16,7 @@ pub mod error;
 mod sec1;
 #[path = "clear_retired_stack.rs"]
 mod sensitive_stack;
+mod slh_dsa;
 
 /// Random output-purpose vocabulary shared with entropy providers.
 pub mod random;
@@ -31,6 +32,7 @@ pub use random::RngOutputKind;
 pub use sec1::has_standard_sec1_encoding;
 #[doc(hidden)]
 pub use sensitive_stack::{with_sensitive_large_stack, with_sensitive_stack};
+pub use slh_dsa::SlhDsaSizes;
 
 /// Owner-local conversions from schema-defined algorithm identities.
 #[cfg(feature = "protobuf")]

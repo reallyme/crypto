@@ -16,7 +16,7 @@ mod native;
 
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub use native::{
-    decode_slh_dsa_sha2_128s_public_key, derive_slh_dsa_sha2_128s_keypair,
-    encode_slh_dsa_sha2_128s_public_key, generate_slh_dsa_sha2_128s_keypair,
-    sign_slh_dsa_sha2_128s, verify_slh_dsa_sha2_128s,
+    decode_slh_dsa_sha2_128s_public_key, derive_keypair, derive_slh_dsa_sha2_128s_keypair,
+    encode_slh_dsa_sha2_128s_public_key, generate_keypair, generate_slh_dsa_sha2_128s_keypair,
+    sign, sign_slh_dsa_sha2_128s, verify, verify_slh_dsa_sha2_128s,
 };

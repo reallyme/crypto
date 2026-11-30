@@ -4,6 +4,7 @@
 
 package me.really.crypto
 
+import com.google.gson.JsonParser
 import java.math.BigInteger
 import java.nio.file.Files
 import java.nio.file.Path
@@ -280,6 +281,48 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
                 publicKey,
             )
         }
+    }
+
+    @Test
+    fun slhDsaOpenSslVectorsVerifyThroughJniForEverySuite() {
+        val path = Path.of("..", "..", "vectors", "slh_dsa_openssl_pure.json")
+        val fixture = JsonParser.parseString(Files.readString(path)).asJsonObject
+        val message = base64UrlBytes(fixture.get("message").asString)
+        val covered = mutableSetOf<ReallyMeSignatureAlgorithm>()
+        for (element in fixture.getAsJsonArray("vectors")) {
+            val vector = element.asJsonObject
+            val name = vector.get("algorithm").asString
+            val algorithm = ReallyMeSignatureAlgorithm.entries.single { it.algorithmName == name }
+            assertTrue(covered.add(algorithm))
+            val publicKey = base64UrlBytes(vector.get("public_key").asString)
+            val signature = base64UrlBytes(vector.get("signature").asString)
+            ReallyMeCrypto.verify(algorithm, signature, message, publicKey)
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeCrypto.verify(algorithm, signature.copyOfRange(1, signature.size), message, publicKey)
+            }
+            if (algorithm == ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192S ||
+                algorithm == ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F
+            ) {
+                val secretKey = base64UrlBytes(vector.get("secret_key").asString)
+                try {
+                    assertContentEquals(signature, ReallyMeCrypto.sign(algorithm, message, secretKey))
+                    val generated = ReallyMeCrypto.generateKeyPair(algorithm)
+                    try {
+                        assertEquals(publicKey.size, generated.publicKey.size)
+                        assertEquals(secretKey.size, generated.secretKey.size)
+                    } finally {
+                        generated.secretKey.fill(0)
+                    }
+                } finally {
+                    secretKey.fill(0)
+                }
+            }
+            signature[0] = signature[0].inc()
+            assertFailsWith<ReallyMeCryptoException.InvalidSignature> {
+                ReallyMeCrypto.verify(algorithm, signature, message, publicKey)
+            }
+        }
+        assertEquals(12, covered.size)
     }
 
     @Test

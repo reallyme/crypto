@@ -299,6 +299,17 @@ public nonisolated enum ReallyMeProtoKeyAlgorithm: SwiftProtobuf.Enum, Swift.Cas
   case mlDsa65 // = 1010
   case mlDsa87 // = 1020
   case slhDsaSha2128S // = 1100
+  case slhDsaSha2128F // = 1101
+  case slhDsaSha2192S // = 1102
+  case slhDsaSha2192F // = 1103
+  case slhDsaSha2256S // = 1104
+  case slhDsaSha2256F // = 1105
+  case slhDsaShake128S // = 1106
+  case slhDsaShake128F // = 1107
+  case slhDsaShake192S // = 1108
+  case slhDsaShake192F // = 1109
+  case slhDsaShake256S // = 1110
+  case slhDsaShake256F // = 1111
   case mlKem512 // = 2000
   case mlKem768 // = 2010
   case mlKem1024 // = 2020
@@ -322,6 +333,17 @@ public nonisolated enum ReallyMeProtoKeyAlgorithm: SwiftProtobuf.Enum, Swift.Cas
     case 1010: self = .mlDsa65
     case 1020: self = .mlDsa87
     case 1100: self = .slhDsaSha2128S
+    case 1101: self = .slhDsaSha2128F
+    case 1102: self = .slhDsaSha2192S
+    case 1103: self = .slhDsaSha2192F
+    case 1104: self = .slhDsaSha2256S
+    case 1105: self = .slhDsaSha2256F
+    case 1106: self = .slhDsaShake128S
+    case 1107: self = .slhDsaShake128F
+    case 1108: self = .slhDsaShake192S
+    case 1109: self = .slhDsaShake192F
+    case 1110: self = .slhDsaShake256S
+    case 1111: self = .slhDsaShake256F
     case 2000: self = .mlKem512
     case 2010: self = .mlKem768
     case 2020: self = .mlKem1024
@@ -343,6 +365,17 @@ public nonisolated enum ReallyMeProtoKeyAlgorithm: SwiftProtobuf.Enum, Swift.Cas
     case .mlDsa65: return 1010
     case .mlDsa87: return 1020
     case .slhDsaSha2128S: return 1100
+    case .slhDsaSha2128F: return 1101
+    case .slhDsaSha2192S: return 1102
+    case .slhDsaSha2192F: return 1103
+    case .slhDsaSha2256S: return 1104
+    case .slhDsaSha2256F: return 1105
+    case .slhDsaShake128S: return 1106
+    case .slhDsaShake128F: return 1107
+    case .slhDsaShake192S: return 1108
+    case .slhDsaShake192F: return 1109
+    case .slhDsaShake256S: return 1110
+    case .slhDsaShake256F: return 1111
     case .mlKem512: return 2000
     case .mlKem768: return 2010
     case .mlKem1024: return 2020
@@ -364,6 +397,17 @@ public nonisolated enum ReallyMeProtoKeyAlgorithm: SwiftProtobuf.Enum, Swift.Cas
     .mlDsa65,
     .mlDsa87,
     .slhDsaSha2128S,
+    .slhDsaSha2128F,
+    .slhDsaSha2192S,
+    .slhDsaSha2192F,
+    .slhDsaSha2256S,
+    .slhDsaSha2256F,
+    .slhDsaShake128S,
+    .slhDsaShake128F,
+    .slhDsaShake192S,
+    .slhDsaShake192F,
+    .slhDsaShake256S,
+    .slhDsaShake256F,
     .mlKem512,
     .mlKem768,
     .mlKem1024,
@@ -554,7 +598,20 @@ public nonisolated enum ReallyMeProtoSignatureAlgorithm: SwiftProtobuf.Enum, Swi
   case mlDsa44 // = 1000
   case mlDsa65 // = 1010
   case mlDsa87 // = 1020
+
+  /// SLH-DSA suites use pure FIPS 205 with an empty context and deterministic signing.
   case slhDsaSha2128S // = 1100
+  case slhDsaSha2128F // = 1101
+  case slhDsaSha2192S // = 1102
+  case slhDsaSha2192F // = 1103
+  case slhDsaSha2256S // = 1104
+  case slhDsaSha2256F // = 1105
+  case slhDsaShake128S // = 1106
+  case slhDsaShake128F // = 1107
+  case slhDsaShake192S // = 1108
+  case slhDsaShake192F // = 1109
+  case slhDsaShake256S // = 1110
+  case slhDsaShake256F // = 1111
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -582,6 +639,17 @@ public nonisolated enum ReallyMeProtoSignatureAlgorithm: SwiftProtobuf.Enum, Swi
     case 1010: self = .mlDsa65
     case 1020: self = .mlDsa87
     case 1100: self = .slhDsaSha2128S
+    case 1101: self = .slhDsaSha2128F
+    case 1102: self = .slhDsaSha2192S
+    case 1103: self = .slhDsaSha2192F
+    case 1104: self = .slhDsaSha2256S
+    case 1105: self = .slhDsaSha2256F
+    case 1106: self = .slhDsaShake128S
+    case 1107: self = .slhDsaShake128F
+    case 1108: self = .slhDsaShake192S
+    case 1109: self = .slhDsaShake192F
+    case 1110: self = .slhDsaShake256S
+    case 1111: self = .slhDsaShake256F
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -607,6 +675,17 @@ public nonisolated enum ReallyMeProtoSignatureAlgorithm: SwiftProtobuf.Enum, Swi
     case .mlDsa65: return 1010
     case .mlDsa87: return 1020
     case .slhDsaSha2128S: return 1100
+    case .slhDsaSha2128F: return 1101
+    case .slhDsaSha2192S: return 1102
+    case .slhDsaSha2192F: return 1103
+    case .slhDsaSha2256S: return 1104
+    case .slhDsaSha2256F: return 1105
+    case .slhDsaShake128S: return 1106
+    case .slhDsaShake128F: return 1107
+    case .slhDsaShake192S: return 1108
+    case .slhDsaShake192F: return 1109
+    case .slhDsaShake256S: return 1110
+    case .slhDsaShake256F: return 1111
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -632,6 +711,17 @@ public nonisolated enum ReallyMeProtoSignatureAlgorithm: SwiftProtobuf.Enum, Swi
     .mlDsa65,
     .mlDsa87,
     .slhDsaSha2128S,
+    .slhDsaSha2128F,
+    .slhDsaSha2192S,
+    .slhDsaSha2192F,
+    .slhDsaSha2256S,
+    .slhDsaSha2256F,
+    .slhDsaShake128S,
+    .slhDsaShake128F,
+    .slhDsaShake192S,
+    .slhDsaShake192F,
+    .slhDsaShake256S,
+    .slhDsaShake256F,
   ]
 
 }
@@ -4448,6 +4538,8 @@ public nonisolated struct ReallyMeProtoCryptoSignatureDeriveKeyPairRequest: Send
   public mutating func clearAlgorithm() {self._algorithm = nil}
 
   /// Secret-bearing seed or private key input, depending on the algorithm.
+  /// SLH-DSA uses SK.seed || SK.prf || PK.seed, each 16, 24, or 32 bytes
+  /// as determined by the parameter set.
   public var secretKey: Data = Data()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -8464,7 +8556,7 @@ nonisolated extension ReallyMeProtoCryptoAlgorithmFamily: SwiftProtobuf._ProtoNa
 }
 
 nonisolated extension ReallyMeProtoKeyAlgorithm: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0KEY_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}KEY_ALGORITHM_ED25519\0\u{2}\u{a}KEY_ALGORITHM_X25519\0\u{2}Z\u{1}KEY_ALGORITHM_P256\0\u{2}\u{a}KEY_ALGORITHM_P384\0\u{2}\u{a}KEY_ALGORITHM_P521\0\u{2}\u{a}KEY_ALGORITHM_SECP256K1\0\u{2}B\u{c}KEY_ALGORITHM_ML_DSA_44\0\u{2}\u{a}KEY_ALGORITHM_ML_DSA_65\0\u{2}\u{a}KEY_ALGORITHM_ML_DSA_87\0\u{2}P\u{1}KEY_ALGORITHM_SLH_DSA_SHA2_128S\0\u{2}D\u{e}KEY_ALGORITHM_ML_KEM_512\0\u{2}\u{a}KEY_ALGORITHM_ML_KEM_768\0\u{2}\u{a}KEY_ALGORITHM_ML_KEM_1024\0\u{2}P\u{1}KEY_ALGORITHM_X_WING_768\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0KEY_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}KEY_ALGORITHM_ED25519\0\u{2}\u{a}KEY_ALGORITHM_X25519\0\u{2}Z\u{1}KEY_ALGORITHM_P256\0\u{2}\u{a}KEY_ALGORITHM_P384\0\u{2}\u{a}KEY_ALGORITHM_P521\0\u{2}\u{a}KEY_ALGORITHM_SECP256K1\0\u{2}B\u{c}KEY_ALGORITHM_ML_DSA_44\0\u{2}\u{a}KEY_ALGORITHM_ML_DSA_65\0\u{2}\u{a}KEY_ALGORITHM_ML_DSA_87\0\u{2}P\u{1}KEY_ALGORITHM_SLH_DSA_SHA2_128S\0\u{1}KEY_ALGORITHM_SLH_DSA_SHA2_128F\0\u{1}KEY_ALGORITHM_SLH_DSA_SHA2_192S\0\u{1}KEY_ALGORITHM_SLH_DSA_SHA2_192F\0\u{1}KEY_ALGORITHM_SLH_DSA_SHA2_256S\0\u{1}KEY_ALGORITHM_SLH_DSA_SHA2_256F\0\u{1}KEY_ALGORITHM_SLH_DSA_SHAKE_128S\0\u{1}KEY_ALGORITHM_SLH_DSA_SHAKE_128F\0\u{1}KEY_ALGORITHM_SLH_DSA_SHAKE_192S\0\u{1}KEY_ALGORITHM_SLH_DSA_SHAKE_192F\0\u{1}KEY_ALGORITHM_SLH_DSA_SHAKE_256S\0\u{1}KEY_ALGORITHM_SLH_DSA_SHAKE_256F\0\u{2}y\u{d}KEY_ALGORITHM_ML_KEM_512\0\u{2}\u{a}KEY_ALGORITHM_ML_KEM_768\0\u{2}\u{a}KEY_ALGORITHM_ML_KEM_1024\0\u{2}P\u{1}KEY_ALGORITHM_X_WING_768\0")
 }
 
 nonisolated extension ReallyMeProtoEcdsaCurve: SwiftProtobuf._ProtoNameProviding {
@@ -8476,7 +8568,7 @@ nonisolated extension ReallyMeProtoPrimeGroup: SwiftProtobuf._ProtoNameProviding
 }
 
 nonisolated extension ReallyMeProtoSignatureAlgorithm: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SIGNATURE_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}SIGNATURE_ALGORITHM_ED25519\0\u{2}d\u{1}SIGNATURE_ALGORITHM_ECDSA_P256_SHA256\0\u{2}\u{a}SIGNATURE_ALGORITHM_ECDSA_P384_SHA384\0\u{2}\u{a}SIGNATURE_ALGORITHM_ECDSA_P521_SHA512\0\u{2}\u{a}SIGNATURE_ALGORITHM_ECDSA_SECP256K1_SHA256\0\u{2}\u{a}SIGNATURE_ALGORITHM_BIP340_SCHNORR_SECP256K1_SHA256\0\u{2}<SIGNATURE_ALGORITHM_RSA_PKCS1V15_SHA1\0\u{2}\u{a}SIGNATURE_ALGORITHM_RSA_PKCS1V15_SHA256\0\u{2}\u{a}SIGNATURE_ALGORITHM_RSA_PKCS1V15_SHA384\0\u{2}\u{a}SIGNATURE_ALGORITHM_RSA_PKCS1V15_SHA512\0\u{2}F\u{1}SIGNATURE_ALGORITHM_RSA_PSS_SHA1_MGF1_SHA1\0\u{2}\u{a}SIGNATURE_ALGORITHM_RSA_PSS_SHA256_MGF1_SHA256\0\u{2}\u{a}SIGNATURE_ALGORITHM_RSA_PSS_SHA384_MGF1_SHA384\0\u{2}\u{a}SIGNATURE_ALGORITHM_RSA_PSS_SHA512_MGF1_SHA512\0\u{2}z\u{8}SIGNATURE_ALGORITHM_ML_DSA_44\0\u{2}\u{a}SIGNATURE_ALGORITHM_ML_DSA_65\0\u{2}\u{a}SIGNATURE_ALGORITHM_ML_DSA_87\0\u{2}P\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SIGNATURE_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}SIGNATURE_ALGORITHM_ED25519\0\u{2}d\u{1}SIGNATURE_ALGORITHM_ECDSA_P256_SHA256\0\u{2}\u{a}SIGNATURE_ALGORITHM_ECDSA_P384_SHA384\0\u{2}\u{a}SIGNATURE_ALGORITHM_ECDSA_P521_SHA512\0\u{2}\u{a}SIGNATURE_ALGORITHM_ECDSA_SECP256K1_SHA256\0\u{2}\u{a}SIGNATURE_ALGORITHM_BIP340_SCHNORR_SECP256K1_SHA256\0\u{2}<SIGNATURE_ALGORITHM_RSA_PKCS1V15_SHA1\0\u{2}\u{a}SIGNATURE_ALGORITHM_RSA_PKCS1V15_SHA256\0\u{2}\u{a}SIGNATURE_ALGORITHM_RSA_PKCS1V15_SHA384\0\u{2}\u{a}SIGNATURE_ALGORITHM_RSA_PKCS1V15_SHA512\0\u{2}F\u{1}SIGNATURE_ALGORITHM_RSA_PSS_SHA1_MGF1_SHA1\0\u{2}\u{a}SIGNATURE_ALGORITHM_RSA_PSS_SHA256_MGF1_SHA256\0\u{2}\u{a}SIGNATURE_ALGORITHM_RSA_PSS_SHA384_MGF1_SHA384\0\u{2}\u{a}SIGNATURE_ALGORITHM_RSA_PSS_SHA512_MGF1_SHA512\0\u{2}z\u{8}SIGNATURE_ALGORITHM_ML_DSA_44\0\u{2}\u{a}SIGNATURE_ALGORITHM_ML_DSA_65\0\u{2}\u{a}SIGNATURE_ALGORITHM_ML_DSA_87\0\u{2}P\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S\0\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F\0\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S\0\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F\0\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S\0\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F\0\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S\0\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F\0\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S\0\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F\0\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S\0\u{1}SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F\0")
 }
 
 nonisolated extension ReallyMeProtoKeyAgreementAlgorithm: SwiftProtobuf._ProtoNameProviding {

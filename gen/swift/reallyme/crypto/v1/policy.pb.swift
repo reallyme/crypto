@@ -1088,6 +1088,15 @@ public nonisolated enum ReallyMeProtoRngOutputKind: SwiftProtobuf.Enum, Swift.Ca
 
   /// One 16-byte SLH-DSA-SHA2-128s key-generation seed component.
   case slhDsaSha2128SSeed // = 1110
+
+  /// One 16-byte SLH-DSA key-generation seed component.
+  case slhDsaSeed16 // = 1111
+
+  /// One 24-byte SLH-DSA key-generation seed component.
+  case slhDsaSeed24 // = 1112
+
+  /// One 32-byte SLH-DSA key-generation seed component.
+  case slhDsaSeed32 // = 1113
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -1106,6 +1115,9 @@ public nonisolated enum ReallyMeProtoRngOutputKind: SwiftProtobuf.Enum, Swift.Ca
     case 1000: self = .mlKem1024Seed
     case 1100: self = .mlDsa87Seed
     case 1110: self = .slhDsaSha2128SSeed
+    case 1111: self = .slhDsaSeed16
+    case 1112: self = .slhDsaSeed24
+    case 1113: self = .slhDsaSeed32
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -1122,6 +1134,9 @@ public nonisolated enum ReallyMeProtoRngOutputKind: SwiftProtobuf.Enum, Swift.Ca
     case .mlKem1024Seed: return 1000
     case .mlDsa87Seed: return 1100
     case .slhDsaSha2128SSeed: return 1110
+    case .slhDsaSeed16: return 1111
+    case .slhDsaSeed24: return 1112
+    case .slhDsaSeed32: return 1113
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -1138,6 +1153,9 @@ public nonisolated enum ReallyMeProtoRngOutputKind: SwiftProtobuf.Enum, Swift.Ca
     .mlDsa87Seed,
     .ed25519Seed,
     .slhDsaSha2128SSeed,
+    .slhDsaSeed16,
+    .slhDsaSeed24,
+    .slhDsaSeed32,
   ]
 
 }
@@ -1372,7 +1390,7 @@ nonisolated extension ReallyMeProtoSecretMaterialOperation: SwiftProtobuf._Proto
 }
 
 nonisolated extension ReallyMeProtoRngOutputKind: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0RNG_OUTPUT_KIND_UNSPECIFIED\0\u{2}d\u{1}RNG_OUTPUT_KIND_GENERIC\0\u{2}d\u{1}RNG_OUTPUT_KIND_AEAD_NONCE_12\0\u{2}d\u{1}RNG_OUTPUT_KIND_ARGON2_SALT_16\0\u{2}\u{a}RNG_OUTPUT_KIND_ARGON2_SALT_32\0\u{2}Z\u{1}RNG_OUTPUT_KIND_AES_256_GCM_KEY\0\u{2}d\u{1}RNG_OUTPUT_KIND_ED25519_SEED\0\u{2}t\u{7}RNG_OUTPUT_KIND_ML_KEM_1024_SEED\0\u{2}d\u{1}RNG_OUTPUT_KIND_ML_DSA_87_SEED\0\u{2}\u{a}RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0RNG_OUTPUT_KIND_UNSPECIFIED\0\u{2}d\u{1}RNG_OUTPUT_KIND_GENERIC\0\u{2}d\u{1}RNG_OUTPUT_KIND_AEAD_NONCE_12\0\u{2}d\u{1}RNG_OUTPUT_KIND_ARGON2_SALT_16\0\u{2}\u{a}RNG_OUTPUT_KIND_ARGON2_SALT_32\0\u{2}Z\u{1}RNG_OUTPUT_KIND_AES_256_GCM_KEY\0\u{2}d\u{1}RNG_OUTPUT_KIND_ED25519_SEED\0\u{2}t\u{7}RNG_OUTPUT_KIND_ML_KEM_1024_SEED\0\u{2}d\u{1}RNG_OUTPUT_KIND_ML_DSA_87_SEED\0\u{2}\u{a}RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED\0\u{1}RNG_OUTPUT_KIND_SLH_DSA_SEED_16\0\u{1}RNG_OUTPUT_KIND_SLH_DSA_SEED_24\0\u{1}RNG_OUTPUT_KIND_SLH_DSA_SEED_32\0")
 }
 
 nonisolated extension ReallyMeProtoPlatformKeyOperation: SwiftProtobuf._ProtoNameProviding {

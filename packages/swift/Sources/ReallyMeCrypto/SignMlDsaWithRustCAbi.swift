@@ -301,7 +301,18 @@ public struct ReallyMeRustCAbiMlDsa: Sendable {
       .rsaPssSha256Mgf1Sha256,
       .rsaPssSha384Mgf1Sha384,
       .rsaPssSha512Mgf1Sha512,
-      .slhDsaSha2_128s:
+      .slhDsaSha2_128s,
+      .slhDsaSha2_128f,
+      .slhDsaSha2_192s,
+      .slhDsaSha2_192f,
+      .slhDsaSha2_256s,
+      .slhDsaSha2_256f,
+      .slhDsaShake128s,
+      .slhDsaShake128f,
+      .slhDsaShake192s,
+      .slhDsaShake192f,
+      .slhDsaShake256s,
+      .slhDsaShake256f:
       throw ReallyMeCryptoError.unsupportedAlgorithm
     }
   }

@@ -25,6 +25,9 @@ impl TryFrom<EnumValue<ProtoRngOutputKind>> for RngOutputKind {
             Some(ProtoRngOutputKind::RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED) => {
                 Ok(Self::SlhDsaSha2_128sSeed)
             }
+            Some(ProtoRngOutputKind::RNG_OUTPUT_KIND_SLH_DSA_SEED_16) => Ok(Self::SlhDsaSeed16),
+            Some(ProtoRngOutputKind::RNG_OUTPUT_KIND_SLH_DSA_SEED_24) => Ok(Self::SlhDsaSeed24),
+            Some(ProtoRngOutputKind::RNG_OUTPUT_KIND_SLH_DSA_SEED_32) => Ok(Self::SlhDsaSeed32),
             // Zero and unknown future values cannot silently select a policy.
             _ => Err(CryptoError::PRIMITIVE_INVALID_PARAMETER),
         }
@@ -44,6 +47,9 @@ impl From<RngOutputKind> for ProtoRngOutputKind {
             RngOutputKind::MlDsa87Seed => Self::RNG_OUTPUT_KIND_ML_DSA_87_SEED,
             RngOutputKind::Ed25519Seed => Self::RNG_OUTPUT_KIND_ED25519_SEED,
             RngOutputKind::SlhDsaSha2_128sSeed => Self::RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED,
+            RngOutputKind::SlhDsaSeed32 => Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_32,
+            RngOutputKind::SlhDsaSeed24 => Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_24,
+            RngOutputKind::SlhDsaSeed16 => Self::RNG_OUTPUT_KIND_SLH_DSA_SEED_16,
         }
     }
 }

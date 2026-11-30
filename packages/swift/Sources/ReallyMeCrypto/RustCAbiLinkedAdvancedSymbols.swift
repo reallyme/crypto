@@ -106,6 +106,30 @@ import Foundation
     _: Int
   ) -> Int32
 
+  @_silgen_name("rm_crypto_slh_dsa_generate_keypair")
+  func rmCryptoSlhDsaSuiteGenerateKeypairLinked(
+    _: Int32, _: UnsafeMutablePointer<UInt8>?, _: Int, _: UnsafeMutablePointer<UInt8>?, _: Int
+  ) -> Int32
+
+  @_silgen_name("rm_crypto_slh_dsa_derive_keypair")
+  func rmCryptoSlhDsaSuiteDeriveKeypairLinked(
+    _: Int32, _: UnsafePointer<UInt8>?, _: Int, _: UnsafePointer<UInt8>?, _: Int,
+    _: UnsafePointer<UInt8>?, _: Int, _: UnsafeMutablePointer<UInt8>?, _: Int,
+    _: UnsafeMutablePointer<UInt8>?, _: Int
+  ) -> Int32
+
+  @_silgen_name("rm_crypto_slh_dsa_sign")
+  func rmCryptoSlhDsaSuiteSignLinked(
+    _: Int32, _: UnsafePointer<UInt8>?, _: Int, _: UnsafePointer<UInt8>?, _: Int,
+    _: UnsafeMutablePointer<UInt8>?, _: Int
+  ) -> Int32
+
+  @_silgen_name("rm_crypto_slh_dsa_verify")
+  func rmCryptoSlhDsaSuiteVerifyLinked(
+    _: Int32, _: UnsafePointer<UInt8>?, _: Int, _: UnsafePointer<UInt8>?, _: Int,
+    _: UnsafePointer<UInt8>?, _: Int
+  ) -> Int32
+
   @_silgen_name("rm_crypto_slh_dsa_sha2_128s_generate_keypair")
   func rmCryptoSlhDsaSha2128sGenerateKeypairLinked(
     _: UnsafeMutablePointer<UInt8>?, _: Int, _: UnsafeMutablePointer<UInt8>?, _: Int

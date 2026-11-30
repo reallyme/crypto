@@ -196,7 +196,18 @@ extension ReallyMeCrypto {
       .mlDsa44,
       .mlDsa65,
       .mlDsa87,
-      .slhDsaSha2_128s:
+      .slhDsaSha2_128s,
+      .slhDsaSha2_128f,
+      .slhDsaSha2_192s,
+      .slhDsaSha2_192f,
+      .slhDsaSha2_256s,
+      .slhDsaSha2_256f,
+      .slhDsaShake128s,
+      .slhDsaShake128f,
+      .slhDsaShake192s,
+      .slhDsaShake192f,
+      .slhDsaShake256s,
+      .slhDsaShake256f:
       throw ReallyMeCryptoError.unsupportedAlgorithm
     }
   }

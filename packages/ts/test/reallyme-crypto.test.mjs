@@ -60,6 +60,10 @@ import {
   rsaVerifyPkcs1v15,
   rsaVerifyPss,
   slhDsaSha2128sDeriveKeypair,
+  slhDsaGenerateKeypair,
+  slhDsaDeriveKeypair,
+  slhDsaSign,
+  slhDsaVerify,
   slhDsaSha2128sGenerateKeypair,
   slhDsaSha2128sSign,
   slhDsaSha2128sVerify,
@@ -299,6 +303,10 @@ const wasmProviderModule = {
   rsaVerifyPkcs1v15,
   rsaVerifyPss,
   slhDsaSha2128sDeriveKeypair,
+  slhDsaGenerateKeypair,
+  slhDsaDeriveKeypair,
+  slhDsaSign,
+  slhDsaVerify,
   slhDsaSha2128sGenerateKeypair,
   slhDsaSha2128sSign,
   slhDsaSha2128sVerify,
@@ -2846,6 +2854,53 @@ test("ml-dsa rejects tampered and malformed inputs through typed errors", () => 
   );
 });
 
+test("all SLH-DSA suites reproduce independently generated vectors through WASM", () => {
+  const corpus = JSON.parse(
+    readFileSync(new URL("../../../vectors/slh_dsa_openssl_pure.json", import.meta.url), "utf8"),
+  );
+  const message = base64UrlBytes(corpus.message);
+  assert.equal(new Set(corpus.vectors.map((vector) => vector.algorithm)).size, 12);
+  for (const vector of corpus.vectors) {
+    const algorithm = vector.algorithm;
+    const publicKey = base64UrlBytes(vector.public_key);
+    const signature = base64UrlBytes(vector.signature);
+    ReallyMeCrypto.verify(algorithm, signature, message, publicKey);
+    assert.throws(
+      () => ReallyMeCrypto.verify(algorithm, signature.subarray(1), message, publicKey),
+      (error) => error instanceof ReallyMeCryptoError && error.code === "invalid-input",
+    );
+    const seed = base64UrlBytes(vector.keygen_seeds);
+    const secretKey = base64UrlBytes(vector.secret_key);
+    const width = seed.length / 3;
+    const keyPair = ReallyMeSlhDsa.deriveKeyPair(
+      algorithm, seed.subarray(0, width), seed.subarray(width, 2 * width), seed.subarray(2 * width),
+    );
+    try {
+      assert.deepEqual(keyPair.publicKey, publicKey);
+      assert.deepEqual(keyPair.secretKey, secretKey);
+      assert.deepEqual(ReallyMeCrypto.sign(algorithm, message, keyPair.secretKey), signature);
+      if (algorithm === "SLH-DSA-SHA2-192s" || algorithm === "SLH-DSA-SHAKE-256f") {
+        const generated = ReallyMeCrypto.generateKeyPair(algorithm);
+        try {
+          assert.equal(generated.publicKey.length, publicKey.length);
+          assert.equal(generated.secretKey.length, keyPair.secretKey.length);
+        } finally {
+          generated.secretKey.fill(0);
+        }
+      }
+    } finally {
+      keyPair.secretKey.fill(0);
+      secretKey.fill(0);
+      seed.fill(0);
+    }
+    signature[0] ^= 1;
+    assert.throws(
+      () => ReallyMeCrypto.verify(algorithm, signature, message, publicKey),
+      (error) => error instanceof ReallyMeCryptoError && error.code === "invalid-signature",
+    );
+  }
+});
+
 test("slh-dsa vector derives, signs, and verifies through WASM", () => {
   const skSeed = base64UrlBytes(vectorString(slhDsaVector, "keygen_sk_seed"));
   const skPrf = base64UrlBytes(vectorString(slhDsaVector, "keygen_sk_prf"));
@@ -2994,6 +3049,17 @@ test("generic facade unsupported signatures are exhaustive", () => {
     "ML-DSA-65",
     "ML-DSA-87",
     "SLH-DSA-SHA2-128s",
+    "SLH-DSA-SHA2-128f",
+    "SLH-DSA-SHA2-192s",
+    "SLH-DSA-SHA2-192f",
+    "SLH-DSA-SHA2-256s",
+    "SLH-DSA-SHA2-256f",
+    "SLH-DSA-SHAKE-128s",
+    "SLH-DSA-SHAKE-128f",
+    "SLH-DSA-SHAKE-192s",
+    "SLH-DSA-SHAKE-192f",
+    "SLH-DSA-SHAKE-256s",
+    "SLH-DSA-SHAKE-256f",
   ]);
   const signSupported = new Set([
     "Ed25519",
@@ -3005,6 +3071,17 @@ test("generic facade unsupported signatures are exhaustive", () => {
     "ML-DSA-65",
     "ML-DSA-87",
     "SLH-DSA-SHA2-128s",
+    "SLH-DSA-SHA2-128f",
+    "SLH-DSA-SHA2-192s",
+    "SLH-DSA-SHA2-192f",
+    "SLH-DSA-SHA2-256s",
+    "SLH-DSA-SHA2-256f",
+    "SLH-DSA-SHAKE-128s",
+    "SLH-DSA-SHAKE-128f",
+    "SLH-DSA-SHAKE-192s",
+    "SLH-DSA-SHAKE-192f",
+    "SLH-DSA-SHAKE-256s",
+    "SLH-DSA-SHAKE-256f",
   ]);
   const verifySupported = new Set([
     "Ed25519",
@@ -3017,6 +3094,17 @@ test("generic facade unsupported signatures are exhaustive", () => {
     "ML-DSA-65",
     "ML-DSA-87",
     "SLH-DSA-SHA2-128s",
+    "SLH-DSA-SHA2-128f",
+    "SLH-DSA-SHA2-192s",
+    "SLH-DSA-SHA2-192f",
+    "SLH-DSA-SHA2-256s",
+    "SLH-DSA-SHA2-256f",
+    "SLH-DSA-SHAKE-128s",
+    "SLH-DSA-SHAKE-128f",
+    "SLH-DSA-SHAKE-192s",
+    "SLH-DSA-SHAKE-192f",
+    "SLH-DSA-SHAKE-256s",
+    "SLH-DSA-SHAKE-256f",
   ]);
 
   for (const algorithm of REALLYME_SIGNATURE_ALGORITHMS) {

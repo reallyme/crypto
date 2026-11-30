@@ -54,6 +54,18 @@ impl TryFrom<SignatureAlgorithm> for Algorithm {
     }
 }
 
+/// Resolves a raw protobuf signature enum value to an SLH-DSA parameter set.
+pub fn slh_dsa_algorithm_from_proto(value: i32) -> Result<Algorithm, UnsupportedProtoAlgorithm> {
+    let identifier = CryptoAlgorithmIdentifier {
+        algorithm: Some(crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier::Algorithm::Signature(value.into())),
+    };
+    let algorithm = Algorithm::try_from(&identifier)?;
+    if algorithm.slh_dsa_sizes().is_none() {
+        return Err(UnsupportedProtoAlgorithm);
+    }
+    Ok(algorithm)
+}
+
 impl TryFrom<KeyAgreementAlgorithm> for Algorithm {
     type Error = UnsupportedProtoAlgorithm;
 
@@ -129,6 +141,39 @@ pub fn signature_algorithm_to_proto(algorithm: Algorithm) -> Option<SignatureAlg
         Algorithm::SlhDsaSha2_128s => {
             Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S)
         }
+        Algorithm::SlhDsaSha2_128f => {
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F)
+        }
+        Algorithm::SlhDsaSha2_192s => {
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S)
+        }
+        Algorithm::SlhDsaSha2_192f => {
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F)
+        }
+        Algorithm::SlhDsaSha2_256s => {
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S)
+        }
+        Algorithm::SlhDsaSha2_256f => {
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F)
+        }
+        Algorithm::SlhDsaShake128s => {
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S)
+        }
+        Algorithm::SlhDsaShake128f => {
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F)
+        }
+        Algorithm::SlhDsaShake192s => {
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S)
+        }
+        Algorithm::SlhDsaShake192f => {
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F)
+        }
+        Algorithm::SlhDsaShake256s => {
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S)
+        }
+        Algorithm::SlhDsaShake256f => {
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F)
+        }
         Algorithm::X25519
         | Algorithm::MlKem512
         | Algorithm::MlKem768
@@ -151,6 +196,17 @@ pub fn key_agreement_algorithm_to_proto(algorithm: Algorithm) -> Option<KeyAgree
         | Algorithm::MlDsa65
         | Algorithm::MlDsa87
         | Algorithm::SlhDsaSha2_128s
+        | Algorithm::SlhDsaSha2_128f
+        | Algorithm::SlhDsaSha2_192s
+        | Algorithm::SlhDsaSha2_192f
+        | Algorithm::SlhDsaSha2_256s
+        | Algorithm::SlhDsaSha2_256f
+        | Algorithm::SlhDsaShake128s
+        | Algorithm::SlhDsaShake128f
+        | Algorithm::SlhDsaShake192s
+        | Algorithm::SlhDsaShake192f
+        | Algorithm::SlhDsaShake256s
+        | Algorithm::SlhDsaShake256f
         | Algorithm::MlKem512
         | Algorithm::MlKem768
         | Algorithm::MlKem1024
@@ -175,7 +231,18 @@ pub fn kem_algorithm_to_proto(algorithm: Algorithm) -> Option<KemAlgorithm> {
         | Algorithm::MlDsa44
         | Algorithm::MlDsa65
         | Algorithm::MlDsa87
-        | Algorithm::SlhDsaSha2_128s => None,
+        | Algorithm::SlhDsaSha2_128s
+        | Algorithm::SlhDsaSha2_128f
+        | Algorithm::SlhDsaSha2_192s
+        | Algorithm::SlhDsaSha2_192f
+        | Algorithm::SlhDsaSha2_256s
+        | Algorithm::SlhDsaSha2_256f
+        | Algorithm::SlhDsaShake128s
+        | Algorithm::SlhDsaShake128f
+        | Algorithm::SlhDsaShake192s
+        | Algorithm::SlhDsaShake192f
+        | Algorithm::SlhDsaShake256s
+        | Algorithm::SlhDsaShake256f => None,
     }
 }
 

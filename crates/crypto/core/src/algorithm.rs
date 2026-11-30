@@ -30,6 +30,28 @@ pub enum Algorithm {
     MlDsa87,
     /// SLH-DSA-SHA2-128s hash-based post-quantum signature algorithm.
     SlhDsaSha2_128s,
+    /// SLH-DSA-SHA2-128f hash-based post-quantum signature algorithm.
+    SlhDsaSha2_128f,
+    /// SLH-DSA-SHA2-192s hash-based post-quantum signature algorithm.
+    SlhDsaSha2_192s,
+    /// SLH-DSA-SHA2-192f hash-based post-quantum signature algorithm.
+    SlhDsaSha2_192f,
+    /// SLH-DSA-SHA2-256s hash-based post-quantum signature algorithm.
+    SlhDsaSha2_256s,
+    /// SLH-DSA-SHA2-256f hash-based post-quantum signature algorithm.
+    SlhDsaSha2_256f,
+    /// SLH-DSA-SHAKE-128s hash-based post-quantum signature algorithm.
+    SlhDsaShake128s,
+    /// SLH-DSA-SHAKE-128f hash-based post-quantum signature algorithm.
+    SlhDsaShake128f,
+    /// SLH-DSA-SHAKE-192s hash-based post-quantum signature algorithm.
+    SlhDsaShake192s,
+    /// SLH-DSA-SHAKE-192f hash-based post-quantum signature algorithm.
+    SlhDsaShake192f,
+    /// SLH-DSA-SHAKE-256s hash-based post-quantum signature algorithm.
+    SlhDsaShake256s,
+    /// SLH-DSA-SHAKE-256f hash-based post-quantum signature algorithm.
+    SlhDsaShake256f,
     /// ML-KEM-512 post-quantum key encapsulation.
     MlKem512,
     /// ML-KEM-768 post-quantum key encapsulation.
@@ -55,6 +77,17 @@ impl Algorithm {
             Algorithm::MlDsa65 => "ML-DSA-65",
             Algorithm::MlDsa87 => "ML-DSA-87",
             Algorithm::SlhDsaSha2_128s => "SLH-DSA-SHA2-128s",
+            Algorithm::SlhDsaSha2_128f => "SLH-DSA-SHA2-128f",
+            Algorithm::SlhDsaSha2_192s => "SLH-DSA-SHA2-192s",
+            Algorithm::SlhDsaSha2_192f => "SLH-DSA-SHA2-192f",
+            Algorithm::SlhDsaSha2_256s => "SLH-DSA-SHA2-256s",
+            Algorithm::SlhDsaSha2_256f => "SLH-DSA-SHA2-256f",
+            Algorithm::SlhDsaShake128s => "SLH-DSA-SHAKE-128s",
+            Algorithm::SlhDsaShake128f => "SLH-DSA-SHAKE-128f",
+            Algorithm::SlhDsaShake192s => "SLH-DSA-SHAKE-192s",
+            Algorithm::SlhDsaShake192f => "SLH-DSA-SHAKE-192f",
+            Algorithm::SlhDsaShake256s => "SLH-DSA-SHAKE-256s",
+            Algorithm::SlhDsaShake256f => "SLH-DSA-SHAKE-256f",
             Algorithm::MlKem512 => "ML-KEM-512",
             Algorithm::MlKem768 => "ML-KEM-768",
             Algorithm::MlKem1024 => "ML-KEM-1024",
@@ -63,7 +96,7 @@ impl Algorithm {
     }
 
     /// True if this algorithm produces digital signatures
-    pub fn is_signature(self) -> bool {
+    pub const fn is_signature(self) -> bool {
         matches!(
             self,
             Algorithm::Ed25519
@@ -74,8 +107,7 @@ impl Algorithm {
                 | Algorithm::MlDsa44
                 | Algorithm::MlDsa65
                 | Algorithm::MlDsa87
-                | Algorithm::SlhDsaSha2_128s
-        )
+        ) || self.slh_dsa_sizes().is_some()
     }
 
     /// True if this algorithm is for key agreement / encapsulation

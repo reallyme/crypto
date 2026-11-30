@@ -211,7 +211,18 @@ extension ReallyMeCrypto {
       .mlDsa65,
       .mlDsa87:
       return try ReallyMeRustCAbiMlDsa(library: rustCAbiLibrary).generateKeyPair(algorithm)
-    case .slhDsaSha2_128s:
+    case .slhDsaSha2_128s,
+      .slhDsaSha2_128f,
+      .slhDsaSha2_192s,
+      .slhDsaSha2_192f,
+      .slhDsaSha2_256s,
+      .slhDsaSha2_256f,
+      .slhDsaShake128s,
+      .slhDsaShake128f,
+      .slhDsaShake192s,
+      .slhDsaShake192f,
+      .slhDsaShake256s,
+      .slhDsaShake256f:
       return try ReallyMeRustCAbiSlhDsa(library: rustCAbiLibrary).generateKeyPair(algorithm)
     case .ecdsaSecp256k1Sha256,
       .bip340SchnorrSecp256k1Sha256,
@@ -276,7 +287,18 @@ extension ReallyMeCrypto {
       .rsaPssSha256Mgf1Sha256,
       .rsaPssSha384Mgf1Sha384,
       .rsaPssSha512Mgf1Sha512,
-      .slhDsaSha2_128s:
+      .slhDsaSha2_128s,
+      .slhDsaSha2_128f,
+      .slhDsaSha2_192s,
+      .slhDsaSha2_192f,
+      .slhDsaSha2_256s,
+      .slhDsaSha2_256f,
+      .slhDsaShake128s,
+      .slhDsaShake128f,
+      .slhDsaShake192s,
+      .slhDsaShake192f,
+      .slhDsaShake256s,
+      .slhDsaShake256f:
       throw ReallyMeCryptoError.unsupportedAlgorithm
     }
   }
@@ -305,7 +327,18 @@ extension ReallyMeCrypto {
       .mlDsa87:
       return try ReallyMeRustCAbiMlDsa(library: rustCAbiLibrary)
         .sign(algorithm, message: message, secretKey: secretKey)
-    case .slhDsaSha2_128s:
+    case .slhDsaSha2_128s,
+      .slhDsaSha2_128f,
+      .slhDsaSha2_192s,
+      .slhDsaSha2_192f,
+      .slhDsaSha2_256s,
+      .slhDsaSha2_256f,
+      .slhDsaShake128s,
+      .slhDsaShake128f,
+      .slhDsaShake192s,
+      .slhDsaShake192f,
+      .slhDsaShake256s,
+      .slhDsaShake256f:
       return try ReallyMeRustCAbiSlhDsa(library: rustCAbiLibrary)
         .sign(algorithm, message: message, secretKey: secretKey)
     case .ecdsaSecp256k1Sha256,
@@ -350,7 +383,18 @@ extension ReallyMeCrypto {
       .mlDsa87:
       return try ReallyMeRustCAbiMlDsa(library: rustCAbiLibrary)
         .verify(algorithm, signature: signature, message: message, publicKey: publicKey)
-    case .slhDsaSha2_128s:
+    case .slhDsaSha2_128s,
+      .slhDsaSha2_128f,
+      .slhDsaSha2_192s,
+      .slhDsaSha2_192f,
+      .slhDsaSha2_256s,
+      .slhDsaSha2_256f,
+      .slhDsaShake128s,
+      .slhDsaShake128f,
+      .slhDsaShake192s,
+      .slhDsaShake192f,
+      .slhDsaShake256s,
+      .slhDsaShake256f:
       return try ReallyMeRustCAbiSlhDsa(library: rustCAbiLibrary)
         .verify(algorithm, signature: signature, message: message, publicKey: publicKey)
     case .ecdsaSecp256k1Sha256,

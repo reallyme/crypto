@@ -117,6 +117,28 @@ pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> Result<Vec<u8>, Algori
                 Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
+        Algorithm::SlhDsaSha2_128s
+        | Algorithm::SlhDsaSha2_128f
+        | Algorithm::SlhDsaSha2_192s
+        | Algorithm::SlhDsaSha2_192f
+        | Algorithm::SlhDsaSha2_256s
+        | Algorithm::SlhDsaSha2_256f
+        | Algorithm::SlhDsaShake128s
+        | Algorithm::SlhDsaShake128f
+        | Algorithm::SlhDsaShake192s
+        | Algorithm::SlhDsaShake192f
+        | Algorithm::SlhDsaShake256s
+        | Algorithm::SlhDsaShake256f => {
+            #[cfg(all(feature = "slh-dsa", any(feature = "native", feature = "wasm")))]
+            {
+                crypto_slh_dsa::sign(alg, secret, msg)
+            }
+            #[cfg(not(all(feature = "slh-dsa", any(feature = "native", feature = "wasm"))))]
+            {
+                let _ = (secret, msg);
+                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            }
+        }
         _ => Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
@@ -221,6 +243,28 @@ pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> Result<(
             }
             #[cfg(not(feature = "ml-dsa-87"))]
             {
+                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            }
+        }
+        Algorithm::SlhDsaSha2_128s
+        | Algorithm::SlhDsaSha2_128f
+        | Algorithm::SlhDsaSha2_192s
+        | Algorithm::SlhDsaSha2_192f
+        | Algorithm::SlhDsaSha2_256s
+        | Algorithm::SlhDsaSha2_256f
+        | Algorithm::SlhDsaShake128s
+        | Algorithm::SlhDsaShake128f
+        | Algorithm::SlhDsaShake192s
+        | Algorithm::SlhDsaShake192f
+        | Algorithm::SlhDsaShake256s
+        | Algorithm::SlhDsaShake256f => {
+            #[cfg(all(feature = "slh-dsa", any(feature = "native", feature = "wasm")))]
+            {
+                crypto_slh_dsa::verify(alg, public, msg, sig)
+            }
+            #[cfg(not(all(feature = "slh-dsa", any(feature = "native", feature = "wasm"))))]
+            {
+                let _ = (public, msg, sig);
                 Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }

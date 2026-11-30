@@ -23,6 +23,17 @@ public enum class ReallyMeSignatureAlgorithm(public val algorithmName: String) {
     ML_DSA_65("ML-DSA-65"),
     ML_DSA_87("ML-DSA-87"),
     SLH_DSA_SHA2_128S("SLH-DSA-SHA2-128s"),
+    SLH_DSA_SHA2_128F("SLH-DSA-SHA2-128f"),
+    SLH_DSA_SHA2_192S("SLH-DSA-SHA2-192s"),
+    SLH_DSA_SHA2_192F("SLH-DSA-SHA2-192f"),
+    SLH_DSA_SHA2_256S("SLH-DSA-SHA2-256s"),
+    SLH_DSA_SHA2_256F("SLH-DSA-SHA2-256f"),
+    SLH_DSA_SHAKE_128S("SLH-DSA-SHAKE-128s"),
+    SLH_DSA_SHAKE_128F("SLH-DSA-SHAKE-128f"),
+    SLH_DSA_SHAKE_192S("SLH-DSA-SHAKE-192s"),
+    SLH_DSA_SHAKE_192F("SLH-DSA-SHAKE-192f"),
+    SLH_DSA_SHAKE_256S("SLH-DSA-SHAKE-256s"),
+    SLH_DSA_SHAKE_256F("SLH-DSA-SHAKE-256f"),
 }
 
 public enum class ReallyMeHashAlgorithm(public val algorithmName: String) {

@@ -70,6 +70,17 @@ export const createReallyMeAsymmetricFacade = (
           algorithm,
         );
       case "SLH-DSA-SHA2-128s":
+      case "SLH-DSA-SHA2-128f":
+      case "SLH-DSA-SHA2-192s":
+      case "SLH-DSA-SHA2-192f":
+      case "SLH-DSA-SHA2-256s":
+      case "SLH-DSA-SHA2-256f":
+      case "SLH-DSA-SHAKE-128s":
+      case "SLH-DSA-SHAKE-128f":
+      case "SLH-DSA-SHAKE-192s":
+      case "SLH-DSA-SHAKE-192f":
+      case "SLH-DSA-SHAKE-256s":
+      case "SLH-DSA-SHAKE-256f":
         return ReallyMeSlhDsa.generateKeyPairWithProvider(
           resolveWasmProvider(),
           algorithm,
@@ -109,6 +120,17 @@ export const createReallyMeAsymmetricFacade = (
           secretKey,
         );
       case "SLH-DSA-SHA2-128s":
+      case "SLH-DSA-SHA2-128f":
+      case "SLH-DSA-SHA2-192s":
+      case "SLH-DSA-SHA2-192f":
+      case "SLH-DSA-SHA2-256s":
+      case "SLH-DSA-SHA2-256f":
+      case "SLH-DSA-SHAKE-128s":
+      case "SLH-DSA-SHAKE-128f":
+      case "SLH-DSA-SHAKE-192s":
+      case "SLH-DSA-SHAKE-192f":
+      case "SLH-DSA-SHAKE-256s":
+      case "SLH-DSA-SHAKE-256f":
         // SLH-DSA deterministic derivation uses three FIPS seed components,
         // so it deliberately does not fit this single-secret import shape.
         throw new ReallyMeCryptoError("unsupported-algorithm");
@@ -144,6 +166,17 @@ export const createReallyMeAsymmetricFacade = (
           secretKey,
         );
       case "SLH-DSA-SHA2-128s":
+      case "SLH-DSA-SHA2-128f":
+      case "SLH-DSA-SHA2-192s":
+      case "SLH-DSA-SHA2-192f":
+      case "SLH-DSA-SHA2-256s":
+      case "SLH-DSA-SHA2-256f":
+      case "SLH-DSA-SHAKE-128s":
+      case "SLH-DSA-SHAKE-128f":
+      case "SLH-DSA-SHAKE-192s":
+      case "SLH-DSA-SHAKE-192f":
+      case "SLH-DSA-SHAKE-256s":
+      case "SLH-DSA-SHAKE-256f":
         return ReallyMeSlhDsa.signWithProvider(
           resolveWasmProvider(),
           algorithm,
@@ -201,6 +234,17 @@ export const createReallyMeAsymmetricFacade = (
         );
         return;
       case "SLH-DSA-SHA2-128s":
+      case "SLH-DSA-SHA2-128f":
+      case "SLH-DSA-SHA2-192s":
+      case "SLH-DSA-SHA2-192f":
+      case "SLH-DSA-SHA2-256s":
+      case "SLH-DSA-SHA2-256f":
+      case "SLH-DSA-SHAKE-128s":
+      case "SLH-DSA-SHAKE-128f":
+      case "SLH-DSA-SHAKE-192s":
+      case "SLH-DSA-SHAKE-192f":
+      case "SLH-DSA-SHAKE-256s":
+      case "SLH-DSA-SHAKE-256f":
         ReallyMeSlhDsa.verifyWithProvider(
           resolveWasmProvider(),
           algorithm,

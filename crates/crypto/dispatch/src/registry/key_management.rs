@@ -110,7 +110,27 @@ pub fn generate_keypair(alg: Algorithm) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>),
                 Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
-        Algorithm::SlhDsaSha2_128s => Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        Algorithm::SlhDsaSha2_128s
+        | Algorithm::SlhDsaSha2_128f
+        | Algorithm::SlhDsaSha2_192s
+        | Algorithm::SlhDsaSha2_192f
+        | Algorithm::SlhDsaSha2_256s
+        | Algorithm::SlhDsaSha2_256f
+        | Algorithm::SlhDsaShake128s
+        | Algorithm::SlhDsaShake128f
+        | Algorithm::SlhDsaShake192s
+        | Algorithm::SlhDsaShake192f
+        | Algorithm::SlhDsaShake256s
+        | Algorithm::SlhDsaShake256f => {
+            #[cfg(all(feature = "slh-dsa", any(feature = "native", feature = "wasm")))]
+            {
+                crypto_slh_dsa::generate_keypair(alg)
+            }
+            #[cfg(not(all(feature = "slh-dsa", any(feature = "native", feature = "wasm"))))]
+            {
+                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            }
+        }
         Algorithm::X25519 => {
             #[cfg(feature = "x25519")]
             {
@@ -265,9 +285,40 @@ pub fn derive_keypair(
                 Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
-        Algorithm::SlhDsaSha2_128s => {
-            let _ = secret;
-            Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Algorithm::SlhDsaSha2_128s
+        | Algorithm::SlhDsaSha2_128f
+        | Algorithm::SlhDsaSha2_192s
+        | Algorithm::SlhDsaSha2_192f
+        | Algorithm::SlhDsaSha2_256s
+        | Algorithm::SlhDsaSha2_256f
+        | Algorithm::SlhDsaShake128s
+        | Algorithm::SlhDsaShake128f
+        | Algorithm::SlhDsaShake192s
+        | Algorithm::SlhDsaShake192f
+        | Algorithm::SlhDsaShake256s
+        | Algorithm::SlhDsaShake256f => {
+            #[cfg(all(feature = "slh-dsa", any(feature = "native", feature = "wasm")))]
+            {
+                // The operation contract serializes all three seed components in order.
+                let sizes = alg
+                    .slh_dsa_sizes()
+                    .ok_or(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
+                let (sk_seed, rest) = secret
+                    .split_at_checked(sizes.seed)
+                    .ok_or(AlgorithmError::PRIMITIVE_INVALID_KEY)?;
+                let (sk_prf, pk_seed) = rest
+                    .split_at_checked(sizes.seed)
+                    .ok_or(AlgorithmError::PRIMITIVE_INVALID_KEY)?;
+                if pk_seed.len() != sizes.seed {
+                    return Err(AlgorithmError::PRIMITIVE_INVALID_KEY);
+                }
+                crypto_slh_dsa::derive_keypair(alg, sk_seed, sk_prf, pk_seed)
+            }
+            #[cfg(not(all(feature = "slh-dsa", any(feature = "native", feature = "wasm"))))]
+            {
+                let _ = secret;
+                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            }
         }
         Algorithm::X25519 => {
             #[cfg(feature = "x25519")]

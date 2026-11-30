@@ -320,6 +320,17 @@ fn native_key(identity: KeyAlgorithm) -> Option<Jwk> {
         KeyAlgorithm::KEY_ALGORITHM_X_WING_768 => Some(akp("X-Wing-768", "enc", 1216)),
         KeyAlgorithm::KEY_ALGORITHM_UNSPECIFIED
         | KeyAlgorithm::KEY_ALGORITHM_P384
+        | KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_128F
+        | KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_192S
+        | KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_192F
+        | KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_256S
+        | KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_256F
+        | KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_128S
+        | KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_128F
+        | KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_192S
+        | KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_192F
+        | KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_256S
+        | KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_256F
         | KeyAlgorithm::KEY_ALGORITHM_P521 => None,
     }
 }

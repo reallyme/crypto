@@ -22,6 +22,17 @@ public enum ReallyMeSignatureAlgorithm: String, CaseIterable, Sendable {
   case mlDsa65 = "ML-DSA-65"
   case mlDsa87 = "ML-DSA-87"
   case slhDsaSha2_128s = "SLH-DSA-SHA2-128s"
+  case slhDsaSha2_128f = "SLH-DSA-SHA2-128f"
+  case slhDsaSha2_192s = "SLH-DSA-SHA2-192s"
+  case slhDsaSha2_192f = "SLH-DSA-SHA2-192f"
+  case slhDsaSha2_256s = "SLH-DSA-SHA2-256s"
+  case slhDsaSha2_256f = "SLH-DSA-SHA2-256f"
+  case slhDsaShake128s = "SLH-DSA-SHAKE-128s"
+  case slhDsaShake128f = "SLH-DSA-SHAKE-128f"
+  case slhDsaShake192s = "SLH-DSA-SHAKE-192s"
+  case slhDsaShake192f = "SLH-DSA-SHAKE-192f"
+  case slhDsaShake256s = "SLH-DSA-SHAKE-256s"
+  case slhDsaShake256f = "SLH-DSA-SHAKE-256f"
 }
 
 /// Hash algorithm identifiers exposed by the package facade.

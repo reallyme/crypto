@@ -48,6 +48,28 @@ extension ReallyMeCryptoProtoAdapters {
       .mlDsa87
     case .slhDsaSha2128S:
       .slhDsaSha2_128s
+    case .slhDsaSha2128F:
+      .slhDsaSha2_128f
+    case .slhDsaSha2192S:
+      .slhDsaSha2_192s
+    case .slhDsaSha2192F:
+      .slhDsaSha2_192f
+    case .slhDsaSha2256S:
+      .slhDsaSha2_256s
+    case .slhDsaSha2256F:
+      .slhDsaSha2_256f
+    case .slhDsaShake128S:
+      .slhDsaShake128s
+    case .slhDsaShake128F:
+      .slhDsaShake128f
+    case .slhDsaShake192S:
+      .slhDsaShake192s
+    case .slhDsaShake192F:
+      .slhDsaShake192f
+    case .slhDsaShake256S:
+      .slhDsaShake256s
+    case .slhDsaShake256F:
+      .slhDsaShake256f
     default:
       throw ReallyMeCryptoError.unsupportedAlgorithm
     }
@@ -56,44 +78,7 @@ extension ReallyMeCryptoProtoAdapters {
   public static func toProto(
     _ value: ReallyMeSignatureAlgorithm
   ) -> ReallyMeCryptoProto.ReallyMeProtoSignatureAlgorithm {
-    switch value {
-    case .ed25519:
-      .ed25519
-    case .ecdsaP256Sha256:
-      .ecdsaP256Sha256
-    case .ecdsaP384Sha384:
-      .ecdsaP384Sha384
-    case .ecdsaP521Sha512:
-      .ecdsaP521Sha512
-    case .ecdsaSecp256k1Sha256:
-      .ecdsaSecp256K1Sha256
-    case .bip340SchnorrSecp256k1Sha256:
-      .bip340SchnorrSecp256K1Sha256
-    case .rsaPkcs1v15Sha1:
-      .rsaPkcs1V15Sha1
-    case .rsaPkcs1v15Sha256:
-      .rsaPkcs1V15Sha256
-    case .rsaPkcs1v15Sha384:
-      .rsaPkcs1V15Sha384
-    case .rsaPkcs1v15Sha512:
-      .rsaPkcs1V15Sha512
-    case .rsaPssSha1Mgf1Sha1:
-      .rsaPssSha1Mgf1Sha1
-    case .rsaPssSha256Mgf1Sha256:
-      .rsaPssSha256Mgf1Sha256
-    case .rsaPssSha384Mgf1Sha384:
-      .rsaPssSha384Mgf1Sha384
-    case .rsaPssSha512Mgf1Sha512:
-      .rsaPssSha512Mgf1Sha512
-    case .mlDsa44:
-      .mlDsa44
-    case .mlDsa65:
-      .mlDsa65
-    case .mlDsa87:
-      .mlDsa87
-    case .slhDsaSha2_128s:
-      .slhDsaSha2128S
-    }
+    value.protobufSignatureAlgorithm
   }
 
   public static func fromProto(

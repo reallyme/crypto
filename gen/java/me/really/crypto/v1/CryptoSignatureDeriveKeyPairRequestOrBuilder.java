@@ -24,6 +24,8 @@ public interface CryptoSignatureDeriveKeyPairRequestOrBuilder extends
   /**
    * <pre>
    * Secret-bearing seed or private key input, depending on the algorithm.
+   * SLH-DSA uses SK.seed || SK.prf || PK.seed, each 16, 24, or 32 bytes
+   * as determined by the parameter set.
    * </pre>
    *
    * <code>bytes secret_key = 2 [json_name = "secretKey"];</code>

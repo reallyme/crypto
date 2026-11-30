@@ -249,6 +249,18 @@ public final class ReallyMeRustCAbiLibrary: Sendable {
         return try linked(rmCryptoMlDsa87SignLinked as LinkedSignFunction, as: type)
       case .mlDsa87Verify:
         return try linked(rmCryptoMlDsa87VerifyLinked as LinkedVerifyFunction, as: type)
+      case .slhDsaSuiteGenerateKeypair:
+        return try linked(
+          rmCryptoSlhDsaSuiteGenerateKeypairLinked as SlhDsaSuiteGenerateKeyPairFunction, as: type)
+      case .slhDsaSuiteDeriveKeypair:
+        return try linked(
+          rmCryptoSlhDsaSuiteDeriveKeypairLinked as SlhDsaSuiteDeriveKeyPairFunction, as: type)
+      case .slhDsaSuiteSign:
+        return try linked(
+          rmCryptoSlhDsaSuiteSignLinked as SlhDsaSuiteSignFunction, as: type)
+      case .slhDsaSuiteVerify:
+        return try linked(
+          rmCryptoSlhDsaSuiteVerifyLinked as SlhDsaSuiteVerifyFunction, as: type)
       case .slhDsaSha2128sGenerateKeypair:
         return try linked(
           rmCryptoSlhDsaSha2128sGenerateKeypairLinked as LinkedGenerateKeyPairFunction, as: type)

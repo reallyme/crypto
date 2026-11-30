@@ -92,6 +92,28 @@ public interface ReallyMeCryptoProtoAlgorithmAdapters {
             SignatureAlgorithm.SIGNATURE_ALGORITHM_ML_DSA_87 -> ReallyMeSignatureAlgorithm.ML_DSA_87
             SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S ->
                 ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S
+            SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F ->
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128F
+            SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S ->
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192S
+            SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F ->
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192F
+            SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S ->
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256S
+            SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F ->
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256F
+            SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S ->
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128S
+            SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F ->
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128F
+            SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S ->
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192S
+            SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F ->
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192F
+            SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S ->
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256S
+            SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F ->
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F
             else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
         }
 
@@ -129,6 +151,28 @@ public interface ReallyMeCryptoProtoAlgorithmAdapters {
             ReallyMeSignatureAlgorithm.ML_DSA_87 -> SignatureAlgorithm.SIGNATURE_ALGORITHM_ML_DSA_87
             ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S ->
                 SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128F ->
+                SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192S ->
+                SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192F ->
+                SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256S ->
+                SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256F ->
+                SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128S ->
+                SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128F ->
+                SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192S ->
+                SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192F ->
+                SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256S ->
+                SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F ->
+                SignatureAlgorithm.SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F
         }
 
     public fun fromProto(value: HashAlgorithm): ReallyMeHashAlgorithm =

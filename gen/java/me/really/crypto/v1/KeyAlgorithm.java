@@ -64,6 +64,50 @@ public enum KeyAlgorithm
    */
   KEY_ALGORITHM_SLH_DSA_SHA2_128S(1100),
   /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHA2_128F = 1101;</code>
+   */
+  KEY_ALGORITHM_SLH_DSA_SHA2_128F(1101),
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHA2_192S = 1102;</code>
+   */
+  KEY_ALGORITHM_SLH_DSA_SHA2_192S(1102),
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHA2_192F = 1103;</code>
+   */
+  KEY_ALGORITHM_SLH_DSA_SHA2_192F(1103),
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHA2_256S = 1104;</code>
+   */
+  KEY_ALGORITHM_SLH_DSA_SHA2_256S(1104),
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHA2_256F = 1105;</code>
+   */
+  KEY_ALGORITHM_SLH_DSA_SHA2_256F(1105),
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHAKE_128S = 1106;</code>
+   */
+  KEY_ALGORITHM_SLH_DSA_SHAKE_128S(1106),
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHAKE_128F = 1107;</code>
+   */
+  KEY_ALGORITHM_SLH_DSA_SHAKE_128F(1107),
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHAKE_192S = 1108;</code>
+   */
+  KEY_ALGORITHM_SLH_DSA_SHAKE_192S(1108),
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHAKE_192F = 1109;</code>
+   */
+  KEY_ALGORITHM_SLH_DSA_SHAKE_192F(1109),
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHAKE_256S = 1110;</code>
+   */
+  KEY_ALGORITHM_SLH_DSA_SHAKE_256S(1110),
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHAKE_256F = 1111;</code>
+   */
+  KEY_ALGORITHM_SLH_DSA_SHAKE_256F(1111),
+  /**
    * <code>KEY_ALGORITHM_ML_KEM_512 = 2000;</code>
    */
   KEY_ALGORITHM_ML_KEM_512(2000),
@@ -127,6 +171,50 @@ public enum KeyAlgorithm
    */
   public static final int KEY_ALGORITHM_SLH_DSA_SHA2_128S_VALUE = 1100;
   /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHA2_128F = 1101;</code>
+   */
+  public static final int KEY_ALGORITHM_SLH_DSA_SHA2_128F_VALUE = 1101;
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHA2_192S = 1102;</code>
+   */
+  public static final int KEY_ALGORITHM_SLH_DSA_SHA2_192S_VALUE = 1102;
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHA2_192F = 1103;</code>
+   */
+  public static final int KEY_ALGORITHM_SLH_DSA_SHA2_192F_VALUE = 1103;
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHA2_256S = 1104;</code>
+   */
+  public static final int KEY_ALGORITHM_SLH_DSA_SHA2_256S_VALUE = 1104;
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHA2_256F = 1105;</code>
+   */
+  public static final int KEY_ALGORITHM_SLH_DSA_SHA2_256F_VALUE = 1105;
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHAKE_128S = 1106;</code>
+   */
+  public static final int KEY_ALGORITHM_SLH_DSA_SHAKE_128S_VALUE = 1106;
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHAKE_128F = 1107;</code>
+   */
+  public static final int KEY_ALGORITHM_SLH_DSA_SHAKE_128F_VALUE = 1107;
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHAKE_192S = 1108;</code>
+   */
+  public static final int KEY_ALGORITHM_SLH_DSA_SHAKE_192S_VALUE = 1108;
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHAKE_192F = 1109;</code>
+   */
+  public static final int KEY_ALGORITHM_SLH_DSA_SHAKE_192F_VALUE = 1109;
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHAKE_256S = 1110;</code>
+   */
+  public static final int KEY_ALGORITHM_SLH_DSA_SHAKE_256S_VALUE = 1110;
+  /**
+   * <code>KEY_ALGORITHM_SLH_DSA_SHAKE_256F = 1111;</code>
+   */
+  public static final int KEY_ALGORITHM_SLH_DSA_SHAKE_256F_VALUE = 1111;
+  /**
    * <code>KEY_ALGORITHM_ML_KEM_512 = 2000;</code>
    */
   public static final int KEY_ALGORITHM_ML_KEM_512_VALUE = 2000;
@@ -175,6 +263,17 @@ public enum KeyAlgorithm
       case 1010: return KEY_ALGORITHM_ML_DSA_65;
       case 1020: return KEY_ALGORITHM_ML_DSA_87;
       case 1100: return KEY_ALGORITHM_SLH_DSA_SHA2_128S;
+      case 1101: return KEY_ALGORITHM_SLH_DSA_SHA2_128F;
+      case 1102: return KEY_ALGORITHM_SLH_DSA_SHA2_192S;
+      case 1103: return KEY_ALGORITHM_SLH_DSA_SHA2_192F;
+      case 1104: return KEY_ALGORITHM_SLH_DSA_SHA2_256S;
+      case 1105: return KEY_ALGORITHM_SLH_DSA_SHA2_256F;
+      case 1106: return KEY_ALGORITHM_SLH_DSA_SHAKE_128S;
+      case 1107: return KEY_ALGORITHM_SLH_DSA_SHAKE_128F;
+      case 1108: return KEY_ALGORITHM_SLH_DSA_SHAKE_192S;
+      case 1109: return KEY_ALGORITHM_SLH_DSA_SHAKE_192F;
+      case 1110: return KEY_ALGORITHM_SLH_DSA_SHAKE_256S;
+      case 1111: return KEY_ALGORITHM_SLH_DSA_SHAKE_256F;
       case 2000: return KEY_ALGORITHM_ML_KEM_512;
       case 2010: return KEY_ALGORITHM_ML_KEM_768;
       case 2020: return KEY_ALGORITHM_ML_KEM_1024;

@@ -182,7 +182,10 @@ pub const fn random_fill_secret_material_policy(
         | RngOutputKind::MlKem1024Seed
         | RngOutputKind::MlDsa87Seed
         | RngOutputKind::Ed25519Seed
-        | RngOutputKind::SlhDsaSha2_128sSeed => caller_owned_secret_output(),
+        | RngOutputKind::SlhDsaSha2_128sSeed
+        | RngOutputKind::SlhDsaSeed16
+        | RngOutputKind::SlhDsaSeed24
+        | RngOutputKind::SlhDsaSeed32 => caller_owned_secret_output(),
         _ => caller_owned_secret_output(),
     }
 }

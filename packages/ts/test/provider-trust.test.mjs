@@ -57,6 +57,7 @@ for (const [algorithm, publicLength, ciphertextLength] of [["ML-KEM-512", 800, 7
 add("SlhDsa.generateKeyPairWithProvider", (provider) => ReallyMeSlhDsa.generateKeyPairWithProvider(provider, "SLH-DSA-SHA2-128s"));
 add("SlhDsa.signWithProvider", (provider) => ReallyMeSlhDsa.signWithProvider(provider, "SLH-DSA-SHA2-128s", empty, bytes(64)));
 add("SlhDsa.verifyWithProvider", (provider) => ReallyMeSlhDsa.verifyWithProvider(provider, "SLH-DSA-SHA2-128s", bytes(7856), empty, bytes(32)));
+add("SlhDsa.deriveKeyPairWithProvider", (provider) => ReallyMeSlhDsa.deriveKeyPairWithProvider(provider, "SLH-DSA-SHA2-192s", bytes(24), bytes(24), bytes(24)));
 add("SlhDsa.deriveForTest", (provider) => deriveSlhDsaSha2128sKeypairWithProviderForTest(provider, bytes(16), bytes(16), bytes(16)));
 add("XWing.generateKeyPairWithProvider", (provider) => ReallyMeXWing.generateKeyPairWithProvider(provider, "X-Wing-768"));
 add("XWing.deriveKeyPairWithProvider", (provider) => ReallyMeXWing.deriveKeyPairWithProvider(provider, "X-Wing-768", bytes(32)));

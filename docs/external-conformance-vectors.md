@@ -48,8 +48,9 @@ positive conformance at the corresponding public API:
 - HMAC-SHA3, PBKDF/SHA-224 and ANSI X9.63 samples do not match the public
   HMAC-SHA2, PBKDF2-SHA256/SHA512 and JWA Concat KDF profiles.
 - The KMAC256 sample lacks matching byte-aligned non-XOF cases.
-- The SLH-DSA sample has no positive empty-context external case. Internal
-  backend positives do not establish public-boundary positive coverage.
+- The pinned SLH-DSA ACVP sample lacks a positive empty-context external case.
+  The OpenSSL 4.1.0 fixture covers the public pure, empty-context API for all
+  12 parameter sets, with independently generated keys and signatures.
 - Argon2id's fixed public cost profiles cannot reproduce RFC 9106's smaller
   parameters. The backend has a separate RFC 9106 known-answer test.
 - CCTV ML-KEM unlucky-sample vectors do not match the selected final-FIPS

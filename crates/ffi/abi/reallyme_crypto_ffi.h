@@ -1112,7 +1112,31 @@ rm_crypto_status_t rm_crypto_slh_dsa_sha2_128s_generate_keypair(
     size_t secret_key_out_len
 );
 
+/* suite is the protobuf SignatureAlgorithm value. */
+rm_crypto_status_t rm_crypto_slh_dsa_generate_keypair(
+    int32_t suite,
+    uint8_t* public_out,
+    size_t public_out_len,
+    uint8_t* secret_key_out,
+    size_t secret_key_out_len
+);
+
 rm_crypto_status_t rm_crypto_slh_dsa_sha2_128s_derive_keypair(
+    const uint8_t* sk_seed,
+    size_t sk_seed_len,
+    const uint8_t* sk_prf,
+    size_t sk_prf_len,
+    const uint8_t* pk_seed,
+    size_t pk_seed_len,
+    uint8_t* public_out,
+    size_t public_out_len,
+    uint8_t* secret_key_out,
+    size_t secret_key_out_len
+);
+
+/* suite is the protobuf SignatureAlgorithm value. */
+rm_crypto_status_t rm_crypto_slh_dsa_derive_keypair(
+    int32_t suite,
     const uint8_t* sk_seed,
     size_t sk_seed_len,
     const uint8_t* sk_prf,
@@ -1134,7 +1158,29 @@ rm_crypto_status_t rm_crypto_slh_dsa_sha2_128s_sign(
     size_t signature_out_len
 );
 
+/* suite is the protobuf SignatureAlgorithm value. */
+rm_crypto_status_t rm_crypto_slh_dsa_sign(
+    int32_t suite,
+    const uint8_t* secret_key,
+    size_t secret_key_len,
+    const uint8_t* message,
+    size_t message_len,
+    uint8_t* signature_out,
+    size_t signature_out_len
+);
+
 rm_crypto_status_t rm_crypto_slh_dsa_sha2_128s_verify(
+    const uint8_t* public_key,
+    size_t public_key_len,
+    const uint8_t* message,
+    size_t message_len,
+    const uint8_t* signature,
+    size_t signature_len
+);
+
+/* suite is the protobuf SignatureAlgorithm value. */
+rm_crypto_status_t rm_crypto_slh_dsa_verify(
+    int32_t suite,
     const uint8_t* public_key,
     size_t public_key_len,
     const uint8_t* message,

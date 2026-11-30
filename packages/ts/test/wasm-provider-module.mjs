@@ -53,6 +53,10 @@ import {
   rsaVerifyPkcs1v15,
   rsaVerifyPss,
   slhDsaSha2128sDeriveKeypair,
+  slhDsaGenerateKeypair,
+  slhDsaDeriveKeypair,
+  slhDsaSign,
+  slhDsaVerify,
   slhDsaSha2128sGenerateKeypair,
   slhDsaSha2128sSign,
   slhDsaSha2128sVerify,
@@ -65,7 +69,7 @@ import {
 } from "../dist/wasm/reallyme_crypto_wasm.js";
 
 export { mlDsa44DeriveKeypair, mlKem512DeriveKeypair, processOperationResponse };
-export { slhDsaSha2128sDeriveKeypair };
+export { slhDsaDeriveKeypair, slhDsaSha2128sDeriveKeypair };
 
 export const initializeWasm = (wasmBytes) => {
   initSync({ module: wasmBytes });
@@ -123,6 +127,10 @@ export const wasmProviderModule = Object.freeze({
   rsaVerifyPkcs1v15,
   rsaVerifyPss,
   slhDsaSha2128sDeriveKeypair,
+  slhDsaGenerateKeypair,
+  slhDsaDeriveKeypair,
+  slhDsaSign,
+  slhDsaVerify,
   slhDsaSha2128sGenerateKeypair,
   slhDsaSha2128sSign,
   slhDsaSha2128sVerify,

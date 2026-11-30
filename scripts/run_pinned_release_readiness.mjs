@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "f1bfe27f6a732adb9e8dc65252dd4070f34470da";
 const RELEASE_READINESS_CORE_SHA256 =
   "ac5a8cff0404a9f433664ee4ff10a7c402773e6d442a4b6e48c39d4301ff01bb";
 const LOCAL_CHECKER_SHA256 =
-  "a785c91d9938012f7a5346ab215238f8766e59bc67cdd72b6106981177072693";
+  "e2753418d0a3e94b2827abbd0db42991cfd68cd3d714be4f39215294fb7c5132";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -25,7 +25,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/install_local_proto_tools.sh", "997e25952f4ad4c7721698001ecd3624d80654fde71688999c301a2bd660195b"],
   ["scripts/native_buffa_readiness.mjs", "bdc838ba6bb5a07a36bb060a4cc1524baeaf70205b10f09e7ee8630f8ff128ca"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
-  ["scripts/crypto_operation_route_readiness.mjs", "2b15c4e6778f18cf10b493fb5644e47baf537185b6e4411909ba875b5bd38db4"],
+  ["scripts/crypto_operation_route_readiness.mjs", "4f34c5015949564aaa857a5b4205482e8a9e2aa23a69bce1742445c65ed64d46"],
   ["scripts/workflow_gate_policy.mjs", "eb873f463fa0058efdb1c0e396392cc9f4ca25ee6462c5ca7dd78c8f89574045"],
 ];
 const RELEASE_READINESS_CORE_URL =

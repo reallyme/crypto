@@ -249,20 +249,8 @@ const fn output_policy(operation: ProviderOperation) -> ProviderOutputPolicy {
 
 const fn operation_supports_algorithm(operation: ProviderOperation, algorithm: Algorithm) -> bool {
     match operation {
-        ProviderOperation::GenerateKeyPair | ProviderOperation::DeriveKeyPair => {
-            !matches!(algorithm, Algorithm::SlhDsaSha2_128s)
-        }
-        ProviderOperation::Sign | ProviderOperation::Verify => matches!(
-            algorithm,
-            Algorithm::Ed25519
-                | Algorithm::P256
-                | Algorithm::P384
-                | Algorithm::P521
-                | Algorithm::Secp256k1
-                | Algorithm::MlDsa44
-                | Algorithm::MlDsa65
-                | Algorithm::MlDsa87
-        ),
+        ProviderOperation::GenerateKeyPair | ProviderOperation::DeriveKeyPair => true,
+        ProviderOperation::Sign | ProviderOperation::Verify => algorithm.is_signature(),
         ProviderOperation::DeriveSharedSecret => matches!(
             algorithm,
             Algorithm::P256 | Algorithm::P384 | Algorithm::P521 | Algorithm::X25519
@@ -303,7 +291,18 @@ const fn implementation_is_compiled(
         Algorithm::MlDsa44 => cfg!(feature = "ml-dsa-44"),
         Algorithm::MlDsa65 => cfg!(feature = "ml-dsa-65"),
         Algorithm::MlDsa87 => cfg!(feature = "ml-dsa-87"),
-        Algorithm::SlhDsaSha2_128s => false,
+        Algorithm::SlhDsaSha2_128s
+        | Algorithm::SlhDsaSha2_128f
+        | Algorithm::SlhDsaSha2_192s
+        | Algorithm::SlhDsaSha2_192f
+        | Algorithm::SlhDsaSha2_256s
+        | Algorithm::SlhDsaSha2_256f
+        | Algorithm::SlhDsaShake128s
+        | Algorithm::SlhDsaShake128f
+        | Algorithm::SlhDsaShake192s
+        | Algorithm::SlhDsaShake192f
+        | Algorithm::SlhDsaShake256s
+        | Algorithm::SlhDsaShake256f => cfg!(feature = "slh-dsa"),
         Algorithm::MlKem512 => cfg!(feature = "ml-kem-512"),
         Algorithm::MlKem768 => cfg!(feature = "ml-kem-768"),
         Algorithm::MlKem1024 => cfg!(feature = "ml-kem-1024"),

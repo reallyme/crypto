@@ -162,11 +162,11 @@ for (const path of ["packages/kotlin/build.gradle.kts", "packages/kotlin-android
   assertContains(path, 'name.set("Apache License, Version 2.0")');
 }
 
-const rustRootVersion = "0.4.7";
-const cryptoProtoPackageVersion = "0.4.7";
-const typescriptPackageVersion = "0.4.7";
-const kotlinPackageVersion = "0.4.7";
-const kotlinAndroidPackageVersion = "0.4.7";
+const rustRootVersion = "0.4.8";
+const cryptoProtoPackageVersion = "0.4.8";
+const typescriptPackageVersion = "0.4.8";
+const kotlinPackageVersion = "0.4.8";
+const kotlinAndroidPackageVersion = "0.4.8";
 const rustCodecVersion = "0.4.6";
 const tsCodecVersion = "0.4.6";
 const swiftCodecVersion = "0.4.6";
@@ -559,7 +559,7 @@ for (const primitivePolicy of [
   {
     crateRoot: "crates/slh-dsa",
     manifestNeedles: [
-      'wasm = [\n    "crypto-csprng/wasm",\n    "dep:crypto-csprng",\n    "dep:slh-dsa",\n]',
+      'wasm = [\n    "crypto-csprng/wasm",\n    "dep:crypto-csprng",\n    "dep:slh-dsa",\n    "dep:hybrid-array",\n]',
     ],
     sourceNeedle: '#[cfg(any(feature = "native", feature = "wasm"))]',
     testPath: "crates/slh-dsa/tests/slh_dsa_sha2_128s.rs",
@@ -989,7 +989,7 @@ assertNotContains("packages/ts/src/protoJwk.ts", "String.fromCharCode(...codeUni
 assertContains("packages/ts/src/mlDsa.ts", "value.length !== suite.signatureLength");
 assertContains(
   "packages/ts/src/slhDsa.ts",
-  "value.length !== SLH_DSA_SHA2_128S_SIGNATURE_LENGTH",
+  "value.length !== length",
 );
 assertContains("packages/ts/README.md", "JWKS ingress routes accept at most 1,024 keys");
 assertContains("packages/ts/README.md", "WebAssembly linear memory does not shrink");
@@ -1072,7 +1072,7 @@ assertContains(
   "all explicit provider routes reject fabricated identities before reading hooks",
 );
 assertContains("packages/ts/src/mlDsa.ts", "value.length !== suite.signatureLength");
-assertContains("packages/ts/src/slhDsa.ts", "value.length !== SLH_DSA_SHA2_128S_SIGNATURE_LENGTH");
+assertContains("packages/ts/src/slhDsa.ts", "value.length !== length");
 assertContains(
   "packages/ts/test/reallyme-crypto.test.mjs",
   "explicit crypto provider instances fail closed without WASM provider",

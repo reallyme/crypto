@@ -111,6 +111,17 @@ class ReallyMeCryptoSignatureTest : ReallyMeCryptoTestSupport() {
             ReallyMeSignatureAlgorithm.ML_DSA_65,
             ReallyMeSignatureAlgorithm.ML_DSA_87,
             ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F,
         )
         val signingSupported = setOf(
             ReallyMeSignatureAlgorithm.ED25519,
@@ -122,6 +133,17 @@ class ReallyMeCryptoSignatureTest : ReallyMeCryptoTestSupport() {
             ReallyMeSignatureAlgorithm.ML_DSA_65,
             ReallyMeSignatureAlgorithm.ML_DSA_87,
             ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F,
         )
         val verificationSupported = generationSupported
 

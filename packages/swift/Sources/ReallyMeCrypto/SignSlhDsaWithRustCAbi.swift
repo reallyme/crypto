@@ -2,11 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-private let rustCAbiSlhDsaSha2_128sPublicKeyLength = 32
-private let rustCAbiSlhDsaSha2_128sSecretKeyLength = 64
-private let rustCAbiSlhDsaSha2_128sSignatureLength = 7_856
-private let rustCAbiSlhDsaSha2_128sKeygenSeedLength = 16
-
 private typealias SlhDsaGenerateKeyPairFunction =
   @convention(c) (
     UnsafeMutablePointer<UInt8>?,
@@ -15,8 +10,32 @@ private typealias SlhDsaGenerateKeyPairFunction =
     Int
   ) -> Int32
 
+typealias SlhDsaSuiteGenerateKeyPairFunction =
+  @convention(c) (
+    Int32,
+    UnsafeMutablePointer<UInt8>?,
+    Int,
+    UnsafeMutablePointer<UInt8>?,
+    Int
+  ) -> Int32
+
 private typealias SlhDsaDeriveKeyPairFunction =
   @convention(c) (
+    UnsafePointer<UInt8>?,
+    Int,
+    UnsafePointer<UInt8>?,
+    Int,
+    UnsafePointer<UInt8>?,
+    Int,
+    UnsafeMutablePointer<UInt8>?,
+    Int,
+    UnsafeMutablePointer<UInt8>?,
+    Int
+  ) -> Int32
+
+typealias SlhDsaSuiteDeriveKeyPairFunction =
+  @convention(c) (
+    Int32,
     UnsafePointer<UInt8>?,
     Int,
     UnsafePointer<UInt8>?,
@@ -39,6 +58,17 @@ private typealias SlhDsaSignFunction =
     Int
   ) -> Int32
 
+typealias SlhDsaSuiteSignFunction =
+  @convention(c) (
+    Int32,
+    UnsafePointer<UInt8>?,
+    Int,
+    UnsafePointer<UInt8>?,
+    Int,
+    UnsafeMutablePointer<UInt8>?,
+    Int
+  ) -> Int32
+
 private typealias SlhDsaVerifyFunction =
   @convention(c) (
     UnsafePointer<UInt8>?,
@@ -49,10 +79,21 @@ private typealias SlhDsaVerifyFunction =
     Int
   ) -> Int32
 
-/// SLH-DSA-SHA2-128s operations backed by the ReallyMe Rust C ABI.
+typealias SlhDsaSuiteVerifyFunction =
+  @convention(c) (
+    Int32,
+    UnsafePointer<UInt8>?,
+    Int,
+    UnsafePointer<UInt8>?,
+    Int,
+    UnsafePointer<UInt8>?,
+    Int
+  ) -> Int32
+
+/// Pure FIPS 205 SLH-DSA operations backed by the ReallyMe Rust C ABI.
 ///
 /// The seed-derived keypair route is intentionally exposed because FIPS 205
-/// vectors define three independent 16-byte keygen seeds. Keeping that shape
+/// vectors define three independent, equal-width keygen seeds. Keeping that shape
 /// visible prevents package lanes from silently inventing a different private
 /// key format.
 public struct ReallyMeRustCAbiSlhDsa: Sendable {
@@ -85,15 +126,28 @@ public struct ReallyMeRustCAbiSlhDsa: Sendable {
   public func generateKeyPair(_ algorithm: ReallyMeSignatureAlgorithm) throws(ReallyMeCryptoError)
     -> ReallyMeSignatureKeyPair
   {
-    try requireSlhDsaSha2_128s(algorithm)
+    let parameters = try SlhDsaParameters(algorithm)
+    let suiteFunction: SlhDsaSuiteGenerateKeyPairFunction? =
+      if algorithm == .slhDsaSha2_128s {
+        nil
+      } else {
+        try library.loadFunction(
+          "rm_crypto_slh_dsa_generate_keypair", as: SlhDsaSuiteGenerateKeyPairFunction.self)
+      }
+    let suite = Int32(parameters.suite.rawValue)
 
-    var publicKey = [UInt8](repeating: 0, count: rustCAbiSlhDsaSha2_128sPublicKeyLength)
-    var secretKey = [UInt8](repeating: 0, count: rustCAbiSlhDsaSha2_128sSecretKeyLength)
+    var publicKey = [UInt8](repeating: 0, count: parameters.publicKey)
+    var secretKey = [UInt8](repeating: 0, count: parameters.secretKey)
     let publicKeyCapacity = publicKey.count
     let secretKeyCapacity = secretKey.count
     let status = publicKey.withUnsafeMutableBufferPointer { publicBuffer in
       secretKey.withUnsafeMutableBufferPointer { secretBuffer in
-        generateKeyPairFunction(
+        if let suiteFunction {
+          return suiteFunction(
+            suite, publicBuffer.baseAddress, publicKeyCapacity, secretBuffer.baseAddress,
+            secretKeyCapacity)
+        }
+        return generateKeyPairFunction(
           publicBuffer.baseAddress,
           publicKeyCapacity,
           secretBuffer.baseAddress,
@@ -117,16 +171,24 @@ public struct ReallyMeRustCAbiSlhDsa: Sendable {
     skPrf: [UInt8],
     pkSeed: [UInt8]
   ) throws(ReallyMeCryptoError) -> ReallyMeSignatureKeyPair {
-    try requireSlhDsaSha2_128s(algorithm)
-    guard skSeed.count == rustCAbiSlhDsaSha2_128sKeygenSeedLength,
-      skPrf.count == rustCAbiSlhDsaSha2_128sKeygenSeedLength,
-      pkSeed.count == rustCAbiSlhDsaSha2_128sKeygenSeedLength
+    let parameters = try SlhDsaParameters(algorithm)
+    let suiteFunction: SlhDsaSuiteDeriveKeyPairFunction? =
+      if algorithm == .slhDsaSha2_128s {
+        nil
+      } else {
+        try library.loadFunction(
+          "rm_crypto_slh_dsa_derive_keypair", as: SlhDsaSuiteDeriveKeyPairFunction.self)
+      }
+    let suite = Int32(parameters.suite.rawValue)
+    guard skSeed.count == parameters.seed,
+      skPrf.count == parameters.seed,
+      pkSeed.count == parameters.seed
     else {
       throw ReallyMeCryptoError.invalidInput
     }
 
-    var publicKey = [UInt8](repeating: 0, count: rustCAbiSlhDsaSha2_128sPublicKeyLength)
-    var secretKey = [UInt8](repeating: 0, count: rustCAbiSlhDsaSha2_128sSecretKeyLength)
+    var publicKey = [UInt8](repeating: 0, count: parameters.publicKey)
+    var secretKey = [UInt8](repeating: 0, count: parameters.secretKey)
     let publicKeyCapacity = publicKey.count
     let secretKeyCapacity = secretKey.count
     let status = skSeed.withUnsafeBufferPointer { skSeedBuffer in
@@ -134,7 +196,13 @@ public struct ReallyMeRustCAbiSlhDsa: Sendable {
         pkSeed.withUnsafeBufferPointer { pkSeedBuffer in
           publicKey.withUnsafeMutableBufferPointer { publicBuffer in
             secretKey.withUnsafeMutableBufferPointer { secretBuffer in
-              deriveKeyPairFunction(
+              if let suiteFunction {
+                return suiteFunction(
+                  suite, skSeedBuffer.baseAddress, skSeed.count, skPrfBuffer.baseAddress,
+                  skPrf.count, pkSeedBuffer.baseAddress, pkSeed.count, publicBuffer.baseAddress,
+                  publicKeyCapacity, secretBuffer.baseAddress, secretKeyCapacity)
+              }
+              return deriveKeyPairFunction(
                 skSeedBuffer.baseAddress,
                 skSeed.count,
                 skPrfBuffer.baseAddress,
@@ -166,17 +234,29 @@ public struct ReallyMeRustCAbiSlhDsa: Sendable {
     message: [UInt8],
     secretKey: [UInt8]
   ) throws(ReallyMeCryptoError) -> [UInt8] {
-    try requireSlhDsaSha2_128s(algorithm)
-    guard secretKey.count == rustCAbiSlhDsaSha2_128sSecretKeyLength else {
+    let parameters = try SlhDsaParameters(algorithm)
+    let suiteFunction: SlhDsaSuiteSignFunction? =
+      if algorithm == .slhDsaSha2_128s {
+        nil
+      } else {
+        try library.loadFunction("rm_crypto_slh_dsa_sign", as: SlhDsaSuiteSignFunction.self)
+      }
+    let suite = Int32(parameters.suite.rawValue)
+    guard secretKey.count == parameters.secretKey else {
       throw ReallyMeCryptoError.invalidInput
     }
 
-    var signature = [UInt8](repeating: 0, count: rustCAbiSlhDsaSha2_128sSignatureLength)
+    var signature = [UInt8](repeating: 0, count: parameters.signature)
     let signatureCapacity = signature.count
     let status = secretKey.withUnsafeBufferPointer { secretBuffer in
       message.withUnsafeBufferPointer { messageBuffer in
         signature.withUnsafeMutableBufferPointer { signatureBuffer in
-          signFunction(
+          if let suiteFunction {
+            return suiteFunction(
+              suite, secretBuffer.baseAddress, secretKey.count, messageBuffer.baseAddress,
+              message.count, signatureBuffer.baseAddress, signatureCapacity)
+          }
+          return signFunction(
             secretBuffer.baseAddress,
             secretKey.count,
             messageBuffer.baseAddress,
@@ -198,9 +278,16 @@ public struct ReallyMeRustCAbiSlhDsa: Sendable {
     message: [UInt8],
     publicKey: [UInt8]
   ) throws(ReallyMeCryptoError) {
-    try requireSlhDsaSha2_128s(algorithm)
-    guard publicKey.count == rustCAbiSlhDsaSha2_128sPublicKeyLength,
-      signature.count == rustCAbiSlhDsaSha2_128sSignatureLength
+    let parameters = try SlhDsaParameters(algorithm)
+    let suiteFunction: SlhDsaSuiteVerifyFunction? =
+      if algorithm == .slhDsaSha2_128s {
+        nil
+      } else {
+        try library.loadFunction("rm_crypto_slh_dsa_verify", as: SlhDsaSuiteVerifyFunction.self)
+      }
+    let suite = Int32(parameters.suite.rawValue)
+    guard publicKey.count == parameters.publicKey,
+      signature.count == parameters.signature
     else {
       throw ReallyMeCryptoError.invalidInput
     }
@@ -208,7 +295,12 @@ public struct ReallyMeRustCAbiSlhDsa: Sendable {
     let status = publicKey.withUnsafeBufferPointer { publicBuffer in
       message.withUnsafeBufferPointer { messageBuffer in
         signature.withUnsafeBufferPointer { signatureBuffer in
-          verifyFunction(
+          if let suiteFunction {
+            return suiteFunction(
+              suite, publicBuffer.baseAddress, publicKey.count, messageBuffer.baseAddress,
+              message.count, signatureBuffer.baseAddress, signature.count)
+          }
+          return verifyFunction(
             publicBuffer.baseAddress,
             publicKey.count,
             messageBuffer.baseAddress,
@@ -223,46 +315,31 @@ public struct ReallyMeRustCAbiSlhDsa: Sendable {
     try ReallyMeRustCAbiStatus.throwIfError(status)
   }
 
-  private func requireSlhDsaSha2_128s(_ algorithm: ReallyMeSignatureAlgorithm)
-    throws(ReallyMeCryptoError)
-  {
-    switch algorithm {
-    case .slhDsaSha2_128s:
-      return
-    case .ed25519,
-      .ecdsaP256Sha256,
-      .ecdsaP384Sha384,
-      .ecdsaP521Sha512,
-      .ecdsaSecp256k1Sha256,
-      .bip340SchnorrSecp256k1Sha256,
-      .rsaPkcs1v15Sha1,
-      .rsaPkcs1v15Sha256,
-      .rsaPkcs1v15Sha384,
-      .rsaPkcs1v15Sha512,
-      .rsaPssSha1Mgf1Sha1,
-      .rsaPssSha256Mgf1Sha256,
-      .rsaPssSha384Mgf1Sha384,
-      .rsaPssSha512Mgf1Sha512,
-      .mlDsa44,
-      .mlDsa65,
-      .mlDsa87:
-      throw ReallyMeCryptoError.unsupportedAlgorithm
-    }
-  }
 }
 
 extension ReallyMeCrypto {
-  public static func deriveSlhDsaSha2_128sKeyPair(
+  /// Derive an SLH-DSA keypair from the three exact-width FIPS 205 seed components.
+  public static func deriveSlhDsaKeyPair(
+    _ algorithm: ReallyMeSignatureAlgorithm,
     skSeed: [UInt8],
     skPrf: [UInt8],
     pkSeed: [UInt8],
     rustCAbiLibrary: ReallyMeRustCAbiLibrary
   ) throws(ReallyMeCryptoError) -> ReallyMeSignatureKeyPair {
     try ReallyMeRustCAbiSlhDsa(library: rustCAbiLibrary).deriveKeyPair(
-      .slhDsaSha2_128s,
-      skSeed: skSeed,
-      skPrf: skPrf,
-      pkSeed: pkSeed
+      algorithm, skSeed: skSeed, skPrf: skPrf, pkSeed: pkSeed
+    )
+  }
+
+  public static func deriveSlhDsaSha2_128sKeyPair(
+    skSeed: [UInt8],
+    skPrf: [UInt8],
+    pkSeed: [UInt8],
+    rustCAbiLibrary: ReallyMeRustCAbiLibrary
+  ) throws(ReallyMeCryptoError) -> ReallyMeSignatureKeyPair {
+    try deriveSlhDsaKeyPair(
+      .slhDsaSha2_128s, skSeed: skSeed, skPrf: skPrf, pkSeed: pkSeed,
+      rustCAbiLibrary: rustCAbiLibrary
     )
   }
 }

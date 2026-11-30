@@ -539,6 +539,12 @@ const wasmMarkersFor = (algorithmId) => {
       typescript: ["slhDsaSha2128sGenerateKeypair"],
     };
   }
+  if (algorithmId.startsWith("SLH-DSA-")) {
+    return {
+      rust: ["slh_dsa_generate_keypair"],
+      typescript: ["slhDsaGenerateKeypair"],
+    };
+  }
   if (algorithmId === "ML-KEM-512") {
     return { rust: ["ml_kem_512_generate_keypair"], typescript: ["mlKem512GenerateKeypair"] };
   }
@@ -708,6 +714,9 @@ const vectorFileFor = (algorithmId) => {
   }
   if (algorithmId === "SLH-DSA-SHA2-128s") {
     return "slh_dsa_sha2_128s.json";
+  }
+  if (algorithmId.startsWith("SLH-DSA-")) {
+    return "slh_dsa_openssl_pure.json";
   }
   if (algorithmId === "ML-KEM-512") {
     return "mlkem512.json";

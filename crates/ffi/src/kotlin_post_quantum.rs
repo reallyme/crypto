@@ -29,8 +29,9 @@ fn signature_algorithm(value: jint) -> Result<Algorithm, CryptoError> {
         .map_err(|_| CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     if !matches!(
         algorithm,
-        Algorithm::MlDsa44 | Algorithm::MlDsa65 | Algorithm::MlDsa87 | Algorithm::SlhDsaSha2_128s
-    ) {
+        Algorithm::MlDsa44 | Algorithm::MlDsa65 | Algorithm::MlDsa87
+    ) && algorithm.slh_dsa_sizes().is_none()
+    {
         return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
     }
     Ok(algorithm)

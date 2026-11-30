@@ -6,8 +6,6 @@ use crate::AlgorithmError;
 use codec_multikey::{parse_multikey, validate_key_binding, KeyBindingInput};
 use crypto_core::Algorithm;
 
-const SLH_DSA_SHA2_128S_PUBLIC_KEY_LEN: usize = 32;
-
 pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, AlgorithmError> {
     match algorithm {
         Algorithm::Ed25519 => {
@@ -100,7 +98,21 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
                 Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
-        Algorithm::SlhDsaSha2_128s => Ok(SLH_DSA_SHA2_128S_PUBLIC_KEY_LEN),
+        Algorithm::SlhDsaSha2_128s
+        | Algorithm::SlhDsaSha2_128f
+        | Algorithm::SlhDsaSha2_192s
+        | Algorithm::SlhDsaSha2_192f
+        | Algorithm::SlhDsaSha2_256s
+        | Algorithm::SlhDsaSha2_256f
+        | Algorithm::SlhDsaShake128s
+        | Algorithm::SlhDsaShake128f
+        | Algorithm::SlhDsaShake192s
+        | Algorithm::SlhDsaShake192f
+        | Algorithm::SlhDsaShake256s
+        | Algorithm::SlhDsaShake256f => algorithm
+            .slh_dsa_sizes()
+            .map(|sizes| sizes.public_key)
+            .ok_or(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM),
         Algorithm::MlKem512 => {
             #[cfg(feature = "ml-kem-512")]
             {

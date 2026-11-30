@@ -101,9 +101,57 @@ public enum SignatureAlgorithm
    */
   SIGNATURE_ALGORITHM_ML_DSA_87(1020),
   /**
+   * <pre>
+   * SLH-DSA suites use pure FIPS 205 with an empty context and deterministic signing.
+   * </pre>
+   *
    * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S = 1100;</code>
    */
   SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S(1100),
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F = 1101;</code>
+   */
+  SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F(1101),
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S = 1102;</code>
+   */
+  SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S(1102),
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F = 1103;</code>
+   */
+  SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F(1103),
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S = 1104;</code>
+   */
+  SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S(1104),
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F = 1105;</code>
+   */
+  SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F(1105),
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S = 1106;</code>
+   */
+  SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S(1106),
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F = 1107;</code>
+   */
+  SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F(1107),
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S = 1108;</code>
+   */
+  SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S(1108),
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F = 1109;</code>
+   */
+  SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F(1109),
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S = 1110;</code>
+   */
+  SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S(1110),
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F = 1111;</code>
+   */
+  SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F(1111),
   UNRECOGNIZED(-1),
   ;
 
@@ -180,9 +228,57 @@ public enum SignatureAlgorithm
    */
   public static final int SIGNATURE_ALGORITHM_ML_DSA_87_VALUE = 1020;
   /**
+   * <pre>
+   * SLH-DSA suites use pure FIPS 205 with an empty context and deterministic signing.
+   * </pre>
+   *
    * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S = 1100;</code>
    */
   public static final int SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S_VALUE = 1100;
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F = 1101;</code>
+   */
+  public static final int SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F_VALUE = 1101;
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S = 1102;</code>
+   */
+  public static final int SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S_VALUE = 1102;
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F = 1103;</code>
+   */
+  public static final int SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F_VALUE = 1103;
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S = 1104;</code>
+   */
+  public static final int SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S_VALUE = 1104;
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F = 1105;</code>
+   */
+  public static final int SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F_VALUE = 1105;
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S = 1106;</code>
+   */
+  public static final int SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S_VALUE = 1106;
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F = 1107;</code>
+   */
+  public static final int SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F_VALUE = 1107;
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S = 1108;</code>
+   */
+  public static final int SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S_VALUE = 1108;
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F = 1109;</code>
+   */
+  public static final int SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F_VALUE = 1109;
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S = 1110;</code>
+   */
+  public static final int SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S_VALUE = 1110;
+  /**
+   * <code>SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F = 1111;</code>
+   */
+  public static final int SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F_VALUE = 1111;
 
 
   @java.lang.Override
@@ -224,6 +320,17 @@ public enum SignatureAlgorithm
       case 1010: return SIGNATURE_ALGORITHM_ML_DSA_65;
       case 1020: return SIGNATURE_ALGORITHM_ML_DSA_87;
       case 1100: return SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S;
+      case 1101: return SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F;
+      case 1102: return SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S;
+      case 1103: return SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F;
+      case 1104: return SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S;
+      case 1105: return SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F;
+      case 1106: return SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S;
+      case 1107: return SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F;
+      case 1108: return SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S;
+      case 1109: return SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F;
+      case 1110: return SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S;
+      case 1111: return SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F;
       default: return null;
     }
   }

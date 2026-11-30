@@ -176,7 +176,18 @@ public object ReallyMeCrypto {
                 val (publicKey, secretKey) = ReallyMeMlDsa.generateKeyPair(algorithm)
                 ReallyMeSignatureKeyPair(publicKey = publicKey, secretKey = secretKey)
             }
-            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S -> {
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F -> {
                 val (publicKey, secretKey) = ReallyMeSlhDsa.generateKeyPair(algorithm)
                 ReallyMeSignatureKeyPair(publicKey = publicKey, secretKey = secretKey)
             }
@@ -253,7 +264,18 @@ public object ReallyMeCrypto {
             ReallyMeSignatureAlgorithm.ML_DSA_65,
             ReallyMeSignatureAlgorithm.ML_DSA_87,
             -> ReallyMeMlDsa.sign(algorithm, message, secretKey)
-            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S ->
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F ->
                 ReallyMeSlhDsa.sign(algorithm, message, secretKey)
             else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
         }
@@ -290,7 +312,18 @@ public object ReallyMeCrypto {
             ReallyMeSignatureAlgorithm.ML_DSA_65,
             ReallyMeSignatureAlgorithm.ML_DSA_87,
             -> ReallyMeMlDsa.verify(algorithm, signature, message, publicKey)
-            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S ->
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F ->
                 ReallyMeSlhDsa.verify(algorithm, signature, message, publicKey)
             else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
         }

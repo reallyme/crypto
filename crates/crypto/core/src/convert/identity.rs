@@ -46,6 +46,17 @@ impl TryFrom<&CryptoKeyAlgorithmIdentifier> for CoreKey {
             KeyAlgorithm::KEY_ALGORITHM_ML_DSA_65 => Ok(Self::MlDsa65),
             KeyAlgorithm::KEY_ALGORITHM_ML_DSA_87 => Ok(Self::MlDsa87),
             KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_128S => Ok(Self::SlhDsaSha2_128s),
+            KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_128F => Ok(Self::SlhDsaSha2_128f),
+            KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_192S => Ok(Self::SlhDsaSha2_192s),
+            KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_192F => Ok(Self::SlhDsaSha2_192f),
+            KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_256S => Ok(Self::SlhDsaSha2_256s),
+            KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_256F => Ok(Self::SlhDsaSha2_256f),
+            KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_128S => Ok(Self::SlhDsaShake128s),
+            KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_128F => Ok(Self::SlhDsaShake128f),
+            KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_192S => Ok(Self::SlhDsaShake192s),
+            KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_192F => Ok(Self::SlhDsaShake192f),
+            KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_256S => Ok(Self::SlhDsaShake256s),
+            KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_256F => Ok(Self::SlhDsaShake256f),
             KeyAlgorithm::KEY_ALGORITHM_ML_KEM_512 => Ok(Self::MlKem512),
             KeyAlgorithm::KEY_ALGORITHM_ML_KEM_768 => Ok(Self::MlKem768),
             KeyAlgorithm::KEY_ALGORITHM_ML_KEM_1024 => Ok(Self::MlKem1024),
@@ -86,6 +97,39 @@ fn key_identity(
             }
             Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S) => {
                 Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_128S)
+            }
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128F) => {
+                Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_128F)
+            }
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192S) => {
+                Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_192S)
+            }
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_192F) => {
+                Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_192F)
+            }
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256S) => {
+                Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_256S)
+            }
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_256F) => {
+                Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_256F)
+            }
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128S) => {
+                Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_128S)
+            }
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_128F) => {
+                Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_128F)
+            }
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192S) => {
+                Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_192S)
+            }
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_192F) => {
+                Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_192F)
+            }
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256S) => {
+                Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_256S)
+            }
+            Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHAKE_256F) => {
+                Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_256F)
             }
             // Fixed signature suites are not interchangeable key identities.
             _ => Err(UnsupportedProtoAlgorithm),
@@ -214,6 +258,17 @@ impl From<CoreKey> for KeyAlgorithm {
             CoreKey::MlDsa65 => Self::KEY_ALGORITHM_ML_DSA_65,
             CoreKey::MlDsa87 => Self::KEY_ALGORITHM_ML_DSA_87,
             CoreKey::SlhDsaSha2_128s => Self::KEY_ALGORITHM_SLH_DSA_SHA2_128S,
+            CoreKey::SlhDsaSha2_128f => Self::KEY_ALGORITHM_SLH_DSA_SHA2_128F,
+            CoreKey::SlhDsaSha2_192s => Self::KEY_ALGORITHM_SLH_DSA_SHA2_192S,
+            CoreKey::SlhDsaSha2_192f => Self::KEY_ALGORITHM_SLH_DSA_SHA2_192F,
+            CoreKey::SlhDsaSha2_256s => Self::KEY_ALGORITHM_SLH_DSA_SHA2_256S,
+            CoreKey::SlhDsaSha2_256f => Self::KEY_ALGORITHM_SLH_DSA_SHA2_256F,
+            CoreKey::SlhDsaShake128s => Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128S,
+            CoreKey::SlhDsaShake128f => Self::KEY_ALGORITHM_SLH_DSA_SHAKE_128F,
+            CoreKey::SlhDsaShake192s => Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192S,
+            CoreKey::SlhDsaShake192f => Self::KEY_ALGORITHM_SLH_DSA_SHAKE_192F,
+            CoreKey::SlhDsaShake256s => Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256S,
+            CoreKey::SlhDsaShake256f => Self::KEY_ALGORITHM_SLH_DSA_SHAKE_256F,
             CoreKey::MlKem512 => Self::KEY_ALGORITHM_ML_KEM_512,
             CoreKey::MlKem768 => Self::KEY_ALGORITHM_ML_KEM_768,
             CoreKey::MlKem1024 => Self::KEY_ALGORITHM_ML_KEM_1024,

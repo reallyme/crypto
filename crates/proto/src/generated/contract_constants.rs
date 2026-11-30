@@ -741,6 +741,28 @@ pub mod sha3_256 {
 
 /// Immutable `slh_dsa` contract constants.
 pub mod slh_dsa {
+    /// Exact bytes value declared by the schema.
+    pub const SLH_DSA_128F_SIGNATURE_LEN: usize = 17088;
+    /// Exact bytes value declared by the schema.
+    pub const SLH_DSA_192F_SIGNATURE_LEN: usize = 35664;
+    /// Exact bytes value declared by the schema.
+    pub const SLH_DSA_192S_SIGNATURE_LEN: usize = 16224;
+    /// Exact bytes value declared by the schema.
+    pub const SLH_DSA_192_KEYGEN_SEED_LEN: usize = 24;
+    /// Exact bytes value declared by the schema.
+    pub const SLH_DSA_192_PUBLIC_KEY_LEN: usize = 48;
+    /// Exact bytes value declared by the schema.
+    pub const SLH_DSA_192_SECRET_KEY_LEN: usize = 96;
+    /// Exact bytes value declared by the schema.
+    pub const SLH_DSA_256F_SIGNATURE_LEN: usize = 49856;
+    /// Exact bytes value declared by the schema.
+    pub const SLH_DSA_256S_SIGNATURE_LEN: usize = 29792;
+    /// Exact bytes value declared by the schema.
+    pub const SLH_DSA_256_KEYGEN_SEED_LEN: usize = 32;
+    /// Exact bytes value declared by the schema.
+    pub const SLH_DSA_256_PUBLIC_KEY_LEN: usize = 64;
+    /// Exact bytes value declared by the schema.
+    pub const SLH_DSA_256_SECRET_KEY_LEN: usize = 128;
     /// Exact count value declared by the schema.
     pub const SLH_DSA_KEYGEN_SEED_PART_COUNT: usize = 3;
     /// Exact bytes value declared by the schema.

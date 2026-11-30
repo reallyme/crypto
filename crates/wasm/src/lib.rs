@@ -50,8 +50,9 @@ pub use ml_kem::{
 pub use operation_response::{process_operation_response, process_operation_response_json};
 pub use rsa::{rsa_verify_pkcs1v15, rsa_verify_pss};
 pub use slh_dsa::{
-    slh_dsa_sha2_128s_derive_keypair, slh_dsa_sha2_128s_generate_keypair, slh_dsa_sha2_128s_sign,
-    slh_dsa_sha2_128s_verify,
+    slh_dsa_derive_keypair, slh_dsa_generate_keypair, slh_dsa_sha2_128s_derive_keypair,
+    slh_dsa_sha2_128s_generate_keypair, slh_dsa_sha2_128s_sign, slh_dsa_sha2_128s_verify,
+    slh_dsa_sign, slh_dsa_verify,
 };
 #[cfg(feature = "test-vectors")]
 pub use x_wing::x_wing_768_encapsulate_derand;

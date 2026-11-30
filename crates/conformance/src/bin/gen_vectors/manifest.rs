@@ -17,6 +17,7 @@ fn write_manifest(dir: &Path) -> Result<(), VectorGenError> {
             "ml_dsa_65.json",
             "ml_dsa_87.json",
             "slh_dsa_sha2_128s.json",
+            "slh_dsa_openssl_pure.json",
             "mlkem512.json",
             "mlkem768.json",
             "mlkem1024.json",

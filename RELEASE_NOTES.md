@@ -1,5 +1,11 @@
 # Release Notes
 
+## 0.4.8
+
+- Supports all 12 pure FIPS 205 SLH-DSA parameter sets in Rust, Swift, Kotlin
+  and WebAssembly. The existing SLH-DSA-SHA2-128s protobuf identifiers keep
+  their wire values.
+
 ## 0.4.7
 
 - Affected NIST and Brainpool operations clear a bounded region of retired

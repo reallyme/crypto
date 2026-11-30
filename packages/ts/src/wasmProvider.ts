@@ -129,6 +129,10 @@ export type ReallyMeWasmProvider = Readonly<{
   mlKem1024DeriveKeypair: GenerateKeypairFromSeedFn;
   mlKem1024Encapsulate: EncapsulateFn;
   mlKem1024Decapsulate: DecapsulateFn;
+  slhDsaGenerateKeypair: (suite: number) => unknown;
+  slhDsaDeriveKeypair: (suite: number, skSeed: Uint8Array, skPrf: Uint8Array, pkSeed: Uint8Array) => unknown;
+  slhDsaSign: (suite: number, secretKey: Uint8Array, message: Uint8Array) => unknown;
+  slhDsaVerify: (suite: number, publicKey: Uint8Array, message: Uint8Array, signature: Uint8Array) => unknown;
   slhDsaSha2128sGenerateKeypair: GenerateKeypairFn;
   slhDsaSha2128sDeriveKeypair: SlhDsaDeriveKeypairFn;
   slhDsaSha2128sSign: SignatureSignFn;
@@ -372,6 +376,10 @@ export const createWasmProviderFromModule = (module: unknown): ReallyMeWasmProvi
     mlKem1024DeriveKeypair: function1(providerModule, "mlKem1024DeriveKeypair"),
     mlKem1024Encapsulate: function1(providerModule, "mlKem1024Encapsulate"),
     mlKem1024Decapsulate: function2(providerModule, "mlKem1024Decapsulate"),
+    slhDsaGenerateKeypair: requireFunction(providerModule, "slhDsaGenerateKeypair"),
+    slhDsaDeriveKeypair: requireFunction(providerModule, "slhDsaDeriveKeypair"),
+    slhDsaSign: requireFunction(providerModule, "slhDsaSign"),
+    slhDsaVerify: requireFunction(providerModule, "slhDsaVerify"),
     slhDsaSha2128sGenerateKeypair: function0(
       providerModule,
       "slhDsaSha2128sGenerateKeypair",

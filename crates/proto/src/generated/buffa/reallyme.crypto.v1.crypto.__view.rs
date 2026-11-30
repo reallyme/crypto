@@ -18946,6 +18946,8 @@ pub struct CryptoSignatureDeriveKeyPairRequestView<'a> {
         super::super::__buffa::view::CryptoAlgorithmIdentifierView<'a>,
     >,
     /// Secret-bearing seed or private key input, depending on the algorithm.
+    /// SLH-DSA uses SK.seed || SK.prf || PK.seed, each 16, 24, or 32 bytes
+    /// as determined by the parameter set.
     ///
     /// Field 2: `secret_key`
     pub secret_key: &'a [u8],

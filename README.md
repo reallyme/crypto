@@ -58,7 +58,7 @@ General-purpose encoding, serialization, and multiformat codec APIs live in
 |---|---|
 | AEAD and key wrap | AES-128/192/256-GCM, AES-256-GCM-SIV, AES-128/192/256-KW, ChaCha20-Poly1305, XChaCha20-Poly1305 |
 | Hash, MAC, and KDF | SHA-2, SHA-3, HMAC-SHA-256/384/512, HKDF-SHA256/384, KMAC256 KDF, JWA Concat KDF (ECDH-ES), PBKDF2-HMAC-SHA-256/512, Argon2id |
-| Signatures | Ed25519, ECDSA P-256/P-384/P-521, secp256k1 ECDSA, BIP-340 Schnorr, RSA verification, ML-DSA-44/65/87, SLH-DSA-SHA2-128s |
+| Signatures | Ed25519, ECDSA P-256/P-384/P-521, secp256k1 ECDSA, BIP-340 Schnorr, RSA verification, ML-DSA-44/65/87, all 12 FIPS 205 SLH-DSA parameter sets |
 | Key agreement and KEM | X25519, X448 (standalone Rust crate and HPKE component only), P-256/P-384/P-521/secp256k1 ECDH, ML-KEM-512/768/1024, X-Wing-768 |
 | Protocols | HPKE |
 | Key and wire envelopes | JWK and public-key multikey bindings used by the crypto facades |
@@ -143,7 +143,7 @@ When default features are disabled, enable one backend lane and each algorithm
 surface your crate calls:
 
 ```toml
-reallyme-crypto = { version = "0.4.7", default-features = false, features = [
+reallyme-crypto = { version = "0.4.8", default-features = false, features = [
   "native",
   "ed25519",
   "p256",
@@ -156,7 +156,7 @@ Messaging-focused consumers can use the narrow primitive bundle instead of the
 default feature set:
 
 ```toml
-reallyme-crypto = { version = "0.4.7", default-features = false, features = [
+reallyme-crypto = { version = "0.4.8", default-features = false, features = [
   "native",
   "messaging-primitives",
 ] }
@@ -171,7 +171,7 @@ OpenMLS adapters can select the narrow HPKE profile without enabling the full
 HPKE compatibility surface:
 
 ```toml
-reallyme-crypto = { version = "0.4.7", default-features = false, features = [
+reallyme-crypto = { version = "0.4.8", default-features = false, features = [
   "native",
   "hpke-openmls",
 ] }
@@ -259,7 +259,7 @@ separate from raw private-key bytes.
 ```swift
 .package(
     url: "https://github.com/reallyme/crypto",
-    from: "0.4.7"
+    from: "0.4.8"
 )
 ```
 
@@ -271,7 +271,7 @@ separate from raw private-key bytes.
 
 ```kotlin
 dependencies {
-    implementation("me.really:crypto:0.4.7")
+    implementation("me.really:crypto:0.4.8")
 }
 ```
 

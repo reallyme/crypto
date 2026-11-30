@@ -202,7 +202,18 @@ extension ReallyMeCrypto {
       .mlDsa44,
       .mlDsa65,
       .mlDsa87,
-      .slhDsaSha2_128s:
+      .slhDsaSha2_128s,
+      .slhDsaSha2_128f,
+      .slhDsaSha2_192s,
+      .slhDsaSha2_192f,
+      .slhDsaSha2_256s,
+      .slhDsaSha2_256f,
+      .slhDsaShake128s,
+      .slhDsaShake128f,
+      .slhDsaShake192s,
+      .slhDsaShake192f,
+      .slhDsaShake256s,
+      .slhDsaShake256f:
       return try Self.generateKeyPair(algorithm, rustCAbiLibrary: requireRustCAbiLibrary())
     case .bip340SchnorrSecp256k1Sha256,
       .rsaPkcs1v15Sha1,
@@ -239,6 +250,17 @@ extension ReallyMeCrypto {
       return try Self.deriveKeyPair(
         algorithm, secretKey: secretKey, rustCAbiLibrary: requireRustCAbiLibrary())
     case .slhDsaSha2_128s,
+      .slhDsaSha2_128f,
+      .slhDsaSha2_192s,
+      .slhDsaSha2_192f,
+      .slhDsaSha2_256s,
+      .slhDsaSha2_256f,
+      .slhDsaShake128s,
+      .slhDsaShake128f,
+      .slhDsaShake192s,
+      .slhDsaShake192f,
+      .slhDsaShake256s,
+      .slhDsaShake256f,
       .rsaPkcs1v15Sha1,
       .rsaPkcs1v15Sha256,
       .rsaPkcs1v15Sha384,

@@ -982,6 +982,72 @@ option (reallyme.crypto.contract.v1.constant_registry) = {
       unit: UNIT_BYTES
       unsigned_value: 7856
     }
+    constants: {
+      native_name: "SLH_DSA_192_KEYGEN_SEED_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 24
+    }
+    constants: {
+      native_name: "SLH_DSA_192_PUBLIC_KEY_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 48
+    }
+    constants: {
+      native_name: "SLH_DSA_192_SECRET_KEY_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 96
+    }
+    constants: {
+      native_name: "SLH_DSA_256_KEYGEN_SEED_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 32
+    }
+    constants: {
+      native_name: "SLH_DSA_256_PUBLIC_KEY_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 64
+    }
+    constants: {
+      native_name: "SLH_DSA_256_SECRET_KEY_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 128
+    }
+    constants: {
+      native_name: "SLH_DSA_128F_SIGNATURE_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 17088
+    }
+    constants: {
+      native_name: "SLH_DSA_192S_SIGNATURE_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 16224
+    }
+    constants: {
+      native_name: "SLH_DSA_192F_SIGNATURE_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 35664
+    }
+    constants: {
+      native_name: "SLH_DSA_256S_SIGNATURE_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 29792
+    }
+    constants: {
+      native_name: "SLH_DSA_256F_SIGNATURE_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 49856
+    }
   }
   modules: {
     native_module: "x25519"

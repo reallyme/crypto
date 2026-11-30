@@ -226,6 +226,11 @@ export declare function rsaVerifyPss(
   signature: Uint8Array,
 ): void;
 
+export declare function slhDsaGenerateKeypair(suite: number): unknown;
+export declare function slhDsaDeriveKeypair(suite: number, skSeed: Uint8Array, skPrf: Uint8Array, pkSeed: Uint8Array): unknown;
+export declare function slhDsaSign(suite: number, secretKey: Uint8Array, message: Uint8Array): unknown;
+export declare function slhDsaVerify(suite: number, publicKey: Uint8Array, message: Uint8Array, signature: Uint8Array): unknown;
+
 export declare function slhDsaSha2128sGenerateKeypair(): unknown;
 
 export declare function slhDsaSha2128sDeriveKeypair(

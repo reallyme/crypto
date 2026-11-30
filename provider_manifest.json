@@ -162,6 +162,72 @@
       }
     },
     {
+      "id": "SLH-DSA-SHA2-128f",
+      "family": "signature",
+      "packageApi": true,
+      "sameAs": "SLH-DSA-SHA2-128s"
+    },
+    {
+      "id": "SLH-DSA-SHA2-192s",
+      "family": "signature",
+      "packageApi": true,
+      "sameAs": "SLH-DSA-SHA2-128s"
+    },
+    {
+      "id": "SLH-DSA-SHA2-192f",
+      "family": "signature",
+      "packageApi": true,
+      "sameAs": "SLH-DSA-SHA2-128s"
+    },
+    {
+      "id": "SLH-DSA-SHA2-256s",
+      "family": "signature",
+      "packageApi": true,
+      "sameAs": "SLH-DSA-SHA2-128s"
+    },
+    {
+      "id": "SLH-DSA-SHA2-256f",
+      "family": "signature",
+      "packageApi": true,
+      "sameAs": "SLH-DSA-SHA2-128s"
+    },
+    {
+      "id": "SLH-DSA-SHAKE-128s",
+      "family": "signature",
+      "packageApi": true,
+      "sameAs": "SLH-DSA-SHA2-128s"
+    },
+    {
+      "id": "SLH-DSA-SHAKE-128f",
+      "family": "signature",
+      "packageApi": true,
+      "sameAs": "SLH-DSA-SHA2-128s"
+    },
+    {
+      "id": "SLH-DSA-SHAKE-192s",
+      "family": "signature",
+      "packageApi": true,
+      "sameAs": "SLH-DSA-SHA2-128s"
+    },
+    {
+      "id": "SLH-DSA-SHAKE-192f",
+      "family": "signature",
+      "packageApi": true,
+      "sameAs": "SLH-DSA-SHA2-128s"
+    },
+    {
+      "id": "SLH-DSA-SHAKE-256s",
+      "family": "signature",
+      "packageApi": true,
+      "sameAs": "SLH-DSA-SHA2-128s"
+    },
+    {
+      "id": "SLH-DSA-SHAKE-256f",
+      "family": "signature",
+      "packageApi": true,
+      "sameAs": "SLH-DSA-SHA2-128s"
+    },
+    {
       "id": "X25519",
       "family": "key_agreement",
       "packageApi": true,

@@ -10,12 +10,6 @@ use zeroize::Zeroizing;
 use crate::operations::OperationError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
-#[cfg(all(feature = "slh-dsa", any(feature = "native", feature = "wasm")))]
-const SLH_DSA_SEED_COMPONENT_LEN: usize = crypto_slh_dsa::SLH_DSA_SHA2_128S_KEYGEN_SEED_LEN;
-#[cfg(all(feature = "slh-dsa", any(feature = "native", feature = "wasm")))]
-const SLH_DSA_DERIVE_INPUT_LEN: usize =
-    crypto_core::contract_constants::operation_signature::SLH_DSA_DERIVE_INPUT_LEN;
-
 /// Raw public/secret keypair returned by a signature key-management operation.
 pub struct SignatureKeyPair {
     /// Public verification key bytes in the algorithm's canonical encoding.
@@ -28,9 +22,6 @@ pub struct SignatureKeyPair {
 pub fn generate_key_pair(algorithm: Algorithm) -> Result<SignatureKeyPair, OperationError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureKeyGeneration);
     ensure_supported_signature_algorithm(algorithm)?;
-    if algorithm == Algorithm::SlhDsaSha2_128s {
-        return generate_slh_dsa_sha2_128s_key_pair();
-    }
     crypto_dispatch::generate_keypair(algorithm).map(signature_key_pair)
 }
 
@@ -41,9 +32,6 @@ pub fn derive_key_pair(
 ) -> Result<SignatureKeyPair, OperationError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureKeyDerivation);
     ensure_supported_signature_algorithm(algorithm)?;
-    if algorithm == Algorithm::SlhDsaSha2_128s {
-        return derive_slh_dsa_sha2_128s_key_pair(secret_key);
-    }
     crypto_dispatch::derive_keypair(algorithm, secret_key).map(signature_key_pair)
 }
 
@@ -55,9 +43,6 @@ pub fn sign(
 ) -> Result<Vec<u8>, OperationError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureSign);
     ensure_supported_signature_algorithm(algorithm)?;
-    if algorithm == Algorithm::SlhDsaSha2_128s {
-        return sign_slh_dsa_sha2_128s(secret_key, message);
-    }
     crypto_dispatch::sign(algorithm, secret_key, message)
 }
 
@@ -70,9 +55,6 @@ pub fn verify(
 ) -> Result<(), OperationError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureVerify);
     ensure_supported_signature_algorithm(algorithm)?;
-    if algorithm == Algorithm::SlhDsaSha2_128s {
-        return verify_slh_dsa_sha2_128s(public_key, message, signature);
-    }
     crypto_dispatch::verify(algorithm, public_key, message, signature)
 }
 
@@ -200,88 +182,10 @@ pub fn verify_rsa_pss(
     crypto_rsa::verify_rsa_pss(public_key_der, encoding, params, message, signature)
 }
 
-fn is_supported_signature_algorithm(algorithm: Algorithm) -> bool {
-    matches!(
-        algorithm,
-        Algorithm::Ed25519
-            | Algorithm::P256
-            | Algorithm::P384
-            | Algorithm::P521
-            | Algorithm::Secp256k1
-            | Algorithm::MlDsa44
-            | Algorithm::MlDsa65
-            | Algorithm::MlDsa87
-            | Algorithm::SlhDsaSha2_128s
-    )
-}
-
 fn ensure_supported_signature_algorithm(algorithm: Algorithm) -> Result<(), OperationError> {
-    if is_supported_signature_algorithm(algorithm) {
+    if algorithm.is_signature() {
         Ok(())
     } else {
-        Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
-    }
-}
-
-fn generate_slh_dsa_sha2_128s_key_pair() -> Result<SignatureKeyPair, OperationError> {
-    #[cfg(all(feature = "slh-dsa", any(feature = "native", feature = "wasm")))]
-    {
-        crypto_slh_dsa::generate_slh_dsa_sha2_128s_keypair().map(signature_key_pair)
-    }
-
-    #[cfg(not(all(feature = "slh-dsa", any(feature = "native", feature = "wasm"))))]
-    {
-        Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
-    }
-}
-
-fn derive_slh_dsa_sha2_128s_key_pair(
-    secret_key: &[u8],
-) -> Result<SignatureKeyPair, OperationError> {
-    #[cfg(all(feature = "slh-dsa", any(feature = "native", feature = "wasm")))]
-    {
-        if secret_key.len() != SLH_DSA_DERIVE_INPUT_LEN {
-            return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_KEY);
-        }
-        let (sk_seed, rest) = secret_key.split_at(SLH_DSA_SEED_COMPONENT_LEN);
-        let (sk_prf, pk_seed) = rest.split_at(SLH_DSA_SEED_COMPONENT_LEN);
-        crypto_slh_dsa::derive_slh_dsa_sha2_128s_keypair(sk_seed, sk_prf, pk_seed)
-            .map(signature_key_pair)
-    }
-
-    #[cfg(not(all(feature = "slh-dsa", any(feature = "native", feature = "wasm"))))]
-    {
-        let _ = secret_key;
-        Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
-    }
-}
-
-fn sign_slh_dsa_sha2_128s(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, OperationError> {
-    #[cfg(all(feature = "slh-dsa", any(feature = "native", feature = "wasm")))]
-    {
-        crypto_slh_dsa::sign_slh_dsa_sha2_128s(secret_key, message)
-    }
-
-    #[cfg(not(all(feature = "slh-dsa", any(feature = "native", feature = "wasm"))))]
-    {
-        let _ = (secret_key, message);
-        Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
-    }
-}
-
-fn verify_slh_dsa_sha2_128s(
-    public_key: &[u8],
-    message: &[u8],
-    signature: &[u8],
-) -> Result<(), OperationError> {
-    #[cfg(all(feature = "slh-dsa", any(feature = "native", feature = "wasm")))]
-    {
-        crypto_slh_dsa::verify_slh_dsa_sha2_128s(public_key, message, signature)
-    }
-
-    #[cfg(not(all(feature = "slh-dsa", any(feature = "native", feature = "wasm"))))]
-    {
-        let _ = (public_key, message, signature);
         Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }

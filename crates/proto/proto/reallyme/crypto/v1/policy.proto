@@ -298,6 +298,12 @@ enum RngOutputKind {
   RNG_OUTPUT_KIND_ED25519_SEED = 500;
   // One 16-byte SLH-DSA-SHA2-128s key-generation seed component.
   RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED = 1110;
+  // One 16-byte SLH-DSA key-generation seed component.
+  RNG_OUTPUT_KIND_SLH_DSA_SEED_16 = 1111;
+  // One 24-byte SLH-DSA key-generation seed component.
+  RNG_OUTPUT_KIND_SLH_DSA_SEED_24 = 1112;
+  // One 32-byte SLH-DSA key-generation seed component.
+  RNG_OUTPUT_KIND_SLH_DSA_SEED_32 = 1113;
 }
 
 // Descriptive platform-key operation. Lifecycle uses 100-199, signatures 200-299, agreement

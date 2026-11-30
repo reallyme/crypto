@@ -149,21 +149,21 @@ pub(super) fn ml_kem_1024(
 
 #[cfg(all(feature = "slh-dsa", any(feature = "native", feature = "wasm")))]
 pub(super) fn slh_dsa(
+    algorithm: crypto_core::Algorithm,
     operation: PublicKeyFormatOperation,
     public_key: &[u8],
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
+    let sizes = algorithm
+        .slh_dsa_sizes()
+        .ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     match operation {
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE => {
-            let value = zeroize::Zeroizing::new(
-                crypto_slh_dsa::encode_slh_dsa_sha2_128s_public_key(public_key)?,
-            );
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
-            let value = zeroize::Zeroizing::new(
-                crypto_slh_dsa::decode_slh_dsa_sha2_128s_public_key(public_key)?,
-            );
-            super::encoded(&value)
+        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
+            // FIPS 205 encodes two fixed-width hash values with no forbidden bit patterns.
+            if public_key.len() != sizes.public_key {
+                return Err(CryptoError::PRIMITIVE_INVALID_KEY);
+            }
+            super::encoded(public_key)
         }
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
