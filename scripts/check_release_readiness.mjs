@@ -1580,7 +1580,7 @@ for (const metadataPath of [
 assertContains("packages/kotlin/README.md", "scripts/verify_gradle_checksum_provenance.py");
 assertContains("packages/kotlin/README.md", "gradle/verification-metadata.xml");
 assertContains("packages/kotlin/README.md", "Android package use Gradle 9.9.2");
-assertContains("packages/kotlin/README.md", "Android package uses Android Gradle Plugin 9.5.2");
+assertContains("packages/kotlin/README.md", "Android package uses Android Gradle Plugin 9.5.3");
 
 const kotlinAndroidBuild = readText("packages/kotlin-android/build.gradle.kts");
 if (!kotlinAndroidBuild.includes(`version = "${kotlinAndroidPackageVersion}"`)) {
@@ -1618,11 +1618,11 @@ assertContains("scripts/build_android_native_resources.sh", 'llvm-strip" --strip
 assertContains("packages/kotlin-android/scripts/build-jni-libs.sh", "30.0.16248370");
 assertContains(
   "packages/kotlin-android/gradle/verification-metadata.xml",
-  "aapt2-9.5.2-16666295-linux.jar",
+  "aapt2-9.5.3-16666295-linux.jar",
 );
 assertContains(
   "packages/kotlin-android/gradle/verification-metadata.xml",
-  "aapt2-9.5.2-16666295-osx.jar",
+  "aapt2-9.5.3-16666295-osx.jar",
 );
 assertContains("packages/kotlin-android/build.gradle.kts", 'testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"');
 assertContains("packages/kotlin-android/build.gradle.kts", 'consumerProguardFiles("consumer-rules.pro")');
