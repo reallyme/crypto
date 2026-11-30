@@ -13,29 +13,21 @@ description = "KMAC256 key derivation primitive for ReallyMe Crypto."
 license.workspace = true
 repository.workspace = true
 
-[package.metadata.cargo-machete]
-# This dependency intentionally exists for Cargo feature unification. The
-# sha3-kmac crate does not expose a feature that enables zeroization in its
-# internal SHA-3 dependency.
-ignored = ["sha3-kmac-state"]
-
 [lib]
 name = "crypto_kmac"
 
 [features]
 default = []
-native = []
-wasm = []
+native = ["dep:cshake"]
+wasm = ["dep:cshake"]
 
 [dependencies]
 crypto-core = { package = "reallyme-crypto-core", version = "=0.4.8", path = "../crypto/core" }
-sha3-kmac = { workspace = true }
-# `sha3-kmac` does not forward SHA-3's zeroization feature. This direct,
-# version-matched dependency enables drop-time wiping of the keyed sponge state
-# through Cargo feature unification. Keep it on sha3-kmac's 0.10 release line;
-# the workspace's newer SHA-3 dependency cannot enable features on this copy.
-sha3-kmac-state = { package = "sha3", version = "0.10.9", default-features = false, features = ["zeroize"] }
+cshake = { workspace = true, optional = true }
 zeroize = { workspace = true, features = ["derive"] }
+
+[dev-dependencies]
+hex-literal = { workspace = true }
 
 [lints]
 workspace = true

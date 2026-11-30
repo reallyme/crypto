@@ -103,24 +103,6 @@
     {
       "kind": "crate",
       "path": "Cargo.lock",
-      "name": "block-buffer",
-      "current": "0.10.4",
-      "latest": "0.12.1",
-      "reason": "Current upstream releases require this compatibility line: digest 0.10.7 (^0.10). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "cpufeatures",
-      "current": "0.2.17",
-      "latest": "0.3.1",
-      "reason": "Current upstream releases require this compatibility line: keccak 0.1.6 (^0.2). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
       "name": "crypto-common",
       "current": "0.1.7",
       "latest": "0.2.2",
@@ -133,7 +115,7 @@
       "name": "digest",
       "current": "0.10.7",
       "latest": "0.11.3",
-      "reason": "Current upstream releases require this compatibility line: ark-ff 0.6.0 (^0.10); ark-serialize 0.6.0 (^0.10); sha3 0.10.9 (^0.10.7). Updating it requires an upstream dependency migration.",
+      "reason": "Current upstream releases require this compatibility line: ark-ff 0.6.0 (^0.10); ark-serialize 0.6.0 (^0.10). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
     {
@@ -169,7 +151,7 @@
       "name": "generic-array",
       "current": "0.14.7",
       "latest": "1.4.5",
-      "reason": "Current upstream releases require this compatibility line: block-buffer 0.10.4 (^0.14); crypto-common 0.1.7 (=0.14.7). Updating it requires an upstream dependency migration.",
+      "reason": "Current upstream releases require this compatibility line: crypto-common 0.1.7 (=0.14.7). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
     {
@@ -188,15 +170,6 @@
       "current": "0.14.0",
       "latest": "0.15.0",
       "reason": "Current upstream releases require this compatibility line: ark-ec 0.6.0 (^0.14). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "keccak",
-      "current": "0.1.6",
-      "latest": "0.2.2",
-      "reason": "Current upstream releases require this compatibility line: sha3 0.10.9 (^0.1.4). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
     {
@@ -255,29 +228,11 @@
     },
     {
       "kind": "requirement",
-      "path": "crates/kmac/Cargo.toml",
-      "name": "sha3",
-      "current": "^0.10.9",
-      "latest": "0.12.0",
-      "reason": "sha3-kmac 0.3.0 requires SHA-3 0.10; this matching direct dependency enables zeroization of its keyed state.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "requirement",
       "path": "crates/poseidon2/Cargo.toml",
       "name": "getrandom",
       "current": "^0.2.17",
       "latest": "0.4.3",
       "reason": "Arkworks 0.6 uses rand 0.8 and getrandom 0.2; this target dependency enables that dependency graph's WASM entropy backend.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "sha3",
-      "current": "0.10.9",
-      "latest": "0.12.0",
-      "reason": "Current upstream releases require this compatibility line: sha3-kmac 0.3.0 (^0.10). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
     {
@@ -328,24 +283,6 @@
     {
       "kind": "crate",
       "path": "fuzz/Cargo.lock",
-      "name": "block-buffer",
-      "current": "0.10.4",
-      "latest": "0.12.1",
-      "reason": "Current upstream releases require this compatibility line: digest 0.10.7 (^0.10). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "cpufeatures",
-      "current": "0.2.17",
-      "latest": "0.3.1",
-      "reason": "Current upstream releases require this compatibility line: keccak 0.1.6 (^0.2). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
       "name": "crypto-common",
       "current": "0.1.7",
       "latest": "0.2.2",
@@ -358,7 +295,7 @@
       "name": "digest",
       "current": "0.10.7",
       "latest": "0.11.3",
-      "reason": "Current upstream releases require this compatibility line: ark-ff 0.6.0 (^0.10); ark-serialize 0.6.0 (^0.10); sha3 0.10.9 (^0.10.7). Updating it requires an upstream dependency migration.",
+      "reason": "Current upstream releases require this compatibility line: ark-ff 0.6.0 (^0.10); ark-serialize 0.6.0 (^0.10). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
     {
@@ -376,7 +313,7 @@
       "name": "generic-array",
       "current": "0.14.7",
       "latest": "1.4.5",
-      "reason": "Current upstream releases require this compatibility line: block-buffer 0.10.4 (^0.14); crypto-common 0.1.7 (=0.14.7). Updating it requires an upstream dependency migration.",
+      "reason": "Current upstream releases require this compatibility line: crypto-common 0.1.7 (=0.14.7). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
     {
@@ -395,15 +332,6 @@
       "current": "0.14.0",
       "latest": "0.15.0",
       "reason": "Current upstream releases require this compatibility line: ark-ec 0.6.0 (^0.14). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "keccak",
-      "current": "0.1.6",
-      "latest": "0.2.2",
-      "reason": "Current upstream releases require this compatibility line: sha3 0.10.9 (^0.1.4). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
     {
@@ -449,15 +377,6 @@
       "current": "0.6.4",
       "latest": "0.10.1",
       "reason": "Current upstream releases require this compatibility line: rand 0.8.8 (^0.6.0); rand_chacha 0.3.1 (^0.6.0). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "sha3",
-      "current": "0.10.9",
-      "latest": "0.12.0",
-      "reason": "Current upstream releases require this compatibility line: sha3-kmac 0.3.0 (^0.10). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
     {

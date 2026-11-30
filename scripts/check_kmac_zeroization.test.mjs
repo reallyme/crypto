@@ -10,40 +10,37 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-import { kmacBackendHasZeroize } from "./check_kmac_zeroization.mjs";
+import { kmacBackendMatchesProfile } from "./check_kmac_zeroization.mjs";
 
-const correct = `0reallyme-crypto-kmac v0.4.7 (/source tree)|
-1sha3-kmac v0.3.0|
-2sha3 v0.10.9|zeroize
-3zeroize v1.9.1|alloc
-1sha3 feature "zeroize"
-2sha3 v0.10.9|zeroize
+const correct = `0reallyme-crypto-kmac v0.4.8 (/source tree)|native
+1cshake v0.2.1|zeroize
+1zeroize v1.9.2|alloc,derive
 `;
+const minimal = correct.replace("|native\n1cshake v0.2.1|zeroize\n", "|\n");
 
-test("KMAC graph check follows the backend through feature nodes", () => {
-  assert.equal(kmacBackendHasZeroize(correct), true);
-  assert.equal(kmacBackendHasZeroize(correct.replace(
-    "2sha3 v0.10.9|zeroize", '2sha3 feature "default"\n3sha3 v0.10.9|default,zeroize',
-  )), true);
-  // The rule follows future backend versions rather than blessing the old alias.
-  assert.equal(kmacBackendHasZeroize(correct.replaceAll("v0.10.9", "v0.12.0")), true);
+test("KMAC graph check requires a direct zeroizing cSHAKE backend", () => {
+  assert.equal(kmacBackendMatchesProfile(correct, true), true);
+  assert.equal(kmacBackendMatchesProfile(correct.replace("v0.2.1|zeroize", "v0.3.0|alloc,zeroize"), true), true);
+});
+
+test("KMAC graph check requires the minimal profile to omit the backend", () => {
+  assert.equal(kmacBackendMatchesProfile(minimal, false), true);
+  assert.equal(kmacBackendMatchesProfile(correct, false), false);
 });
 
 for (const [name, tree] of [
-  ["zeroize enabled only on a different major version", correct.replace(
-    "2sha3 v0.10.9|zeroize", "2sha3 v0.10.9|default",
-  ).replace('1sha3 feature "zeroize"\n2sha3 v0.10.9|zeroize', '1sha3 feature "zeroize"\n2sha3 v0.12.0|zeroize')],
-  ["a feature label without the backend feature", correct.replace(
-    "2sha3 v0.10.9|zeroize", '2sha3 feature "zeroize"\n3sha3 v0.10.9|',
+  ["zeroize enabled only on a different dependency", correct.replace(
+    "1cshake v0.2.1|zeroize", "1cshake v0.2.1|alloc\n1sha3 v0.12.0|zeroize",
   )],
-  ["one unprotected backend among several", `${correct}1sha3-kmac v0.4.0|\n2sha3 v0.12.0|default\n`],
-  ["a missing backend", "0sha3 v0.10.9|zeroize\n"],
-  ["a backend without its sponge", "0sha3-kmac v0.3.0|\n1zeroize v1.9.1|alloc\n"],
+  ["a similarly named feature", correct.replace("v0.2.1|zeroize", "v0.2.1|no-zeroize")],
+  ["one unprotected backend among several", `${correct}1cshake v0.3.0|alloc\n`],
+  ["a missing backend", correct.replace("1cshake v0.2.1|zeroize\n", "")],
+  ["a non-KMAC root", correct.replace("reallyme-crypto-kmac", "unrelated")],
   ["an empty tree", ""],
-  ["invalid depth", "0sha3-kmac v0.3.0|\n3sha3 v0.10.9|zeroize\n"],
+  ["an indirect backend", correct.replace("1cshake", "2cshake")],
 ]) {
   test(`KMAC graph check rejects ${name}`, () => {
-    assert.equal(kmacBackendHasZeroize(tree), false);
+    assert.equal(kmacBackendMatchesProfile(tree, true), false);
   });
 }
 
@@ -57,7 +54,7 @@ function runFixture(t, tree, exitCode = 0) {
   writeFileSync(join(root, "bin/cargo"), `#!/usr/bin/env node
 const { appendFileSync } = require("node:fs");
 appendFileSync(${JSON.stringify(trace)}, JSON.stringify(process.argv.slice(2)) + "\\n");
-process.stdout.write(${JSON.stringify(tree)});
+process.stdout.write(process.argv.includes("--features") ? ${JSON.stringify(tree)} : ${JSON.stringify(minimal)});
 process.exitCode = ${exitCode};
 `, { mode: 0o700 });
   const result = spawnSync(process.execPath, [join(root, "scripts/check_kmac_zeroization.mjs")], {
@@ -76,9 +73,11 @@ test("KMAC CI command checks minimal, native, and wasm graphs without dev or bui
   assert.equal(calls.length, 3);
   for (const args of calls) {
     assert.equal(args[0], "tree");
-    for (const argument of ["--locked", "--no-default-features", "features,no-dev,no-build", "--no-dedupe", "{p}|{f}"]) {
+    for (const argument of ["--locked", "--no-default-features", "--no-dedupe", "{p}|{f}"]) {
       assert.ok(args.includes(argument), argument);
     }
+    assert.equal(args[args.indexOf("--edges") + 1], "normal");
+    assert.equal(args[args.indexOf("--depth") + 1], "1");
   }
   assert.ok(calls[1].includes("native"));
   assert.ok(calls[2].includes("wasm"));
@@ -86,9 +85,9 @@ test("KMAC CI command checks minimal, native, and wasm graphs without dev or bui
 });
 
 test("KMAC CI command fails on an unprotected backend", (t) => {
-  const { result, calls } = runFixture(t, correct.replace("2sha3 v0.10.9|zeroize", "2sha3 v0.10.9|"));
+  const { result, calls } = runFixture(t, correct.replace("1cshake v0.2.1|zeroize", "1cshake v0.2.1|"));
   assert.equal(result.status, 1);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
 });
 
 test("KMAC CI command fails when cargo cannot produce a tree", (t) => {

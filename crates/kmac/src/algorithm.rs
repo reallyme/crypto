@@ -4,9 +4,9 @@
 
 //! KMAC256 implementation and typed secret-material owners.
 
-use crypto_core::CryptoError;
 #[cfg(any(feature = "native", feature = "wasm"))]
-use sha3_kmac::Kmac256;
+use crate::compute_kmac256::compute_kmac256;
+use crypto_core::CryptoError;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 /// Minimum KMAC256 key length required by its 256-bit security-strength
@@ -100,8 +100,8 @@ impl Kmac256Output {
 ///
 /// # Errors
 ///
-/// Returns a typed KDF error for an empty or oversized output request or if
-/// the backend rejects the key.
+/// Returns a typed KDF error for an empty or oversized output request or when
+/// the context or customization exceeds its size limit.
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub fn derive_kmac256(
     key: &Kmac256Key,
@@ -121,10 +121,7 @@ pub fn derive_kmac256(
         return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
 
-    let mut kmac = Kmac256::new(key.as_bytes(), customization)
-        .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_PASSWORD)?;
-    kmac.update(context);
     let mut output = Zeroizing::new(vec![0u8; output_length]);
-    kmac.finalize_into(&mut output);
+    compute_kmac256(key.as_bytes(), context, customization, &mut output)?;
     Ok(Kmac256Output { bytes: output })
 }

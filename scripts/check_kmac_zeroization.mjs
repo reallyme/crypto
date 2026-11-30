@@ -10,46 +10,37 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const MAX_TREE_BYTES = 8 * 1024 * 1024;
 
-export function kmacBackendHasZeroize(tree) {
-  if (typeof tree !== "string" || tree.trim().length === 0) return false;
-  const stack = [];
-  const backends = [];
-  for (const line of tree.trimEnd().split(/\r?\n/u)) {
-    const match = /^(\d+)(.+)$/u.exec(line);
-    if (match === null) return false;
-    const depth = Number(match[1]);
-    if (!Number.isSafeInteger(depth) || depth > stack.length) return false;
-    let owner = depth === 0 ? null : stack[depth - 1];
-    const fields = match[2].split("|");
-    if (fields.length > 2) return false;
-    if (fields.length === 2 && /^sha3-kmac v\S+(?:\s.*)?$/u.test(fields[0])) {
-      owner = { hasSponge: false };
-      backends.push(owner);
-    } else if (fields.length === 2 && owner !== null && /^sha3 v\S+(?:\s.*)?$/u.test(fields[0])) {
-      // Inspect the features on the actual dependency beneath sha3-kmac.
-      // A zeroize feature node or another direct SHA-3 version is insufficient.
-      if (!fields[1].split(",").includes("zeroize")) return false;
-      owner.hasSponge = true;
+export function kmacBackendMatchesProfile(tree, expectBackend) {
+  if (typeof tree !== "string") return false;
+  const [rootPackage, ...dependencies] = tree.trimEnd().split(/\r?\n/u);
+  if (!/^0reallyme-crypto-kmac v[^|\s]+(?: [^|]+)?\|[^|]*$/u.test(rootPackage)) return false;
+
+  let hasBackend = false;
+  for (const line of dependencies) {
+    const dependency = /^1([\w-]+) v[^|\s]+(?: [^|]+)?\|([^|]*)$/u.exec(line);
+    if (dependency === null) return false;
+    if (dependency[1] === "cshake") {
+      // Inspect the active features on KMAC's direct backend.
+      if (!dependency[2].split(",").includes("zeroize")) return false;
+      hasBackend = true;
     }
-    stack.length = depth;
-    stack.push(owner);
   }
-  return backends.length !== 0 && backends.every((backend) => backend.hasSponge);
+  return hasBackend === expectBackend;
 }
 
 function checkKmacZeroization() {
-  for (const options of [
-    ["--no-default-features"],
-    ["--no-default-features", "--features", "native"],
-    ["--no-default-features", "--features", "wasm", "--target", "wasm32-unknown-unknown"],
+  for (const [expectBackend, options] of [
+    [false, ["--no-default-features"]],
+    [true, ["--no-default-features", "--features", "native"]],
+    [true, ["--no-default-features", "--features", "wasm", "--target", "wasm32-unknown-unknown"]],
   ]) {
     const result = spawnSync("cargo", [
       "tree", "--locked", "--color", "never", "--package", "reallyme-crypto-kmac",
-      "--edges", "features,no-dev,no-build", "--prefix", "depth", "--no-dedupe",
+      "--edges", "normal", "--depth", "1", "--prefix", "depth", "--no-dedupe",
       "--format", "{p}|{f}", ...options,
     ], { cwd: root, encoding: "utf8", maxBuffer: MAX_TREE_BYTES, timeout: 60_000 });
-    if (result.error !== undefined || result.status !== 0 || !kmacBackendHasZeroize(result.stdout)) {
-      process.stderr.write("KMAC zeroization check failed: every sha3-kmac sponge must enable zeroize\n");
+    if (result.error !== undefined || result.status !== 0 || !kmacBackendMatchesProfile(result.stdout, expectBackend)) {
+      process.stderr.write("KMAC dependency check failed: cSHAKE must be absent in the minimal graph and zeroizing in the native and wasm graphs\n");
       return 1;
     }
   }

@@ -1117,8 +1117,14 @@ export const assertKdfSemanticOwnership = ({
     readText,
     fail,
     "Cargo.lock",
-    "7b6b86fb906e40929519c1a38dc349a7f5595778cc00cc20b55eec34fddeb9ec",
-    "pinned KMAC dependency checksum",
+    [
+      "[[package]]",
+      'name = "cshake"',
+      'version = "0.2.1"',
+      'source = "registry+https://github.com/rust-lang/crates.io-index"',
+      'checksum = "e6250a2d96a09edbe8e75ed29c87d05512ee2cbb24c7e8c684657f7930ffd3c6"',
+    ].join("\n"),
+    "checksum-backed crates.io provenance for the KMAC cSHAKE backend",
   );
   assertContainsKdf(
     readText,
