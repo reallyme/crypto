@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-crypto-core"
-version = "0.4.6"
+version = "0.4.7"
 include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE", "/NOTICE"]
 edition.workspace = true
 rust-version.workspace = true
@@ -22,11 +22,16 @@ default = []
 protobuf = ["crypto-proto/generated", "dep:buffa"]
 
 [dependencies]
-crypto-proto = { package = "reallyme-crypto-proto", version = "=0.4.6", path = "../../proto", default-features = false, features = ["contract-types", "error-types"] }
+crypto-proto = { package = "reallyme-crypto-proto", version = "=0.4.7", path = "../../proto", default-features = false, features = ["contract-types", "error-types"] }
 buffa = { workspace = true, optional = true }
 zeroize = { workspace = true }
 
+[target.'cfg(any(target_arch = "x86", target_arch = "x86_64"))'.dependencies]
+cpufeatures = { workspace = true }
+
 [dev-dependencies]
+primefield = { workspace = true }
+hex = { workspace = true }
 wasm-bindgen-test = { workspace = true }
 serde_json = { workspace = true }
 

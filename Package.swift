@@ -8,7 +8,7 @@
 // SwiftPM and Xcode only read a `Package.swift` at the repository root when a
 // package is consumed by URL, e.g.
 //
-//     .package(url: "https://github.com/reallyme/crypto", from: "0.4.6")
+//     .package(url: "https://github.com/reallyme/crypto", from: "0.4.7")
 //     .product(name: "ReallyMeCrypto", package: "crypto")
 //
 // The Swift sources live under `packages/swift/` to keep symmetry with the
@@ -18,8 +18,8 @@
 import Foundation
 import PackageDescription
 
-let ffiArtifactChecksum = "108c8d201d63751ab47842da92a7a3b1c47c5b677d65f1b20c7aab44d5cda6b6"
-let ffiArtifactVersion = "0.4.6"
+let ffiArtifactChecksum = "4180050967926f25d84da324d374b2af96a1de22e6ac6e117428b0805b2cea41"
+let ffiArtifactVersion = "0.4.7"
 let ffiArtifactLocalPathOverride = ""
 // Source-tree CI explicitly exercises the runtime loader before testing the
 // linked release artifact. Public consumers do not set this development-only

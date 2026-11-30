@@ -1,5 +1,18 @@
 # Release Notes
 
+## 0.4.7
+
+- Affected NIST and Brainpool operations clear a bounded region of retired
+  backend stack storage and supported volatile native registers, including
+  unwind cleanup. This supplements zeroizing owners.
+- Coverage depends on the validated target, compiler and build profile. Live
+  caller frames, heap copies, ABI-preserved registers, WASM host registers and
+  process aborts remain outside that guarantee. The upstream serialization
+  limitation remains; see the [mitigation and its limits](SECURITY.md#portable-brainpool).
+- P-256 operations require 64 KiB of clearing space on native targets and
+  192 KiB on WASM. Larger curves and NIST/ML-KEM hybrids require 192 KiB.
+  Caller stacks also need room for live frames and backend execution.
+
 ## 0.4.6
 
 - Updates Codec dependencies to 0.4.6 across Rust, Swift, Kotlin, Android and

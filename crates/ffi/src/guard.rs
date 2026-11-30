@@ -40,8 +40,10 @@ use crate::status::{CryptoStatus, CRYPTO_INTERNAL_ERROR};
 ///   by a later call.
 /// - Secret-bearing temporaries are held in `Zeroizing`/`ZeroizeOnDrop`
 ///   wrappers whose destructors run during the unwind, before this function
-///   converts the panic into a status, so no secret material is leaked or left
-///   un-wiped by the firewall.
+///   converts the panic into a status. This clears those owners, but does not
+///   prove erasure of compiler-generated copies, registers, or unwind-runtime
+///   scratch. Catching a panic is an ABI safety measure, not a complete memory
+///   erasure guarantee; aborts cannot run these destructors.
 ///
 /// [`AssertUnwindSafe`]: std::panic::AssertUnwindSafe
 #[inline]

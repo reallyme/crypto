@@ -36,6 +36,16 @@ test("quoted and unquoted conditional keys cannot soften a release gate", () => 
   }
 });
 
+test("stack depth and runtime erasure must gate the verified candidate", () => {
+  const path = ".github/workflows/rust-ci.yml";
+  const source = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+  const commands = REQUIRED_WORKFLOW_GATES.find(([name]) => name === path)[1];
+  for (const job of ["sensitive-stack-depth", "sensitive-stack-runtime", "typescript"]) {
+    const changed = source.replace(/^(    needs: \[)[^\n]+/mu, (line) => line.replace(job + ", ", ""));
+    assert.equal(workflowGateViolation(changed, commands), "unattested-stack-gate");
+  }
+});
+
 test("required command failures cannot be masked by shell success operators", () => {
   for (const suffix of [" || true", " || :", " ; true", " || true # ignored"]) {
     const changed = workflow.replace(requiredCommand, `${requiredCommand}${suffix}`);
@@ -49,6 +59,8 @@ test("a required command must occur in an executable workflow step", () => {
   assert.equal(workflowGateViolation(workflow, ["cargo deny check"]), "missing-required-command");
   const changed = workflow.replace("        run: |", "        description: |");
   assert.equal(workflowGateViolation(changed, [requiredCommand]), "required-command-outside-run");
+  const commented = workflow.replace(requiredCommand, `# ${requiredCommand}`);
+  assert.equal(workflowGateViolation(commented, [requiredCommand]), "missing-required-command");
 });
 
 test("SDK verification belongs to the managed policy lane", () => {

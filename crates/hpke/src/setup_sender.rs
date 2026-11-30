@@ -72,7 +72,7 @@ pub struct HpkePskSenderSetupOutput {
 }
 
 trait SenderContextBackend: Send {
-    fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, hpke::HpkeError>;
+    fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, HpkeError>;
 }
 
 #[cfg(any(
@@ -101,8 +101,14 @@ where
     Kem: HpkeKem,
     AeadCtxS<Aead, Kdf, Kem>: Send,
 {
-    fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, hpke::HpkeError> {
-        self.inner.seal(plaintext, aad)
+    fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, HpkeError> {
+        // Traffic-key expansion and AEAD keystream blocks are secret backend
+        // state; clear them with the same budget as the context's KEM.
+        crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
+            self.inner
+                .seal(plaintext, aad)
+                .map_err(map_context_seal_error)
+        })
     }
 }
 
@@ -141,10 +147,7 @@ impl HpkeSenderContext {
             .len()
             .checked_add(self.authentication_tag_len)
             .ok_or(HpkeError::PRIMITIVE_INVALID_LENGTH)?;
-        let ciphertext = self
-            .backend
-            .seal(aad, plaintext)
-            .map_err(map_context_seal_error)?;
+        let ciphertext = self.backend.seal(aad, plaintext)?;
         if ciphertext.len() != expected_length {
             return Err(HpkeError::BACKEND_INTERNAL);
         }
@@ -243,35 +246,37 @@ where
     Kem: HpkeKem + 'static,
     AeadCtxS<Aead, Kdf, Kem>: Send,
 {
-    let recipient_public_key =
-        <Kem::PublicKey as Deserializable>::from_bytes(request.recipient_public_key)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
-    let psk_bundle = PskBundle::new(request.psk.as_slice(), request.psk_id.as_slice())
-        .map_err(|_| HpkeError::PRIMITIVE_INVALID_PARAMETER)?;
-    let operation_mode = OpModeS::Psk(psk_bundle);
-    let mut rng = FixedRandomness::new(randomness);
-    let (encapsulated_key, context) = hpke::setup_sender_with_rng::<Aead, Kdf, Kem>(
-        &operation_mode,
-        &recipient_public_key,
-        request.info,
-        &mut rng,
-    )
-    .map_err(map_setup_error)?;
+    crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
+        let recipient_public_key =
+            <Kem::PublicKey as Deserializable>::from_bytes(request.recipient_public_key)
+                .map_err(|_| HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
+        let psk_bundle = PskBundle::new(request.psk.as_slice(), request.psk_id.as_slice())
+            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PARAMETER)?;
+        let operation_mode = OpModeS::Psk(psk_bundle);
+        let mut rng = FixedRandomness::new(randomness);
+        let (encapsulated_key, context) = hpke::setup_sender_with_rng::<Aead, Kdf, Kem>(
+            &operation_mode,
+            &recipient_public_key,
+            request.info,
+            &mut rng,
+        )
+        .map_err(map_setup_error)?;
 
-    if !rng.was_consumed_exactly() {
-        return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
-    }
-    let encapsulated_key = encapsulated_key.to_bytes().as_slice().to_vec();
-    if encapsulated_key.len() != kem_parameters(request.suite.kem)?.encapsulated_key_len {
-        return Err(HpkeError::BACKEND_INTERNAL);
-    }
+        if !rng.was_consumed_exactly() {
+            return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
+        }
+        let encapsulated_key = encapsulated_key.to_bytes().as_slice().to_vec();
+        if encapsulated_key.len() != kem_parameters(request.suite.kem)?.encapsulated_key_len {
+            return Err(HpkeError::BACKEND_INTERNAL);
+        }
 
-    Ok(HpkePskSenderSetupOutput {
-        encapsulated_key,
-        context: HpkeSenderContext {
-            backend: Box::new(TypedSenderContext { inner: context }),
-            authentication_tag_len: request.suite.tag_len(),
-        },
+        Ok(HpkePskSenderSetupOutput {
+            encapsulated_key,
+            context: HpkeSenderContext {
+                backend: Box::new(TypedSenderContext { inner: context }),
+                authentication_tag_len: request.suite.tag_len(),
+            },
+        })
     })
 }
 
@@ -295,6 +300,11 @@ fn map_setup_error(error: hpke::HpkeError) -> HpkeError {
     }
 }
 
+#[cfg(any(
+    feature = "aead-aes128-gcm",
+    feature = "aead-aes256-gcm",
+    feature = "aead-chacha20-poly1305"
+))]
 fn map_context_seal_error(error: hpke::HpkeError) -> HpkeError {
     match error {
         hpke::HpkeError::InvalidPskBundle

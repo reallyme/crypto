@@ -79,11 +79,13 @@ thiserror = "2.0.21"
 zeroize = "1.9.2"
 secrecy = "0.10.3"
 subtle = "2.6.1"
+# Native CPU and operating-system register support
+cpufeatures = "0.3.1"
 # Randomness
 getrandom = "0.4.3"
 # Hashing / KDF
 hybrid-array = "0.4.15"
-sha2 = { version = "0.11.1", features = ["zeroize"] }
+sha2 = { version = "0.11.2", features = ["zeroize"] }
 sha3 = { version = "0.12.0", features = ["zeroize"] }
 # This release still uses digest 0.10 and crypto-common 0.1.7, which pins
 # generic-array to 0.14.7. Upgrade that stack when sha3-kmac supports it.
@@ -94,7 +96,7 @@ hkdf = "0.13.0"
 hmac = { version = "0.13.0", features = ["zeroize"] }
 pbkdf2 = "0.13.0"
 argon2 = { version = "0.6.0", default-features = false }
-hpke = { version = "0.15.1", default-features = false }
+hpke = { version = "0.15.2", default-features = false }
 # AEAD
 aes = "0.9.4"
 aes-gcm = { version = "0.11.1", features = ["zeroize"] }
@@ -105,7 +107,7 @@ aes-kw = { version = "0.3.1", default-features = false }
 chacha20poly1305 = "0.11.0"
 # Signatures / key agreement
 ed25519-dalek = "3.0.0"
-curve25519-dalek = "5.0.0"
+curve25519-dalek = "5.1.0"
 x25519-dalek = "3.0.0"
 # These Curve448 releases remain prereleases upstream. Keep the current reviewed
 # versions until newer releases are available; older stable releases would be a

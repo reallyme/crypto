@@ -8,6 +8,8 @@
 //! explicit borrow; neither elements nor private scalars implement `Debug` or
 //! `Clone`. Protocol identifiers, transcripts and authentication policy belong to
 //! callers. Only the built-in, cofactor-one EC and RFC 5114 domains are accepted.
+//! EC validation and arithmetic reserve 192 KiB for retired-stack clearing.
+//! Caller stacks also need headroom for live frames and backend work.
 
 mod dh;
 mod dh_parameters;

@@ -92,9 +92,11 @@ macro_rules! point {
 }
 
 pub(super) fn validate(group: PrimeGroup, bytes: &[u8]) -> Result<(), CryptoError> {
-    with_curve!(group, C, {
-        let _point = point!(C, bytes);
-        Ok(())
+    crypto_core::with_sensitive_large_stack(|| {
+        with_curve!(group, C, {
+            let _point = point!(C, bytes);
+            Ok(())
+        })
     })
 }
 
@@ -121,50 +123,52 @@ fn operation(
     scalar: &[u8],
     offset: Option<&[u8]>,
 ) -> Result<SecretSlice<u8>, CryptoError> {
-    with_curve!(group, C, {
-        if scalar.len() != group.scalar_len() {
-            return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
-        }
-        let base = point!(C, base);
-        // Fixed-width binary multiplication composes the existing complete
-        // point operations. It never creates a plain scalar-digit buffer or
-        // a table of secret points. Every complete accumulator is guarded.
-        let mut result = Zeroizing::new(elliptic_curve::ProjectivePoint::<C>::identity());
-        for byte in scalar {
-            for shift in (0..u8::BITS).rev() {
-                let doubled = Zeroizing::new(result.double());
-                let added = Zeroizing::new(*doubled + *base);
-                result.conditional_assign(&doubled, Choice::from(1));
-                result.conditional_assign(&added, Choice::from((byte >> shift) & 1));
+    crypto_core::with_sensitive_large_stack(|| {
+        with_curve!(group, C, {
+            if scalar.len() != group.scalar_len() {
+                return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
             }
-        }
-        if let Some(offset) = offset {
-            let offset = point!(C, offset);
-            *result += *offset;
-        }
-        if bool::from(result.is_identity()) {
-            return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
-        }
-        // Direct coordinate output avoids a serializer constructing and then
-        // selecting a second complete, unguarded SEC1 point buffer.
-        let affine = Zeroizing::new(result.to_affine());
-        let x = Zeroizing::new(affine.x());
-        let y = Zeroizing::new(affine.y());
-        let mut output = secret::zeros(group.element_len())?;
-        let end = group
-            .field_len()
-            .checked_add(1)
-            .ok_or(CryptoError::BACKEND_INTERNAL)?;
-        let encoded = output.expose_secret_mut();
-        *encoded.first_mut().ok_or(CryptoError::BACKEND_INTERNAL)? = 0x04;
-        encoded
-            .get_mut(1..end)
-            .ok_or(CryptoError::BACKEND_INTERNAL)?
-            .copy_from_slice(&x);
-        encoded
-            .get_mut(end..)
-            .ok_or(CryptoError::BACKEND_INTERNAL)?
-            .copy_from_slice(&y);
-        Ok(output)
+            let base = point!(C, base);
+            // Fixed-width binary multiplication composes the existing complete
+            // point operations. It never creates a plain scalar-digit buffer or
+            // a table of secret points. Every complete accumulator is guarded.
+            let mut result = Zeroizing::new(elliptic_curve::ProjectivePoint::<C>::identity());
+            for byte in scalar {
+                for shift in (0..u8::BITS).rev() {
+                    let doubled = Zeroizing::new(result.double());
+                    let added = Zeroizing::new(*doubled + *base);
+                    result.conditional_assign(&doubled, Choice::from(1));
+                    result.conditional_assign(&added, Choice::from((byte >> shift) & 1));
+                }
+            }
+            if let Some(offset) = offset {
+                let offset = point!(C, offset);
+                *result += *offset;
+            }
+            if bool::from(result.is_identity()) {
+                return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
+            }
+            // Direct coordinate output avoids a serializer constructing and then
+            // selecting a second complete, unguarded SEC1 point buffer.
+            let affine = Zeroizing::new(result.to_affine());
+            let x = Zeroizing::new(affine.x());
+            let y = Zeroizing::new(affine.y());
+            let mut output = secret::zeros(group.element_len())?;
+            let end = group
+                .field_len()
+                .checked_add(1)
+                .ok_or(CryptoError::BACKEND_INTERNAL)?;
+            let encoded = output.expose_secret_mut();
+            *encoded.first_mut().ok_or(CryptoError::BACKEND_INTERNAL)? = 0x04;
+            encoded
+                .get_mut(1..end)
+                .ok_or(CryptoError::BACKEND_INTERNAL)?
+                .copy_from_slice(&x);
+            encoded
+                .get_mut(end..)
+                .ok_or(CryptoError::BACKEND_INTERNAL)?
+                .copy_from_slice(&y);
+            Ok(output)
+        })
     })
 }

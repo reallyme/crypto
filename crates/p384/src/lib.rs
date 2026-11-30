@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! NIST P-384 ECDSA / ES384 and ECDH primitive.
+//!
+//! Private-key operations reserve 192 KiB for retired-stack clearing. Caller stacks also need headroom for live frames
+//! and backend work.
 
 #![forbid(unsafe_code)]
 

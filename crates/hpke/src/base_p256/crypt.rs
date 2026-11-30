@@ -35,35 +35,41 @@ pub fn seal_with_rng(
     plaintext: &[u8],
     rng: &mut impl P256BaseRng,
 ) -> Result<P256BaseSealed, P256BaseError> {
-    validate_bounds(info, plaintext.len())?;
-    validate_point_encoding(public, P256BaseError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
-    let public = <Kem as KemTrait>::PublicKey::from_bytes(public)
-        .map_err(|_| P256BaseError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
-    let ciphertext_length = plaintext
-        .len()
-        .checked_add(TAG_LEN)
-        .ok_or(P256BaseError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
-    let mut ciphertext = storage::buffer(ciphertext_length)?;
-    let mut randomness = Zeroizing::new([0; PRIVATE_KEY_LEN]);
-    rng.fill(randomness.as_mut_slice())?;
-    let mut fixed = FixedRandomness::new(randomness.as_slice());
-    let (enc, mut context) =
-        hpke::setup_sender_with_rng::<Aead, Kdf, Kem>(&OpModeS::Base, &public, info, &mut fixed)
-            .map_err(|_| P256BaseError::BACKEND_INTERNAL)?;
-    if !fixed.was_consumed_exactly() {
-        return Err(P256BaseError::BACKEND_INTERNAL);
-    }
-    let (message, tag_storage) = ciphertext.split_at_mut(plaintext.len());
-    message.copy_from_slice(plaintext);
-    let tag = context
-        .seal_inout_detached(message.into(), &[])
+    crypto_core::with_sensitive_stack(|| {
+        validate_bounds(info, plaintext.len())?;
+        validate_point_encoding(public, P256BaseError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
+        let public = <Kem as KemTrait>::PublicKey::from_bytes(public)
+            .map_err(|_| P256BaseError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
+        let ciphertext_length = plaintext
+            .len()
+            .checked_add(TAG_LEN)
+            .ok_or(P256BaseError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
+        let mut ciphertext = storage::buffer(ciphertext_length)?;
+        let mut randomness = Zeroizing::new([0; PRIVATE_KEY_LEN]);
+        rng.fill(randomness.as_mut_slice())?;
+        let mut fixed = FixedRandomness::new(randomness.as_slice());
+        let (enc, mut context) = hpke::setup_sender_with_rng::<Aead, Kdf, Kem>(
+            &OpModeS::Base,
+            &public,
+            info,
+            &mut fixed,
+        )
         .map_err(|_| P256BaseError::BACKEND_INTERNAL)?;
-    tag_storage.copy_from_slice(tag.to_bytes().as_slice());
-    let mut encoded = [0; PUBLIC_KEY_LEN];
-    enc.write_exact(&mut encoded);
-    Ok(P256BaseSealed {
-        enc: encoded,
-        ciphertext: core::mem::take(&mut *ciphertext),
+        if !fixed.was_consumed_exactly() {
+            return Err(P256BaseError::BACKEND_INTERNAL);
+        }
+        let (message, tag_storage) = ciphertext.split_at_mut(plaintext.len());
+        message.copy_from_slice(plaintext);
+        let tag = context
+            .seal_inout_detached(message.into(), &[])
+            .map_err(|_| P256BaseError::BACKEND_INTERNAL)?;
+        tag_storage.copy_from_slice(tag.to_bytes().as_slice());
+        let mut encoded = [0; PUBLIC_KEY_LEN];
+        enc.write_exact(&mut encoded);
+        Ok(P256BaseSealed {
+            enc: encoded,
+            ciphertext: core::mem::take(&mut *ciphertext),
+        })
     })
 }
 
@@ -76,19 +82,22 @@ pub fn open(
     info: &[u8],
     ciphertext: &[u8],
 ) -> Result<P256BasePlaintext, P256BaseError> {
-    let plaintext_length = ciphertext
-        .len()
-        .checked_sub(TAG_LEN)
-        .ok_or(P256BaseError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
-    validate_bounds(info, plaintext_length)?;
-    validate_point_encoding(enc, P256BaseError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
-    let enc = <Kem as KemTrait>::EncappedKey::from_bytes(enc)
-        .map_err(|_| P256BaseError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
-    let private = <Kem as KemTrait>::PrivateKey::from_bytes(recipient.private_key())
-        .map_err(|_| P256BaseError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
-    let mut context = hpke::setup_receiver::<Aead, Kdf, Kem>(&OpModeR::Base, &private, &enc, info)
-        .map_err(|_| P256BaseError::PRIMITIVE_AUTHENTICATION_FAILED)?;
-    crate::open_record::open_record(&mut context, &[], ciphertext).map(P256BasePlaintext::new)
+    crypto_core::with_sensitive_stack(|| {
+        let plaintext_length = ciphertext
+            .len()
+            .checked_sub(TAG_LEN)
+            .ok_or(P256BaseError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
+        validate_bounds(info, plaintext_length)?;
+        validate_point_encoding(enc, P256BaseError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
+        let enc = <Kem as KemTrait>::EncappedKey::from_bytes(enc)
+            .map_err(|_| P256BaseError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
+        let private = <Kem as KemTrait>::PrivateKey::from_bytes(recipient.private_key())
+            .map_err(|_| P256BaseError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+        let mut context =
+            hpke::setup_receiver::<Aead, Kdf, Kem>(&OpModeR::Base, &private, &enc, info)
+                .map_err(|_| P256BaseError::PRIMITIVE_AUTHENTICATION_FAILED)?;
+        crate::open_record::open_record(&mut context, &[], ciphertext).map(P256BasePlaintext::new)
+    })
 }
 
 fn validate_point_encoding(point: &[u8], invalid: P256BaseError) -> Result<(), P256BaseError> {

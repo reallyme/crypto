@@ -9,7 +9,7 @@ transcript encoding or a complete ISO/IEC 18013-5 reader.
 Disable defaults when selecting a narrow set of primitives:
 
 ```toml
-reallyme-crypto = { version = "0.4.6", default-features = false, features = [
+reallyme-crypto = { version = "0.4.7", default-features = false, features = [
   "brainpool", "ed448", "key-identifier-sha1", "operation-response"
 ] }
 ```
@@ -110,8 +110,10 @@ WASM uses the portable implementation; the native dependency is target-excluded.
 export. Clear caller-owned input, exported bytes and serialized requests yourself.
 Platform SDK arrays and borrowed views have different ownership guarantees.
 
-Portable Brainpool ECDH has a known unguarded coordinate-serialization buffer in
-`primefield` 0.14.0. The published dependency graph does not include the candidate
-repair. Read [the memory limitation](../SECURITY.md#portable-brainpool)
+`primefield` 0.14.0 does not itself wipe its coordinate-serialization temporaries.
+Crypto 0.4.7 surrounds affected NIST and Brainpool operations with bounded
+retired-stack clearing and supported volatile native-register clearing. This
+supplements zeroizing owners and depends on the validated target, compiler and
+build profile. Read [the mitigation and its limits](../SECURITY.md#portable-brainpool)
 before choosing that path for a deployment requiring complete secret-buffer
 cleanup.

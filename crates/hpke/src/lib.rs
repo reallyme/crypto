@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![doc = include_str!("../README.md")]
+#![doc = "\nP-256 KEM operations reserve 64 KiB on native targets and 192 KiB on WASM for retired-stack clearing; P-384, P-521 and NIST/ML-KEM hybrids reserve 192 KiB. Caller stacks also need headroom for live frames and backend work."]
 #![forbid(unsafe_code)]
 
 #[cfg(feature = "base-p256-aes128gcm")]
@@ -46,6 +47,9 @@ mod random;
 mod seal;
 #[cfg(feature = "kem-secp256k1")]
 mod secp256k1;
+#[cfg(feature = "backend-native")]
+#[path = "clear_kem_stack.rs"]
+mod sensitive_stack;
 #[cfg(feature = "backend-native")]
 mod setup_receiver;
 #[cfg(feature = "backend-native")]

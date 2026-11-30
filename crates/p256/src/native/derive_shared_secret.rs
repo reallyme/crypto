@@ -20,23 +20,25 @@ pub fn derive_p256_shared_secret(
     secret_key: &[u8],
     public_key: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
-    if secret_key.len() != P256_SECRET_KEY_LEN {
-        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
-    }
+    crypto_core::with_sensitive_stack(|| {
+        if secret_key.len() != P256_SECRET_KEY_LEN {
+            return Err(CryptoError::PRIMITIVE_INVALID_KEY);
+        }
 
-    let secret =
-        SecretKey::from_slice(secret_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    let public = super::encoding::parse_public_key(public_key)?;
-    let shared = secret.diffie_hellman(&public);
-    let shared_bytes = shared.raw_secret_bytes();
-    if shared_bytes.len() != P256_SHARED_SECRET_LEN {
-        return Err(derive_failed());
-    }
-    if shared_bytes.iter().all(|byte| *byte == 0) {
-        return Err(derive_failed());
-    }
+        let secret =
+            SecretKey::from_slice(secret_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
+        let public = super::encoding::parse_public_key(public_key)?;
+        let shared = secret.diffie_hellman(&public);
+        let shared_bytes = shared.raw_secret_bytes();
+        if shared_bytes.len() != P256_SHARED_SECRET_LEN {
+            return Err(derive_failed());
+        }
+        if shared_bytes.iter().all(|byte| *byte == 0) {
+            return Err(derive_failed());
+        }
 
-    Ok(Zeroizing::new(shared_bytes.to_vec()))
+        Ok(Zeroizing::new(shared_bytes.to_vec()))
+    })
 }
 
 fn derive_failed() -> CryptoError {

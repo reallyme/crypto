@@ -107,34 +107,36 @@ where
     Kdf: HpkeKdf,
     Kem: HpkeKem,
 {
-    let recipient_public_key =
-        <Kem::PublicKey as Deserializable>::from_bytes(request.recipient_public_key)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
-    let mut rng = FixedRandomness::new(randomness);
-    let (encapsulated_key, context) = hpke::setup_sender_with_rng::<Aead, Kdf, Kem>(
-        &OpModeS::Base,
-        &recipient_public_key,
-        request.info,
-        &mut rng,
-    )
-    .map_err(map_sender_setup_error)?;
-    if !rng.was_consumed_exactly() {
-        return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
-    }
+    crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
+        let recipient_public_key =
+            <Kem::PublicKey as Deserializable>::from_bytes(request.recipient_public_key)
+                .map_err(|_| HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
+        let mut rng = FixedRandomness::new(randomness);
+        let (encapsulated_key, context) = hpke::setup_sender_with_rng::<Aead, Kdf, Kem>(
+            &OpModeS::Base,
+            &recipient_public_key,
+            request.info,
+            &mut rng,
+        )
+        .map_err(map_sender_setup_error)?;
+        if !rng.was_consumed_exactly() {
+            return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
+        }
 
-    let encapsulated_key = encapsulated_key.to_bytes().as_slice().to_vec();
-    if encapsulated_key.len() != kem_parameters(request.suite.kem)?.encapsulated_key_len {
-        return Err(HpkeError::BACKEND_INTERNAL);
-    }
-    let mut exporter_secret = Zeroizing::new(vec![0_u8; request.output_length]);
-    context
-        .export(request.exporter_context, exporter_secret.as_mut_slice())
-        .map_err(map_export_error)?;
+        let encapsulated_key = encapsulated_key.to_bytes().as_slice().to_vec();
+        if encapsulated_key.len() != kem_parameters(request.suite.kem)?.encapsulated_key_len {
+            return Err(HpkeError::BACKEND_INTERNAL);
+        }
+        let mut exporter_secret = Zeroizing::new(vec![0_u8; request.output_length]);
+        context
+            .export(request.exporter_context, exporter_secret.as_mut_slice())
+            .map_err(map_export_error)?;
 
-    Ok(HpkeSenderExportOutput::new(
-        encapsulated_key,
-        exporter_secret,
-    ))
+        Ok(HpkeSenderExportOutput::new(
+            encapsulated_key,
+            exporter_secret,
+        ))
+    })
 }
 
 fn map_sender_setup_error(error: hpke::HpkeError) -> HpkeError {

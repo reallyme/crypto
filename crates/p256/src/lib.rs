@@ -3,6 +3,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! P-256 ECDSA signatures and ECDH key agreement.
+//!
+//! Private-key operations reserve 64 KiB on native targets and 192 KiB on WASM
+//! for retired-stack clearing. Caller stacks also need headroom for live frames
+//! and backend work.
 
 mod constants;
 mod jose_signature;

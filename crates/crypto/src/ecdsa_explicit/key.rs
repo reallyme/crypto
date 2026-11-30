@@ -19,6 +19,8 @@ const P521_HIGH_BYTE_MASK: u8 = 0x01;
 
 /// Validated, clearing ECDSA/ECDH private scalar, with its public key bound at
 /// import. This owner deliberately offers no raw private-key export.
+/// Import, signing and agreement reserve 192 KiB for retired-stack clearing;
+/// caller stacks also need headroom for live frames and backend work.
 pub struct EcdsaKey {
     curve: EcdsaCurve,
     private: SecretSlice<u8>,
@@ -29,37 +31,39 @@ impl EcdsaKey {
     /// Import a fixed-width big-endian private scalar. The borrowed source
     /// remains the caller's cleanup responsibility.
     pub fn import(curve: EcdsaCurve, scalar: &[u8]) -> Result<Self, CryptoError> {
-        if scalar.len() != curve.scalar_len()? {
-            return Err(CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY);
-        }
-        macro_rules! public_key {
-            ($backend:ident) => {{
-                let key = $backend::SecretKey::from_slice(scalar)
-                    .map_err(|_| CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
-                key.public_key().to_sec1_point(false).as_bytes().to_vec()
-            }};
-        }
-        let public = match curve {
-            EcdsaCurve::P256 => public_key!(p256),
-            EcdsaCurve::P384 => public_key!(p384),
-            EcdsaCurve::P521 => public_key!(p521),
-            #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
-            curve => super::brainpool::public_from_private(curve, scalar)?,
-            #[cfg(all(
-                feature = "brainpool",
-                not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
-            ))]
-            curve => super::portable_brainpool::public_from_private(curve, scalar)?,
-            #[cfg(not(any(
-                feature = "brainpool",
-                all(feature = "brainpool-openssl", not(target_arch = "wasm32"))
-            )))]
-            _ => return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
-        };
-        Ok(Self {
-            curve,
-            private: secret_copy(scalar)?,
-            public,
+        crypto_core::with_sensitive_large_stack(|| {
+            if scalar.len() != curve.scalar_len()? {
+                return Err(CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY);
+            }
+            macro_rules! public_key {
+                ($backend:ident) => {{
+                    let key = $backend::SecretKey::from_slice(scalar)
+                        .map_err(|_| CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+                    key.public_key().to_sec1_point(false).as_bytes().to_vec()
+                }};
+            }
+            let public = match curve {
+                EcdsaCurve::P256 => public_key!(p256),
+                EcdsaCurve::P384 => public_key!(p384),
+                EcdsaCurve::P521 => public_key!(p521),
+                #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
+                curve => super::brainpool::public_from_private(curve, scalar)?,
+                #[cfg(all(
+                    feature = "brainpool",
+                    not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
+                ))]
+                curve => super::portable_brainpool::public_from_private(curve, scalar)?,
+                #[cfg(not(any(
+                    feature = "brainpool",
+                    all(feature = "brainpool-openssl", not(target_arch = "wasm32"))
+                )))]
+                _ => return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
+            };
+            Ok(Self {
+                curve,
+                private: secret_copy(scalar)?,
+                public,
+            })
         })
     }
 
@@ -111,41 +115,47 @@ impl EcdsaKey {
         input: EcdsaInput<'_>,
         encoding: EcdsaEncoding,
     ) -> Result<Vec<u8>, CryptoError> {
-        with_digest(input, |_, digest| {
-            macro_rules! sign_curve {
-                ($backend:ident) => {{
-                    let key = $backend::ecdsa::SigningKey::from_slice(self.private.expose_secret())
-                        .map_err(|_| CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
-                    let signature: $backend::ecdsa::Signature = key
-                        .sign_prehash(digest)
-                        .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
-                    encode(self.curve, signature.to_der().as_bytes().to_vec(), encoding)
-                }};
-            }
-            match self.curve {
-                EcdsaCurve::P256 => sign_curve!(p256),
-                EcdsaCurve::P384 => sign_curve!(p384),
-                EcdsaCurve::P521 => sign_curve!(p521),
-                #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
-                curve => {
-                    super::brainpool::sign(curve, self.private.expose_secret(), digest, encoding)
+        crypto_core::with_sensitive_large_stack(|| {
+            with_digest(input, |_, digest| {
+                macro_rules! sign_curve {
+                    ($backend:ident) => {{
+                        let key =
+                            $backend::ecdsa::SigningKey::from_slice(self.private.expose_secret())
+                                .map_err(|_| CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+                        let signature: $backend::ecdsa::Signature = key
+                            .sign_prehash(digest)
+                            .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
+                        encode(self.curve, signature.to_der().as_bytes().to_vec(), encoding)
+                    }};
                 }
-                #[cfg(all(
-                    feature = "brainpool",
-                    not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
-                ))]
-                curve => super::portable_brainpool::sign(
-                    curve,
-                    self.private.expose_secret(),
-                    digest,
-                    encoding,
-                ),
-                #[cfg(not(any(
-                    feature = "brainpool",
-                    all(feature = "brainpool-openssl", not(target_arch = "wasm32"))
-                )))]
-                _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
-            }
+                match self.curve {
+                    EcdsaCurve::P256 => sign_curve!(p256),
+                    EcdsaCurve::P384 => sign_curve!(p384),
+                    EcdsaCurve::P521 => sign_curve!(p521),
+                    #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
+                    curve => super::brainpool::sign(
+                        curve,
+                        self.private.expose_secret(),
+                        digest,
+                        encoding,
+                    ),
+                    #[cfg(all(
+                        feature = "brainpool",
+                        not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
+                    ))]
+                    curve => super::portable_brainpool::sign(
+                        curve,
+                        self.private.expose_secret(),
+                        digest,
+                        encoding,
+                    ),
+                    #[cfg(not(any(
+                        feature = "brainpool",
+                        all(feature = "brainpool-openssl", not(target_arch = "wasm32"))
+                    )))]
+                    _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
+                }
+            })
         })
     }
 
@@ -205,37 +215,41 @@ impl EcdsaKey {
     /// Raw ECDH x-coordinate, fixed-width big-endian with leading zeros kept.
     /// No KDF, transcript processing or protocol labels are applied here.
     pub fn agree(&self, peer_sec1: &[u8]) -> Result<SecretSlice<u8>, CryptoError> {
-        macro_rules! agree_curve {
-            ($backend:ident) => {{
-                let private = $backend::SecretKey::from_slice(self.private.expose_secret())
-                    .map_err(|_| CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
-                super::verify::validate_public_key_encoding(self.curve, peer_sec1)?;
-                let public = $backend::PublicKey::from_sec1_bytes(peer_sec1)
-                    .map_err(|_| CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
-                let shared =
-                    $backend::ecdh::diffie_hellman(private.to_nonzero_scalar(), public.as_affine());
-                secret_copy(shared.raw_secret_bytes().as_slice())
-            }};
-        }
-        match self.curve {
-            EcdsaCurve::P256 => agree_curve!(p256),
-            EcdsaCurve::P384 => agree_curve!(p384),
-            EcdsaCurve::P521 => agree_curve!(p521),
-            #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
-            curve => super::brainpool::agree(curve, self.private.expose_secret(), peer_sec1),
-            #[cfg(all(
-                feature = "brainpool",
-                not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
-            ))]
-            curve => {
-                super::portable_brainpool::agree(curve, self.private.expose_secret(), peer_sec1)
+        crypto_core::with_sensitive_large_stack(|| {
+            macro_rules! agree_curve {
+                ($backend:ident) => {{
+                    let private = $backend::SecretKey::from_slice(self.private.expose_secret())
+                        .map_err(|_| CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+                    super::verify::validate_public_key_encoding(self.curve, peer_sec1)?;
+                    let public = $backend::PublicKey::from_sec1_bytes(peer_sec1)
+                        .map_err(|_| CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
+                    let shared = $backend::ecdh::diffie_hellman(
+                        private.to_nonzero_scalar(),
+                        public.as_affine(),
+                    );
+                    secret_copy(shared.raw_secret_bytes().as_slice())
+                }};
             }
-            #[cfg(not(any(
-                feature = "brainpool",
-                all(feature = "brainpool-openssl", not(target_arch = "wasm32"))
-            )))]
-            _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
-        }
+            match self.curve {
+                EcdsaCurve::P256 => agree_curve!(p256),
+                EcdsaCurve::P384 => agree_curve!(p384),
+                EcdsaCurve::P521 => agree_curve!(p521),
+                #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
+                curve => super::brainpool::agree(curve, self.private.expose_secret(), peer_sec1),
+                #[cfg(all(
+                    feature = "brainpool",
+                    not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
+                ))]
+                curve => {
+                    super::portable_brainpool::agree(curve, self.private.expose_secret(), peer_sec1)
+                }
+                #[cfg(not(any(
+                    feature = "brainpool",
+                    all(feature = "brainpool-openssl", not(target_arch = "wasm32"))
+                )))]
+                _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
+            }
+        })
     }
 }
 

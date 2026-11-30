@@ -54,7 +54,7 @@ jobs:
         run: python3 -B -m unittest discover -s scripts -p '*_test.py'
 
       - name: Install ShellCheck
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: shellcheck@0.11.0
           fallback: none
@@ -90,7 +90,6 @@ jobs:
 
       - name: Check Android FFI target
         run: cargo check --locked -p crypto-ffi --target aarch64-linux-android
-
   rust-msrv:
     name: Rust 1.100 minimum version
     runs-on: ubuntu-24.04
@@ -149,6 +148,9 @@ jobs:
       - name: Test reallyme-crypto-core at its declared MSRV
         run: cargo +1.100.0 test --locked --package reallyme-crypto-core --all-features
 
+      - name: Test stack-cleanup inspectors
+        run: python3 -m unittest discover -s scripts/tests -p 'test_sensitive_stack*.py'
+
       - name: Test reallyme-crypto-csprng at its declared MSRV
         run: cargo +1.100.0 test --locked --package reallyme-crypto-csprng --all-features
 
@@ -166,6 +168,9 @@ jobs:
 
       - name: Test reallyme-crypto-hpke at its declared MSRV
         run: cargo +1.100.0 test --locked --package reallyme-crypto-hpke --all-features
+
+      - name: Test NIST HPKE stack limits in release mode
+        run: cargo +1.100.0 test --locked --release --package reallyme-crypto-hpke --all-features --test stack_limits
 
       - name: Test reallyme-crypto-jwk at its declared MSRV
         run: cargo +1.100.0 test --locked --package reallyme-crypto-jwk --all-features
@@ -330,20 +335,20 @@ jobs:
           echo "OPENSSL_STATIC=1" >> "$GITHUB_ENV"
 
       - name: Install nextest
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: nextest@0.9.152
           fallback: none
 
       - name: Install cargo-deny
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@8cc60bf3fae718106a605be1298e3683fb739edf # cargo-deny 0.22.2 checksums
         with:
-          tool: cargo-deny@0.21.0
+          tool: cargo-deny@0.22.2
           checksum: true
           fallback: none
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: cargo-audit@0.23.0
           fallback: none
@@ -470,13 +475,13 @@ jobs:
           shared-key: typescript-wasm
 
       - name: Install wasm-pack
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: wasm-pack@0.15.1
           fallback: none
 
       - name: Install wasm-bindgen-cli
-        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
           tool: wasm-bindgen-cli@0.2.130
           fallback: none
@@ -507,6 +512,9 @@ jobs:
 
       - name: Check wasm32 lane
         run: cargo check --locked --workspace --no-default-features --features wasm --target wasm32-unknown-unknown
+
+      - name: Check retired-stack erasure after WASM optimization
+        run: python3 scripts/check_sensitive_stack_runtime.py --kind wasm
 
   native-sanitizers:
     name: native sanitizer lanes
@@ -580,11 +588,139 @@ jobs:
           cargo +nightly-2026-11-19 miri test --locked -p crypto-ffi --lib pointer::tests
           cargo +nightly-2026-11-19 miri test --locked -p crypto-ffi --lib guard::tests
 
+  sensitive-stack-depth:
+    name: backend stack depth (${{ matrix.target }}, ${{ matrix.profile }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            profile: consumer
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            profile: consumer-overflow
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            profile: release
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            profile: release-ffi
+          - target: wasm32-unknown-unknown
+            runner: ubuntu-24.04
+            profile: release
+          - target: wasm32-unknown-unknown
+            runner: ubuntu-24.04
+            profile: consumer-lto
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            profile: consumer-lto
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+            profile: release-ffi
+          - target: x86_64-pc-windows-msvc
+            runner: windows-2025
+            profile: release-ffi
+          - target: aarch64-linux-android
+            runner: ubuntu-24.04
+            profile: release-ffi
+          - target: armv7-linux-androideabi
+            runner: ubuntu-24.04
+            profile: release-ffi
+          - target: i686-linux-android
+            runner: ubuntu-24.04
+            profile: release-ffi
+          - target: x86_64-linux-android
+            runner: ubuntu-24.04
+            profile: release-ffi
+          - target: aarch64-apple-darwin
+            runner: macos-15-intel
+            profile: release-ffi
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+            profile: release-ffi
+          - target: aarch64-apple-ios
+            runner: macos-15-intel
+            profile: release-ffi
+          - target: aarch64-apple-ios-sim
+            runner: macos-15-intel
+            profile: release-ffi
+          - target: x86_64-apple-ios
+            runner: macos-15-intel
+            profile: release-ffi
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned compiler, target and LLVM inspection tools
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.100.0
+          targets: ${{ matrix.target }}
+          components: llvm-tools-preview
+
+      - name: Fetch committed dependency pins
+        # Isolated probes resolve host and inactive-platform manifests too.
+        # Fetch the complete lockfile before their offline builds.
+        run: cargo fetch --locked
+
+      - name: Check optimized boundaries and complete backend paths
+        run: python3 scripts/check_sensitive_stack.py --target '${{ matrix.target }}' --profile '${{ matrix.profile }}'
+
+  sensitive-stack-runtime:
+    name: native stack erasure (${{ matrix.runner }}, ${{ matrix.profile }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            profile: consumer
+          - runner: ubuntu-24.04
+            profile: consumer-overflow
+          - runner: macos-15
+            profile: consumer
+          - runner: macos-15-intel
+            profile: consumer-overflow
+          - runner: ubuntu-24.04-arm
+            profile: consumer
+          - runner: ubuntu-24.04
+            profile: release
+          - runner: ubuntu-24.04
+            profile: release-ffi
+          - runner: macos-15-intel
+            profile: release-ffi
+          - runner: macos-15
+            profile: release-ffi
+          - runner: ubuntu-24.04-arm
+            profile: release-ffi
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install pinned compiler
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: 1.100.0
+
+      - name: Fetch committed dependency pins
+        run: cargo fetch --locked
+
+      - name: Check native retired-stack erasure
+        run: python3 scripts/check_sensitive_stack_runtime.py --kind native --profile '${{ matrix.profile }}'
+
   verified:
     name: Record verified candidate
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [tooling, mobile-targets, rust-msrv, rust-semver, rust, typescript, native-sanitizers, ffi-abi-artifact, ffi-miri]
+    needs: [tooling, sensitive-stack-depth, sensitive-stack-runtime, mobile-targets, rust-msrv, rust-semver, rust, typescript, native-sanitizers, ffi-abi-artifact, ffi-miri]
     outputs:
       verified_sha: ${{ github.sha }}
     steps:

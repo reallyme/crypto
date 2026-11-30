@@ -42,10 +42,17 @@ for secret-bearing requests rather than JSON strings.
 
 ## Portable Brainpool
 
-Portable Brainpool ECDH uses `primefield` 0.14.0, which leaves an unguarded
-coordinate-serialization buffer. The returned secret owner clears its retained
-bytes but cannot clear that intermediate copy. Do not choose this path when
-your deployment requires every library-owned secret buffer to be wiped.
+Portable Brainpool ECDH uses unmodified `primefield` 0.14.0, which does not itself
+wipe the intermediate canonical and padded coordinate-serialization values.
+Clearing the returned secret owner does not clear those upstream scratch owners.
+
+Crypto 0.4.7 adds cleanup around affected NIST and Brainpool operations. Affected
+operations clear a bounded region of retired backend stack storage and supported
+volatile native registers. This supplements zeroizing owners. Coverage depends
+on the validated target, compiler and build profile. Live caller frames, heap
+copies, ABI-preserved registers, WASM host registers and process aborts remain
+outside that guarantee. Do not treat this mitigation as proof that every secret
+copy is erased.
 
 For local verification commands, see [conformance](docs/conformance.md).
 Formal verification covers bounded properties under the assumptions documented

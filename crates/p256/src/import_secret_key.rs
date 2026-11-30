@@ -15,15 +15,17 @@ use zeroize::{Zeroize, Zeroizing};
 pub fn generate_p256_keypair_from_secret_key(
     secret_key: &[u8; 32],
 ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    let secret =
-        SecretKey::from_slice(secret_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    let signing_key = SigningKey::from(&secret);
-    let verifying_key = signing_key.verifying_key();
+    crypto_core::with_sensitive_stack(|| {
+        let secret =
+            SecretKey::from_slice(secret_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
+        let signing_key = SigningKey::from(&secret);
+        let verifying_key = signing_key.verifying_key();
 
-    let mut secret_stack = secret.to_bytes();
-    let secret_bytes = Zeroizing::new(secret_stack.to_vec());
-    secret_stack.zeroize();
-    let public_bytes = verifying_key.to_sec1_point(true).as_bytes().to_vec();
+        let mut secret_stack = secret.to_bytes();
+        let secret_bytes = Zeroizing::new(secret_stack.to_vec());
+        secret_stack.zeroize();
+        let public_bytes = verifying_key.to_sec1_point(true).as_bytes().to_vec();
 
-    Ok((public_bytes, secret_bytes))
+        Ok((public_bytes, secret_bytes))
+    })
 }
