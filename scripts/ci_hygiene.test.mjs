@@ -75,7 +75,7 @@ test("package preflights install dependency review tools after pin verification"
     assert.equal(inputs.get("tool"), "cargo-audit@0.23.0");
     assert.equal(inputs.get("checksum"), "true");
     assert.equal(inputs.get("fallback"), "none");
-    assert.equal(job[outdated].run, "cargo +1.100.0 install cargo-outdated --version '=0.20.0' --locked");
+    assert.equal(job[outdated].run, "cargo +1.100.1 install cargo-outdated --version '=0.20.0' --locked");
     assert.equal(job[outdated].condition, null);
     assert.equal(job[outdated].continueOnError, null);
   }

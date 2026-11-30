@@ -173,7 +173,7 @@ const swiftCodecVersion = "0.4.6";
 const mavenCodecVersion = "0.4.6";
 const cargoSemverChecksVersion = "0.51.0";
 const buffaVersion = "0.1.3";
-const releaseReadinessCommit = "f1bfe27f6a732adb9e8dc65252dd4070f34470da";
+const releaseReadinessCommit = "1b4d80de7c1ddf4cbfb8787cab8fde97f117088e";
 const releaseReadinessCommand = "node scripts/run_pinned_release_readiness.mjs";
 const gradleWrapperValidationAction =
   "gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c";
@@ -1766,7 +1766,7 @@ readinessContext.assertFormalVerificationWorkflow(".github/workflows/formal-veri
 for (const command of [
   "cargo clippy --locked --workspace --all-targets --all-features -- -D warnings",
   "cargo nextest run --locked --workspace --no-default-features --features native",
-  "cargo +1.100.0 test --locked --workspace --all-features",
+  "cargo +1.100.1 test --locked --workspace --all-features",
 ]) {
   assertContains(".github/workflows/rust-ci.yml", command);
 }
@@ -1782,7 +1782,7 @@ assertContains(".github/workflows/rust-ci.yml", "node scripts/check_provider_rou
 assertContains(".github/workflows/release-readiness.yml", "REALLYME_CRYPTO_SWIFTPM_RUNTIME_FFI");
 assertContains(".github/workflows/release-readiness.yml", "node packages/ts/scripts/browser-wasm-test.mjs");
 assertContains(".github/workflows/rust-ci.yml", "bash scripts/check_wasm_browser_backends.sh");
-assertContains(".github/workflows/rust-ci.yml", "toolchain: 1.100.0");
+assertContains(".github/workflows/rust-ci.yml", "toolchain: 1.100.1");
 assertContains(".github/workflows/rust-ci.yml", "--target aarch64-linux-android");
 assertContains(".github/workflows/rust-ci.yml", "--target aarch64-apple-ios");
 assertContains(".github/workflows/rust-ci.yml", "bash scripts/test_native_sanitizers.sh");
@@ -2324,7 +2324,7 @@ assertContains(".github/workflows/protobuf-ci.yml", "buf breaking --against '.gi
 // The full Rust suite executes immutable-selector and wire-golden tests once.
 // Protobuf CI independently verifies generation against committed bytes.
 assertNotContains(".github/workflows/protobuf-ci.yml", "cargo test -p");
-assertContains(".github/workflows/rust-ci.yml", "cargo +1.100.0 test --locked --workspace --all-features");
+assertContains(".github/workflows/rust-ci.yml", "cargo +1.100.1 test --locked --workspace --all-features");
 assertContains("scripts/release-readiness/core.mjs", "assertReallyMeProtobufReleasePolicy");
 const primaryOperationBoundaryPolicy = {
   protoPath: "crates/proto/proto/reallyme/crypto/v1/crypto.proto",
@@ -2371,7 +2371,7 @@ const primaryOperationBoundaryPolicy = {
 const repositoryPolicy = {
   generatedFreshnessMode,
   vendoredCore: {
-    version: "0.9.10",
+    version: "0.9.11",
     scriptPath: "scripts/check_release_readiness.mjs",
     corePath: "scripts/release-readiness/core.mjs",
   },
@@ -2673,7 +2673,7 @@ const repositoryPolicy = {
         path: "scripts/run_pinned_release_readiness.mjs",
         required: [
           `const RELEASE_READINESS_COMMIT = "${releaseReadinessCommit}";`,
-          'const RELEASE_READINESS_CORE_SHA256 =\n  "ac5a8cff0404a9f433664ee4ff10a7c402773e6d442a4b6e48c39d4301ff01bb";',
+          'const RELEASE_READINESS_CORE_SHA256 =\n  "44b4028ff35bc78d77a045d598a06ae5c1449e39348f3e1c91759637b1e9c166";',
           "const LOCAL_CHECKER_SHA256 =",
           "const LOCAL_CHECKER_DEPENDENCIES =",
           "scripts/crypto_operation_route_readiness.mjs",
@@ -3282,12 +3282,8 @@ assertContains(
 );
 if (releasePackagesMode) {
   const swiftPackage = readText("Package.swift");
-  // Swift's preflight and release workflows verify the version and checksum
-  // against the actual archive after binding the candidate manifest. The npm
-  // and Maven jobs use the shared source gate before that binding exists.
-  if (swiftPackage.includes('let ffiArtifactChecksum = "0000000000000000000000000000000000000000000000000000000000000000"')) {
-    fail("Package.swift still has the Swift binary artifact checksum placeholder");
-  }
+  // Swift's workflows verify the checksum against the preflight archive.
+  // npm and Maven preflight validate the source before that archive is bound.
   if (!swiftPackage.includes('let ffiArtifactLocalPathOverride = ""')) {
     fail("Package.swift must use the release URL artifact in release package mode");
   }

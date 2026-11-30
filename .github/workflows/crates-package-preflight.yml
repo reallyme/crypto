@@ -56,7 +56,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da
+          ref: 1b4d80de7c1ddf4cbfb8787cab8fde97f117088e
           path: .release-readiness
           persist-credentials: false
 
@@ -68,7 +68,7 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
 
       - name: Authenticate release-readiness pins
         run: node scripts/run_pinned_release_readiness.mjs --check-pins
@@ -81,7 +81,7 @@ jobs:
           fallback: none
 
       - name: Install cargo-outdated
-        run: cargo +1.100.0 install cargo-outdated --version '=0.20.0' --locked
+        run: cargo +1.100.1 install cargo-outdated --version '=0.20.0' --locked
 
       - name: Verify dependency security for the candidate
         run: node scripts/verify_release_attestation.mjs --dependency-security
@@ -130,14 +130,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: f1bfe27f6a732adb9e8dc65252dd4070f34470da
+          ref: 1b4d80de7c1ddf4cbfb8787cab8fde97f117088e
           path: .release-readiness
           persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
         with:
-          toolchain: 1.100.0
+          toolchain: 1.100.1
 
       - name: Install Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

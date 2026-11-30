@@ -133,7 +133,7 @@ imported RS256 signing keys. RSA encryption and decryption are not exposed.
 cargo add reallyme-crypto --features native,dispatch,ed25519
 ```
 
-Development and CI use Rust `1.100.0`, including its matching Cargo, Clippy and
+Development and CI use Rust `1.100.1`, including its matching Cargo, Clippy and
 rustfmt components.
 
 The Rust crates require Rust `1.100.0` or newer. Buffa 0.1.3 requires

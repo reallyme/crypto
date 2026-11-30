@@ -10,15 +10,15 @@ import { fileURLToPath } from "node:url";
 
 // The upstream core and this repository's policy checker are separate inputs.
 // Pinning both makes an unreviewed policy edit fail before the checker runs.
-const RELEASE_READINESS_COMMIT = "f1bfe27f6a732adb9e8dc65252dd4070f34470da";
+const RELEASE_READINESS_COMMIT = "1b4d80de7c1ddf4cbfb8787cab8fde97f117088e";
 const RELEASE_READINESS_CORE_SHA256 =
-  "ac5a8cff0404a9f433664ee4ff10a7c402773e6d442a4b6e48c39d4301ff01bb";
+  "44b4028ff35bc78d77a045d598a06ae5c1449e39348f3e1c91759637b1e9c166";
 const LOCAL_CHECKER_SHA256 =
-  "8a0b4f848ea726ca565698c480ce3aa96e50b3fd27fa02f4866bb0df1e88f46d";
+  "048f29decb4b2f4e9f351f060352c811fa875cf104d5636cbc8425e50574c91b";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
-  ["scripts/load_release_readiness_core.mjs", "1a50e935adc3bf7fcde527a4fafb1f423e358a3892881a5342391ebd8aef226d"],
+  ["scripts/load_release_readiness_core.mjs", "17842a890c3d1915047e54a05f9e2168cdfcd706a395527ffd85e1698fb4fbea"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
   ["scripts/generate_protobuf.mjs", "2cc10784a4e7699a0ff271f88014b2da7bab5ca69009c4f97228c72d9ab1d394"],
   ["scripts/check_local_proto_tools.mjs", "576e2be8e86cacd3110576c6128cea026ff8c05f6fb353e7bf2fcadb28681638"],
@@ -26,7 +26,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/native_buffa_readiness.mjs", "bdc838ba6bb5a07a36bb060a4cc1524baeaf70205b10f09e7ee8630f8ff128ca"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "fd27cad7c07236135cf1203a9cc54ec7b7951aeef75a80c893466ee0540ba508"],
-  ["scripts/workflow_gate_policy.mjs", "eb873f463fa0058efdb1c0e396392cc9f4ca25ee6462c5ca7dd78c8f89574045"],
+  ["scripts/workflow_gate_policy.mjs", "718266cc78642abcc53414e0b2fe3c20cb76b7d5e39c672e5c6b6d8d17672325"],
 ];
 const RELEASE_READINESS_CORE_URL =
   `https://raw.githubusercontent.com/reallyme/release-readiness/${RELEASE_READINESS_COMMIT}/core.mjs`;

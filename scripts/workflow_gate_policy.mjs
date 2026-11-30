@@ -10,7 +10,7 @@ const STEP_START = /^\s{6}- name:/gmu;
 const RUN_KEY = /^\s{8}run\s*:/mu;
 
 export const LOCKED_DEPENDENCY_AUDIT =
-  "cargo +1.100.0 deny --locked --workspace --all-features --config deny.toml check advisories licenses sources";
+  "cargo +1.100.1 deny --locked --workspace --all-features --config deny.toml check advisories licenses sources";
 
 export const REQUIRED_WORKFLOW_GATES = [
   [".github/workflows/rust-ci.yml", [
@@ -21,7 +21,7 @@ export const REQUIRED_WORKFLOW_GATES = [
     "node scripts/check_aead_zeroization.mjs",
     "cargo clippy --locked --workspace --all-targets --all-features -- -D warnings",
     "cargo nextest run --locked --workspace --no-default-features --features native",
-    "cargo +1.100.0 test --locked --workspace --all-features",
+    "cargo +1.100.1 test --locked --workspace --all-features",
     "python3 scripts/check_sensitive_stack.py --target '${{ matrix.target }}' --profile '${{ matrix.profile }}'",
     "python3 scripts/check_sensitive_stack_runtime.py --kind native --profile '${{ matrix.profile }}'",
     "python3 scripts/check_sensitive_stack_runtime.py --kind wasm",
