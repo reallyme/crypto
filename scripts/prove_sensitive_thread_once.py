@@ -14,7 +14,7 @@ from parse_sensitive_globals import global_definition
 from resolve_immutable_stack_pointers import immutable_pointer
 from sensitive_stack_symbols import origin
 
-# These Rust 1.100 bodies allocate Arc<Inner, System>, initialize its OS-ID
+# These Rust 1.100.1 bodies allocate Arc<Inner, System>, initialize its OS-ID
 # OnceLock to UNINIT, and do not share that new instance with another thread.
 # Its first try_insert cannot enter the shared Once wait path. The constructor
 # uses platform allocation/semaphore APIs with no Rust callback arguments.
@@ -23,34 +23,34 @@ from sensitive_stack_symbols import origin
 # receive no such fact.
 REVIEWED_THREAD_BODIES = {
     'aarch64-apple-ios-sim': {
-        'current': '42284d2e3f4cd9d82f4cb9d2c02887049902f900b77074d436a3934057bcbe5c',
-        'initialize': 'c16e209edfd0aaec51ce3f58df5f6829af125030b2c7ed84b667c28c1a1a24d3',
-        'construct': '20fce42e87604e89e9a7f6fa22e75ae53ee0f0f5db638b38bb983a5ecf316a4a',
-        'os_id': '384c302a86cb5ff77312f93e9c2e6a36ef3f2c8e41145be73194bf369d6d1c94',
+        'current': 'ca6d6506ea96366c0e20295ff4ef10653d5db7ea48af5b9436db9aa1b1edaabd',
+        'initialize': 'df68f70acbb158d42f34aa548f18da819514f153983016b9e96b86ac8f8c5978',
+        'construct': 'c7119514a94c078843fb581a75b8bc3fca8241d28b961c3e57a37967458c19e1',
+        'os_id': '8d61195fd6c93a58446bbacbbf96ae7354d56a91a3c4759947c278e58e772b6f',
     },
     'x86_64-apple-ios': {
-        'current': 'd6e28066ea395d6e98168869eb15eeb80a4a33aaa8d91cca0d9185dfadb49d06',
-        'initialize': '3043d8c0253f6e82aac0f95a30e4535ab32c81dc7b4900d57aa7edfabdfd6dfb',
-        'construct': 'dfc843de09be2787a68f5fca63ad4efbc036dbfb4574c883f9cbcef5f8f24ddf',
-        'os_id': '091cabdd83774fe5aa5986ad35a759335fe4f236f26d7060819642971c4ccd6e',
+        'current': 'b23dd2a4990bd1cc68aa7684071cc9a1cf5821fcf1df942e4ebcdcf94ca62826',
+        'initialize': '1a9ededc948092588a548089d7992a3b3e9ee5a0dd8cde6604c543465cccb3ef',
+        'construct': 'a86498d9d8f73bd0117565d5843f3854cbf3cb55ce888e150b73db0b9a72dfd5',
+        'os_id': '05584153f04690553b21415e60880d4507bbae0699abcd0e6da1634fca9bb5b9',
     },
     'x86_64-apple-darwin': {
-        'current': 'd5316848e98e447d1156709febc537e018efd538587c2eef37c6d573bbcbca5f',
-        'initialize': 'c1c6184fb9c6d1e8a587ea767810a94cf7ef531f7bd111c882f940939ea73642',
-        'construct': 'e87e0d5eac1b550c71318586dc22eb47b730803d017bc2b3db33a7dd4ebf9700',
-        'os_id': 'af04daf046ed16ffd649891c2aaee490e82b81af974188387f0823238bab4ab5',
+        'current': 'c3e444f206352efcce1a16b57a156e2ca8c667f7af187e345b0c8560c17301ab',
+        'initialize': 'ae965df6de5a23fee8d6edb248563c6c612f2c3b8476eaea154c95155616e81d',
+        'construct': '9b7936760ce819fbb097901603014b7d59a7afcc62794264f37b6e15cb12b3b7',
+        'os_id': '3dcbaa2f1cbe0825ea5ea8d859d7f074bbcc8bec704973072c9e0f3dfd220f02',
     },
     'aarch64-apple-darwin': {
-        'current': 'f996bf3020d93cae285c4a84e058df173ac5fe7a9ae3613fd8e9888062ee32c7',
-        'initialize': '448ff50ac958eeb28294db6673a79eb54a0d5a51f894730fb373d554fcca5beb',
-        'construct': '169d41c46070d8440163cc94cf0e9fcb3581f59820130be07d2e96df5800d82b',
-        'os_id': '52e29ec6f2b7df6648df2226acaac89c67a02168516ef0f8c39144f7a51b2da2',
+        'current': '8e46a9a7584c45f1923355bc24706a48376222e7a44bacb8b5465db7edebde54',
+        'initialize': 'e83e327fbfde550d5d59d38ed6a44e93131a2fa0dc6c12ebd3d61146cfad22f9',
+        'construct': '32769e06959d56e505137aafb0b7a9bc77d962a9420724761adf02b36acaa9ea',
+        'os_id': 'f01dfcc3ee74b6d4995edbd01ce0534c79c74f5838e9b83e79badb233b9f18d7',
     },
     'aarch64-apple-ios': {
-        'current': 'e98cedcade53e96f7b2758cd0e5d03d1233f3b6e6b8678bc3869623c9ce9a4da',
-        'initialize': '8ac64191cc9ca26097888cb207f9cae1831b83d95198614f193d0e171bf7fcc6',
-        'construct': '2d2ab69012524985f7e21c4bd0748fe8e5918273eb0bea2d85049ad902bee6a7',
-        'os_id': '75e1f593f2a2e130be8626c5051676b6cf584d9be271bab86cab1ce434ce8035',
+        'current': 'ae1807f447ba2d6fe382ad0abcbf95aea18f5691fffcb554a33d9ae7ccb895ed',
+        'initialize': 'ea72ba84b37cb673eea89b3ea21868fa860bd7d20bbbd2be8790866ed0bd8656',
+        'construct': '3c3fbb8d39251ffce88a91fda00c3f5b75cb1729a8e84096257f77097ed8648b',
+        'os_id': 'af957b63d112223a3bbe2ca6712e38c2cf9853a369971f40cebfb4585a712782',
     },
 }
 

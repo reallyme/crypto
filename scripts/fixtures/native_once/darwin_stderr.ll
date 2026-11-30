@@ -6,21 +6,21 @@
 
 target triple = "arm64-apple-macosx11.0.0"
 
-@_RNvNtNtNtCsjSAAZcmtVt9_4core2io5error12os_functions12OS_FUNCTIONS = internal unnamed_addr global ptr @anon.cb4414ef8951032ca77ab1493cc99618.231, align 8, !guid !1569
+@_RNvNtNtNtCsaHfKWZq67oM_4core2io5error12os_functions12OS_FUNCTIONS = internal unnamed_addr global ptr @anon.8c75321fe36c1c4300dd8cadae596c5c.231, align 8, !guid !1569
 
-@anon.a3c0ae59fe5066fdf8029a435549980f.433 = private unnamed_addr constant <{ ptr, [9 x i8], [7 x i8] }> <{ ptr @anon.a3c0ae59fe5066fdf8029a435549980f.432, [9 x i8] c"\1C\00\00\00\00\00\00\00\17", [7 x i8] undef }>, align 8, !guid !1649
+@anon.d6ff487609d11c32c0000927ad67527f.407 = private unnamed_addr constant <{ ptr, [9 x i8], [7 x i8] }> <{ ptr @anon.d6ff487609d11c32c0000927ad67527f.406, [9 x i8] c"\1C\00\00\00\00\00\00\00\17", [7 x i8] undef }>, align 8, !guid !1649
 
-@anon.a3c0ae59fe5066fdf8029a435549980f.67 = private unnamed_addr constant [86 x i8] c"a formatting trait implementation returned an error when the underlying stream did not", align 1, !guid !1492
+@anon.d6ff487609d11c32c0000927ad67527f.55 = private unnamed_addr constant [86 x i8] c"a formatting trait implementation returned an error when the underlying stream did not", align 1, !guid !1492
 
-@anon.a3c0ae59fe5066fdf8029a435549980f.69 = private unnamed_addr constant <{ ptr, [16 x i8] }> <{ ptr @anon.a3c0ae59fe5066fdf8029a435549980f.68, [16 x i8] c"L\00\00\00\00\00\00\00\9B\01\00\00\11\00\00\00" }>, align 8, !guid !1494
+@anon.d6ff487609d11c32c0000927ad67527f.57 = private unnamed_addr constant <{ ptr, [16 x i8] }> <{ ptr @anon.d6ff487609d11c32c0000927ad67527f.56, [16 x i8] c"L\00\00\00\00\00\00\00\9B\01\00\00\11\00\00\00" }>, align 8, !guid !1494
 
-@anon.a3c0ae59fe5066fdf8029a435549980f.73 = private unnamed_addr constant <{ ptr, [16 x i8], ptr, ptr, ptr }> <{ ptr @_RINvNtCsjSAAZcmtVt9_4core3ptr9drop_glueINtNvNtNtB4_2io5write17default_write_fmt7AdapterINtNtBI_6cursor6CursorQShEEECsi4LIHK2nfKK_3std, [16 x i8] c"\10\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00", ptr @_RNvXNvNtNtCsjSAAZcmtVt9_4core2io5write17default_write_fmtINtB2_7AdapterNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6StderrENtNtB8_3fmt5Write9write_strB1f_, ptr @_RNvYINtNvNtNtCsjSAAZcmtVt9_4core2io5write17default_write_fmt7AdapterNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6StderrENtNtBb_3fmt5Write10write_charB1c_, ptr @_RNvYINtNvNtNtCsjSAAZcmtVt9_4core2io5write17default_write_fmt7AdapterNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6StderrENtNtBb_3fmt5Write9write_fmtB1c_ }>, align 8, !guid !1495
+@anon.d6ff487609d11c32c0000927ad67527f.61 = private unnamed_addr constant <{ ptr, [16 x i8], ptr, ptr, ptr }> <{ ptr @_RINvNtCsaHfKWZq67oM_4core3ptr9drop_glueINtNvNtNtB4_2io5write17default_write_fmt7AdapterINtNtBI_6cursor6CursorQShEEECslElat0oqjV8_3std, [16 x i8] c"\10\00\00\00\00\00\00\00\08\00\00\00\00\00\00\00", ptr @_RNvXNvNtNtCsaHfKWZq67oM_4core2io5write17default_write_fmtINtB2_7AdapterNtNtNtNtCslElat0oqjV8_3std3sys5stdio4unix6StderrENtNtB8_3fmt5Write9write_strB1f_, ptr @_RNvYINtNvNtNtCsaHfKWZq67oM_4core2io5write17default_write_fmt7AdapterNtNtNtNtCslElat0oqjV8_3std3sys5stdio4unix6StderrENtNtBb_3fmt5Write10write_charB1c_, ptr @_RNvYINtNvNtNtCsaHfKWZq67oM_4core2io5write17default_write_fmt7AdapterNtNtNtNtCslElat0oqjV8_3std3sys5stdio4unix6StderrENtNtBb_3fmt5Write9write_fmtB1c_ }>, align 8, !guid !1495
 
-@anon.a3c0ae59fe5066fdf8029a435549980f.79 = private unnamed_addr constant <{ ptr, ptr, ptr }> <{ ptr @_RNvNtNtNtNtCsi4LIHK2nfKK_3std3sys2io5error4unix12format_error, ptr @_RNvNtNtNtNtCsi4LIHK2nfKK_3std3sys2io5error4unix17decode_error_kind, ptr @_RNvNtNtNtNtCsi4LIHK2nfKK_3std3sys2io5error4unix14is_interrupted }>, align 8, !guid !1498
+@anon.d6ff487609d11c32c0000927ad67527f.80 = private unnamed_addr constant <{ ptr, ptr, ptr }> <{ ptr @_RNvNtNtNtNtCslElat0oqjV8_3std3sys2io5error4unix12format_error, ptr @_RNvNtNtNtNtCslElat0oqjV8_3std3sys2io5error4unix17decode_error_kind, ptr @_RNvNtNtNtNtCslElat0oqjV8_3std3sys2io5error4unix14is_interrupted }>, align 8, !guid !1498
 
-@anon.a3c0ae59fe5066fdf8029a435549980f.864 = private unnamed_addr constant <{ ptr, [16 x i8] }> <{ ptr @anon.a3c0ae59fe5066fdf8029a435549980f.68, [16 x i8] c"L\00\00\00\00\00\00\00\DC\00\00\00$\00\00\00" }>, align 8, !guid !1698
+@anon.d6ff487609d11c32c0000927ad67527f.864 = private unnamed_addr constant <{ ptr, [16 x i8] }> <{ ptr @anon.d6ff487609d11c32c0000927ad67527f.56, [16 x i8] c"L\00\00\00\00\00\00\00\DC\00\00\00$\00\00\00" }>, align 8, !guid !1698
 
-define internal fastcc noundef zeroext i1 @_RNvNtCsjSAAZcmtVt9_4core3fmt5write(ptr noundef nonnull %0, ptr noalias nofree noundef readonly align 8 captures(address, read_provenance) dereferenceable(48) %1, ptr noundef nonnull captures(address, read_provenance) %2, ptr noundef nonnull %3) unnamed_addr #4 !dbg !5163 !guid !5164 {
+define internal fastcc noundef zeroext i1 @_RNvNtCsaHfKWZq67oM_4core3fmt5write(ptr noundef nonnull %0, ptr noalias nofree noundef readonly align 8 captures(address, read_provenance) dereferenceable(48) %1, ptr noundef nonnull captures(address, read_provenance) %2, ptr noundef nonnull %3) unnamed_addr #4 !dbg !5163 !guid !5164 {
   %5 = alloca [24 x i8], align 8
   %6 = alloca [24 x i8], align 8
   %7 = ptrtoint ptr %3 to i64
@@ -204,7 +204,7 @@ define internal fastcc noundef zeroext i1 @_RNvNtCsjSAAZcmtVt9_4core3fmt5write(p
   br i1 %117, label %.loopexit, label %28
 }
 
-define internal noundef ptr @_RNvYNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6StderrNtNtNtCsjSAAZcmtVt9_4core2io5write5Write9write_fmtBa_(ptr noalias nofree noundef nonnull %0, ptr noundef nonnull captures(address, read_provenance) %1, ptr noundef nonnull %2) unnamed_addr #4 personality ptr @rust_eh_personality !dbg !215038 !guid !215042 {
+define internal noundef ptr @_RNvYNtNtNtNtCslElat0oqjV8_3std3sys5stdio4unix6StderrNtNtNtCsaHfKWZq67oM_4core2io5write5Write9write_fmtBa_(ptr noalias nofree noundef nonnull %0, ptr noundef nonnull captures(address, read_provenance) %1, ptr noundef nonnull %2) unnamed_addr #4 personality ptr @rust_eh_personality !dbg !215038 !guid !215042 {
   %4 = alloca [16 x i8], align 8
   %5 = ptrtoint ptr %2 to i64
   %6 = trunc i64 %5 to i1
@@ -215,7 +215,7 @@ define internal noundef ptr @_RNvYNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6Stde
 9:
   %10 = lshr i64 %5, 1
 
-  %11 = tail call noundef ptr @_RNvYNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6StderrNtNtNtCsjSAAZcmtVt9_4core2io5write5Write9write_allBa_(ptr noalias nofree nonnull poison, ptr noalias nofree noundef nonnull readonly captures(address, read_provenance) %1, i64 noundef %10)
+  %11 = tail call noundef ptr @_RNvYNtNtNtNtCslElat0oqjV8_3std3sys5stdio4unix6StderrNtNtNtCsaHfKWZq67oM_4core2io5write5Write9write_allBa_(ptr noalias nofree nonnull poison, ptr noalias nofree noundef nonnull readonly captures(address, read_provenance) %1, i64 noundef %10)
   br label %40
 
 12:
@@ -224,14 +224,14 @@ define internal noundef ptr @_RNvYNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6Stde
   %13 = getelementptr inbounds nuw i8, ptr %4, i64 8
   store ptr null, ptr %13, align 8
 
-  %14 = invoke fastcc noundef zeroext i1 @_RNvNtCsjSAAZcmtVt9_4core3fmt5write(ptr noundef nonnull %4, ptr noalias nofree noundef readonly align 8 captures(address, read_provenance) dereferenceable(48) @anon.a3c0ae59fe5066fdf8029a435549980f.73, ptr noundef nonnull %1, ptr noundef nonnull %2)
+  %14 = invoke fastcc noundef zeroext i1 @_RNvNtCsaHfKWZq67oM_4core3fmt5write(ptr noundef nonnull %4, ptr noalias nofree noundef readonly align 8 captures(address, read_provenance) dereferenceable(48) @anon.d6ff487609d11c32c0000927ad67527f.61, ptr noundef nonnull %1, ptr noundef nonnull %2)
           to label %17 unwind label %15
 
 15:
   %16 = landingpad { ptr, i32 }
           cleanup
 
-  invoke void @_RINvNtCsjSAAZcmtVt9_4core3ptr9drop_glueINtNvNtNtB4_2io5write17default_write_fmt7AdapterINtNtBI_6cursor6CursorQShEEECsi4LIHK2nfKK_3std(ptr noalias nofree noundef nonnull align 8 dereferenceable(16) %4)
+  invoke void @_RINvNtCsaHfKWZq67oM_4core3ptr9drop_glueINtNvNtNtB4_2io5write17default_write_fmt7AdapterINtNtBI_6cursor6CursorQShEEECslElat0oqjV8_3std(ptr noalias nofree noundef nonnull align 8 dereferenceable(16) %4)
           to label %37 unwind label %35
 
 17:
@@ -276,7 +276,7 @@ default.unreachable2:
 
 33:
 
-  invoke fastcc void @_RNvNtCsjSAAZcmtVt9_4core9panicking9panic_fmt(ptr noundef nonnull @anon.a3c0ae59fe5066fdf8029a435549980f.67, ptr noundef nonnull inttoptr (i64 173 to ptr), ptr noalias nofree noundef readonly align 8 captures(address, read_provenance) dereferenceable(24) @anon.a3c0ae59fe5066fdf8029a435549980f.69)
+  invoke fastcc void @_RNvNtCsaHfKWZq67oM_4core9panicking9panic_fmt(ptr noundef nonnull @anon.d6ff487609d11c32c0000927ad67527f.55, ptr noundef nonnull inttoptr (i64 173 to ptr), ptr noalias nofree noundef readonly align 8 captures(address, read_provenance) dereferenceable(24) @anon.d6ff487609d11c32c0000927ad67527f.57)
           to label %34 unwind label %15
 
 34:
@@ -286,7 +286,7 @@ default.unreachable2:
   %36 = landingpad { ptr, i32 }
           filter [0 x ptr] zeroinitializer
 
-  call fastcc void @_RNvNtCsjSAAZcmtVt9_4core9panicking16panic_in_cleanup()
+  call fastcc void @_RNvNtCsaHfKWZq67oM_4core9panicking16panic_in_cleanup()
   unreachable
 
 37:
@@ -302,7 +302,7 @@ default.unreachable2:
   ret ptr %41
 }
 
-define internal void @_RINvNtCsjSAAZcmtVt9_4core3ptr9drop_glueINtNvNtNtB4_2io5write17default_write_fmt7AdapterINtNtBI_6cursor6CursorQShEEECsi4LIHK2nfKK_3std(ptr noalias nofree noundef readonly align 8 captures(none) dereferenceable(16) %0) unnamed_addr #4 personality ptr @rust_eh_personality !dbg !267502 !guid !267503 {
+define internal void @_RINvNtCsaHfKWZq67oM_4core3ptr9drop_glueINtNvNtNtB4_2io5write17default_write_fmt7AdapterINtNtBI_6cursor6CursorQShEEECslElat0oqjV8_3std(ptr noalias nofree noundef readonly align 8 captures(none) dereferenceable(16) %0) unnamed_addr #4 personality ptr @rust_eh_personality !dbg !267502 !guid !267503 {
   %2 = getelementptr inbounds nuw i8, ptr %0, i64 8
   %3 = load ptr, ptr %2, align 8
   %4 = icmp eq ptr %3, null
@@ -341,7 +341,7 @@ default.unreachable2:
   ret void
 }
 
-define internal noundef ptr @_RNvYNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6StderrNtNtNtCsjSAAZcmtVt9_4core2io5write5Write9write_allBa_(ptr noalias nofree nonnull readnone captures(none) %0, ptr noalias nofree noundef nonnull readonly captures(none) %1, i64 noundef range(i64 0, -9223372036854775808) %2) unnamed_addr #4 personality ptr @rust_eh_personality !dbg !267981 !guid !267982 {
+define internal noundef ptr @_RNvYNtNtNtNtCslElat0oqjV8_3std3sys5stdio4unix6StderrNtNtNtCsaHfKWZq67oM_4core2io5write5Write9write_allBa_(ptr noalias nofree nonnull readnone captures(none) %0, ptr noalias nofree noundef nonnull readonly captures(none) %1, i64 noundef range(i64 0, -9223372036854775808) %2) unnamed_addr #4 personality ptr @rust_eh_personality !dbg !267981 !guid !267982 {
   %4 = icmp eq i64 %2, 0
   br i1 %4, label %.split.loop.exit13, label %.preheader
 
@@ -358,16 +358,16 @@ define internal noundef ptr @_RNvYNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6Stde
 9:
   %10 = tail call noundef ptr @__error()
   %11 = load i32, ptr %10, align 4
-  %12 = load atomic ptr, ptr @_RNvNtNtNtCsjSAAZcmtVt9_4core2io5error12os_functions12OS_FUNCTIONS monotonic, align 8
-  %13 = icmp eq ptr %12, @anon.a3c0ae59fe5066fdf8029a435549980f.79
+  %12 = load atomic ptr, ptr @_RNvNtNtNtCsaHfKWZq67oM_4core2io5error12os_functions12OS_FUNCTIONS monotonic, align 8
+  %13 = icmp eq ptr %12, @anon.d6ff487609d11c32c0000927ad67527f.80
   br i1 %13, label %15, label %14
 
 14:
-  store atomic ptr @anon.a3c0ae59fe5066fdf8029a435549980f.79, ptr @_RNvNtNtNtCsjSAAZcmtVt9_4core2io5error12os_functions12OS_FUNCTIONS monotonic, align 8
+  store atomic ptr @anon.d6ff487609d11c32c0000927ad67527f.80, ptr @_RNvNtNtNtCsaHfKWZq67oM_4core2io5error12os_functions12OS_FUNCTIONS monotonic, align 8
   br label %15
 
 15:
-  %16 = load atomic ptr, ptr @_RNvNtNtNtCsjSAAZcmtVt9_4core2io5error12os_functions12OS_FUNCTIONS monotonic, align 8
+  %16 = load atomic ptr, ptr @_RNvNtNtNtCsaHfKWZq67oM_4core2io5error12os_functions12OS_FUNCTIONS monotonic, align 8
   %17 = getelementptr inbounds nuw i8, ptr %16, i64 16
   %18 = load ptr, ptr %17, align 8
   %19 = call noundef zeroext i1 %18(i32 noundef %11)
@@ -389,7 +389,7 @@ define internal noundef ptr @_RNvYNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6Stde
   %.lcssa41 = phi i64 [ %6, %20 ]
   %.lcssa38 = phi i64 [ %8, %20 ]
 
-  tail call fastcc void @_RNvNtNtCsjSAAZcmtVt9_4core5slice5index16slice_index_fail(i64 noundef %.lcssa38, i64 noundef %.lcssa41, i64 noundef %.lcssa41, ptr noalias nofree noundef readonly align 8 captures(address, read_provenance) dereferenceable(24) @anon.a3c0ae59fe5066fdf8029a435549980f.864)
+  tail call fastcc void @_RNvNtNtCsaHfKWZq67oM_4core5slice5index16slice_index_fail(i64 noundef %.lcssa38, i64 noundef %.lcssa41, i64 noundef %.lcssa41, ptr noalias nofree noundef readonly align 8 captures(address, read_provenance) dereferenceable(24) @anon.d6ff487609d11c32c0000927ad67527f.864)
   unreachable
 
 27:
@@ -398,7 +398,7 @@ define internal noundef ptr @_RNvYNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6Stde
   br label %31
 
 .split.loop.exit13:
-  %30 = phi ptr [ %25, %.split.loop.exit ], [ null, %3 ], [ null, %31 ], [ @anon.a3c0ae59fe5066fdf8029a435549980f.433, %.preheader ]
+  %30 = phi ptr [ %25, %.split.loop.exit ], [ null, %3 ], [ null, %31 ], [ @anon.d6ff487609d11c32c0000927ad67527f.407, %.preheader ]
   ret ptr %30
 
 31:
@@ -408,9 +408,9 @@ define internal noundef ptr @_RNvYNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6Stde
   br i1 %34, label %.split.loop.exit13, label %.preheader
 }
 
-define internal noundef zeroext i1 @_RNvXNvNtNtCsjSAAZcmtVt9_4core2io5write17default_write_fmtINtB2_7AdapterNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6StderrENtNtB8_3fmt5Write9write_strB1f_(ptr noalias nofree noundef align 8 captures(none) dereferenceable(16) %0, ptr noalias nofree noundef nonnull readonly captures(none) %1, i64 noundef %2) unnamed_addr #4 personality ptr @rust_eh_personality !dbg !268572 !guid !268573 {
+define internal noundef zeroext i1 @_RNvXNvNtNtCsaHfKWZq67oM_4core2io5write17default_write_fmtINtB2_7AdapterNtNtNtNtCslElat0oqjV8_3std3sys5stdio4unix6StderrENtNtB8_3fmt5Write9write_strB1f_(ptr noalias nofree noundef align 8 captures(none) dereferenceable(16) %0, ptr noalias nofree noundef nonnull readonly captures(none) %1, i64 noundef %2) unnamed_addr #4 personality ptr @rust_eh_personality !dbg !268572 !guid !268573 {
 
-  %4 = tail call noundef ptr @_RNvYNtNtNtNtCsi4LIHK2nfKK_3std3sys5stdio4unix6StderrNtNtNtCsjSAAZcmtVt9_4core2io5write5Write9write_allBa_(ptr noalias nofree nonnull poison, ptr noalias nofree noundef nonnull readonly captures(address, read_provenance) %1, i64 noundef %2)
+  %4 = tail call noundef ptr @_RNvYNtNtNtNtCslElat0oqjV8_3std3sys5stdio4unix6StderrNtNtNtCsaHfKWZq67oM_4core2io5write5Write9write_allBa_(ptr noalias nofree nonnull poison, ptr noalias nofree noundef nonnull readonly captures(address, read_provenance) %1, i64 noundef %2)
   %5 = icmp ne ptr %4, null
   br i1 %5, label %6, label %21
 

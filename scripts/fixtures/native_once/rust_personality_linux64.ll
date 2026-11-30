@@ -59,7 +59,7 @@ define noundef range(i32 2, 9) i32 @rust_eh_personality(i32 noundef %0, i32 noun
   br label %31
 
 31:                                               ; preds = %30, %25
-  %32 = phi ptr [ @anon.79121a118ff5ba4c24965d177bef1874.404, %30 ], [ @anon.79121a118ff5ba4c24965d177bef1874.403, %25 ]
+  %32 = phi ptr [ @anon.29e9946f828df83649ac46262afae060.404, %30 ], [ @anon.29e9946f828df83649ac46262afae060.403, %25 ]
   %33 = phi ptr [ %7, %30 ], [ %8, %25 ]
   %34 = getelementptr inbounds nuw i8, ptr %32, i64 40
   %35 = load ptr, ptr %34, align 8
@@ -81,7 +81,7 @@ define noundef range(i32 2, 9) i32 @rust_eh_personality(i32 noundef %0, i32 noun
 45:                                               ; preds = %37, %28, %25
   %46 = phi ptr [ %36, %37 ], [ %19, %28 ], [ %23, %25 ]
   %47 = and i8 %22, 15
-  %48 = call fastcc { i64, i64 } @_RNvNtNtNtNtCs5zxP6yxRqCi_3std3sys11personality5dwarf2eh19read_encoded_offset(ptr noalias nofree noundef nonnull align 8 dereferenceable(8) %6, i8 noundef %47)
+  %48 = call fastcc { i64, i64 } @_RNvNtNtNtNtCsjPaSTdtKURI_3std3sys11personality5dwarf2eh19read_encoded_offset(ptr noalias nofree noundef nonnull align 8 dereferenceable(8) %6, i8 noundef %47)
   %49 = extractvalue { i64, i64 } %48, 0
   %50 = trunc nuw i64 %49 to i1
   br i1 %50, label %192, label %55
@@ -159,21 +159,21 @@ define noundef range(i32 2, 9) i32 @rust_eh_personality(i32 noundef %0, i32 noun
   br i1 %98, label %99, label %193
 
 99:                                               ; preds = %96
-  %100 = call fastcc { i64, i64 } @_RNvNtNtNtNtCs5zxP6yxRqCi_3std3sys11personality5dwarf2eh19read_encoded_offset(ptr noalias nofree noundef align 8 dereferenceable(8) %6, i8 noundef %74)
+  %100 = call fastcc { i64, i64 } @_RNvNtNtNtNtCsjPaSTdtKURI_3std3sys11personality5dwarf2eh19read_encoded_offset(ptr noalias nofree noundef align 8 dereferenceable(8) %6, i8 noundef %74)
   %101 = extractvalue { i64, i64 } %100, 0
   %102 = extractvalue { i64, i64 } %100, 1
   %103 = trunc nuw i64 %101 to i1
   br i1 %103, label %192, label %104
 
 104:                                              ; preds = %99
-  %105 = call fastcc { i64, i64 } @_RNvNtNtNtNtCs5zxP6yxRqCi_3std3sys11personality5dwarf2eh19read_encoded_offset(ptr noalias nofree noundef align 8 dereferenceable(8) %6, i8 noundef %74)
+  %105 = call fastcc { i64, i64 } @_RNvNtNtNtNtCsjPaSTdtKURI_3std3sys11personality5dwarf2eh19read_encoded_offset(ptr noalias nofree noundef align 8 dereferenceable(8) %6, i8 noundef %74)
   %106 = extractvalue { i64, i64 } %105, 0
   %107 = extractvalue { i64, i64 } %105, 1
   %108 = trunc nuw i64 %106 to i1
   br i1 %108, label %192, label %109
 
 109:                                              ; preds = %104
-  %110 = call fastcc { i64, i64 } @_RNvNtNtNtNtCs5zxP6yxRqCi_3std3sys11personality5dwarf2eh19read_encoded_offset(ptr noalias nofree noundef align 8 dereferenceable(8) %6, i8 noundef %74)
+  %110 = call fastcc { i64, i64 } @_RNvNtNtNtNtCsjPaSTdtKURI_3std3sys11personality5dwarf2eh19read_encoded_offset(ptr noalias nofree noundef align 8 dereferenceable(8) %6, i8 noundef %74)
   %111 = extractvalue { i64, i64 } %110, 0
   %112 = trunc nuw i64 %111 to i1
   br i1 %112, label %192, label %113
@@ -285,7 +285,7 @@ define noundef range(i32 2, 9) i32 @rust_eh_personality(i32 noundef %0, i32 noun
 190:                                              ; preds = %31
   %191 = landingpad { ptr, i32 }
           filter [0 x ptr] zeroinitializer
-  call void @_RNvNtCscp9wYLKclqE_4core9panicking19panic_cannot_unwind()
+  call void @_RNvNtCs25zxrg8kZAJ_4core9panicking19panic_cannot_unwind()
   unreachable
 
 192:                                              ; preds = %109, %104, %99, %51, %45, %28, %25
