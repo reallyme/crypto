@@ -1624,6 +1624,10 @@ assertContains(
   "packages/kotlin-android/gradle/verification-metadata.xml",
   "aapt2-9.5.3-16666295-osx.jar",
 );
+assertContains(
+  "packages/kotlin-android/gradle/verification-metadata.xml",
+  "aapt2-9.5.3-16666295.pom",
+);
 assertContains("packages/kotlin-android/build.gradle.kts", 'testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"');
 assertContains("packages/kotlin-android/build.gradle.kts", 'consumerProguardFiles("consumer-rules.pro")');
 assertContains("packages/kotlin-android/build.gradle.kts", 'androidTestImplementation("androidx.test.ext:junit:1.3.0")');
