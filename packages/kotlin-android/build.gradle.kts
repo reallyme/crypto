@@ -41,7 +41,7 @@ plugins {
 }
 
 group = "me.really"
-version = "0.4.8"
+version = "0.4.9"
 
 dependencyLocking {
     lockAllConfigurations()

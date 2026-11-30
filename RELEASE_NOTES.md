@@ -1,5 +1,11 @@
 # Release Notes
 
+## 0.4.9
+
+- Runs KMAC256 on RustCrypto cSHAKE with zeroizing state and preserves
+  existing KMAC256 output and API behavior.
+- Updates RustCrypto SHA-2 to 0.11.3.
+
 ## 0.4.8
 
 - Supports all 12 pure FIPS 205 SLH-DSA parameter sets in Rust, Swift, Kotlin

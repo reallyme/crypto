@@ -162,11 +162,11 @@ for (const path of ["packages/kotlin/build.gradle.kts", "packages/kotlin-android
   assertContains(path, 'name.set("Apache License, Version 2.0")');
 }
 
-const rustRootVersion = "0.4.8";
-const cryptoProtoPackageVersion = "0.4.8";
-const typescriptPackageVersion = "0.4.8";
-const kotlinPackageVersion = "0.4.8";
-const kotlinAndroidPackageVersion = "0.4.8";
+const rustRootVersion = "0.4.9";
+const cryptoProtoPackageVersion = "0.4.9";
+const typescriptPackageVersion = "0.4.9";
+const kotlinPackageVersion = "0.4.9";
+const kotlinAndroidPackageVersion = "0.4.9";
 const rustCodecVersion = "0.4.6";
 const tsCodecVersion = "0.4.6";
 const swiftCodecVersion = "0.4.6";
