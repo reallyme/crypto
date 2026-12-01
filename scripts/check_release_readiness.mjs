@@ -1362,12 +1362,14 @@ const gradleWrapperPaths = [
   "packages/kotlin/gradle/wrapper/gradle-wrapper.properties",
   "crates/conformance/platform/kotlin/gradle/wrapper/gradle-wrapper.properties",
 ];
+const gradleDistributionVersion = "9.9.3";
 const gradleDistributionSha256 =
-  "971fcd7150ca4ba04852c0b2ca0d2d0ab9468e14b03473eab19528809914c76b";
+  "4f2135b741f272acc88c168a52202a0a63fceee0cd61ee753da79694cd2b1e4b";
 const gradleNetworkTimeoutMs = 60_000;
 const gradleDownloadRetries = 3;
 const gradleRetryBackOffMs = 1_000;
 for (const path of gradleWrapperPaths) {
+  assertContains(path, `distributionUrl=https\\://services.gradle.org/distributions/gradle-${gradleDistributionVersion}-bin.zip`);
   assertContains(path, `distributionSha256Sum=${gradleDistributionSha256}`);
   // Hosted runners start with an empty wrapper cache. A transient publisher or
   // CDN failure must not turn the supply-chain-verified download into a flaky
@@ -1579,7 +1581,7 @@ for (const metadataPath of [
 }
 assertContains("packages/kotlin/README.md", "scripts/verify_gradle_checksum_provenance.py");
 assertContains("packages/kotlin/README.md", "gradle/verification-metadata.xml");
-assertContains("packages/kotlin/README.md", "Android package use Gradle 9.9.2");
+assertContains("packages/kotlin/README.md", `Android package use Gradle ${gradleDistributionVersion}`);
 assertContains("packages/kotlin/README.md", "Android package uses Android Gradle Plugin 9.5.3");
 
 const kotlinAndroidBuild = readText("packages/kotlin-android/build.gradle.kts");

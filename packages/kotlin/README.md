@@ -140,7 +140,7 @@ Review downloaded artifacts before updating the verification metadata:
 ./gradlew --write-verification-metadata sha256 help
 ```
 
-The JVM package, Kotlin conformance lane, and Android package use Gradle 9.9.2.
+The JVM package, Kotlin conformance lane, and Android package use Gradle 9.9.3.
 The Android package uses Android Gradle Plugin 9.5.3 with built-in Kotlin.
 
 ## More Examples
