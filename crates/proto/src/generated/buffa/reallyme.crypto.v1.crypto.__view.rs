@@ -888,6 +888,9 @@ impl<'a> ::buffa::sensitive::Zeroize for CryptoOperationRequestView<'a> {
             super::super::__buffa::view::CryptoMacVerifyRequestView<'a>,
         >();
         __requires_view_wipe_owner::<
+            super::super::__buffa::view::CryptoShakeExpandRequestView<'a>,
+        >();
+        __requires_view_wipe_owner::<
             super::super::__buffa::view::CryptoSignatureGenerateKeyPairRequestView<'a>,
         >();
         __requires_view_wipe_owner::<
@@ -1156,6 +1159,37 @@ impl<'a> ::buffa::MessageView<'a> for CryptoOperationRequestView<'a> {
                         super::super::__buffa::view::oneof::crypto_operation_request::Operation::MacVerify(
                             ::buffa::alloc::boxed::Box::new(
                                 <super::super::__buffa::view::CryptoMacVerifyRequestView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::crypto_operation_request::Operation::ShakeExpand(
+                        ref mut existing,
+                    ),
+                ) = view.operation
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.operation = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::crypto_operation_request::Operation::ShakeExpand(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::CryptoShakeExpandRequestView as ::buffa::MessageView>::decode_view_ctx(
                                     sub,
                                     __sub_ctx,
                                 )?,
@@ -2080,6 +2114,15 @@ impl<'a> ::buffa::MessageView<'a> for CryptoOperationRequestView<'a> {
                                 ),
                             )
                         }
+                        super::super::__buffa::view::oneof::crypto_operation_request::Operation::ShakeExpand(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::crypto_operation_request::Operation::ShakeExpand(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
                         super::super::__buffa::view::oneof::crypto_operation_request::Operation::SignatureGenerateKeyPair(
                             v,
                         ) => {
@@ -2380,6 +2423,16 @@ impl<'a> ::buffa::ViewEncode<'a> for CryptoOperationRequestView<'a> {
                             + inner as u64;
                 }
                 super::super::__buffa::view::oneof::crypto_operation_request::Operation::MacVerify(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::crypto_operation_request::Operation::ShakeExpand(
                     x,
                 ) => {
                     let __slot = __cache.reserve();
@@ -2718,6 +2771,16 @@ impl<'a> ::buffa::ViewEncode<'a> for CryptoOperationRequestView<'a> {
                 ) => {
                     ::buffa::types::put_len_delimited_header(
                         5u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::crypto_operation_request::Operation::ShakeExpand(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        6u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
@@ -3337,6 +3400,9 @@ impl<'a> ::buffa::sensitive::Zeroize for CryptoOperationResultView<'a> {
             super::super::__buffa::view::CryptoVerificationResultView<'a>,
         >();
         __requires_view_wipe_owner::<
+            super::super::__buffa::view::CryptoShakeExpandResultView<'a>,
+        >();
+        __requires_view_wipe_owner::<
             super::super::__buffa::view::CryptoKeyPairView<'a>,
         >();
         __requires_view_wipe_owner::<
@@ -3605,6 +3671,37 @@ impl<'a> ::buffa::MessageView<'a> for CryptoOperationResultView<'a> {
                         super::super::__buffa::view::oneof::crypto_operation_result::Result::MacVerify(
                             ::buffa::alloc::boxed::Box::new(
                                 <super::super::__buffa::view::CryptoVerificationResultView as ::buffa::MessageView>::decode_view_ctx(
+                                    sub,
+                                    __sub_ctx,
+                                )?,
+                            ),
+                        ),
+                    );
+                }
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                let __sub_ctx = ctx.descend()?;
+                let sub = ::buffa::types::borrow_bytes(&mut cur)?;
+                if let ::core::option::Option::Some(
+                    super::super::__buffa::view::oneof::crypto_operation_result::Result::ShakeExpand(
+                        ref mut existing,
+                    ),
+                ) = view.result
+                {
+                    ::buffa::MessageView::merge_into_view(
+                        &mut **existing,
+                        sub,
+                        __sub_ctx,
+                    )?;
+                } else {
+                    view.result = ::core::option::Option::Some(
+                        super::super::__buffa::view::oneof::crypto_operation_result::Result::ShakeExpand(
+                            ::buffa::alloc::boxed::Box::new(
+                                <super::super::__buffa::view::CryptoShakeExpandResultView as ::buffa::MessageView>::decode_view_ctx(
                                     sub,
                                     __sub_ctx,
                                 )?,
@@ -4529,6 +4626,15 @@ impl<'a> ::buffa::MessageView<'a> for CryptoOperationResultView<'a> {
                                 ),
                             )
                         }
+                        super::super::__buffa::view::oneof::crypto_operation_result::Result::ShakeExpand(
+                            v,
+                        ) => {
+                            super::super::__buffa::oneof::crypto_operation_result::Result::ShakeExpand(
+                                ::buffa::alloc::boxed::Box::new(
+                                    v.to_owned_from_source(__buffa_src)?,
+                                ),
+                            )
+                        }
                         super::super::__buffa::view::oneof::crypto_operation_result::Result::SignatureGenerateKeyPair(
                             v,
                         ) => {
@@ -4829,6 +4935,16 @@ impl<'a> ::buffa::ViewEncode<'a> for CryptoOperationResultView<'a> {
                             + inner as u64;
                 }
                 super::super::__buffa::view::oneof::crypto_operation_result::Result::MacVerify(
+                    x,
+                ) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                super::super::__buffa::view::oneof::crypto_operation_result::Result::ShakeExpand(
                     x,
                 ) => {
                     let __slot = __cache.reserve();
@@ -5167,6 +5283,16 @@ impl<'a> ::buffa::ViewEncode<'a> for CryptoOperationResultView<'a> {
                 ) => {
                     ::buffa::types::put_len_delimited_header(
                         5u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                super::super::__buffa::view::oneof::crypto_operation_result::Result::ShakeExpand(
+                    x,
+                ) => {
+                    ::buffa::types::put_len_delimited_header(
+                        6u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
@@ -6868,7 +6994,7 @@ impl<'a> ::buffa::MessageName for HpkeSuiteIdentifierView<'a> {
 ::buffa::impl_view_reborrow!(HpkeSuiteIdentifierView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(HpkeSuiteIdentifierView);
 /// CryptoHkdfSuiteIdentifier is metadata for the direct HKDF primitive. The
-/// hash field is the existing HashAlgorithm subset SHA2-256, SHA2-384 and
+/// hash field is the HashAlgorithm subset SHA2-256, SHA2-384, SHA2-512 and
 /// SHA3-256. SHA3-256 recognition does not enable its optional implementation
 /// or add an executable KdfAlgorithm selector or provider capability.
 #[derive(Clone, Default)]
@@ -13689,6 +13815,358 @@ impl<'a> ::buffa::MessageName for CryptoHashResultView<'a> {
 ::buffa::impl_default_view_instance!(CryptoHashResultView);
 ::buffa::impl_view_reborrow!(CryptoHashResultView);
 ::buffa::unsafe_impl_view_lifetime_parametric!(CryptoHashResultView);
+/// Standalone FIPS 202 SHAKE expansion over the exact input bytes. Both input
+/// and output can contain sensitive material. The operation requires the output
+/// length in octets, accepts an explicit zero, and rejects lengths above the
+/// SHAKE_EXPAND_MAX_OUTPUT_LENGTH resource limit before allocating output.
+#[derive(Clone, Default)]
+pub struct CryptoShakeExpandRequestView<'a> {
+    /// Field 1: `algorithm`
+    pub algorithm: ::buffa::EnumValue<super::super::ShakeAlgorithm>,
+    /// Field 2: `input`
+    pub input: &'a [u8],
+    /// Field 3: `output_length`
+    pub output_length: ::core::option::Option<u32>,
+}
+impl<'a> ::core::fmt::Debug for CryptoShakeExpandRequestView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CryptoShakeExpandRequestView")
+            .field("algorithm", &::core::format_args!("[REDACTED]"))
+            .field("input", &::core::format_args!("[REDACTED]"))
+            .field("output_length", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for CryptoShakeExpandRequestView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.output_length);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for CryptoShakeExpandRequestView<'a> {}
+impl<'a> ::core::ops::Drop for CryptoShakeExpandRequestView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for CryptoShakeExpandRequestView<'a> {
+    type Owned = super::super::CryptoShakeExpandRequest;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.algorithm = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.input = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.output_length = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(&mut cur)?,
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::CryptoShakeExpandRequest,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::CryptoShakeExpandRequest,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::CryptoShakeExpandRequest as ::core::default::Default>::default();
+        __owned.algorithm = self.algorithm;
+        __owned.input = ::core::convert::Into::into((self.input).to_vec());
+        __owned.output_length = self.output_length;
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for CryptoShakeExpandRequestView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if !self.input.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.input) as u64;
+        }
+        if let ::core::option::Option::Some(v) = self.output_length {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(1u32, val, buf);
+            }
+        }
+        if !self.input.is_empty() {
+            ::buffa::types::put_shared_bytes_field(2u32, &self.input, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.output_length {
+            ::buffa::types::put_uint32_field(3u32, v, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for CryptoShakeExpandRequestView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for CryptoShakeExpandRequestView<'a> {
+    const PACKAGE: &'static str = "reallyme.crypto.v1";
+    const NAME: &'static str = "CryptoShakeExpandRequest";
+    const FULL_NAME: &'static str = "reallyme.crypto.v1.CryptoShakeExpandRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.crypto.v1.CryptoShakeExpandRequest";
+}
+::buffa::impl_default_view_instance!(CryptoShakeExpandRequestView);
+::buffa::impl_view_reborrow!(CryptoShakeExpandRequestView);
+::buffa::unsafe_impl_view_lifetime_parametric!(CryptoShakeExpandRequestView);
+#[derive(Clone, Default)]
+pub struct CryptoShakeExpandResultView<'a> {
+    /// Field 1: `algorithm`
+    pub algorithm: ::buffa::EnumValue<super::super::ShakeAlgorithm>,
+    /// Field 2: `output`
+    pub output: &'a [u8],
+}
+impl<'a> ::core::fmt::Debug for CryptoShakeExpandResultView<'a> {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CryptoShakeExpandResultView")
+            .field("algorithm", &::core::format_args!("[REDACTED]"))
+            .field("output", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl<'a> ::buffa::sensitive::Zeroize for CryptoShakeExpandResultView<'a> {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm);
+    }
+}
+impl<'a> ::buffa::sensitive::ZeroizeOnDrop for CryptoShakeExpandResultView<'a> {}
+impl<'a> ::core::ops::Drop for CryptoShakeExpandResultView<'a> {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+impl<'a> ::buffa::MessageView<'a> for CryptoShakeExpandResultView<'a> {
+    type Owned = super::super::CryptoShakeExpandResult;
+    fn decode_view(buf: &'a [u8]) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        let __limit = ::core::cell::Cell::new(::buffa::DEFAULT_UNKNOWN_FIELD_LIMIT);
+        let __elem = ::core::cell::Cell::new(::buffa::DEFAULT_ELEMENT_MEMORY_LIMIT);
+        <Self as ::buffa::MessageView>::decode_view_ctx(
+            buf,
+            ::buffa::DecodeContext::new(::buffa::RECURSION_LIMIT, &__limit)
+                .with_element_memory(&__elem),
+        )
+    }
+    fn decode_view_with_ctx(
+        buf: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<Self, ::buffa::DecodeError> {
+        <Self as ::buffa::MessageView>::decode_view_ctx(buf, ctx)
+    }
+    #[inline]
+    fn merge_view_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        cur: &'a [u8],
+        _before_tag: &'a [u8],
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<&'a [u8], ::buffa::DecodeError> {
+        let _ = ctx;
+        #[allow(unused_variables)]
+        let view = self;
+        let mut cur = cur;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                view.algorithm = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(&mut cur)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.output = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(cur)
+    }
+    fn to_owned_message(
+        &self,
+    ) -> ::core::result::Result<
+        super::super::CryptoShakeExpandResult,
+        ::buffa::DecodeError,
+    > {
+        self.to_owned_from_source(None)
+    }
+    #[allow(
+        clippy::useless_conversion,
+        clippy::needless_update,
+        clippy::field_reassign_with_default
+    )]
+    fn to_owned_from_source(
+        &self,
+        __buffa_src: ::core::option::Option<&::buffa::bytes::Bytes>,
+    ) -> ::core::result::Result<
+        super::super::CryptoShakeExpandResult,
+        ::buffa::DecodeError,
+    > {
+        #[allow(unused_imports)]
+        use ::buffa::alloc::string::ToString as _;
+        let _ = __buffa_src;
+        let mut __owned = <super::super::CryptoShakeExpandResult as ::core::default::Default>::default();
+        __owned.algorithm = self.algorithm;
+        __owned.output = ::core::convert::Into::into((self.output).to_vec());
+        ::core::result::Result::Ok(__owned)
+    }
+}
+impl<'a> ::buffa::ViewEncode<'a> for CryptoShakeExpandResultView<'a> {
+    #[allow(clippy::needless_borrow, clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if !self.output.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.output) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    #[allow(clippy::needless_borrow)]
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(1u32, val, buf);
+            }
+        }
+        if !self.output.is_empty() {
+            ::buffa::types::put_shared_bytes_field(2u32, &self.output, buf);
+        }
+    }
+}
+impl<'__a> ::serde::Serialize for CryptoShakeExpandResultView<'__a> {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        _serializer: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        Err(
+            <__S::Error as ::serde::ser::Error>::custom(
+                ::buffa::json_helpers::ViewJsonErrorReason::Denied,
+            ),
+        )
+    }
+}
+impl<'a> ::buffa::MessageName for CryptoShakeExpandResultView<'a> {
+    const PACKAGE: &'static str = "reallyme.crypto.v1";
+    const NAME: &'static str = "CryptoShakeExpandResult";
+    const FULL_NAME: &'static str = "reallyme.crypto.v1.CryptoShakeExpandResult";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.crypto.v1.CryptoShakeExpandResult";
+}
+::buffa::impl_default_view_instance!(CryptoShakeExpandResultView);
+::buffa::impl_view_reborrow!(CryptoShakeExpandResultView);
+::buffa::unsafe_impl_view_lifetime_parametric!(CryptoShakeExpandResultView);
 /// Incremental hashing is a local, exclusively owned SDK lifecycle. A successful
 /// start creates a fresh context; updates append exact bytes in order, including
 /// empty chunks; finalize consumes the context and returns CryptoHashResult.

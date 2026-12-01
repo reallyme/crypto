@@ -99,7 +99,7 @@ fn zero_unknown_and_modified_schema_values_fail_closed() {
     }
     let mut wrong_suite = inputs(None);
     wrong_suite.suite = MessageField::some(CryptoHkdfSuiteIdentifier {
-        hash: HashAlgorithm::HASH_ALGORITHM_SHA2_512.into(),
+        hash: HashAlgorithm::HASH_ALGORITHM_SHA3_512.into(),
     });
     assert_eq!(
         adapt(wrong_suite),

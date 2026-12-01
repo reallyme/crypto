@@ -90,6 +90,7 @@ export type ReallyMeMacAlgorithm = (typeof REALLYME_MAC_ALGORITHMS)[number];
 export const REALLYME_KDF_ALGORITHMS = [
   "HKDF-SHA256",
   "HKDF-SHA384",
+  "HKDF-SHA512",
   "Argon2id",
   "KMAC256",
   "PBKDF2-HMAC-SHA-256",
@@ -108,7 +109,7 @@ export type ReallyMePbkdf2Algorithm = Extract<
 /** HKDF selectors accepted by the `deriveHkdf` facade. */
 export type ReallyMeHkdfAlgorithm = Extract<
   ReallyMeKdfAlgorithm,
-  "HKDF-SHA256" | "HKDF-SHA384"
+  "HKDF-SHA256" | "HKDF-SHA384" | "HKDF-SHA512"
 >;
 
 /** JWA Concat KDF selector accepted by its dedicated facade. */

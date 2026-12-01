@@ -153,6 +153,12 @@ const HKDF_SHA384_OKM: [u8; 42] = [
     0x06, 0x3e, 0x25, 0xb5, 0x16, 0xdc, 0xbf, 0x36, 0x9f, 0x39, 0x4c, 0xfa, 0xb4, 0x36, 0x85, 0xf7,
     0x48, 0xb6, 0x45, 0x77, 0x63, 0xe4, 0xf0, 0x20, 0x4f, 0xc5,
 ];
+// OpenSSL 4.1.0 HKDF with HMAC-SHA512 over the shared input, salt, and info.
+const HKDF_SHA512_OKM: [u8; 42] = [
+    0x83, 0x23, 0x90, 0x08, 0x6c, 0xda, 0x71, 0xfb, 0x47, 0x62, 0x5b, 0xb5, 0xce, 0xb1, 0x68, 0xe4,
+    0xc8, 0xe2, 0x6a, 0x1a, 0x16, 0xed, 0x34, 0xd9, 0xfc, 0x7f, 0xe9, 0x2c, 0x14, 0x81, 0x57, 0x93,
+    0x38, 0xda, 0x36, 0x2c, 0xb8, 0xd9, 0xf9, 0x25, 0xd7, 0xcb,
+];
 
 fn write_hkdf_vector(dir: &Path) -> Result<(), VectorGenError> {
     let ikm = HkdfInputKeyMaterial::from_slice(HKDF_IKM);
@@ -202,6 +208,29 @@ fn write_hkdf_vector(dir: &Path) -> Result<(), VectorGenError> {
             info: b64u(HKDF_INFO),
             output_len: 42,
             okm: b64u(sha384_output.as_bytes()),
+        },
+    )?;
+
+    let sha512_output = hkdf_derive::<42>(&DeriveRequest {
+        suite: HkdfSuite::Sha2_512,
+        ikm: &ikm,
+        salt: Some(&salt),
+        info: &info,
+    })
+    .map_err(|_| VectorGenError::Hkdf)?;
+    if sha512_output.as_bytes() != &HKDF_SHA512_OKM {
+        return Err(VectorGenError::Hkdf);
+    }
+    write_json(
+        &dir.join("hkdf_sha512.json"),
+        &HkdfVector {
+            alg: "HKDF-SHA512",
+            hash: "SHA-512",
+            ikm: b64u(HKDF_IKM),
+            salt: b64u(HKDF_SALT),
+            info: b64u(HKDF_INFO),
+            output_len: 42,
+            okm: b64u(sha512_output.as_bytes()),
         },
     )
 }

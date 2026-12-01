@@ -733,6 +733,7 @@ async function verifyHkdfVector(name, algorithm, expectedAlgorithm, expectedHash
 async function verifyHkdf() {
   await verifyHkdfVector("hkdf.json", "sha256", "HKDF-SHA256", "SHA-256");
   await verifyHkdfVector("hkdf_sha384.json", "sha384", "HKDF-SHA384", "SHA-384");
+  await verifyHkdfVector("hkdf_sha512.json", "sha512", "HKDF-SHA512", "SHA-512");
 }
 
 function verifyPbkdf2Case(caseValue, algorithm, expectedLength, vectorName) {

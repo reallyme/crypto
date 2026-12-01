@@ -78,6 +78,7 @@ public enum class ReallyMeMacAlgorithm(public val algorithmName: String) {
 public enum class ReallyMeKdfAlgorithm(public val algorithmName: String) {
     HKDF_SHA256("HKDF-SHA256"),
     HKDF_SHA384("HKDF-SHA384"),
+    HKDF_SHA512("HKDF-SHA512"),
     ARGON2ID("Argon2id"),
     KMAC256("KMAC256"),
     PBKDF2_HMAC_SHA256("PBKDF2-HMAC-SHA-256"),

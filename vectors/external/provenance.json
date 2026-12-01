@@ -179,10 +179,22 @@
       "upstream_path": "gen-val/json-files/SHA3-224-2.0; gen-val/json-files/SHA3-256-2.0; gen-val/json-files/SHA3-384-2.0; gen-val/json-files/SHA3-512-2.0"
     },
     {
+      "reallyme_algorithm": "SHAKE-128",
+      "source_id": "nist-acvp",
+      "status": "vendored_sample",
+      "upstream_path": "gen-val/json-files/SHAKE-128-FIPS202"
+    },
+    {
       "reallyme_algorithm": "SHAKE-256",
       "source_id": "nist-acvp",
       "status": "vendored_sample",
       "upstream_path": "gen-val/json-files/SHAKE-256-FIPS202"
+    },
+    {
+      "reallyme_algorithm": "HKDF-SHA512",
+      "source_id": "wycheproof",
+      "status": "vendored_sample",
+      "upstream_path": "testvectors_v1/hkdf_sha512_test.json"
     },
     {
       "reallyme_algorithm": "ECDSA P-256/P-384/P-521",
@@ -569,6 +581,13 @@
     },
     {
       "source_id": "nist-acvp",
+      "local_path": "nist-acvp/hash/shake-128/internalProjection.json",
+      "upstream_url": "https://raw.githubusercontent.com/usnistgov/ACVP-Server/15c0f3deeefbfa8cb6cd32a99e1ca3b738c66bf0/gen-val/json-files/SHAKE-128-FIPS202/internalProjection.json",
+      "sha256": "1cbebb33db1f7e86ca265f89705dfac95cf90e8e0807b378e088af42cd0ae5db",
+      "format": "json"
+    },
+    {
+      "source_id": "nist-acvp",
       "local_path": "nist-acvp/hash/shake-256/internalProjection.json",
       "upstream_url": "https://raw.githubusercontent.com/usnistgov/ACVP-Server/15c0f3deeefbfa8cb6cd32a99e1ca3b738c66bf0/gen-val/json-files/SHAKE-256-FIPS202/internalProjection.json",
       "sha256": "a9348d17e009cad62a2baa70160353f5bca936a27116f60dd5811f39b91c6991",
@@ -782,6 +801,13 @@
       "local_path": "wycheproof/ecdsa_secp256k1_sha256_test.json",
       "upstream_url": "https://raw.githubusercontent.com/C2SP/wycheproof/fc24cd5b787d8e496bff31b0468af693a652b0f2/testvectors_v1/ecdsa_secp256k1_sha256_test.json",
       "sha256": "43db761c0a2eae71fb0755d355d5130e28ce64a5b07846cf27e7072082597a81",
+      "format": "json"
+    },
+    {
+      "source_id": "wycheproof",
+      "local_path": "wycheproof/hkdf_sha512_test.json",
+      "upstream_url": "https://raw.githubusercontent.com/C2SP/wycheproof/fc24cd5b787d8e496bff31b0468af693a652b0f2/testvectors_v1/hkdf_sha512_test.json",
+      "sha256": "bb9a21f4e86041caf5d7792b030349f8ff289087f195b2fbc0fc0afc39deca6f",
       "format": "json"
     },
     {

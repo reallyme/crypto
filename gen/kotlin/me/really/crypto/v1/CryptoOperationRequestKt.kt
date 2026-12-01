@@ -157,6 +157,30 @@ public object CryptoOperationRequestKt {
     }
 
     /**
+     * `.reallyme.crypto.v1.CryptoShakeExpandRequest shake_expand = 6 [json_name = "shakeExpand"];`
+     */
+    public var shakeExpand: me.really.crypto.v1.CryptoShakeExpandRequest
+      @kotlin.jvm.JvmName("getShakeExpand")
+        get() = _builder.shakeExpand
+      @kotlin.jvm.JvmName("setShakeExpand")
+        set(value) {
+        _builder.shakeExpand = value
+      }
+    /**
+     * `.reallyme.crypto.v1.CryptoShakeExpandRequest shake_expand = 6 [json_name = "shakeExpand"];`
+     */
+    public fun clearShakeExpand() {
+      _builder.clearShakeExpand()
+    }
+    /**
+     * `.reallyme.crypto.v1.CryptoShakeExpandRequest shake_expand = 6 [json_name = "shakeExpand"];`
+     * @return Whether the shakeExpand field is set.
+     */
+    public fun hasShakeExpand(): kotlin.Boolean {
+      return _builder.hasShakeExpand()
+    }
+
+    /**
      * `.reallyme.crypto.v1.CryptoSignatureGenerateKeyPairRequest signature_generate_key_pair = 10 [json_name = "signatureGenerateKeyPair"];`
      */
     public var signatureGenerateKeyPair: me.really.crypto.v1.CryptoSignatureGenerateKeyPairRequest
@@ -829,6 +853,9 @@ public val me.really.crypto.v1.CryptoOperationRequestOrBuilder.macAuthenticateOr
 
 public val me.really.crypto.v1.CryptoOperationRequestOrBuilder.macVerifyOrNull: me.really.crypto.v1.CryptoMacVerifyRequest?
   get() = if (hasMacVerify()) getMacVerify() else null
+
+public val me.really.crypto.v1.CryptoOperationRequestOrBuilder.shakeExpandOrNull: me.really.crypto.v1.CryptoShakeExpandRequest?
+  get() = if (hasShakeExpand()) getShakeExpand() else null
 
 public val me.really.crypto.v1.CryptoOperationRequestOrBuilder.signatureGenerateKeyPairOrNull: me.really.crypto.v1.CryptoSignatureGenerateKeyPairRequest?
   get() = if (hasSignatureGenerateKeyPair()) getSignatureGenerateKeyPair() else null

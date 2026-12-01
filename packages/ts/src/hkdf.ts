@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { hkdf } from "@noble/hashes/hkdf.js";
-import { sha256, sha384 } from "@noble/hashes/sha2.js";
+import { sha256, sha384, sha512 } from "@noble/hashes/sha2.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { ensureByteArray } from "./validateBytes.js";
 
@@ -31,6 +31,16 @@ export const ReallyMeHkdf = {
   ): Uint8Array {
     validate(inputKeyMaterial, salt, info, outputLength);
     return hkdf(sha384, inputKeyMaterial, salt, info, outputLength);
+  },
+
+  deriveSha512(
+    inputKeyMaterial: Uint8Array,
+    salt: Uint8Array,
+    info: Uint8Array,
+    outputLength: number,
+  ): Uint8Array {
+    validate(inputKeyMaterial, salt, info, outputLength);
+    return hkdf(sha512, inputKeyMaterial, salt, info, outputLength);
   },
 } as const;
 

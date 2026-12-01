@@ -125,7 +125,7 @@ use super::request_signature::{
 use super::request_symmetric::{
     process_aead_open_request, process_aead_seal_request, process_hash_request,
     process_key_unwrap_request, process_key_wrap_request, process_mac_authenticate_request,
-    process_mac_verify_request,
+    process_mac_verify_request, process_shake_expand_request,
 };
 #[cfg(all(
     any(feature = "native", feature = "wasm"),
@@ -177,6 +177,7 @@ pub(crate) fn process_operation_request(
 
     match operation {
         CryptoOperation::Hash(request) => process_hash_request(request),
+        CryptoOperation::ShakeExpand(request) => process_shake_expand_request(request),
         CryptoOperation::AeadSeal(request) => process_aead_seal_request(request),
         CryptoOperation::AeadOpen(request) => process_aead_open_request(request),
         CryptoOperation::MacAuthenticate(request) => process_mac_authenticate_request(request),

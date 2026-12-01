@@ -25,7 +25,7 @@ pub struct DeriveRequest<'a> {
     pub info: &'a HkdfInfo,
 }
 
-/// Run HKDF-Expand for `request`, producing `N` bytes of output.
+/// Run HKDF-Extract and HKDF-Expand for `request`, producing `N` bytes of output.
 ///
 /// Errors if the input keying material is empty, or `N` is zero or exceeds
 /// RFC 5869's limit of 255 times the selected hash output length.
@@ -57,6 +57,9 @@ pub fn derive<const N: usize>(request: &DeriveRequest<'_>) -> Result<HkdfOutput<
                 Hkdf::<Sha384>::new(request.salt.map(HkdfSalt::as_bytes), request.ikm.as_bytes());
             hkdf.expand(request.info.as_bytes(), output.as_mut_bytes())
                 .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH)?;
+        }
+        HkdfSuite::Sha2_512 => {
+            crate::sha512::derive_into(request, output.as_mut_bytes())?;
         }
         HkdfSuite::Sha3_256 => {
             #[cfg(feature = "sha3")]

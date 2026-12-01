@@ -433,6 +433,10 @@ plugins:
       - borrowed_views_only_in=.reallyme.crypto.v1.CryptoShake256ExpandRequest
       - deny_view_json=.reallyme.crypto.v1.CryptoShake256ExpandResult
       - borrowed_views_only_in=.reallyme.crypto.v1.CryptoShake256ExpandResult
+      - deny_view_json=.reallyme.crypto.v1.CryptoShakeExpandRequest
+      - borrowed_views_only_in=.reallyme.crypto.v1.CryptoShakeExpandRequest
+      - deny_view_json=.reallyme.crypto.v1.CryptoShakeExpandResult
+      - borrowed_views_only_in=.reallyme.crypto.v1.CryptoShakeExpandResult
       - deny_view_json=.reallyme.crypto.v1.CryptoSignatureDeriveKeyPairRequest
       - borrowed_views_only_in=.reallyme.crypto.v1.CryptoSignatureDeriveKeyPairRequest
       - deny_view_json=.reallyme.crypto.v1.CryptoSignatureGenerateKeyPairRequest

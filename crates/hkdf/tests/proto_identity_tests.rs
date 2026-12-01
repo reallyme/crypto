@@ -22,6 +22,7 @@ fn hkdf_suite_parity_covers_every_generated_identity_and_exact_wire_bytes() {
         let expected: Option<(HkdfSuite, &[u8])> = match value {
             HashAlgorithm::HASH_ALGORITHM_SHA2_256 => Some((HkdfSuite::Sha2_256, &[0x08, 0x64])),
             HashAlgorithm::HASH_ALGORITHM_SHA2_384 => Some((HkdfSuite::Sha2_384, &[0x08, 0x6e])),
+            HashAlgorithm::HASH_ALGORITHM_SHA2_512 => Some((HkdfSuite::Sha2_512, &[0x08, 0x78])),
             HashAlgorithm::HASH_ALGORITHM_SHA3_256 => {
                 Some((HkdfSuite::Sha3_256, &[0x08, 0xd2, 0x01]))
             }

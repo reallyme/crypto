@@ -218,6 +218,8 @@ enum SecretMaterialOperation {
   SECRET_MATERIAL_OPERATION_CONSTANT_TIME_COMPARE = 200;
   // Cryptographic hashing.
   SECRET_MATERIAL_OPERATION_HASH = 300;
+  // SHAKE expansion with caller-controlled output width.
+  SECRET_MATERIAL_OPERATION_SHAKE_EXPAND = 310;
   // Message authentication tag generation.
   SECRET_MATERIAL_OPERATION_MAC_AUTHENTICATE = 400;
   // Message authentication tag verification.

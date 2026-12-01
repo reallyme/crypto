@@ -56,6 +56,12 @@ const SOURCES = {
         coverage: "secp256k1/BIP-340",
       },
       {
+        upstream: "testvectors_v1/hkdf_sha512_test.json",
+        local: "wycheproof/hkdf_sha512_test.json",
+        format: "json",
+        coverage: "HKDF-SHA512",
+      },
+      {
         // X25519 already has an ACVP coverage row; add the file and hash
         // without overwriting that row's source attribution.
         upstream: "testvectors_v1/x25519_test.json",

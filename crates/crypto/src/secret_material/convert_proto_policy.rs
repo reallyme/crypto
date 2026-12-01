@@ -255,6 +255,7 @@ impl TryFrom<EnumValue<ProtoSecretMaterialOperation>> for SecretMaterialOperatio
             Some(ProtoSecretMaterialOperation::SECRET_MATERIAL_OPERATION_AEAD_OPEN) => Ok(Self::AeadOpen),
             Some(ProtoSecretMaterialOperation::SECRET_MATERIAL_OPERATION_CONSTANT_TIME_COMPARE) => Ok(Self::ConstantTimeCompare),
             Some(ProtoSecretMaterialOperation::SECRET_MATERIAL_OPERATION_HASH) => Ok(Self::Hash),
+            Some(ProtoSecretMaterialOperation::SECRET_MATERIAL_OPERATION_SHAKE_EXPAND) => Ok(Self::ShakeExpand),
             Some(ProtoSecretMaterialOperation::SECRET_MATERIAL_OPERATION_MAC_AUTHENTICATE) => Ok(Self::MacAuthenticate),
             Some(ProtoSecretMaterialOperation::SECRET_MATERIAL_OPERATION_MAC_VERIFY) => Ok(Self::MacVerify),
             Some(ProtoSecretMaterialOperation::SECRET_MATERIAL_OPERATION_KEY_DERIVATION) => Ok(Self::KeyDerivation),
@@ -299,6 +300,7 @@ impl From<SecretMaterialOperation> for ProtoSecretMaterialOperation {
                 Self::SECRET_MATERIAL_OPERATION_CONSTANT_TIME_COMPARE
             }
             SecretMaterialOperation::Hash => Self::SECRET_MATERIAL_OPERATION_HASH,
+            SecretMaterialOperation::ShakeExpand => Self::SECRET_MATERIAL_OPERATION_SHAKE_EXPAND,
             SecretMaterialOperation::MacAuthenticate => {
                 Self::SECRET_MATERIAL_OPERATION_MAC_AUTHENTICATE
             }

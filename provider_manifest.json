@@ -486,6 +486,17 @@
       }
     },
     {
+      "id": "HKDF-SHA512",
+      "family": "kdf",
+      "packageApi": true,
+      "lanes": {
+        "swift": {"status": "supported", "providers": ["CryptoKit"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha512", "fallback": "typed_provider_failure"},
+        "kotlin_jvm": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha512", "fallback": "typed_provider_failure"},
+        "kotlin_android": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha512", "fallback": "typed_provider_failure"},
+        "typescript_wasm": {"status": "supported", "providers": ["@noble/hashes"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha512", "fallback": "typed_provider_failure"}
+      }
+    },
+    {
       "id": "Argon2id",
       "family": "kdf",
       "packageApi": true,

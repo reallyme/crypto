@@ -20,7 +20,7 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoAeadOpenRequest, CryptoAeadSealRequest, CryptoHashRequest, CryptoKeyUnwrapRequest,
     CryptoKeyWrapRequest, CryptoMacAuthenticateRequest, CryptoMacVerifyRequest,
-    CryptoOperationResponse,
+    CryptoOperationResponse, CryptoShakeExpandRequest,
 };
 
 #[cfg(all(
@@ -53,6 +53,24 @@ pub(super) fn process_hash_request(request: &CryptoHashRequest) -> CryptoOperati
         any(feature = "sha2", feature = "sha3"),
         any(feature = "native", feature = "wasm")
     )))]
+    {
+        let _ = request;
+        super::request::unsupported_response()
+    }
+}
+
+pub(super) fn process_shake_expand_request(
+    request: &CryptoShakeExpandRequest,
+) -> CryptoOperationResponse {
+    #[cfg(all(feature = "sha3", any(feature = "native", feature = "wasm")))]
+    {
+        process_request(
+            request,
+            super::shake::process_shake_expand,
+            CryptoOperationResultBranch::ShakeExpand,
+        )
+    }
+    #[cfg(not(all(feature = "sha3", any(feature = "native", feature = "wasm"))))]
     {
         let _ = request;
         super::request::unsupported_response()

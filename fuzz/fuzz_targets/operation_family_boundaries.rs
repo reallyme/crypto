@@ -80,6 +80,7 @@ fn exercise_kdf_boundaries(data: &[u8]) {
     for suite in [
         HkdfSuite::Sha2_256,
         HkdfSuite::Sha2_384,
+        HkdfSuite::Sha2_512,
         HkdfSuite::Sha3_256,
     ] {
         let _ = derive::<32>(&DeriveRequest {

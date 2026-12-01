@@ -170,6 +170,15 @@ extension ReallyMeCryptoTests {
           + "48b6457763e4f0204fc5"
       )
     )
+    XCTAssertEqual(
+      try ReallyMeCrypto.deriveHkdf(
+        .hkdfSha512, inputKeyMaterial: inputKeyMaterial, salt: salt, info: info, outputLength: 42
+      ),
+      Self.bytes(
+        "832390086cda71fb47625bb5ceb168e4c8e26a1a16ed34d9fc7fe92c148157933"
+          + "8da362cb8d9f925d7cb"
+      )
+    )
   }
 
   func testGenericFacadeHkdfRejectsInvalidInputsAndUnsupportedKdf() {
@@ -458,7 +467,7 @@ extension ReallyMeCryptoTests {
   func testGenericFacadeUnsupportedKdfRoutesAreExhaustive() {
     let empty = [UInt8]()
     let deriveKeySupported: Set<ReallyMeKdfAlgorithm> = [.pbkdf2HmacSha256, .pbkdf2HmacSha512]
-    let deriveHkdfSupported: Set<ReallyMeKdfAlgorithm> = [.hkdfSha256, .hkdfSha384]
+    let deriveHkdfSupported: Set<ReallyMeKdfAlgorithm> = [.hkdfSha256, .hkdfSha384, .hkdfSha512]
     let deriveJwaConcatSupported: Set<ReallyMeKdfAlgorithm> = [.jwaConcatKdfSha256]
 
     for algorithm in ReallyMeKdfAlgorithm.allCases where !deriveKeySupported.contains(algorithm) {

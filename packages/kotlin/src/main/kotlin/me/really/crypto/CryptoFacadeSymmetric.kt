@@ -124,6 +124,7 @@ internal object ReallyMeCryptoSymmetricFacade {
             ReallyMeKdfAlgorithm.ARGON2ID,
             ReallyMeKdfAlgorithm.HKDF_SHA256,
             ReallyMeKdfAlgorithm.HKDF_SHA384,
+            ReallyMeKdfAlgorithm.HKDF_SHA512,
             ReallyMeKdfAlgorithm.KMAC256,
             ReallyMeKdfAlgorithm.JWA_CONCAT_KDF_SHA256,
             -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
@@ -147,6 +148,8 @@ internal object ReallyMeCryptoSymmetricFacade {
                 ReallyMeHkdf.deriveSha256(inputKeyMaterial, salt, info, outputLength)
             ReallyMeKdfAlgorithm.HKDF_SHA384 ->
                 ReallyMeHkdf.deriveSha384(inputKeyMaterial, salt, info, outputLength)
+            ReallyMeKdfAlgorithm.HKDF_SHA512 ->
+                ReallyMeHkdf.deriveSha512(inputKeyMaterial, salt, info, outputLength)
             ReallyMeKdfAlgorithm.ARGON2ID,
             ReallyMeKdfAlgorithm.KMAC256,
             ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA256,
@@ -175,6 +178,7 @@ internal object ReallyMeCryptoSymmetricFacade {
             ReallyMeKdfAlgorithm.ARGON2ID,
             ReallyMeKdfAlgorithm.HKDF_SHA256,
             ReallyMeKdfAlgorithm.HKDF_SHA384,
+            ReallyMeKdfAlgorithm.HKDF_SHA512,
             ReallyMeKdfAlgorithm.KMAC256,
             ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA256,
             ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA512,
@@ -194,6 +198,7 @@ internal object ReallyMeCryptoSymmetricFacade {
             ReallyMeKdfAlgorithm.ARGON2ID,
             ReallyMeKdfAlgorithm.HKDF_SHA256,
             ReallyMeKdfAlgorithm.HKDF_SHA384,
+            ReallyMeKdfAlgorithm.HKDF_SHA512,
             ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA256,
             ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA512,
             ReallyMeKdfAlgorithm.JWA_CONCAT_KDF_SHA256,

@@ -36,6 +36,10 @@ public enum KdfAlgorithm
    */
   KDF_ALGORITHM_HKDF_SHA384(110),
   /**
+   * <code>KDF_ALGORITHM_HKDF_SHA512 = 120;</code>
+   */
+  KDF_ALGORITHM_HKDF_SHA512(120),
+  /**
    * <code>KDF_ALGORITHM_ARGON2ID = 200;</code>
    */
   KDF_ALGORITHM_ARGON2ID(200),
@@ -70,6 +74,10 @@ public enum KdfAlgorithm
    * <code>KDF_ALGORITHM_HKDF_SHA384 = 110;</code>
    */
   public static final int KDF_ALGORITHM_HKDF_SHA384_VALUE = 110;
+  /**
+   * <code>KDF_ALGORITHM_HKDF_SHA512 = 120;</code>
+   */
+  public static final int KDF_ALGORITHM_HKDF_SHA512_VALUE = 120;
   /**
    * <code>KDF_ALGORITHM_ARGON2ID = 200;</code>
    */
@@ -115,6 +123,7 @@ public enum KdfAlgorithm
       case 0: return KDF_ALGORITHM_UNSPECIFIED;
       case 100: return KDF_ALGORITHM_HKDF_SHA256;
       case 110: return KDF_ALGORITHM_HKDF_SHA384;
+      case 120: return KDF_ALGORITHM_HKDF_SHA512;
       case 200: return KDF_ALGORITHM_ARGON2ID;
       case 300: return KDF_ALGORITHM_PBKDF2_HMAC_SHA256;
       case 310: return KDF_ALGORITHM_PBKDF2_HMAC_SHA512;

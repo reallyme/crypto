@@ -199,6 +199,8 @@ mod request_symmetric;
     )
 ))]
 mod response;
+#[cfg(all(feature = "sha3", any(feature = "native", feature = "wasm")))]
+mod shake;
 #[cfg(all(
     any(feature = "native", feature = "wasm"),
     feature = "dispatch",

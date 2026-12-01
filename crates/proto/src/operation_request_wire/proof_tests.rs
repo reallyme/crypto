@@ -57,28 +57,34 @@ fn secret_selector_is_rejected_regardless_of_the_following_bytes() {
 #[kani::proof]
 #[kani::unwind(19)]
 fn aead_open_selector_fails_the_pre_decode_policy() {
-    reject_open_selector(*br#"{"aeadOpen"xxxx"#);
+    reject_secret_selector_before_decoding(*br#"{"aeadOpen"xxxx"#);
 }
 
 #[kani::proof]
 #[kani::unwind(19)]
 fn hpke_base_open_selector_fails_the_pre_decode_policy() {
-    reject_open_selector(*br#"{"hpkeOpen"xxxx"#);
+    reject_secret_selector_before_decoding(*br#"{"hpkeOpen"xxxx"#);
 }
 
 #[kani::proof]
 #[kani::unwind(19)]
 fn hpke_psk_open_selector_fails_the_pre_decode_policy() {
-    reject_open_selector(*br#"{"hpkePskOpen"xxxx"#);
+    reject_secret_selector_before_decoding(*br#"{"hpkePskOpen"xxxx"#);
 }
 
-fn reject_open_selector<const N: usize>(mut request: [u8; N]) {
+#[kani::proof]
+#[kani::unwind(19)]
+fn shake_expansion_cannot_reach_the_json_value_decoder() {
+    reject_secret_selector_before_decoding(*br#"{"shakeExpand"xxxx"#);
+}
+
+fn reject_secret_selector_before_decoding<const N: usize>(mut request: [u8; N]) {
     // Include even malformed bytes immediately after the selector.
     let suffix: [u8; 4] = kani::any();
     request[N - 4..].copy_from_slice(&suffix);
     assert_eq!(
         decode_admitted_json(&request, |_| {
-            kani::assert(false, "rejected open request reached the value decoder");
+            kani::assert(false, "secret request reached the value decoder");
             Ok(())
         }),
         Err(secret_json_operation_error()),

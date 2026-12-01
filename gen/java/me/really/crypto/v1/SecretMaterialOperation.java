@@ -56,6 +56,14 @@ public enum SecretMaterialOperation
   SECRET_MATERIAL_OPERATION_HASH(300),
   /**
    * <pre>
+   * SHAKE expansion with caller-controlled output width.
+   * </pre>
+   *
+   * <code>SECRET_MATERIAL_OPERATION_SHAKE_EXPAND = 310;</code>
+   */
+  SECRET_MATERIAL_OPERATION_SHAKE_EXPAND(310),
+  /**
+   * <pre>
    * Message authentication tag generation.
    * </pre>
    *
@@ -319,6 +327,14 @@ public enum SecretMaterialOperation
   public static final int SECRET_MATERIAL_OPERATION_HASH_VALUE = 300;
   /**
    * <pre>
+   * SHAKE expansion with caller-controlled output width.
+   * </pre>
+   *
+   * <code>SECRET_MATERIAL_OPERATION_SHAKE_EXPAND = 310;</code>
+   */
+  public static final int SECRET_MATERIAL_OPERATION_SHAKE_EXPAND_VALUE = 310;
+  /**
+   * <pre>
    * Message authentication tag generation.
    * </pre>
    *
@@ -568,6 +584,7 @@ public enum SecretMaterialOperation
       case 110: return SECRET_MATERIAL_OPERATION_AEAD_OPEN;
       case 200: return SECRET_MATERIAL_OPERATION_CONSTANT_TIME_COMPARE;
       case 300: return SECRET_MATERIAL_OPERATION_HASH;
+      case 310: return SECRET_MATERIAL_OPERATION_SHAKE_EXPAND;
       case 400: return SECRET_MATERIAL_OPERATION_MAC_AUTHENTICATE;
       case 410: return SECRET_MATERIAL_OPERATION_MAC_VERIFY;
       case 500: return SECRET_MATERIAL_OPERATION_KEY_DERIVATION;

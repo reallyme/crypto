@@ -4,6 +4,10 @@
 
 //! Algorithm and typed-error mapping for protobuf operation processing.
 
+#[cfg(all(kani, feature = "hkdf", any(feature = "native", feature = "wasm")))]
+#[path = "algorithms/hkdf_proof_tests.rs"]
+mod hkdf_proof_tests;
+
 #[cfg(all(
     any(
         feature = "sha2",
@@ -206,6 +210,9 @@ pub(super) fn hkdf_suite(
                 }
                 Some(algorithm @ ProtoKdf::KDF_ALGORITHM_HKDF_SHA384) => {
                     (algorithm, HashAlgorithm::HASH_ALGORITHM_SHA2_384)
+                }
+                Some(algorithm @ ProtoKdf::KDF_ALGORITHM_HKDF_SHA512) => {
+                    (algorithm, HashAlgorithm::HASH_ALGORITHM_SHA2_512)
                 }
                 _ => return Err(unsupported_algorithm()),
             };

@@ -69,6 +69,9 @@ pub mod crypto_operation_request {
                 Self::MacVerify(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
+                Self::ShakeExpand(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
                 Self::SignatureGenerateKeyPair(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
@@ -186,6 +189,13 @@ pub mod crypto_operation_request {
         MacVerify(
             ::buffa::alloc::boxed::Box<
                 super::super::super::super::__buffa::view::CryptoMacVerifyRequestView<'a>,
+            >,
+        ),
+        ShakeExpand(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::CryptoShakeExpandRequestView<
+                    'a,
+                >,
             >,
         ),
         SignatureGenerateKeyPair(
@@ -429,6 +439,9 @@ pub mod crypto_operation_result {
                 Self::MacVerify(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
+                Self::ShakeExpand(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
                 Self::SignatureGenerateKeyPair(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
@@ -546,6 +559,13 @@ pub mod crypto_operation_result {
         MacVerify(
             ::buffa::alloc::boxed::Box<
                 super::super::super::super::__buffa::view::CryptoVerificationResultView<
+                    'a,
+                >,
+            >,
+        ),
+        ShakeExpand(
+            ::buffa::alloc::boxed::Box<
+                super::super::super::super::__buffa::view::CryptoShakeExpandResultView<
                     'a,
                 >,
             >,

@@ -83,6 +83,7 @@ public enum ReallyMeMacAlgorithm: String, CaseIterable, Sendable {
 public enum ReallyMeKdfAlgorithm: String, CaseIterable, Sendable {
   case hkdfSha256 = "HKDF-SHA256"
   case hkdfSha384 = "HKDF-SHA384"
+  case hkdfSha512 = "HKDF-SHA512"
   case argon2id = "Argon2id"
   case kmac256 = "KMAC256"
   case pbkdf2HmacSha256 = "PBKDF2-HMAC-SHA-256"

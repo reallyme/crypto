@@ -41,6 +41,7 @@ final class VectorConformanceTests: XCTestCase {
     "chacha20poly1305.json",
     "hkdf.json",
     "hkdf_sha384.json",
+    "hkdf_sha512.json",
     "concat_kdf.json",
     "hmac.json",
     "pbkdf2.json",
@@ -366,6 +367,8 @@ final class VectorConformanceTests: XCTestCase {
       "hkdf.json", hash: SHA256.self, algorithm: "HKDF-SHA256", hashName: "SHA-256")
     try assertHkdfVector(
       "hkdf_sha384.json", hash: SHA384.self, algorithm: "HKDF-SHA384", hashName: "SHA-384")
+    try assertHkdfVector(
+      "hkdf_sha512.json", hash: SHA512.self, algorithm: "HKDF-SHA512", hashName: "SHA-512")
   }
 
   private func assertHkdfVector<H: HashFunction>(

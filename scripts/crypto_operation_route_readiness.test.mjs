@@ -260,9 +260,9 @@ assert.doesNotThrow(() => assertKeyAgreementSemanticOwnership({
 }));
 
 const protoSource = readText("crates/proto/proto/reallyme/crypto/v1/crypto.proto");
-assert.equal(extractProtoOperationRouteSymbols(protoSource, fail).length, 32);
+assert.equal(extractProtoOperationRouteSymbols(protoSource, fail).length, 33);
 const processSource = readText("crates/crypto/src/operation_contract/request.rs");
-assert.equal(extractOperationResponseRouteSymbols(processSource, fail).length, 32);
+assert.equal(extractOperationResponseRouteSymbols(processSource, fail).length, 33);
 
 assert.throws(
   () => assertWasmHostProviderContract({

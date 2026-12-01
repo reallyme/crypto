@@ -164,6 +164,7 @@ fn check_answer<const N: usize>(source: &CryptoHkdfNativeDeriveRequest, expected
 fn native_expansion_bounds_preserve_the_invalid_length_reason() {
     check_limit::<8160, 8161>(HkdfSuite::Sha2_256);
     check_limit::<12240, 12241>(HkdfSuite::Sha2_384);
+    check_limit::<16320, 16321>(HkdfSuite::Sha2_512);
     check_limit::<8160, 8161>(HkdfSuite::Sha3_256);
 }
 

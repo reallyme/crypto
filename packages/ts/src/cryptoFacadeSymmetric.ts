@@ -209,6 +209,8 @@ export const createReallyMeSymmetricFacade = (
         return ReallyMeHkdf.deriveSha256(inputKeyMaterial, salt, info, outputLength);
       case "HKDF-SHA384":
         return ReallyMeHkdf.deriveSha384(inputKeyMaterial, salt, info, outputLength);
+      case "HKDF-SHA512":
+        return ReallyMeHkdf.deriveSha512(inputKeyMaterial, salt, info, outputLength);
       default:
         throw new ReallyMeCryptoError("unsupported-algorithm");
     }

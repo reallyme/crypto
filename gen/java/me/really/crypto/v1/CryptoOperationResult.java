@@ -38,6 +38,7 @@ public  final class CryptoOperationResult extends
     AEAD_OPEN(3),
     MAC_AUTHENTICATE(4),
     MAC_VERIFY(5),
+    SHAKE_EXPAND(6),
     SIGNATURE_GENERATE_KEY_PAIR(10),
     SIGNATURE_DERIVE_KEY_PAIR(11),
     SIGNATURE_SIGN(12),
@@ -85,6 +86,7 @@ public  final class CryptoOperationResult extends
         case 3: return AEAD_OPEN;
         case 4: return MAC_AUTHENTICATE;
         case 5: return MAC_VERIFY;
+        case 6: return SHAKE_EXPAND;
         case 10: return SIGNATURE_GENERATE_KEY_PAIR;
         case 11: return SIGNATURE_DERIVE_KEY_PAIR;
         case 12: return SIGNATURE_SIGN;
@@ -378,6 +380,56 @@ public  final class CryptoOperationResult extends
    */
   private void clearMacVerify() {
     if (resultCase_ == 5) {
+      resultCase_ = 0;
+      result_ = null;
+    }
+  }
+
+  public static final int SHAKE_EXPAND_FIELD_NUMBER = 6;
+  /**
+   * <code>.reallyme.crypto.v1.CryptoShakeExpandResult shake_expand = 6 [json_name = "shakeExpand"];</code>
+   */
+  @java.lang.Override
+  public boolean hasShakeExpand() {
+    return resultCase_ == 6;
+  }
+  /**
+   * <code>.reallyme.crypto.v1.CryptoShakeExpandResult shake_expand = 6 [json_name = "shakeExpand"];</code>
+   */
+  @java.lang.Override
+  public me.really.crypto.v1.CryptoShakeExpandResult getShakeExpand() {
+    if (resultCase_ == 6) {
+       return (me.really.crypto.v1.CryptoShakeExpandResult) result_;
+    }
+    return me.really.crypto.v1.CryptoShakeExpandResult.getDefaultInstance();
+  }
+  /**
+   * <code>.reallyme.crypto.v1.CryptoShakeExpandResult shake_expand = 6 [json_name = "shakeExpand"];</code>
+   */
+  private void setShakeExpand(me.really.crypto.v1.CryptoShakeExpandResult value) {
+    java.util.Objects.requireNonNull(value);
+    result_ = value;
+    resultCase_ = 6;
+  }
+  /**
+   * <code>.reallyme.crypto.v1.CryptoShakeExpandResult shake_expand = 6 [json_name = "shakeExpand"];</code>
+   */
+  private void mergeShakeExpand(me.really.crypto.v1.CryptoShakeExpandResult value) {
+    java.util.Objects.requireNonNull(value);
+    if (resultCase_ == 6 &&
+        result_ != me.really.crypto.v1.CryptoShakeExpandResult.getDefaultInstance()) {
+      result_ = me.really.crypto.v1.CryptoShakeExpandResult.newBuilder((me.really.crypto.v1.CryptoShakeExpandResult) result_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      result_ = value;
+    }
+    resultCase_ = 6;
+  }
+  /**
+   * <code>.reallyme.crypto.v1.CryptoShakeExpandResult shake_expand = 6 [json_name = "shakeExpand"];</code>
+   */
+  private void clearShakeExpand() {
+    if (resultCase_ == 6) {
       resultCase_ = 0;
       result_ = null;
     }
@@ -2090,6 +2142,54 @@ public  final class CryptoOperationResult extends
     }
 
     /**
+     * <code>.reallyme.crypto.v1.CryptoShakeExpandResult shake_expand = 6 [json_name = "shakeExpand"];</code>
+     */
+    @java.lang.Override
+    public boolean hasShakeExpand() {
+      return instance.hasShakeExpand();
+    }
+    /**
+     * <code>.reallyme.crypto.v1.CryptoShakeExpandResult shake_expand = 6 [json_name = "shakeExpand"];</code>
+     */
+    @java.lang.Override
+    public me.really.crypto.v1.CryptoShakeExpandResult getShakeExpand() {
+      return instance.getShakeExpand();
+    }
+    /**
+     * <code>.reallyme.crypto.v1.CryptoShakeExpandResult shake_expand = 6 [json_name = "shakeExpand"];</code>
+     */
+    public Builder setShakeExpand(me.really.crypto.v1.CryptoShakeExpandResult value) {
+      copyOnWrite();
+      instance.setShakeExpand(value);
+      return this;
+    }
+    /**
+     * <code>.reallyme.crypto.v1.CryptoShakeExpandResult shake_expand = 6 [json_name = "shakeExpand"];</code>
+     */
+    public Builder setShakeExpand(
+        me.really.crypto.v1.CryptoShakeExpandResult.Builder builderForValue) {
+      copyOnWrite();
+      instance.setShakeExpand(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.reallyme.crypto.v1.CryptoShakeExpandResult shake_expand = 6 [json_name = "shakeExpand"];</code>
+     */
+    public Builder mergeShakeExpand(me.really.crypto.v1.CryptoShakeExpandResult value) {
+      copyOnWrite();
+      instance.mergeShakeExpand(value);
+      return this;
+    }
+    /**
+     * <code>.reallyme.crypto.v1.CryptoShakeExpandResult shake_expand = 6 [json_name = "shakeExpand"];</code>
+     */
+    public Builder clearShakeExpand() {
+      copyOnWrite();
+      instance.clearShakeExpand();
+      return this;
+    }
+
+    /**
      * <code>.reallyme.crypto.v1.CryptoKeyPair signature_generate_key_pair = 10 [json_name = "signatureGenerateKeyPair"];</code>
      */
     @java.lang.Override
@@ -3408,6 +3508,7 @@ public  final class CryptoOperationResult extends
             me.really.crypto.v1.CryptoAeadOpenResult.class,
             me.really.crypto.v1.CryptoMacAuthenticateResult.class,
             me.really.crypto.v1.CryptoVerificationResult.class,
+            me.really.crypto.v1.CryptoShakeExpandResult.class,
             me.really.crypto.v1.CryptoKeyPair.class,
             me.really.crypto.v1.CryptoKeyPair.class,
             me.really.crypto.v1.CryptoSignatureSignResult.class,
@@ -3437,11 +3538,11 @@ public  final class CryptoOperationResult extends
             me.really.crypto.v1.CryptoHpkeOpenResult.class,
           };
           java.lang.String info =
-              "\u0000 \u0001\u0000\u0001C \u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
-              "\u0004<\u0000\u0005<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e<\u0000\u000f" +
-              "<\u0000\u0014<\u0000\u0015<\u0000\u001e<\u0000\u001f<\u0000 <\u0000!<\u0000(<\u0000" +
-              ")<\u0000*<\u0000+<\u0000,<\u00002<\u00003<\u0000<<\u0000=<\u0000><\u0000?<\u0000" +
-              "@<\u0000A<\u0000B<\u0000C<\u0000";
+              "\u0000!\u0001\u0000\u0001C!\u0000\u0000\u0000\u0001<\u0000\u0002<\u0000\u0003<\u0000" +
+              "\u0004<\u0000\u0005<\u0000\u0006<\u0000\n<\u0000\u000b<\u0000\f<\u0000\r<\u0000\u000e" +
+              "<\u0000\u000f<\u0000\u0014<\u0000\u0015<\u0000\u001e<\u0000\u001f<\u0000 <\u0000" +
+              "!<\u0000(<\u0000)<\u0000*<\u0000+<\u0000,<\u00002<\u00003<\u0000<<\u0000=<\u0000" +
+              "><\u0000?<\u0000@<\u0000A<\u0000B<\u0000C<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

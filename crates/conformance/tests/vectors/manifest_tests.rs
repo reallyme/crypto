@@ -91,6 +91,7 @@ fn manifest_is_crypto_only() -> Result<(), VectorTestError> {
     assert!(vectors.contains(&Value::String("chacha20poly1305.json".to_owned())));
     assert!(vectors.contains(&Value::String("hkdf.json".to_owned())));
     assert!(vectors.contains(&Value::String("hkdf_sha384.json".to_owned())));
+    assert!(vectors.contains(&Value::String("hkdf_sha512.json".to_owned())));
     assert!(vectors.contains(&Value::String("hpke.json".to_owned())));
     assert!(vectors.contains(&Value::String("hmac.json".to_owned())));
     assert!(vectors.contains(&Value::String("concat_kdf.json".to_owned())));
@@ -414,7 +415,7 @@ fn manifest_declares_cross_language_lanes() -> Result<(), VectorTestError> {
     for lane in lanes {
         let lane_name = field_string(lane, "name")?;
         let algorithms = field_array(lane, "algorithms")?;
-        for algorithm in ["HMAC-SHA-384", "HKDF-SHA256", "HKDF-SHA384"] {
+        for algorithm in ["HMAC-SHA-384", "HKDF-SHA256", "HKDF-SHA384", "HKDF-SHA512"] {
             assert!(
                 algorithms.contains(&Value::String(algorithm.to_owned())),
                 "manifest lane {lane_name} must cover {algorithm}"

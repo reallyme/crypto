@@ -16,6 +16,8 @@ extension ReallyMeCryptoProtoAdapters {
       .hkdfSha256
     case .hkdfSha384:
       .hkdfSha384
+    case .hkdfSha512:
+      .hkdfSha512
     case .argon2ID:
       .argon2id
     case .kmac256:
@@ -39,6 +41,8 @@ extension ReallyMeCryptoProtoAdapters {
       .hkdfSha256
     case .hkdfSha384:
       .hkdfSha384
+    case .hkdfSha512:
+      .hkdfSha512
     case .argon2id:
       .argon2ID
     case .kmac256:

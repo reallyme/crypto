@@ -42,7 +42,7 @@ crypto-ml-kem-512 = { package = "reallyme-crypto-ml-kem-512", version = "=0.4.9"
 crypto-ml-kem-768 = { package = "reallyme-crypto-ml-kem-768", version = "=0.4.9", path = "../ml-kem-768", default-features = false, features = ["native"] }
 crypto-slh-dsa = { package = "reallyme-crypto-slh-dsa", version = "=0.4.9", path = "../slh-dsa", default-features = false, features = ["native"] }
 crypto-x-wing = { package = "reallyme-crypto-x-wing", version = "=0.4.9", path = "../x-wing", default-features = false, features = ["wasm"] }
-crypto-runtime = { package = "reallyme-crypto", version = "=0.4.9", path = "../crypto", default-features = false, features = ["operation-response", "native", "aes", "aes-kw", "aes-gcm-siv", "argon2id", "chacha20-poly1305", "ed25519", "hmac", "p256", "p384", "p521", "rsa", "secp256k1", "x25519", "ml-dsa-44", "ml-dsa-65", "ml-dsa-87", "ml-kem-512", "ml-kem-768", "ml-kem-1024", "sha2", "sha3", "slh-dsa", "x-wing"] }
+crypto-runtime = { package = "reallyme-crypto", version = "=0.4.9", path = "../crypto", default-features = false, features = ["operation-response", "native", "aes", "aes-kw", "aes-gcm-siv", "argon2id", "chacha20-poly1305", "ed25519", "hkdf", "hmac", "p256", "p384", "p521", "rsa", "secp256k1", "x25519", "ml-dsa-44", "ml-dsa-65", "ml-dsa-87", "ml-kem-512", "ml-kem-768", "ml-kem-1024", "sha2", "sha3", "slh-dsa", "x-wing"] }
 js-sys = { workspace = true }
 wasm-bindgen = { workspace = true }
 zeroize = { workspace = true }

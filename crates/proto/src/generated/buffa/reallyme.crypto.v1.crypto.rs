@@ -3264,6 +3264,106 @@ impl ::buffa::Enumeration for HashAlgorithm {
         ]
     }
 }
+/// ShakeAlgorithm identifies the FIPS 202 extendable-output functions. These
+/// selectors carry no fixed digest width. The caller requests the output length.
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[repr(i32)]
+pub enum ShakeAlgorithm {
+    SHAKE_ALGORITHM_UNSPECIFIED = 0i32,
+    SHAKE_ALGORITHM_SHAKE128 = 100i32,
+    SHAKE_ALGORITHM_SHAKE256 = 110i32,
+}
+impl ShakeAlgorithm {
+    ///Idiomatic alias for [`Self::SHAKE_ALGORITHM_UNSPECIFIED`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Unspecified: Self = Self::SHAKE_ALGORITHM_UNSPECIFIED;
+    ///Idiomatic alias for [`Self::SHAKE_ALGORITHM_SHAKE128`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Shake128: Self = Self::SHAKE_ALGORITHM_SHAKE128;
+    ///Idiomatic alias for [`Self::SHAKE_ALGORITHM_SHAKE256`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Shake256: Self = Self::SHAKE_ALGORITHM_SHAKE256;
+}
+impl ::core::default::Default for ShakeAlgorithm {
+    fn default() -> Self {
+        Self::SHAKE_ALGORITHM_UNSPECIFIED
+    }
+}
+impl ::buffa::sensitive::Zeroize for ShakeAlgorithm {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::reset_copy(self);
+    }
+}
+impl ::serde::Serialize for ShakeAlgorithm {
+    fn serialize<__S: ::serde::Serializer>(
+        &self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        s.serialize_str(::buffa::Enumeration::proto_name(self))
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for ShakeAlgorithm {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        ::buffa::json_helpers::closed_enum::deserialize_strict(d)
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for ShakeAlgorithm {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+impl ::buffa::Enumeration for ShakeAlgorithm {
+    fn from_i32(value: i32) -> ::core::option::Option<Self> {
+        match value {
+            0i32 => ::core::option::Option::Some(Self::SHAKE_ALGORITHM_UNSPECIFIED),
+            100i32 => ::core::option::Option::Some(Self::SHAKE_ALGORITHM_SHAKE128),
+            110i32 => ::core::option::Option::Some(Self::SHAKE_ALGORITHM_SHAKE256),
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn to_i32(&self) -> i32 {
+        *self as i32
+    }
+    fn proto_name(&self) -> &'static str {
+        match self {
+            Self::SHAKE_ALGORITHM_UNSPECIFIED => "SHAKE_ALGORITHM_UNSPECIFIED",
+            Self::SHAKE_ALGORITHM_SHAKE128 => "SHAKE_ALGORITHM_SHAKE128",
+            Self::SHAKE_ALGORITHM_SHAKE256 => "SHAKE_ALGORITHM_SHAKE256",
+        }
+    }
+    fn from_proto_name(name: &str) -> ::core::option::Option<Self> {
+        match name {
+            "SHAKE_ALGORITHM_UNSPECIFIED" => {
+                ::core::option::Option::Some(Self::SHAKE_ALGORITHM_UNSPECIFIED)
+            }
+            "SHAKE_ALGORITHM_SHAKE128" => {
+                ::core::option::Option::Some(Self::SHAKE_ALGORITHM_SHAKE128)
+            }
+            "SHAKE_ALGORITHM_SHAKE256" => {
+                ::core::option::Option::Some(Self::SHAKE_ALGORITHM_SHAKE256)
+            }
+            _ => ::core::option::Option::None,
+        }
+    }
+    fn values() -> &'static [Self] {
+        &[
+            Self::SHAKE_ALGORITHM_UNSPECIFIED,
+            Self::SHAKE_ALGORITHM_SHAKE128,
+            Self::SHAKE_ALGORITHM_SHAKE256,
+        ]
+    }
+}
 /// MacAlgorithm identifies message-authentication-code suites. Values 100-199
 /// are HMAC suites over SHA-2.
 #[allow(non_camel_case_types)]
@@ -3390,6 +3490,7 @@ pub enum KdfAlgorithm {
     KDF_ALGORITHM_UNSPECIFIED = 0i32,
     KDF_ALGORITHM_HKDF_SHA256 = 100i32,
     KDF_ALGORITHM_HKDF_SHA384 = 110i32,
+    KDF_ALGORITHM_HKDF_SHA512 = 120i32,
     KDF_ALGORITHM_ARGON2ID = 200i32,
     KDF_ALGORITHM_PBKDF2_HMAC_SHA256 = 300i32,
     KDF_ALGORITHM_PBKDF2_HMAC_SHA512 = 310i32,
@@ -3406,6 +3507,9 @@ impl KdfAlgorithm {
     ///Idiomatic alias for [`Self::KDF_ALGORITHM_HKDF_SHA384`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const HkdfSha384: Self = Self::KDF_ALGORITHM_HKDF_SHA384;
+    ///Idiomatic alias for [`Self::KDF_ALGORITHM_HKDF_SHA512`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const HkdfSha512: Self = Self::KDF_ALGORITHM_HKDF_SHA512;
     ///Idiomatic alias for [`Self::KDF_ALGORITHM_ARGON2ID`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const Argon2id: Self = Self::KDF_ALGORITHM_ARGON2ID;
@@ -3466,6 +3570,7 @@ impl ::buffa::Enumeration for KdfAlgorithm {
             0i32 => ::core::option::Option::Some(Self::KDF_ALGORITHM_UNSPECIFIED),
             100i32 => ::core::option::Option::Some(Self::KDF_ALGORITHM_HKDF_SHA256),
             110i32 => ::core::option::Option::Some(Self::KDF_ALGORITHM_HKDF_SHA384),
+            120i32 => ::core::option::Option::Some(Self::KDF_ALGORITHM_HKDF_SHA512),
             200i32 => ::core::option::Option::Some(Self::KDF_ALGORITHM_ARGON2ID),
             300i32 => {
                 ::core::option::Option::Some(Self::KDF_ALGORITHM_PBKDF2_HMAC_SHA256)
@@ -3488,6 +3593,7 @@ impl ::buffa::Enumeration for KdfAlgorithm {
             Self::KDF_ALGORITHM_UNSPECIFIED => "KDF_ALGORITHM_UNSPECIFIED",
             Self::KDF_ALGORITHM_HKDF_SHA256 => "KDF_ALGORITHM_HKDF_SHA256",
             Self::KDF_ALGORITHM_HKDF_SHA384 => "KDF_ALGORITHM_HKDF_SHA384",
+            Self::KDF_ALGORITHM_HKDF_SHA512 => "KDF_ALGORITHM_HKDF_SHA512",
             Self::KDF_ALGORITHM_ARGON2ID => "KDF_ALGORITHM_ARGON2ID",
             Self::KDF_ALGORITHM_PBKDF2_HMAC_SHA256 => "KDF_ALGORITHM_PBKDF2_HMAC_SHA256",
             Self::KDF_ALGORITHM_PBKDF2_HMAC_SHA512 => "KDF_ALGORITHM_PBKDF2_HMAC_SHA512",
@@ -3507,6 +3613,9 @@ impl ::buffa::Enumeration for KdfAlgorithm {
             }
             "KDF_ALGORITHM_HKDF_SHA384" => {
                 ::core::option::Option::Some(Self::KDF_ALGORITHM_HKDF_SHA384)
+            }
+            "KDF_ALGORITHM_HKDF_SHA512" => {
+                ::core::option::Option::Some(Self::KDF_ALGORITHM_HKDF_SHA512)
             }
             "KDF_ALGORITHM_ARGON2ID" => {
                 ::core::option::Option::Some(Self::KDF_ALGORITHM_ARGON2ID)
@@ -3531,6 +3640,7 @@ impl ::buffa::Enumeration for KdfAlgorithm {
             Self::KDF_ALGORITHM_UNSPECIFIED,
             Self::KDF_ALGORITHM_HKDF_SHA256,
             Self::KDF_ALGORITHM_HKDF_SHA384,
+            Self::KDF_ALGORITHM_HKDF_SHA512,
             Self::KDF_ALGORITHM_ARGON2ID,
             Self::KDF_ALGORITHM_PBKDF2_HMAC_SHA256,
             Self::KDF_ALGORITHM_PBKDF2_HMAC_SHA512,
@@ -6607,6 +6717,7 @@ const _: fn() = || {
     __requires_wipe_owner::<CryptoAeadOpenRequest>();
     __requires_wipe_owner::<CryptoMacAuthenticateRequest>();
     __requires_wipe_owner::<CryptoMacVerifyRequest>();
+    __requires_wipe_owner::<CryptoShakeExpandRequest>();
     __requires_wipe_owner::<CryptoSignatureGenerateKeyPairRequest>();
     __requires_wipe_owner::<CryptoSignatureDeriveKeyPairRequest>();
     __requires_wipe_owner::<CryptoSignatureSignRequest>();
@@ -6703,6 +6814,14 @@ impl ::buffa::Message for CryptoOperationRequest {
                             + inner as u64;
                 }
                 __buffa::oneof::crypto_operation_request::Operation::MacVerify(x) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                __buffa::oneof::crypto_operation_request::Operation::ShakeExpand(x) => {
                     let __slot = __cache.reserve();
                     let inner = x.compute_size(__cache);
                     __cache.set(__slot, inner);
@@ -7012,6 +7131,14 @@ impl ::buffa::Message for CryptoOperationRequest {
                 __buffa::oneof::crypto_operation_request::Operation::MacVerify(x) => {
                     ::buffa::types::put_len_delimited_header(
                         5u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                __buffa::oneof::crypto_operation_request::Operation::ShakeExpand(x) => {
+                    ::buffa::types::put_len_delimited_header(
+                        6u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
@@ -7388,6 +7515,28 @@ impl ::buffa::Message for CryptoOperationRequest {
                     ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
                     self.operation = ::core::option::Option::Some(
                         __buffa::oneof::crypto_operation_request::Operation::MacVerify(
+                            ::buffa::alloc::boxed::Box::new(val),
+                        ),
+                    );
+                }
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                if let ::core::option::Option::Some(
+                    __buffa::oneof::crypto_operation_request::Operation::ShakeExpand(
+                        ref mut existing,
+                    ),
+                ) = self.operation
+                {
+                    ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
+                } else {
+                    let mut val = ::core::default::Default::default();
+                    ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
+                    self.operation = ::core::option::Option::Some(
+                        __buffa::oneof::crypto_operation_request::Operation::ShakeExpand(
                             ::buffa::alloc::boxed::Box::new(val),
                         ),
                     );
@@ -8158,6 +8307,29 @@ impl<'de> ::serde::Deserialize<'de> for CryptoOperationRequest {
                                 )?;
                             if let Some(v) = v {
                                 let __variant = __buffa::oneof::crypto_operation_request::Operation::MacVerify(
+                                    ::buffa::alloc::boxed::Box::new(v),
+                                );
+                                if __r.operation.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'operation'",
+                                        ),
+                                    );
+                                }
+                                __r.operation = Some(__variant);
+                            }
+                        }
+                        "shakeExpand" | "shake_expand" => {
+                            let v: ::core::option::Option<CryptoShakeExpandRequest> = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::DefaultDeserializeSeed::<
+                                            CryptoShakeExpandRequest,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::crypto_operation_request::Operation::ShakeExpand(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
                                 if __r.operation.is_some() {
@@ -9252,6 +9424,7 @@ const _: fn() = || {
     __requires_wipe_owner::<CryptoAeadOpenResult>();
     __requires_wipe_owner::<CryptoMacAuthenticateResult>();
     __requires_wipe_owner::<CryptoVerificationResult>();
+    __requires_wipe_owner::<CryptoShakeExpandResult>();
     __requires_wipe_owner::<CryptoKeyPair>();
     __requires_wipe_owner::<CryptoKeyPair>();
     __requires_wipe_owner::<CryptoSignatureSignResult>();
@@ -9346,6 +9519,14 @@ impl ::buffa::Message for CryptoOperationResult {
                             + inner as u64;
                 }
                 __buffa::oneof::crypto_operation_result::Result::MacVerify(x) => {
+                    let __slot = __cache.reserve();
+                    let inner = x.compute_size(__cache);
+                    __cache.set(__slot, inner);
+                    size
+                        += 1u64 + ::buffa::encoding::varint_len(inner as u64) as u64
+                            + inner as u64;
+                }
+                __buffa::oneof::crypto_operation_result::Result::ShakeExpand(x) => {
                     let __slot = __cache.reserve();
                     let inner = x.compute_size(__cache);
                     __cache.set(__slot, inner);
@@ -9637,6 +9818,14 @@ impl ::buffa::Message for CryptoOperationResult {
                 __buffa::oneof::crypto_operation_result::Result::MacVerify(x) => {
                     ::buffa::types::put_len_delimited_header(
                         5u32,
+                        u64::from(__cache.consume_next()),
+                        buf,
+                    );
+                    x.write_to(__cache, buf);
+                }
+                __buffa::oneof::crypto_operation_result::Result::ShakeExpand(x) => {
+                    ::buffa::types::put_len_delimited_header(
+                        6u32,
                         u64::from(__cache.consume_next()),
                         buf,
                     );
@@ -9997,6 +10186,28 @@ impl ::buffa::Message for CryptoOperationResult {
                     ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
                     self.result = ::core::option::Option::Some(
                         __buffa::oneof::crypto_operation_result::Result::MacVerify(
+                            ::buffa::alloc::boxed::Box::new(val),
+                        ),
+                    );
+                }
+            }
+            6u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                if let ::core::option::Option::Some(
+                    __buffa::oneof::crypto_operation_result::Result::ShakeExpand(
+                        ref mut existing,
+                    ),
+                ) = self.result
+                {
+                    ::buffa::Message::merge_length_delimited(&mut **existing, buf, ctx)?;
+                } else {
+                    let mut val = ::core::default::Default::default();
+                    ::buffa::Message::merge_length_delimited(&mut val, buf, ctx)?;
+                    self.result = ::core::option::Option::Some(
+                        __buffa::oneof::crypto_operation_result::Result::ShakeExpand(
                             ::buffa::alloc::boxed::Box::new(val),
                         ),
                     );
@@ -10765,6 +10976,29 @@ impl<'de> ::serde::Deserialize<'de> for CryptoOperationResult {
                                 )?;
                             if let Some(v) = v {
                                 let __variant = __buffa::oneof::crypto_operation_result::Result::MacVerify(
+                                    ::buffa::alloc::boxed::Box::new(v),
+                                );
+                                if __r.result.is_some() {
+                                    return Err(
+                                        ::serde::de::Error::custom(
+                                            "multiple oneof fields set for 'result'",
+                                        ),
+                                    );
+                                }
+                                __r.result = Some(__variant);
+                            }
+                        }
+                        "shakeExpand" | "shake_expand" => {
+                            let v: ::core::option::Option<CryptoShakeExpandResult> = map
+                                .next_value_seed(
+                                    ::buffa::json_helpers::NullableDeserializeSeed(
+                                        ::buffa::json_helpers::DefaultDeserializeSeed::<
+                                            CryptoShakeExpandResult,
+                                        >::new(),
+                                    ),
+                                )?;
+                            if let Some(v) = v {
+                                let __variant = __buffa::oneof::crypto_operation_result::Result::ShakeExpand(
                                     ::buffa::alloc::boxed::Box::new(v),
                                 );
                                 if __r.result.is_some() {
@@ -14046,7 +14280,7 @@ pub const __HPKE_SUITE_IDENTIFIER_JSON_ANY: ::buffa::type_registry::JsonAnyEntry
     is_wkt: false,
 };
 /// CryptoHkdfSuiteIdentifier is metadata for the direct HKDF primitive. The
-/// hash field is the existing HashAlgorithm subset SHA2-256, SHA2-384 and
+/// hash field is the HashAlgorithm subset SHA2-256, SHA2-384, SHA2-512 and
 /// SHA3-256. SHA3-256 recognition does not enable its optional implementation
 /// or add an executable KdfAlgorithm selector or provider capability.
 #[derive(Clone, PartialEq, Default)]
@@ -26122,6 +26356,702 @@ pub const __CRYPTO_HASH_RESULT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = 
     type_url: "type.googleapis.com/reallyme.crypto.v1.CryptoHashResult",
     to_json: ::buffa::type_registry::any_to_json::<CryptoHashResult>,
     from_json: ::buffa::type_registry::any_from_json::<CryptoHashResult>,
+    is_wkt: false,
+};
+/// Standalone FIPS 202 SHAKE expansion over the exact input bytes. Both input
+/// and output can contain sensitive material. The operation requires the output
+/// length in octets, accepts an explicit zero, and rejects lengths above the
+/// SHAKE_EXPAND_MAX_OUTPUT_LENGTH resource limit before allocating output.
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct CryptoShakeExpandRequest {
+    /// Field 1: `algorithm`
+    #[serde(
+        rename = "algorithm",
+        with = "::buffa::json_helpers::guarded_enum::open",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    #[serde(default)]
+    pub algorithm: ::buffa::EnumValue<ShakeAlgorithm>,
+    /// Field 2: `input`
+    #[serde(
+        rename = "input",
+        with = "::buffa::json_helpers::bytes_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
+    )]
+    #[serde(default)]
+    pub input: crate::SecretBytes,
+    /// Field 3: `output_length`
+    #[serde(
+        rename = "outputLength",
+        alias = "output_length",
+        with = "::buffa::json_helpers::opt_uint32",
+        skip_serializing_if = "::core::option::Option::is_none"
+    )]
+    #[serde(default)]
+    pub output_length: ::core::option::Option<u32>,
+}
+impl ::core::fmt::Debug for CryptoShakeExpandRequest {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CryptoShakeExpandRequest")
+            .field("algorithm", &::core::format_args!("[REDACTED]"))
+            .field("input", &::core::format_args!("[REDACTED]"))
+            .field("output_length", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl CryptoShakeExpandRequest {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/reallyme.crypto.v1.CryptoShakeExpandRequest";
+}
+impl CryptoShakeExpandRequest {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::algorithm`] to `value`, consuming and returning `self`.
+    pub fn with_algorithm(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::EnumValue<ShakeAlgorithm>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm);
+        self.algorithm = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::input`] to `value`, consuming and returning `self`.
+    pub fn with_input(
+        mut self,
+        value: impl ::core::convert::Into<crate::SecretBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.input);
+        self.input = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::output_length`] to `Some(value)`, consuming and returning `self`.
+    pub fn with_output_length(mut self, value: u32) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.output_length);
+        self.output_length = ::core::option::Option::Some(value);
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::SecretBytes>();
+};
+impl ::buffa::sensitive::Zeroize for CryptoShakeExpandRequest {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.input);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.output_length);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for CryptoShakeExpandRequest {}
+impl ::core::ops::Drop for CryptoShakeExpandRequest {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(CryptoShakeExpandRequest);
+impl ::buffa::MessageName for CryptoShakeExpandRequest {
+    const PACKAGE: &'static str = "reallyme.crypto.v1";
+    const NAME: &'static str = "CryptoShakeExpandRequest";
+    const FULL_NAME: &'static str = "reallyme.crypto.v1.CryptoShakeExpandRequest";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.crypto.v1.CryptoShakeExpandRequest";
+}
+impl ::buffa::Message for CryptoShakeExpandRequest {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if !self.input.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.input) as u64;
+        }
+        if let ::core::option::Option::Some(v) = self.output_length {
+            size += 1u64 + ::buffa::types::uint32_encoded_len(v) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(1u32, val, buf);
+            }
+        }
+        if !self.input.is_empty() {
+            ::buffa::types::put_shared_bytes_field(2u32, &self.input, buf);
+        }
+        if let ::core::option::Option::Some(v) = self.output_length {
+            ::buffa::types::put_uint32_field(3u32, v, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.algorithm = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.input = ::buffa::types::decode_bytes_to_ctx(buf, ctx)?;
+            }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.output_length = ::core::option::Option::Some(
+                    ::buffa::types::decode_uint32(buf)?,
+                );
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.algorithm = ::buffa::EnumValue::from(0);
+        self.input = ::core::default::Default::default();
+        self.output_length = ::core::option::Option::None;
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for CryptoShakeExpandRequest {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = CryptoShakeExpandRequest;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct CryptoShakeExpandRequest")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<CryptoShakeExpandRequest, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<
+                        _,
+                        __E,
+                    >::new(
+                        ::core::iter::empty::<
+                            (::core::primitive::u8, ::core::primitive::u8),
+                        >(),
+                    ),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<CryptoShakeExpandRequest, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <CryptoShakeExpandRequest as ::core::default::Default>::default();
+                let mut __f_algorithm = false;
+                let mut __f_input = false;
+                let mut __f_output_length = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) = map
+                    .next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "algorithm" => {
+                            if __f_algorithm {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "algorithm",
+                                    ),
+                                );
+                            }
+                            __f_algorithm = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::EnumValue<ShakeAlgorithm>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::EnumValue<ShakeAlgorithm>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::guarded_enum::open::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.algorithm);
+                            __r.algorithm = value;
+                        }
+                        "input" => {
+                            if __f_input {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field("input"),
+                                );
+                            }
+                            __f_input = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::SecretBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::SecretBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.input);
+                            __r.input = value;
+                        }
+                        "outputLength" | "output_length" => {
+                            if __f_output_length {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "output_length",
+                                    ),
+                                );
+                            }
+                            __f_output_length = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::core::option::Option<u32>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::core::option::Option<u32>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::opt_uint32::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.output_length);
+                            __r.output_length = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for CryptoShakeExpandRequest {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __CRYPTO_SHAKE_EXPAND_REQUEST_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/reallyme.crypto.v1.CryptoShakeExpandRequest",
+    to_json: ::buffa::type_registry::any_to_json::<CryptoShakeExpandRequest>,
+    from_json: ::buffa::type_registry::any_from_json::<CryptoShakeExpandRequest>,
+    is_wkt: false,
+};
+#[derive(Clone, PartialEq, Default)]
+#[derive(::serde::Serialize)]
+pub struct CryptoShakeExpandResult {
+    /// Field 1: `algorithm`
+    #[serde(
+        rename = "algorithm",
+        with = "::buffa::json_helpers::guarded_enum::open",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_default_enum_value"
+    )]
+    #[serde(default)]
+    pub algorithm: ::buffa::EnumValue<ShakeAlgorithm>,
+    /// Field 2: `output`
+    #[serde(
+        rename = "output",
+        with = "::buffa::json_helpers::bytes_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
+    )]
+    #[serde(default)]
+    pub output: crate::SecretBytes,
+}
+impl ::core::fmt::Debug for CryptoShakeExpandResult {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+        f.debug_struct("CryptoShakeExpandResult")
+            .field("algorithm", &::core::format_args!("[REDACTED]"))
+            .field("output", &::core::format_args!("[REDACTED]"))
+            .finish()
+    }
+}
+impl CryptoShakeExpandResult {
+    /// Protobuf type URL for this message, for use with `Any::pack` and
+    /// `Any::unpack_if`.
+    ///
+    /// Format: `type.googleapis.com/<fully.qualified.TypeName>`
+    pub const TYPE_URL: &'static str = "type.googleapis.com/reallyme.crypto.v1.CryptoShakeExpandResult";
+}
+impl CryptoShakeExpandResult {
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::algorithm`] to `value`, consuming and returning `self`.
+    pub fn with_algorithm(
+        mut self,
+        value: impl ::core::convert::Into<::buffa::EnumValue<ShakeAlgorithm>>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm);
+        self.algorithm = value.into();
+        self
+    }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::output`] to `value`, consuming and returning `self`.
+    pub fn with_output(
+        mut self,
+        value: impl ::core::convert::Into<crate::SecretBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.output);
+        self.output = value.into();
+        self
+    }
+}
+const _: fn() = || {
+    fn __requires_wipe_owner<
+        T: ::buffa::sensitive::Zeroize + ::buffa::sensitive::ZeroizeOnDrop,
+    >() {}
+    __requires_wipe_owner::<crate::SecretBytes>();
+};
+impl ::buffa::sensitive::Zeroize for CryptoShakeExpandResult {
+    fn zeroize(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.algorithm);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.output);
+    }
+}
+impl ::buffa::sensitive::ZeroizeOnDrop for CryptoShakeExpandResult {}
+impl ::core::ops::Drop for CryptoShakeExpandResult {
+    fn drop(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+    }
+}
+::buffa::impl_default_instance!(CryptoShakeExpandResult);
+impl ::buffa::MessageName for CryptoShakeExpandResult {
+    const PACKAGE: &'static str = "reallyme.crypto.v1";
+    const NAME: &'static str = "CryptoShakeExpandResult";
+    const FULL_NAME: &'static str = "reallyme.crypto.v1.CryptoShakeExpandResult";
+    const TYPE_URL: &'static str = "type.googleapis.com/reallyme.crypto.v1.CryptoShakeExpandResult";
+}
+impl ::buffa::Message for CryptoShakeExpandResult {
+    /// Returns the total encoded size in bytes.
+    ///
+    /// Accumulates in `u64` (which cannot overflow for in-memory
+    /// data) and saturates to `u32` at return, so a message whose
+    /// encoded size exceeds the 2 GiB protobuf limit yields a value
+    /// above [`::buffa::MAX_MESSAGE_BYTES`] that the encode entry
+    /// points reject, never a silently wrapped size.
+    #[allow(clippy::let_and_return)]
+    fn compute_size(&self, _cache: &mut ::buffa::SizeCache) -> u32 {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        let mut size = 0u64;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                size += 1u64 + ::buffa::types::int32_encoded_len(val) as u64;
+            }
+        }
+        if !self.output.is_empty() {
+            size += 1u64 + ::buffa::types::bytes_encoded_len(&self.output) as u64;
+        }
+        ::buffa::saturate_size(size)
+    }
+    fn write_to(
+        &self,
+        _cache: &mut ::buffa::SizeCache,
+        buf: &mut impl ::buffa::EncodeSink,
+    ) {
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        {
+            let val = self.algorithm.to_i32();
+            if val != 0 {
+                ::buffa::types::put_int32_field(1u32, val, buf);
+            }
+        }
+        if !self.output.is_empty() {
+            ::buffa::types::put_shared_bytes_field(2u32, &self.output, buf);
+        }
+    }
+    fn merge_field(
+        &mut self,
+        tag: ::buffa::encoding::Tag,
+        buf: &mut impl ::buffa::bytes::Buf,
+        ctx: ::buffa::DecodeContext<'_>,
+    ) -> ::core::result::Result<(), ::buffa::DecodeError> {
+        #[allow(unused_imports)]
+        use ::buffa::bytes::Buf as _;
+        #[allow(unused_imports)]
+        use ::buffa::Enumeration as _;
+        match tag.field_number() {
+            1u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::Varint,
+                )?;
+                self.algorithm = ::buffa::EnumValue::from(
+                    ::buffa::types::decode_int32(buf)?,
+                );
+            }
+            2u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.output = ::buffa::types::decode_bytes_to_ctx(buf, ctx)?;
+            }
+            _ => {
+                ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
+            }
+        }
+        ::core::result::Result::Ok(())
+    }
+    fn clear(&mut self) {
+        ::buffa::sensitive::Zeroize::zeroize(self);
+        self.algorithm = ::buffa::EnumValue::from(0);
+        self.output = ::core::default::Default::default();
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for CryptoShakeExpandResult {
+    fn deserialize<__D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        struct _V;
+        impl<'de> ::serde::de::Visitor<'de> for _V {
+            type Value = CryptoShakeExpandResult;
+            fn expecting(
+                &self,
+                f: &mut ::core::fmt::Formatter<'_>,
+            ) -> ::core::fmt::Result {
+                f.write_str("struct CryptoShakeExpandResult")
+            }
+            fn visit_none<__E: ::serde::de::Error>(
+                self,
+            ) -> ::core::result::Result<CryptoShakeExpandResult, __E> {
+                ::serde::de::Visitor::visit_map(
+                    self,
+                    ::serde::de::value::MapDeserializer::<
+                        _,
+                        __E,
+                    >::new(
+                        ::core::iter::empty::<
+                            (::core::primitive::u8, ::core::primitive::u8),
+                        >(),
+                    ),
+                )
+            }
+            fn visit_enum<__A: ::serde::de::EnumAccess<'de>>(
+                self,
+                tagged: __A,
+            ) -> ::core::result::Result<Self::Value, __A::Error> {
+                ::buffa::json_helpers::deserialize_tagged(self, tagged)
+            }
+            #[allow(clippy::field_reassign_with_default)]
+            fn visit_map<__A: ::serde::de::MapAccess<'de>>(
+                self,
+                mut map: __A,
+            ) -> ::core::result::Result<CryptoShakeExpandResult, __A::Error> {
+                #[allow(unused_mut)]
+                let mut __r = <CryptoShakeExpandResult as ::core::default::Default>::default();
+                let mut __f_algorithm = false;
+                let mut __f_output = false;
+                #[allow(clippy::never_loop)]
+                while let ::core::option::Option::Some(key) = map
+                    .next_key::<::buffa::alloc::string::String>()?
+                {
+                    let key = ::buffa::sensitive::Zeroizing::new(key);
+                    if key.as_str() == ::buffa::json_helpers::SERDE_JSON_NUMBER_KEY {
+                        return ::core::result::Result::Err(
+                            <__A::Error as ::serde::de::Error>::invalid_type(
+                                ::serde::de::Unexpected::Other("number"),
+                                &self,
+                            ),
+                        );
+                    }
+                    match key.as_str() {
+                        "algorithm" => {
+                            if __f_algorithm {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "algorithm",
+                                    ),
+                                );
+                            }
+                            __f_algorithm = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = ::buffa::EnumValue<ShakeAlgorithm>;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        ::buffa::EnumValue<ShakeAlgorithm>,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::guarded_enum::open::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.algorithm);
+                            __r.algorithm = value;
+                        }
+                        "output" => {
+                            if __f_output {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "output",
+                                    ),
+                                );
+                            }
+                            __f_output = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::SecretBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::SecretBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(&mut __r.output);
+                            __r.output = value;
+                        }
+                        __unknown => {
+                            return ::core::result::Result::Err(
+                                <__A::Error as ::serde::de::Error>::custom(
+                                    ::buffa::sensitive::JsonErrorReason::UnknownField,
+                                ),
+                            );
+                        }
+                    }
+                }
+                ::core::result::Result::Ok(__r)
+            }
+            ::buffa::json_helpers::reject_other_json_kinds!(
+                bool, i64, u64, i128, u128, f64, str, string, bytes, byte_buf, unit, seq
+            );
+        }
+        if d.is_human_readable() { d.deserialize_any(_V) } else { d.deserialize_map(_V) }
+    }
+}
+impl ::buffa::json_helpers::ProtoElemJson for CryptoShakeExpandResult {
+    fn serialize_proto_json<__S: ::serde::Serializer>(
+        v: &Self,
+        s: __S,
+    ) -> ::core::result::Result<__S::Ok, __S::Error> {
+        ::serde::Serialize::serialize(v, s)
+    }
+    fn deserialize_proto_json<'de, __D: ::serde::Deserializer<'de>>(
+        d: __D,
+    ) -> ::core::result::Result<Self, __D::Error> {
+        <Self as ::serde::Deserialize>::deserialize(d)
+    }
+}
+#[doc(hidden)]
+pub const __CRYPTO_SHAKE_EXPAND_RESULT_JSON_ANY: ::buffa::type_registry::JsonAnyEntry = ::buffa::type_registry::JsonAnyEntry {
+    type_url: "type.googleapis.com/reallyme.crypto.v1.CryptoShakeExpandResult",
+    to_json: ::buffa::type_registry::any_to_json::<CryptoShakeExpandResult>,
+    from_json: ::buffa::type_registry::any_from_json::<CryptoShakeExpandResult>,
     is_wkt: false,
 };
 /// Incremental hashing is a local, exclusively owned SDK lifecycle. A successful

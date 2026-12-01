@@ -205,6 +205,7 @@ class ReallyMeCryptoSignatureTest : ReallyMeCryptoTestSupport() {
         val deriveHkdfSupported = setOf(
             ReallyMeKdfAlgorithm.HKDF_SHA256,
             ReallyMeKdfAlgorithm.HKDF_SHA384,
+            ReallyMeKdfAlgorithm.HKDF_SHA512,
         )
         val deriveJwaConcatKdfSupported = setOf(ReallyMeKdfAlgorithm.JWA_CONCAT_KDF_SHA256)
 

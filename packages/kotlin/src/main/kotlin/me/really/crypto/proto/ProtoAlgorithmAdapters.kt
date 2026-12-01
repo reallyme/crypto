@@ -281,6 +281,7 @@ public interface ReallyMeCryptoProtoAlgorithmAdapters {
         when (value) {
             KdfAlgorithm.KDF_ALGORITHM_HKDF_SHA256 -> ReallyMeKdfAlgorithm.HKDF_SHA256
             KdfAlgorithm.KDF_ALGORITHM_HKDF_SHA384 -> ReallyMeKdfAlgorithm.HKDF_SHA384
+            KdfAlgorithm.KDF_ALGORITHM_HKDF_SHA512 -> ReallyMeKdfAlgorithm.HKDF_SHA512
             KdfAlgorithm.KDF_ALGORITHM_ARGON2ID -> ReallyMeKdfAlgorithm.ARGON2ID
             KdfAlgorithm.KDF_ALGORITHM_KMAC_256 -> ReallyMeKdfAlgorithm.KMAC256
             KdfAlgorithm.KDF_ALGORITHM_PBKDF2_HMAC_SHA256 -> ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA256
@@ -294,6 +295,7 @@ public interface ReallyMeCryptoProtoAlgorithmAdapters {
         when (value) {
             ReallyMeKdfAlgorithm.HKDF_SHA256 -> KdfAlgorithm.KDF_ALGORITHM_HKDF_SHA256
             ReallyMeKdfAlgorithm.HKDF_SHA384 -> KdfAlgorithm.KDF_ALGORITHM_HKDF_SHA384
+            ReallyMeKdfAlgorithm.HKDF_SHA512 -> KdfAlgorithm.KDF_ALGORITHM_HKDF_SHA512
             ReallyMeKdfAlgorithm.ARGON2ID -> KdfAlgorithm.KDF_ALGORITHM_ARGON2ID
             ReallyMeKdfAlgorithm.KMAC256 -> KdfAlgorithm.KDF_ALGORITHM_KMAC_256
             ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA256 -> KdfAlgorithm.KDF_ALGORITHM_PBKDF2_HMAC_SHA256

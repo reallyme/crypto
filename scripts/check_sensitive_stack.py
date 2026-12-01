@@ -291,7 +291,7 @@ def inspect_operations(probe: Path, fields: str, production: dict, target: str,
         ("crypto-p384", "reallyme-crypto-p384", "crates/p384", [lane]),
         ("crypto-p521", "reallyme-crypto-p521", "crates/p521", [lane]),
         ("crypto-hpke", "reallyme-crypto-hpke", "crates/hpke", [lane, "base-p256-aes128gcm"]),
-        ("reallyme-crypto", "reallyme-crypto", "crates/crypto", [lane, "prime-groups"]),
+        ("reallyme-crypto", "reallyme-crypto", "crates/crypto", [lane, "hkdf", "prime-groups"]),
     ):
         dependencies += (f"{alias}={{package={json.dumps(name)},path={json.dumps(str(ROOT / relative))},"
                          f"default-features=false,features={json.dumps(features)}" + "}\n")

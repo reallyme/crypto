@@ -24,6 +24,7 @@ pub mod proto_native;
 #[cfg(feature = "proto")]
 pub mod proto_options;
 mod sha384;
+mod sha512;
 
 pub use derive::{derive, derive_domain_key_32, DeriveRequest};
 pub use material::{

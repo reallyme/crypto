@@ -102,6 +102,7 @@ extension VectorConformanceTests {
         "HMAC-SHA-512",
         "HKDF-SHA256",
         "HKDF-SHA384",
+        "HKDF-SHA512",
         "JWA-CONCAT-KDF-SHA256",
         "KMAC256",
         "PBKDF2-HMAC-SHA-256",

@@ -36,6 +36,7 @@ const ALLOWED_JSON_SELECTORS: &[&str] = &[
 const SECRET_JSON_SELECTORS: &[&str] = &[
     "aeadSeal",
     "aeadOpen",
+    "shakeExpand",
     "macAuthenticate",
     "macVerify",
     "signatureDeriveKeyPair",

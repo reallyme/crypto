@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 const bundledWasm = await import("../dist/wasm/reallyme_crypto_wasm.js");
-import { create, toBinary } from "@bufbuild/protobuf";
+import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { ed25519 as nobleEd25519 } from "@noble/curves/ed25519.js";
 import {
   aes128GcmOpen,
@@ -169,6 +169,8 @@ import {
   CryptoAlgorithmFamily,
   CryptoErrorSchema,
   CryptoErrorReason,
+  CryptoOperationRequestSchema,
+  CryptoOperationResponseSchema,
   CryptoPrimitiveErrorSchema,
   CryptoProviderErrorSchema,
   CryptoProviderSupportStatus,
@@ -177,6 +179,7 @@ import {
   KdfAlgorithm,
   KeyAgreementAlgorithm,
   MulticodecKeyAlgorithm,
+  ShakeAlgorithm,
   SignatureAlgorithm,
   aeadAlgorithmFromProto,
   aeadAlgorithmToProto,
@@ -1844,7 +1847,145 @@ test("generic facade HKDF known answer", () => {
     "9b5097a86038b805309076a44b3a9f38063e25b516dcbf369f394cfab43685f7" +
       "48b6457763e4f0204fc5",
   );
+  const expectedSha512 = "832390086cda71fb47625bb5ceb168e4c8e26a1a16ed34d9fc7fe92c1481579338da362cb8d9f925d7cb";
+  assert.equal(
+    hex(ReallyMeCrypto.deriveHkdf("HKDF-SHA512", inputKeyMaterial, salt, info, 42)),
+    expectedSha512,
+  );
+  const request = create(CryptoOperationRequestSchema, {
+    operation: {
+      case: "hkdfDerive",
+      value: {
+        algorithm: { algorithm: { case: "kdf", value: KdfAlgorithm.HKDF_SHA512 } },
+        inputKeyMaterial,
+        salt,
+        info,
+        outputLength: 32,
+      },
+    },
+  });
+  const outcome = fromBinary(
+    CryptoOperationResponseSchema,
+    ReallyMeCrypto.processOperationResponse(toBinary(CryptoOperationRequestSchema, request)),
+  ).outcome;
+  assert.equal(outcome.case, "result");
+  assert.equal(outcome.value.result.case, "hkdfDerive");
+  assert.equal(hex(outcome.value.result.value.outputKeyMaterial), expectedSha512.slice(0, 64));
 });
+
+test("SHAKE binary operations execute in WASM and fail closed on invalid requests", () => {
+  const run = (algorithm, outputLength) => {
+    const request = create(CryptoOperationRequestSchema, {
+      operation: { case: "shakeExpand", value: { algorithm, input: bytes("616263"), outputLength } },
+    });
+    return fromBinary(
+      CryptoOperationResponseSchema,
+      ReallyMeCrypto.processOperationResponse(toBinary(CryptoOperationRequestSchema, request)),
+    ).outcome;
+  };
+  for (const [algorithm, expected] of [
+    [ShakeAlgorithm.SHAKE128, "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8"],
+    [ShakeAlgorithm.SHAKE256, "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739"],
+  ]) {
+    const outcome = run(algorithm, 32);
+    assert.equal(outcome.case, "result");
+    assert.equal(outcome.value.result.case, "shakeExpand");
+    assert.equal(outcome.value.result.value.algorithm, algorithm);
+    assert.equal(hex(outcome.value.result.value.output), expected);
+  }
+  const empty = run(ShakeAlgorithm.SHAKE128, 0);
+  assert.equal(empty.case, "result");
+  assert.equal(empty.value.result.value.output.length, 0);
+  const maximumWidth = 1_048_576;
+  const maximum = run(ShakeAlgorithm.SHAKE128, maximumWidth);
+  assert.equal(maximum.case, "result");
+  assert.equal(maximum.value.result.case, "shakeExpand");
+  assert.equal(maximum.value.result.value.algorithm, ShakeAlgorithm.SHAKE128);
+  assert.equal(maximum.value.result.value.output.length, maximumWidth);
+  assert.equal(
+    hex(ReallyMeDigest.sha256(maximum.value.result.value.output)),
+    "d694c48f77c24e42cbda2b9b811c3b28506b3a4df1aa1b594072331472789ecc",
+  );
+  for (const [algorithm, length, branch, reason] of [
+    [ShakeAlgorithm.SHAKE128, undefined, "primitive", CryptoErrorReason.PRIMITIVE_INVALID_PARAMETER],
+    [ShakeAlgorithm.SHAKE128, maximumWidth + 1, "primitive", CryptoErrorReason.PRIMITIVE_RESOURCE_LIMIT_EXCEEDED],
+    [ShakeAlgorithm.SHAKE128, 0xffffffff, "primitive", CryptoErrorReason.PRIMITIVE_RESOURCE_LIMIT_EXCEEDED],
+    [1234, 32, "provider", CryptoErrorReason.PROVIDER_UNSUPPORTED_ALGORITHM],
+  ]) {
+    const outcome = run(algorithm, length);
+    assert.equal(outcome.case, "error");
+    assert.equal(outcome.value.error.case, branch);
+    assert.equal(outcome.value.error.value.reason, reason);
+  }
+});
+
+test("NIST SHAKE cases match the public WASM binary operation", () => {
+  for (const [algorithm, directory, expectedCount] of [
+    [ShakeAlgorithm.SHAKE128, "shake-128", 269],
+    [ShakeAlgorithm.SHAKE256, "shake-256", 41],
+  ]) {
+    const cases = externalHashKdfCases(`nist-acvp/hash/${directory}/internalProjection.json`)
+      .filter(({ len, outLen }) => len % 8 === 0 && outLen % 8 === 0);
+    assert.equal(cases.length, expectedCount);
+    for (const vector of cases) {
+      const caseId = `NIST ${directory} case ${vector.tcId}`;
+      const input = bytes(vector.msg);
+      const expected = bytes(vector.md);
+      assert.equal(input.length, vector.len / 8, caseId);
+      assert.equal(expected.length, vector.outLen / 8, caseId);
+      const outcome = executeHashKdfCase("shakeExpand", { algorithm, input, outputLength: expected.length });
+      assert.equal(outcome.case, "result", caseId);
+      assert.equal(outcome.value.result.case, "shakeExpand", caseId);
+      assert.equal(outcome.value.result.value.algorithm, algorithm, caseId);
+      assert.deepEqual(outcome.value.result.value.output, expected, caseId);
+    }
+  }
+});
+
+test("Wycheproof HKDF-SHA512 cases match the public WASM binary operation", () => {
+  const cases = externalHashKdfCases("wycheproof/hkdf_sha512_test.json");
+  assert.equal(cases.length, 83);
+  const widths = new Set([16, 24, 32, 48, 64]);
+  let admitted = 0;
+  for (const vector of cases) {
+    const caseId = `Wycheproof case ${vector.tcId}`;
+    const outcome = executeHashKdfCase("hkdfDerive", {
+      algorithm: { algorithm: { case: "kdf", value: KdfAlgorithm.HKDF_SHA512 } },
+      inputKeyMaterial: bytes(vector.ikm),
+      salt: bytes(vector.salt),
+      info: bytes(vector.info),
+      outputLength: vector.size,
+    });
+    if (widths.has(vector.size)) {
+      assert.equal(vector.result, "valid", caseId);
+      assert.equal(outcome.case, "result", caseId);
+      assert.equal(outcome.value.result.case, "hkdfDerive", caseId);
+      const result = outcome.value.result.value;
+      assert.equal(result.algorithm?.algorithm.case, "kdf", caseId);
+      assert.equal(result.algorithm.algorithm.value, KdfAlgorithm.HKDF_SHA512, caseId);
+      assert.deepEqual(result.outputKeyMaterial, bytes(vector.okm), caseId);
+      admitted += 1;
+    } else {
+      assert.equal(outcome.case, "error", caseId);
+      assert.equal(outcome.value.error.case, "primitive", caseId);
+      assert.equal(outcome.value.error.value.reason, CryptoErrorReason.PRIMITIVE_INVALID_PARAMETER, caseId);
+    }
+  }
+  assert.equal(admitted, 30);
+});
+
+function externalHashKdfCases(path) {
+  const document = JSON.parse(readFileSync(new URL(`../../../vectors/external/${path}`, import.meta.url), "utf8"));
+  return document.testGroups.flatMap(({ tests }) => tests);
+}
+
+function executeHashKdfCase(operationCase, value) {
+  const request = create(CryptoOperationRequestSchema, { operation: { case: operationCase, value } });
+  return fromBinary(
+    CryptoOperationResponseSchema,
+    ReallyMeCrypto.processOperationResponse(toBinary(CryptoOperationRequestSchema, request)),
+  ).outcome;
+}
 
 test("generic facade HKDF rejects invalid inputs and unsupported KDF", () => {
   const salt = bytes("000102030405060708090a0b0c");
@@ -3166,7 +3307,7 @@ test("generic facade unsupported reserved families are exhaustive", () => {
 test("generic facade unsupported KDF routes are exhaustive", () => {
   const empty = new Uint8Array();
   const deriveKeySupported = new Set(["PBKDF2-HMAC-SHA-256", "PBKDF2-HMAC-SHA-512"]);
-  const deriveHkdfSupported = new Set(["HKDF-SHA256", "HKDF-SHA384"]);
+  const deriveHkdfSupported = new Set(["HKDF-SHA256", "HKDF-SHA384", "HKDF-SHA512"]);
   const deriveJwaConcatKdfSupported = new Set(["JWA-CONCAT-KDF-SHA256"]);
   const deriveKmacSupported = new Set(["KMAC256"]);
 

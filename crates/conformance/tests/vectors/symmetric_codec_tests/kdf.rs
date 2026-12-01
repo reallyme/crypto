@@ -129,6 +129,12 @@ fn hkdf_vectors_match_workspace_primitives() -> Result<(), VectorTestError> {
         HkdfSuite::Sha2_384,
         "HKDF-SHA384",
         "SHA-384",
+    )?;
+    verify_hkdf_vector(
+        "hkdf_sha512.json",
+        HkdfSuite::Sha2_512,
+        "HKDF-SHA512",
+        "SHA-512",
     )
 }
 

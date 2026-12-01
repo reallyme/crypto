@@ -48,6 +48,23 @@ key_import_probe!(
 generate_probe!(probe_generate_p256, crypto_p256::generate_p256_keypair);
 generate_probe!(probe_generate_p384, crypto_p384::generate_p384_keypair);
 generate_probe!(probe_generate_p521, crypto_p521::generate_p521_keypair);
+
+#[unsafe(no_mangle)]
+pub fn probe_hkdf_sha512(
+    ikm: &reallyme_crypto::hkdf::HkdfInputKeyMaterial,
+    salt: &reallyme_crypto::hkdf::HkdfSalt,
+    info: &reallyme_crypto::hkdf::HkdfInfo,
+) {
+    // Two SHA-512 blocks retain the previous-block handoff during inspection.
+    let request = reallyme_crypto::hkdf::DeriveRequest {
+        suite: reallyme_crypto::hkdf::HkdfSuite::Sha2_512,
+        ikm,
+        salt: Some(salt),
+        info,
+    };
+    let _ = core::hint::black_box(reallyme_crypto::hkdf::derive::<128>(&request));
+}
+
 binary_probe!(probe_agree_p256, crypto_p256::derive_p256_shared_secret);
 binary_probe!(probe_agree_p384, crypto_p384::derive_p384_shared_secret);
 binary_probe!(probe_agree_p521, crypto_p521::derive_p521_shared_secret);

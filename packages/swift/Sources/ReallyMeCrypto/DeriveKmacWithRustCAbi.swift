@@ -101,7 +101,7 @@ extension ReallyMeCrypto {
         customization: customization,
         outputLength: outputLength
       )
-    case .argon2id, .hkdfSha256, .hkdfSha384, .pbkdf2HmacSha256, .pbkdf2HmacSha512,
+    case .argon2id, .hkdfSha256, .hkdfSha384, .hkdfSha512, .pbkdf2HmacSha256, .pbkdf2HmacSha512,
       .jwaConcatKdfSha256:
       throw ReallyMeCryptoError.unsupportedAlgorithm
     }

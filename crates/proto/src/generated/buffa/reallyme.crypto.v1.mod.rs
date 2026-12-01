@@ -93,6 +93,8 @@ pub mod __buffa {
         reg.register_json_any(super::__CRYPTO_ALGORITHM_IDENTIFIER_JSON_ANY);
         reg.register_json_any(super::__CRYPTO_HASH_REQUEST_JSON_ANY);
         reg.register_json_any(super::__CRYPTO_HASH_RESULT_JSON_ANY);
+        reg.register_json_any(super::__CRYPTO_SHAKE_EXPAND_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__CRYPTO_SHAKE_EXPAND_RESULT_JSON_ANY);
         reg.register_json_any(super::__CRYPTO_INCREMENTAL_HASH_START_REQUEST_JSON_ANY);
         reg.register_json_any(super::__CRYPTO_INCREMENTAL_HASH_UPDATE_REQUEST_JSON_ANY);
         reg.register_json_any(super::__CRYPTO_INCREMENTAL_HASH_UPDATE_RESULT_JSON_ANY);
@@ -478,6 +480,10 @@ pub use self::__buffa::view::CryptoAlgorithmIdentifierView;
 pub use self::__buffa::view::CryptoHashRequestView;
 #[doc(inline)]
 pub use self::__buffa::view::CryptoHashResultView;
+#[doc(inline)]
+pub use self::__buffa::view::CryptoShakeExpandRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::CryptoShakeExpandResultView;
 #[doc(inline)]
 pub use self::__buffa::view::CryptoIncrementalHashStartRequestView;
 #[doc(inline)]

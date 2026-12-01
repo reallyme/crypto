@@ -142,7 +142,7 @@ extension ReallyMeCrypto {
         iterations: iterations,
         outputLength: outputLength
       )
-    case .hkdfSha256, .hkdfSha384, .argon2id, .kmac256, .jwaConcatKdfSha256:
+    case .hkdfSha256, .hkdfSha384, .hkdfSha512, .argon2id, .kmac256, .jwaConcatKdfSha256:
       throw ReallyMeCryptoError.unsupportedAlgorithm
     }
   }
@@ -164,6 +164,13 @@ extension ReallyMeCrypto {
       )
     case .hkdfSha384:
       return try ReallyMeHkdf.deriveSha384(
+        inputKeyMaterial: inputKeyMaterial,
+        salt: salt,
+        info: info,
+        outputLength: outputLength
+      )
+    case .hkdfSha512:
+      return try ReallyMeHkdf.deriveSha512(
         inputKeyMaterial: inputKeyMaterial,
         salt: salt,
         info: info,
@@ -191,7 +198,8 @@ extension ReallyMeCrypto {
         partyVInfo: partyVInfo,
         outputLength: outputLength
       )
-    case .argon2id, .hkdfSha256, .hkdfSha384, .kmac256, .pbkdf2HmacSha256, .pbkdf2HmacSha512:
+    case .argon2id, .hkdfSha256, .hkdfSha384, .hkdfSha512, .kmac256, .pbkdf2HmacSha256,
+      .pbkdf2HmacSha512:
       throw ReallyMeCryptoError.unsupportedAlgorithm
     }
   }

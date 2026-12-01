@@ -94,6 +94,36 @@ fn operation_response_exposes_every_kdf_result_branch() {
 }
 
 #[test]
+fn hkdf_sha512_matches_openssl_and_rejects_an_empty_key() {
+    let request = |ikm: Vec<u8>| {
+        CryptoOperation::HkdfDerive(Box::new(CryptoHkdfDeriveRequest {
+            algorithm: MessageField::some(kdf_identifier(ProtoKdf::KDF_ALGORITHM_HKDF_SHA512)),
+            input_key_material: ikm.into(),
+            salt: (0..=12).collect::<Vec<_>>().into(),
+            info: (0xf0..=0xf9).collect::<Vec<_>>().into(),
+            output_length: 64,
+        }))
+    };
+    let expected = hex::decode(concat!(
+        "832390086cda71fb47625bb5ceb168e4c8e26a1a16ed34d9fc7fe92c148157933",
+        "8da362cb8d9f925d7cbcce0dff7098769cf15959867d571c1715450cb530137",
+    ))
+    .expect("OpenSSL HKDF test vector");
+    assert_result_branch(request(vec![0x0b; 22]), |branch| {
+        matches!(branch, CryptoOperationResultBranch::HkdfDerive(result)
+            if result.output_key_material.as_slice() == expected
+            && result.algorithm.as_option().and_then(|algorithm| algorithm.algorithm.as_ref())
+                == Some(&ProtoAlgorithmBranch::Kdf(ProtoKdf::KDF_ALGORITHM_HKDF_SHA512.into())))
+    });
+    let rejected = process_response(request(Vec::new()));
+    assert!(
+        matches!(rejected.outcome.as_ref(), Some(CryptoOperationOutcome::Error(error))
+        if matches!(error.error.as_ref(), Some(CryptoErrorBranch::Primitive(error))
+            if error.reason.as_known() == Some(CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_KEY)))
+    );
+}
+
+#[test]
 fn operation_response_rejects_unspecified_argon2id_profile_before_derivation() {
     let response = process_response(CryptoOperation::Argon2idDerive(Box::new(
         CryptoArgon2idDeriveRequest {

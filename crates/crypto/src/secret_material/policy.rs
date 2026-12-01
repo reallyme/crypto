@@ -80,6 +80,8 @@ pub enum SecretMaterialOperation {
     RandomSalt = 29,
     /// Public-key encoding or decoding.
     PublicKeyEncoding = 30,
+    /// Extendable-output hashing over potentially sensitive input.
+    ShakeExpand = 32,
 }
 
 /// Ownership, retention, export, and destruction rules for one buffer.
@@ -128,6 +130,7 @@ pub const fn operation_secret_material_policy(
         SecretMaterialOperation::AeadOpen
         | SecretMaterialOperation::KeyUnwrap
         | SecretMaterialOperation::KeyDerivation
+        | SecretMaterialOperation::ShakeExpand
         | SecretMaterialOperation::KeyAgreementSharedSecret
         | SecretMaterialOperation::KemDecapsulate
         | SecretMaterialOperation::HpkeOpen

@@ -58,6 +58,7 @@ const PACKAGE_ALGORITHM_IDENTIFIERS: &[&str] = &[
     // KDF
     "HKDF-SHA256",
     "HKDF-SHA384",
+    "HKDF-SHA512",
     "Argon2id",
     "PBKDF2-HMAC-SHA-256",
     "PBKDF2-HMAC-SHA-512",

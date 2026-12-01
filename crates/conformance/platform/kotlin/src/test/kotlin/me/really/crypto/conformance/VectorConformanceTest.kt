@@ -95,6 +95,7 @@ internal class VectorConformanceTest : VectorConformanceTestSupport() {
                 "chacha20poly1305.json",
                 "hkdf.json",
                 "hkdf_sha384.json",
+                "hkdf_sha512.json",
                 "concat_kdf.json",
                 "hmac.json",
                 "pbkdf2.json",
@@ -259,6 +260,7 @@ internal class VectorConformanceTest : VectorConformanceTestSupport() {
     fun hkdfVectorsMatchBouncyCastle() {
         validateHkdfVector("hkdf.json", SHA256Digest(), "HKDF-SHA256", "SHA-256")
         validateHkdfVector("hkdf_sha384.json", SHA384Digest(), "HKDF-SHA384", "SHA-384")
+        validateHkdfVector("hkdf_sha512.json", SHA512Digest(), "HKDF-SHA512", "SHA-512")
     }
 
     @Test
@@ -592,6 +594,7 @@ internal class VectorConformanceTest : VectorConformanceTestSupport() {
                 "HMAC-SHA-512",
                 "HKDF-SHA256",
                 "HKDF-SHA384",
+                "HKDF-SHA512",
                 "JWA-CONCAT-KDF-SHA256",
                 "KMAC256",
                 "PBKDF2-HMAC-SHA-256",

@@ -18,6 +18,7 @@ impl TryFrom<&CryptoHkdfSuiteIdentifier> for HkdfSuite {
         match identifier.hash.as_known() {
             Some(HashAlgorithm::HASH_ALGORITHM_SHA2_256) => Ok(Self::Sha2_256),
             Some(HashAlgorithm::HASH_ALGORITHM_SHA2_384) => Ok(Self::Sha2_384),
+            Some(HashAlgorithm::HASH_ALGORITHM_SHA2_512) => Ok(Self::Sha2_512),
             Some(HashAlgorithm::HASH_ALGORITHM_SHA3_256) => Ok(Self::Sha3_256),
             _ => Err(UnsupportedProtoAlgorithm),
         }
@@ -31,6 +32,7 @@ impl From<HkdfSuite> for CryptoHkdfSuiteIdentifier {
         let identity = match value {
             HkdfSuite::Sha2_256 => HashAlgorithm::HASH_ALGORITHM_SHA2_256,
             HkdfSuite::Sha2_384 => HashAlgorithm::HASH_ALGORITHM_SHA2_384,
+            HkdfSuite::Sha2_512 => HashAlgorithm::HASH_ALGORITHM_SHA2_512,
             HkdfSuite::Sha3_256 => HashAlgorithm::HASH_ALGORITHM_SHA3_256,
         };
         Self {

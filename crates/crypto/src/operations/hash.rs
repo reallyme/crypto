@@ -9,6 +9,22 @@ use crypto_core::HashAlgorithm;
 use super::OperationError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
+#[cfg(feature = "sha3")]
+/// Expands the input with SHAKE128 into the exact caller-owned output buffer.
+/// The caller retains responsibility for clearing the result when it is secret.
+pub fn shake128_expand_into(input: &[u8], output: &mut [u8]) {
+    let _policy = bind_operation_policy(SecretMaterialOperation::ShakeExpand);
+    crypto_sha3::shake128_expand(input, output);
+}
+
+#[cfg(feature = "sha3")]
+/// Expands the input with SHAKE256 into the exact caller-owned output buffer.
+/// The caller retains responsibility for clearing the result when it is secret.
+pub fn shake256_expand_into(input: &[u8], output: &mut [u8]) {
+    let _policy = bind_operation_policy(SecretMaterialOperation::ShakeExpand);
+    crypto_sha3::shake256_expand(input, output);
+}
+
 /// Compute a digest for the selected hash algorithm.
 ///
 /// The operation layer owns algorithm selection so protobuf, FFI, WASM, and SDK

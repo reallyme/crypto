@@ -337,6 +337,8 @@ export const kdfAlgorithmFromProto = (value: KdfAlgorithm): ReallyMeKdfAlgorithm
       return "HKDF-SHA256";
     case KdfAlgorithm.HKDF_SHA384:
       return "HKDF-SHA384";
+    case KdfAlgorithm.HKDF_SHA512:
+      return "HKDF-SHA512";
     case KdfAlgorithm.KMAC_256:
       return "KMAC256";
     case KdfAlgorithm.ARGON2ID:
@@ -358,6 +360,8 @@ export const kdfAlgorithmToProto = (value: ReallyMeKdfAlgorithm): KdfAlgorithm =
       return KdfAlgorithm.HKDF_SHA256;
     case "HKDF-SHA384":
       return KdfAlgorithm.HKDF_SHA384;
+    case "HKDF-SHA512":
+      return KdfAlgorithm.HKDF_SHA512;
     case "KMAC256":
       return KdfAlgorithm.KMAC_256;
     case "Argon2id":

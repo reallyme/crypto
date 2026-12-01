@@ -94,7 +94,7 @@ extension ReallyMeCrypto {
         iterations: iterations,
         outputLength: outputLength
       )
-    case .hkdfSha256, .hkdfSha384, .kmac256, .jwaConcatKdfSha256:
+    case .hkdfSha256, .hkdfSha384, .hkdfSha512, .kmac256, .jwaConcatKdfSha256:
       throw ReallyMeCryptoError.unsupportedAlgorithm
     }
   }

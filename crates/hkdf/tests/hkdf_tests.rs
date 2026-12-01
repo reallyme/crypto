@@ -109,6 +109,33 @@ fn rfc5869_sha256_case_3_accepts_empty_salt_and_info() -> Result<(), CryptoError
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
+fn sha2_512_reduces_long_salt_and_truncates_the_final_block() -> Result<(), CryptoError> {
+    let ikm = HkdfInputKeyMaterial::from_slice(&[0x0b; 22]);
+    let salt = HkdfSalt::from_slice(&[0xaa; 131]);
+    let info = HkdfInfo::from_slice(&[0x69; 153]);
+    let output = derive::<129>(&DeriveRequest {
+        suite: HkdfSuite::Sha2_512,
+        ikm: &ikm,
+        salt: Some(&salt),
+        info: &info,
+    })?;
+    // OpenSSL 4.1.0 HKDF with SHA512. The salt exceeds the HMAC block
+    // size, and the output ends one byte into the third expansion block.
+    assert_eq!(
+        output.as_bytes(),
+        &hex!(
+            "27aba086c7f408c55e7fd5b05528954080f70fe4c7d3fa18ad697f073b867633"
+            "624663baaaa15ee3d8eb50322c11005777ad9d2b8155a97bef80c8332f2f2049"
+            "5a61131f5c1cd917f1b92659951607dc4923033cc8325885d4d3f033e252bba4"
+            "6ddb8601f8c56aec7e7254cda86700d3c0c7c55eb64c0978acbffa0db7c5dc3f"
+            "3f"
+        )
+    );
+    Ok(())
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
 fn derive_is_deterministic_with_same_inputs() {
     let ikm = HkdfInputKeyMaterial::from_slice(b"root key material");
     let salt = HkdfSalt::from_slice(b"domain salt");

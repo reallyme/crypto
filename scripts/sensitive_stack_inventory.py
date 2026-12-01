@@ -19,6 +19,7 @@ OPERATION_ROOTS = frozenset((
     "probe_group_validate", "probe_group_multiply", "probe_group_public", "probe_group_combine",
     "probe_explicit_import", "probe_explicit_generate", "probe_explicit_sign", "probe_explicit_agree",
     "probe_base_import", "probe_base_generate", "probe_base_seal", "probe_base_open",
+    "probe_hkdf_sha512",
 ))
 OPERATION_ROOTS |= frozenset(
     f"probe_hpke_{kem}_{operation}"

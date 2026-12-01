@@ -66,6 +66,17 @@ public interface CryptoOperationRequestOrBuilder extends
   me.really.crypto.v1.CryptoMacVerifyRequest getMacVerify();
 
   /**
+   * <code>.reallyme.crypto.v1.CryptoShakeExpandRequest shake_expand = 6 [json_name = "shakeExpand"];</code>
+   * @return Whether the shakeExpand field is set.
+   */
+  boolean hasShakeExpand();
+  /**
+   * <code>.reallyme.crypto.v1.CryptoShakeExpandRequest shake_expand = 6 [json_name = "shakeExpand"];</code>
+   * @return The shakeExpand.
+   */
+  me.really.crypto.v1.CryptoShakeExpandRequest getShakeExpand();
+
+  /**
    * <code>.reallyme.crypto.v1.CryptoSignatureGenerateKeyPairRequest signature_generate_key_pair = 10 [json_name = "signatureGenerateKeyPair"];</code>
    * @return Whether the signatureGenerateKeyPair field is set.
    */

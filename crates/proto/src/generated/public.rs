@@ -228,6 +228,8 @@ pub mod reallyme {
             pub use crate::generated::raw::reallyme::crypto::v1::CryptoSecp256k1SignatureTranscodeRequest;
             pub use crate::generated::raw::reallyme::crypto::v1::CryptoShake256ExpandRequest;
             pub use crate::generated::raw::reallyme::crypto::v1::CryptoShake256ExpandResult;
+            pub use crate::generated::raw::reallyme::crypto::v1::CryptoShakeExpandRequest;
+            pub use crate::generated::raw::reallyme::crypto::v1::CryptoShakeExpandResult;
             pub use crate::generated::raw::reallyme::crypto::v1::CryptoSignatureDeriveKeyPairRequest;
             pub use crate::generated::raw::reallyme::crypto::v1::CryptoSignatureGenerateKeyPairRequest;
             pub use crate::generated::raw::reallyme::crypto::v1::CryptoSignatureSignRequest;
@@ -302,6 +304,7 @@ pub mod reallyme {
             pub use crate::generated::raw::reallyme::crypto::v1::RsaPublicKeyDerEncoding;
             pub use crate::generated::raw::reallyme::crypto::v1::SecretMaterialOperation;
             pub use crate::generated::raw::reallyme::crypto::v1::SecretSensitivity;
+            pub use crate::generated::raw::reallyme::crypto::v1::ShakeAlgorithm;
             pub use crate::generated::raw::reallyme::crypto::v1::SignatureAlgorithm;
             pub use crate::generated::raw::reallyme::crypto::v1::ZeroizationPolicy;
             pub mod __buffa {
@@ -484,6 +487,12 @@ pub mod reallyme {
                     pub use crate::generated::raw::reallyme::crypto::v1::CryptoHashResultView;
                     pub type CryptoHashResultOwnedView =
                         crate::GuardedOwnedView<CryptoHashResultView<'static>>;
+                    pub use crate::generated::raw::reallyme::crypto::v1::CryptoShakeExpandRequestView;
+                    pub type CryptoShakeExpandRequestOwnedView =
+                        crate::GuardedOwnedView<CryptoShakeExpandRequestView<'static>>;
+                    pub use crate::generated::raw::reallyme::crypto::v1::CryptoShakeExpandResultView;
+                    pub type CryptoShakeExpandResultOwnedView =
+                        crate::GuardedOwnedView<CryptoShakeExpandResultView<'static>>;
                     pub use crate::generated::raw::reallyme::crypto::v1::CryptoIncrementalHashStartRequestView;
                     pub type CryptoIncrementalHashStartRequestOwnedView =
                         crate::GuardedOwnedView<CryptoIncrementalHashStartRequestView<'static>>;
@@ -1770,6 +1779,12 @@ pub mod reallyme {
             };
             pub use self::__buffa::view::{
                 CryptoShake256ExpandResultOwnedView, CryptoShake256ExpandResultView,
+            };
+            pub use self::__buffa::view::{
+                CryptoShakeExpandRequestOwnedView, CryptoShakeExpandRequestView,
+            };
+            pub use self::__buffa::view::{
+                CryptoShakeExpandResultOwnedView, CryptoShakeExpandResultView,
             };
             pub use self::__buffa::view::{
                 CryptoSignatureDeriveKeyPairRequestOwnedView,

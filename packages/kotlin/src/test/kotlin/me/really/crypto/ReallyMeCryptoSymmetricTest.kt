@@ -4,6 +4,7 @@
 
 package me.really.crypto
 
+import com.google.protobuf.ByteString
 import java.math.BigInteger
 import java.nio.file.Files
 import java.nio.file.Path
@@ -21,13 +22,56 @@ import kotlin.test.assertTrue
 import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
 import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
 import me.really.crypto.v1.CryptoErrorReason
+import me.really.crypto.v1.CryptoOperationRequest
 import me.really.crypto.v1.CryptoOperationResponse
+import me.really.crypto.v1.CryptoShakeExpandRequest
+import me.really.crypto.v1.ShakeAlgorithm
 import org.bouncycastle.asn1.ASN1Encodable
 import org.bouncycastle.asn1.DEROctetString
 import org.bouncycastle.asn1.DERSequence
 import org.junit.jupiter.api.Assumptions.assumeTrue
 
 class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
+    @Test
+    fun shakeExpansionThroughTheGeneratedOperation() {
+        loadCryptoProviderForTest()
+        fun run(algorithm: Int, length: Int?): CryptoOperationResponse {
+            val expand = CryptoShakeExpandRequest.newBuilder()
+                .setAlgorithmValue(algorithm)
+                .setInput(ByteString.copyFromUtf8("abc"))
+            if (length != null) expand.setOutputLength(length)
+            val request = CryptoOperationRequest.newBuilder().setShakeExpand(expand).build()
+            return CryptoOperationResponse.parseFrom(ReallyMeCrypto.processOperationResponse(request.toByteArray()))
+        }
+        val vectors = listOf(
+            ShakeAlgorithm.SHAKE_ALGORITHM_SHAKE128 to "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8",
+            ShakeAlgorithm.SHAKE_ALGORITHM_SHAKE256 to "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739",
+        )
+        for ((algorithm, expected) in vectors) {
+            val response = run(algorithm.number, 32)
+            assertEquals(algorithm, response.result.shakeExpand.algorithm)
+            assertContentEquals(bytes(expected), response.result.shakeExpand.output.toByteArray())
+        }
+        val shake128 = ShakeAlgorithm.SHAKE_ALGORITHM_SHAKE128.number
+        val empty = run(shake128, 0).result.shakeExpand
+        assertEquals(shake128, empty.algorithmValue)
+        assertEquals(0, empty.output.size())
+        val maximumWidth = 1_048_576
+        val maximum = run(shake128, maximumWidth).result.shakeExpand
+        assertEquals(shake128, maximum.algorithmValue)
+        assertEquals(maximumWidth, maximum.output.size())
+        assertContentEquals(
+            bytes("d694c48f77c24e42cbda2b9b811c3b28506b3a4df1aa1b594072331472789ecc"),
+            ReallyMeDigest.sha256(maximum.output.toByteArray()),
+        )
+        assertEquals(CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PARAMETER, run(shake128, null).error.primitive.reason)
+        assertEquals(
+            CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
+            run(shake128, maximumWidth + 1).error.primitive.reason,
+        )
+        assertEquals(CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_ALGORITHM, run(1234, 32).error.provider.reason)
+    }
+
     @Test
     fun aeadFacadeNeverReturnsPlaintextForTamperedRecords() {
         loadCryptoProviderForTest()
@@ -627,6 +671,10 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
                 info,
                 42,
             ),
+        )
+        assertContentEquals(
+            bytes("832390086cda71fb47625bb5ceb168e4c8e26a1a16ed34d9fc7fe92c1481579338da362cb8d9f925d7cb"),
+            ReallyMeCrypto.deriveHkdf(ReallyMeKdfAlgorithm.HKDF_SHA512, inputKeyMaterial, salt, info, 42),
         )
     }
 

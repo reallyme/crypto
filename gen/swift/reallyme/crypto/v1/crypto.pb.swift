@@ -1149,6 +1149,46 @@ public nonisolated enum ReallyMeProtoHashAlgorithm: SwiftProtobuf.Enum, Swift.Ca
 
 }
 
+/// ShakeAlgorithm identifies the FIPS 202 extendable-output functions. These
+/// selectors carry no fixed digest width. The caller requests the output length.
+public nonisolated enum ReallyMeProtoShakeAlgorithm: SwiftProtobuf.Enum, Swift.CaseIterable {
+  public typealias RawValue = Int
+  case unspecified // = 0
+  case shake128 // = 100
+  case shake256 // = 110
+  case UNRECOGNIZED(Int)
+
+  public init() {
+    self = .unspecified
+  }
+
+  public init?(rawValue: Int) {
+    switch rawValue {
+    case 0: self = .unspecified
+    case 100: self = .shake128
+    case 110: self = .shake256
+    default: self = .UNRECOGNIZED(rawValue)
+    }
+  }
+
+  public var rawValue: Int {
+    switch self {
+    case .unspecified: return 0
+    case .shake128: return 100
+    case .shake256: return 110
+    case .UNRECOGNIZED(let i): return i
+    }
+  }
+
+  // The compiler won't synthesize support with the UNRECOGNIZED case.
+  public static let allCases: [ReallyMeProtoShakeAlgorithm] = [
+    .unspecified,
+    .shake128,
+    .shake256,
+  ]
+
+}
+
 /// MacAlgorithm identifies message-authentication-code suites. Values 100-199
 /// are HMAC suites over SHA-2.
 public nonisolated enum ReallyMeProtoMacAlgorithm: SwiftProtobuf.Enum, Swift.CaseIterable {
@@ -1207,6 +1247,7 @@ public nonisolated enum ReallyMeProtoKdfAlgorithm: SwiftProtobuf.Enum, Swift.Cas
   case unspecified // = 0
   case hkdfSha256 // = 100
   case hkdfSha384 // = 110
+  case hkdfSha512 // = 120
   case argon2ID // = 200
   case pbkdf2HmacSha256 // = 300
   case pbkdf2HmacSha512 // = 310
@@ -1223,6 +1264,7 @@ public nonisolated enum ReallyMeProtoKdfAlgorithm: SwiftProtobuf.Enum, Swift.Cas
     case 0: self = .unspecified
     case 100: self = .hkdfSha256
     case 110: self = .hkdfSha384
+    case 120: self = .hkdfSha512
     case 200: self = .argon2ID
     case 300: self = .pbkdf2HmacSha256
     case 310: self = .pbkdf2HmacSha512
@@ -1237,6 +1279,7 @@ public nonisolated enum ReallyMeProtoKdfAlgorithm: SwiftProtobuf.Enum, Swift.Cas
     case .unspecified: return 0
     case .hkdfSha256: return 100
     case .hkdfSha384: return 110
+    case .hkdfSha512: return 120
     case .argon2ID: return 200
     case .pbkdf2HmacSha256: return 300
     case .pbkdf2HmacSha512: return 310
@@ -1251,6 +1294,7 @@ public nonisolated enum ReallyMeProtoKdfAlgorithm: SwiftProtobuf.Enum, Swift.Cas
     .unspecified,
     .hkdfSha256,
     .hkdfSha384,
+    .hkdfSha512,
     .argon2ID,
     .pbkdf2HmacSha256,
     .pbkdf2HmacSha512,
@@ -2027,6 +2071,14 @@ public nonisolated struct ReallyMeProtoCryptoOperationRequest: Sendable {
     set {operation = .macVerify(newValue)}
   }
 
+  public var shakeExpand: ReallyMeProtoCryptoShakeExpandRequest {
+    get {
+      if case .shakeExpand(let v)? = operation {return v}
+      return ReallyMeProtoCryptoShakeExpandRequest()
+    }
+    set {operation = .shakeExpand(newValue)}
+  }
+
   public var signatureGenerateKeyPair: ReallyMeProtoCryptoSignatureGenerateKeyPairRequest {
     get {
       if case .signatureGenerateKeyPair(let v)? = operation {return v}
@@ -2251,6 +2303,7 @@ public nonisolated struct ReallyMeProtoCryptoOperationRequest: Sendable {
     case aeadOpen(ReallyMeProtoCryptoAeadOpenRequest)
     case macAuthenticate(ReallyMeProtoCryptoMacAuthenticateRequest)
     case macVerify(ReallyMeProtoCryptoMacVerifyRequest)
+    case shakeExpand(ReallyMeProtoCryptoShakeExpandRequest)
     case signatureGenerateKeyPair(ReallyMeProtoCryptoSignatureGenerateKeyPairRequest)
     case signatureDeriveKeyPair(ReallyMeProtoCryptoSignatureDeriveKeyPairRequest)
     case signatureSign(ReallyMeProtoCryptoSignatureSignRequest)
@@ -2374,6 +2427,14 @@ public nonisolated struct ReallyMeProtoCryptoOperationResult: Sendable {
       return ReallyMeProtoCryptoVerificationResult()
     }
     set {result = .macVerify(newValue)}
+  }
+
+  public var shakeExpand: ReallyMeProtoCryptoShakeExpandResult {
+    get {
+      if case .shakeExpand(let v)? = result {return v}
+      return ReallyMeProtoCryptoShakeExpandResult()
+    }
+    set {result = .shakeExpand(newValue)}
   }
 
   public var signatureGenerateKeyPair: ReallyMeProtoCryptoKeyPair {
@@ -2600,6 +2661,7 @@ public nonisolated struct ReallyMeProtoCryptoOperationResult: Sendable {
     case aeadOpen(ReallyMeProtoCryptoAeadOpenResult)
     case macAuthenticate(ReallyMeProtoCryptoMacAuthenticateResult)
     case macVerify(ReallyMeProtoCryptoVerificationResult)
+    case shakeExpand(ReallyMeProtoCryptoShakeExpandResult)
     case signatureGenerateKeyPair(ReallyMeProtoCryptoKeyPair)
     case signatureDeriveKeyPair(ReallyMeProtoCryptoKeyPair)
     case signatureSign(ReallyMeProtoCryptoSignatureSignResult)
@@ -2784,7 +2846,7 @@ public nonisolated struct ReallyMeProtoHpkeSuiteIdentifier: Sendable {
 }
 
 /// CryptoHkdfSuiteIdentifier is metadata for the direct HKDF primitive. The
-/// hash field is the existing HashAlgorithm subset SHA2-256, SHA2-384 and
+/// hash field is the HashAlgorithm subset SHA2-256, SHA2-384, SHA2-512 and
 /// SHA3-256. SHA3-256 recognition does not enable its optional implementation
 /// or add an executable KdfAlgorithm selector or provider capability.
 public nonisolated struct ReallyMeProtoCryptoHkdfSuiteIdentifier: Sendable {
@@ -3848,6 +3910,53 @@ public nonisolated struct ReallyMeProtoCryptoHashResult: Sendable {
   public init() {}
 
   fileprivate var _algorithm: ReallyMeProtoCryptoAlgorithmIdentifier? = nil
+}
+
+/// Standalone FIPS 202 SHAKE expansion over the exact input bytes. Both input
+/// and output can contain sensitive material. The operation requires the output
+/// length in octets, accepts an explicit zero, and rejects lengths above the
+/// SHAKE_EXPAND_MAX_OUTPUT_LENGTH resource limit before allocating output.
+public nonisolated struct ReallyMeProtoCryptoShakeExpandRequest: Sendable {
+  // Security post-processing: protobuf bytes can contain secrets or PII.
+  public var debugDescription: String { "ReallyMeProtoCryptoShakeExpandRequest(<redacted>)" }
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var algorithm: ReallyMeProtoShakeAlgorithm = .unspecified
+
+  public var input: Data = Data()
+
+  public var outputLength: UInt32 {
+    get {_outputLength ?? 0}
+    set {_outputLength = newValue}
+  }
+  /// Returns true if `outputLength` has been explicitly set.
+  public var hasOutputLength: Bool {self._outputLength != nil}
+  /// Clears the value of `outputLength`. Subsequent reads from it will return its default value.
+  public mutating func clearOutputLength() {self._outputLength = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+
+  fileprivate var _outputLength: UInt32? = nil
+}
+
+public nonisolated struct ReallyMeProtoCryptoShakeExpandResult: Sendable {
+  // Security post-processing: protobuf bytes can contain secrets or PII.
+  public var debugDescription: String { "ReallyMeProtoCryptoShakeExpandResult(<redacted>)" }
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var algorithm: ReallyMeProtoShakeAlgorithm = .unspecified
+
+  public var output: Data = Data()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 /// Incremental hashing is a local, exclusively owned SDK lifecycle. A successful
@@ -8599,12 +8708,16 @@ nonisolated extension ReallyMeProtoHashAlgorithm: SwiftProtobuf._ProtoNameProvid
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0HASH_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}HASH_ALGORITHM_SHA2_256\0\u{2}\u{a}HASH_ALGORITHM_SHA2_384\0\u{2}\u{a}HASH_ALGORITHM_SHA2_512\0\u{2}P\u{1}HASH_ALGORITHM_SHA3_224\0\u{2}\u{a}HASH_ALGORITHM_SHA3_256\0\u{2}\u{a}HASH_ALGORITHM_SHA3_384\0\u{2}\u{a}HASH_ALGORITHM_SHA3_512\0")
 }
 
+nonisolated extension ReallyMeProtoShakeAlgorithm: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0SHAKE_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}SHAKE_ALGORITHM_SHAKE128\0\u{2}\u{a}SHAKE_ALGORITHM_SHAKE256\0")
+}
+
 nonisolated extension ReallyMeProtoMacAlgorithm: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0MAC_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}MAC_ALGORITHM_HMAC_SHA256\0\u{2}\u{a}MAC_ALGORITHM_HMAC_SHA384\0\u{2}\u{a}MAC_ALGORITHM_HMAC_SHA512\0")
 }
 
 nonisolated extension ReallyMeProtoKdfAlgorithm: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0KDF_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}KDF_ALGORITHM_HKDF_SHA256\0\u{2}\u{a}KDF_ALGORITHM_HKDF_SHA384\0\u{2}Z\u{1}KDF_ALGORITHM_ARGON2ID\0\u{2}d\u{1}KDF_ALGORITHM_PBKDF2_HMAC_SHA256\0\u{2}\u{a}KDF_ALGORITHM_PBKDF2_HMAC_SHA512\0\u{2}Z\u{1}KDF_ALGORITHM_JWA_CONCAT_KDF_SHA256\0\u{2}d\u{1}KDF_ALGORITHM_KMAC_256\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0KDF_ALGORITHM_UNSPECIFIED\0\u{2}d\u{1}KDF_ALGORITHM_HKDF_SHA256\0\u{2}\u{a}KDF_ALGORITHM_HKDF_SHA384\0\u{2}\u{a}KDF_ALGORITHM_HKDF_SHA512\0\u{2}P\u{1}KDF_ALGORITHM_ARGON2ID\0\u{2}d\u{1}KDF_ALGORITHM_PBKDF2_HMAC_SHA256\0\u{2}\u{a}KDF_ALGORITHM_PBKDF2_HMAC_SHA512\0\u{2}Z\u{1}KDF_ALGORITHM_JWA_CONCAT_KDF_SHA256\0\u{2}d\u{1}KDF_ALGORITHM_KMAC_256\0")
 }
 
 nonisolated extension ReallyMeProtoArgon2idKdfVersion: SwiftProtobuf._ProtoNameProviding {
@@ -8831,7 +8944,7 @@ nonisolated extension ReallyMeProtoCryptoBackendError: SwiftProtobuf.Message, Sw
 
 nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CryptoOperationRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}hash\0\u{3}aead_seal\0\u{3}aead_open\0\u{3}mac_authenticate\0\u{3}mac_verify\0\u{4}\u{5}signature_generate_key_pair\0\u{3}signature_derive_key_pair\0\u{3}signature_sign\0\u{3}signature_verify\0\u{3}bip340_schnorr_sign\0\u{3}rsa_verify\0\u{4}\u{5}key_agreement_derive_shared_secret\0\u{3}key_agreement_derive_key_pair\0\u{4}\u{9}kem_generate_key_pair\0\u{3}kem_encapsulate\0\u{3}kem_decapsulate\0\u{3}kem_derive_key_pair\0\u{4}\u{7}hkdf_derive\0\u{3}kdf_derive_key\0\u{3}jwa_concat_kdf_sha256_derive\0\u{3}kmac256_derive\0\u{3}argon2id_derive\0\u{4}\u{6}key_wrap\0\u{3}key_unwrap\0\u{4}\u{9}hpke_seal\0\u{3}hpke_open\0\u{3}hpke_generate_key_pair\0\u{3}hpke_derive_key_pair\0\u{3}hpke_sender_export\0\u{3}hpke_receiver_export\0\u{3}hpke_psk_seal\0\u{3}hpke_psk_open\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}hash\0\u{3}aead_seal\0\u{3}aead_open\0\u{3}mac_authenticate\0\u{3}mac_verify\0\u{3}shake_expand\0\u{4}\u{4}signature_generate_key_pair\0\u{3}signature_derive_key_pair\0\u{3}signature_sign\0\u{3}signature_verify\0\u{3}bip340_schnorr_sign\0\u{3}rsa_verify\0\u{4}\u{5}key_agreement_derive_shared_secret\0\u{3}key_agreement_derive_key_pair\0\u{4}\u{9}kem_generate_key_pair\0\u{3}kem_encapsulate\0\u{3}kem_decapsulate\0\u{3}kem_derive_key_pair\0\u{4}\u{7}hkdf_derive\0\u{3}kdf_derive_key\0\u{3}jwa_concat_kdf_sha256_derive\0\u{3}kmac256_derive\0\u{3}argon2id_derive\0\u{4}\u{6}key_wrap\0\u{3}key_unwrap\0\u{4}\u{9}hpke_seal\0\u{3}hpke_open\0\u{3}hpke_generate_key_pair\0\u{3}hpke_derive_key_pair\0\u{3}hpke_sender_export\0\u{3}hpke_receiver_export\0\u{3}hpke_psk_seal\0\u{3}hpke_psk_open\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -8902,6 +9015,19 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.operation = .macVerify(v)
+        }
+      }()
+      case 6: try {
+        var v: ReallyMeProtoCryptoShakeExpandRequest?
+        var hadOneofValue = false
+        if let current = self.operation {
+          hadOneofValue = true
+          if case .shakeExpand(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.operation = .shakeExpand(v)
         }
       }()
       case 10: try {
@@ -9286,6 +9412,10 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
       guard case .macVerify(let v)? = self.operation else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
     }()
+    case .shakeExpand?: try {
+      guard case .shakeExpand(let v)? = self.operation else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
+    }()
     case .signatureGenerateKeyPair?: try {
       guard case .signatureGenerateKeyPair(let v)? = self.operation else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
@@ -9475,7 +9605,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResponse: SwiftProtobuf.Messag
 
 nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CryptoOperationResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}hash\0\u{3}aead_seal\0\u{3}aead_open\0\u{3}mac_authenticate\0\u{3}mac_verify\0\u{4}\u{5}signature_generate_key_pair\0\u{3}signature_derive_key_pair\0\u{3}signature_sign\0\u{3}signature_verify\0\u{3}bip340_schnorr_sign\0\u{3}rsa_verify\0\u{4}\u{5}key_agreement_derive_shared_secret\0\u{3}key_agreement_derive_key_pair\0\u{4}\u{9}kem_generate_key_pair\0\u{3}kem_encapsulate\0\u{3}kem_decapsulate\0\u{3}kem_derive_key_pair\0\u{4}\u{7}hkdf_derive\0\u{3}kdf_derive_key\0\u{3}jwa_concat_kdf_sha256_derive\0\u{3}kmac256_derive\0\u{3}argon2id_derive\0\u{4}\u{6}key_wrap\0\u{3}key_unwrap\0\u{4}\u{9}hpke_seal\0\u{3}hpke_open\0\u{3}hpke_generate_key_pair\0\u{3}hpke_derive_key_pair\0\u{3}hpke_sender_export\0\u{3}hpke_receiver_export\0\u{3}hpke_psk_seal\0\u{3}hpke_psk_open\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}hash\0\u{3}aead_seal\0\u{3}aead_open\0\u{3}mac_authenticate\0\u{3}mac_verify\0\u{3}shake_expand\0\u{4}\u{4}signature_generate_key_pair\0\u{3}signature_derive_key_pair\0\u{3}signature_sign\0\u{3}signature_verify\0\u{3}bip340_schnorr_sign\0\u{3}rsa_verify\0\u{4}\u{5}key_agreement_derive_shared_secret\0\u{3}key_agreement_derive_key_pair\0\u{4}\u{9}kem_generate_key_pair\0\u{3}kem_encapsulate\0\u{3}kem_decapsulate\0\u{3}kem_derive_key_pair\0\u{4}\u{7}hkdf_derive\0\u{3}kdf_derive_key\0\u{3}jwa_concat_kdf_sha256_derive\0\u{3}kmac256_derive\0\u{3}argon2id_derive\0\u{4}\u{6}key_wrap\0\u{3}key_unwrap\0\u{4}\u{9}hpke_seal\0\u{3}hpke_open\0\u{3}hpke_generate_key_pair\0\u{3}hpke_derive_key_pair\0\u{3}hpke_sender_export\0\u{3}hpke_receiver_export\0\u{3}hpke_psk_seal\0\u{3}hpke_psk_open\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -9546,6 +9676,19 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         if let v = v {
           if hadOneofValue {try decoder.handleConflictingOneOf()}
           self.result = .macVerify(v)
+        }
+      }()
+      case 6: try {
+        var v: ReallyMeProtoCryptoShakeExpandResult?
+        var hadOneofValue = false
+        if let current = self.result {
+          hadOneofValue = true
+          if case .shakeExpand(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.result = .shakeExpand(v)
         }
       }()
       case 10: try {
@@ -9929,6 +10072,10 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
     case .macVerify?: try {
       guard case .macVerify(let v)? = self.result else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    }()
+    case .shakeExpand?: try {
+      guard case .shakeExpand(let v)? = self.result else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 6)
     }()
     case .signatureGenerateKeyPair?: try {
       guard case .signatureGenerateKeyPair(let v)? = self.result else { preconditionFailure() }
@@ -11854,6 +12001,85 @@ nonisolated extension ReallyMeProtoCryptoHashResult: SwiftProtobuf.Message, Swif
   public static func ==(lhs: ReallyMeProtoCryptoHashResult, rhs: ReallyMeProtoCryptoHashResult) -> Bool {
     if lhs._algorithm != rhs._algorithm {return false}
     if lhs.digest != rhs.digest {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension ReallyMeProtoCryptoShakeExpandRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CryptoShakeExpandRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}algorithm\0\u{1}input\0\u{3}output_length\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.algorithm) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.input) }()
+      case 3: try { try decoder.decodeSingularUInt32Field(value: &self._outputLength) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if self.algorithm != .unspecified {
+      try visitor.visitSingularEnumField(value: self.algorithm, fieldNumber: 1)
+    }
+    if !self.input.isEmpty {
+      try visitor.visitSingularBytesField(value: self.input, fieldNumber: 2)
+    }
+    try { if let v = self._outputLength {
+      try visitor.visitSingularUInt32Field(value: v, fieldNumber: 3)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ReallyMeProtoCryptoShakeExpandRequest, rhs: ReallyMeProtoCryptoShakeExpandRequest) -> Bool {
+    if lhs.algorithm != rhs.algorithm {return false}
+    if lhs.input != rhs.input {return false}
+    if lhs._outputLength != rhs._outputLength {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension ReallyMeProtoCryptoShakeExpandResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".CryptoShakeExpandResult"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}algorithm\0\u{1}output\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.algorithm) }()
+      case 2: try { try decoder.decodeSingularBytesField(value: &self.output) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.algorithm != .unspecified {
+      try visitor.visitSingularEnumField(value: self.algorithm, fieldNumber: 1)
+    }
+    if !self.output.isEmpty {
+      try visitor.visitSingularBytesField(value: self.output, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: ReallyMeProtoCryptoShakeExpandResult, rhs: ReallyMeProtoCryptoShakeExpandResult) -> Bool {
+    if lhs.algorithm != rhs.algorithm {return false}
+    if lhs.output != rhs.output {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

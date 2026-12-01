@@ -9,6 +9,7 @@
   "owners": [
     { "id": "operation.proto.process", "description": "Structured generated-protobuf operation request processing and its ProtoJSON request route." },
     { "id": "operation.hash.digest", "semantic_owner_path": "crates/crypto/src/operations/hash.rs", "description": "Hash digest operations." },
+    { "id": "operation.shake.expand", "semantic_owner_path": "crates/crypto/src/operations/hash.rs", "description": "FIPS 202 SHAKE expansion into an explicit output length." },
     { "id": "operation.constant_time.equal", "semantic_owner_path": "crates/crypto/src/operations/constant_time.rs", "description": "Constant-time equality and verification operations." },
     { "id": "operation.random.generate", "semantic_owner_path": "crates/crypto/src/operations/random.rs", "description": "CSPRNG byte, nonce, and salt generation." },
     { "id": "operation.mac.authenticate", "description": "MAC tag generation." },
@@ -170,6 +171,7 @@
         "operation.hpke.psk_seal": ["hpke::seal_psk"],
         "operation.hpke.psk_open": ["hpke::open_psk"],
         "operation.hash.digest": ["sha2::digest", "sha2::digest_sha2_384", "sha2::digest_sha2_512", "sha3::digest", "sha3::digest_sha3_224", "sha3::digest_sha3_384", "sha3::digest_sha3_512"],
+        "operation.shake.expand": ["sha3::shake128_expand_into", "sha3::shake256_expand_into"],
         "operation.key_encoding.private_key": ["p256::private_key_from_pem", "p256::private_key_from_pkcs8_der", "p256::private_key_from_pkcs8_pem", "p256::private_key_from_sec1_der", "p256::private_key_from_sec1_pem"],
         "operation.signature.encoding": ["p256::p256_ecdsa_der_to_jose_signature", "p256::p256_ecdsa_jose_signature_to_der", "p256::normalize_p256_ecdsa_der_low_s", "p256::normalize_p256_ecdsa_jose_signature_low_s", "secp256k1::secp256k1_ecdsa_der_to_jose_signature", "secp256k1::secp256k1_ecdsa_jose_signature_to_der"],
         "operation.platform_key.lifecycle": ["p256::encode_se_handle", "p256::decode_se_handle"],
@@ -195,6 +197,7 @@
       "path": "crates/proto/proto/reallyme/crypto/v1/crypto.proto",
       "symbols_by_owner": {
         "operation.hash.digest": ["CryptoOperationRequest.hash"],
+        "operation.shake.expand": ["CryptoOperationRequest.shake_expand"],
         "operation.aead.seal": ["CryptoOperationRequest.aead_seal"],
         "operation.aead.open": ["CryptoOperationRequest.aead_open"],
         "operation.mac.authenticate": ["CryptoOperationRequest.mac_authenticate"],
@@ -231,6 +234,7 @@
       "path": "crates/crypto/src/operation_contract/request.rs; crates/crypto/src/operation_contract/request_signature.rs",
       "symbols_by_owner": {
         "operation.hash.digest": ["CryptoOperation::Hash => process_hash"],
+        "operation.shake.expand": ["CryptoOperation::ShakeExpand => process_shake_expand"],
         "operation.aead.seal": ["CryptoOperation::AeadSeal => process_aead_seal"],
         "operation.aead.open": ["CryptoOperation::AeadOpen => process_aead_open"],
         "operation.mac.authenticate": ["CryptoOperation::MacAuthenticate => process_mac_authenticate"],
@@ -542,6 +546,7 @@
         ],
         "operation.kdf.derive": [
           "ReallyMeHkdf.static.deriveSha256(inputKeyMaterial:salt:info:outputLength:)",
+          "ReallyMeHkdf.static.deriveSha512(inputKeyMaterial:salt:info:outputLength:)",
           "ReallyMeJwaConcatKdf.static.deriveSha256(sharedSecret:algorithmId:partyUInfo:partyVInfo:outputLength:)",
           "ReallyMePbkdf2.static.deriveHmacSha256(password:salt:iterations:outputLength:)",
           "ReallyMePbkdf2.static.deriveHmacSha512(password:salt:iterations:outputLength:)",
@@ -755,7 +760,7 @@
         "operation.key_wrap.unwrap": ["ReallyMeAesKw.unwrapKey"],
         "operation.mac.authenticate": ["ReallyMeHmac.authenticateSha256", "ReallyMeHmac.authenticateSha512"],
         "operation.mac.verify": ["ReallyMeHmac.verifySha256", "ReallyMeHmac.verifySha512"],
-        "operation.kdf.derive": ["ReallyMeArgon2id.deriveKey", "ReallyMePbkdf2.deriveHmacSha256", "ReallyMePbkdf2.deriveHmacSha512", "ReallyMeHkdf.deriveSha256", "ReallyMeJwaConcatKdf.deriveSha256", "ReallyMeKmac.deriveKmac256"],
+        "operation.kdf.derive": ["ReallyMeArgon2id.deriveKey", "ReallyMePbkdf2.deriveHmacSha256", "ReallyMePbkdf2.deriveHmacSha512", "ReallyMeHkdf.deriveSha256", "ReallyMeHkdf.deriveSha512", "ReallyMeJwaConcatKdf.deriveSha256", "ReallyMeKmac.deriveKmac256"],
         "operation.signature.generate_key_pair": ["ReallyMeEd25519.generateKeyPair", "ReallyMeP256Ecdsa.generateKeyPair", "ReallyMeP384Ecdsa.generateKeyPair", "ReallyMeP521Ecdsa.generateKeyPair", "ReallyMeSecp256k1.generateKeyPair", "ReallyMeBip340Schnorr.generateKeyPair", "ReallyMeMlDsa.generateKeyPair", "ReallyMeSlhDsa.generateKeyPair"],
         "operation.signature.derive_key_pair": ["ReallyMeEd25519.deriveKeyPair", "ReallyMeP256Ecdsa.deriveKeyPair", "ReallyMeP384Ecdsa.deriveKeyPair", "ReallyMeP521Ecdsa.deriveKeyPair", "ReallyMeSecp256k1.deriveKeyPair", "ReallyMeBip340Schnorr.deriveKeyPair", "ReallyMeMlDsa.deriveKeyPair", "ReallyMeSlhDsa.deriveKeyPair"],
         "operation.signature.derive_public_key": ["ReallyMeEd25519.derivePublicKey", "ReallyMeP256Ecdsa.derivePublicKey", "ReallyMeP384Ecdsa.derivePublicKey", "ReallyMeP521Ecdsa.derivePublicKey", "ReallyMeSecp256k1.derivePublicKey", "ReallyMeBip340Schnorr.derivePublicKey", "ReallyMeMlDsa.derivePublicKey"],
@@ -878,7 +883,7 @@
         "operation.key_wrap.unwrap": ["ReallyMeAesKw.unwrapKey", "ReallyMeAesKw.unwrapKeyWithProvider"],
         "operation.mac.authenticate": ["ReallyMeHmac.authenticateSha256", "ReallyMeHmac.authenticateSha512"],
         "operation.mac.verify": ["ReallyMeHmac.verifySha256", "ReallyMeHmac.verifySha512"],
-        "operation.kdf.derive": ["ReallyMeArgon2id.deriveKey", "ReallyMeArgon2id.deriveKeyWithProvider", "ReallyMePbkdf2.deriveHmacSha256", "ReallyMePbkdf2.deriveHmacSha512", "ReallyMeHkdf.deriveSha256", "ReallyMeJwaConcatKdf.deriveSha256", "ReallyMeKmac.deriveKmac256", "ReallyMeKmac.deriveKmac256WithProvider"],
+        "operation.kdf.derive": ["ReallyMeArgon2id.deriveKey", "ReallyMeArgon2id.deriveKeyWithProvider", "ReallyMePbkdf2.deriveHmacSha256", "ReallyMePbkdf2.deriveHmacSha512", "ReallyMeHkdf.deriveSha256", "ReallyMeHkdf.deriveSha512", "ReallyMeJwaConcatKdf.deriveSha256", "ReallyMeKmac.deriveKmac256", "ReallyMeKmac.deriveKmac256WithProvider"],
         "operation.signature.generate_key_pair": ["ReallyMeEd25519.generateKeyPair", "ReallyMeP256Ecdsa.generateKeyPair", "ReallyMeP384Ecdsa.generateKeyPair", "ReallyMeP521Ecdsa.generateKeyPair", "ReallyMeSecp256k1.generateKeyPair", "ReallyMeBip340Schnorr.generateKeyPair", "ReallyMeMlDsa.generateKeyPair", "ReallyMeMlDsa.generateKeyPairWithProvider", "ReallyMeSlhDsa.generateKeyPair", "ReallyMeSlhDsa.generateKeyPairWithProvider"],
         "operation.signature.derive_key_pair": ["ReallyMeEd25519.deriveKeyPair", "ReallyMeP256Ecdsa.deriveKeyPair", "ReallyMeP384Ecdsa.deriveKeyPair", "ReallyMeP521Ecdsa.deriveKeyPair", "ReallyMeSecp256k1.deriveKeyPair", "ReallyMeBip340Schnorr.deriveKeyPair", "ReallyMeMlDsa.deriveKeyPair", "ReallyMeMlDsa.deriveKeyPairWithProvider", "deriveSlhDsaSha2128sKeypairForTest", "deriveSlhDsaSha2128sKeypairWithProviderForTest"],
         "operation.signature.derive_public_key": ["ReallyMeEd25519.derivePublicKey", "ReallyMeP256Ecdsa.derivePublicKey", "ReallyMeP384Ecdsa.derivePublicKey", "ReallyMeP521Ecdsa.derivePublicKey", "ReallyMeSecp256k1.derivePublicKey", "ReallyMeBip340Schnorr.derivePublicKey"],

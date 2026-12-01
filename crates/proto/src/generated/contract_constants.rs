@@ -731,6 +731,8 @@ pub mod sha3 {
     pub const SHA3_384_DIGEST_LENGTH: usize = 48;
     /// Exact bytes value declared by the schema.
     pub const SHA3_512_DIGEST_LENGTH: usize = 64;
+    /// Exact bytes value declared by the schema.
+    pub const SHAKE_EXPAND_MAX_OUTPUT_LENGTH: usize = 1048576;
 }
 
 /// Immutable `sha3_256` contract constants.

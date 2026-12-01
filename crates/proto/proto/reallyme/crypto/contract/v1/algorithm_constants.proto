@@ -940,6 +940,12 @@ option (reallyme.crypto.contract.v1.constant_registry) = {
       unit: UNIT_BYTES
       unsigned_value: 64
     }
+    constants: {
+      native_name: "SHAKE_EXPAND_MAX_OUTPUT_LENGTH"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 1048576
+    }
   }
   modules: {
     native_module: "sha3_256"

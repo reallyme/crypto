@@ -8,7 +8,7 @@ package me.really.crypto.v1;
 /**
  * <pre>
  * CryptoHkdfSuiteIdentifier is metadata for the direct HKDF primitive. The
- * hash field is the existing HashAlgorithm subset SHA2-256, SHA2-384 and
+ * hash field is the HashAlgorithm subset SHA2-256, SHA2-384, SHA2-512 and
  * SHA3-256. SHA3-256 recognition does not enable its optional implementation
  * or add an executable KdfAlgorithm selector or provider capability.
  * </pre>
@@ -158,7 +158,7 @@ public  final class CryptoHkdfSuiteIdentifier extends
   /**
    * <pre>
    * CryptoHkdfSuiteIdentifier is metadata for the direct HKDF primitive. The
-   * hash field is the existing HashAlgorithm subset SHA2-256, SHA2-384 and
+   * hash field is the HashAlgorithm subset SHA2-256, SHA2-384, SHA2-512 and
    * SHA3-256. SHA3-256 recognition does not enable its optional implementation
    * or add an executable KdfAlgorithm selector or provider capability.
    * </pre>

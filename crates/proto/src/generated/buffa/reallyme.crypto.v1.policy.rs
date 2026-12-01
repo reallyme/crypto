@@ -1990,6 +1990,8 @@ pub enum SecretMaterialOperation {
     SECRET_MATERIAL_OPERATION_CONSTANT_TIME_COMPARE = 200i32,
     /// Cryptographic hashing.
     SECRET_MATERIAL_OPERATION_HASH = 300i32,
+    /// SHAKE expansion with caller-controlled output width.
+    SECRET_MATERIAL_OPERATION_SHAKE_EXPAND = 310i32,
     /// Message authentication tag generation.
     SECRET_MATERIAL_OPERATION_MAC_AUTHENTICATE = 400i32,
     /// Message authentication tag verification.
@@ -2063,6 +2065,9 @@ impl SecretMaterialOperation {
     ///Idiomatic alias for [`Self::SECRET_MATERIAL_OPERATION_HASH`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const Hash: Self = Self::SECRET_MATERIAL_OPERATION_HASH;
+    ///Idiomatic alias for [`Self::SECRET_MATERIAL_OPERATION_SHAKE_EXPAND`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const ShakeExpand: Self = Self::SECRET_MATERIAL_OPERATION_SHAKE_EXPAND;
     ///Idiomatic alias for [`Self::SECRET_MATERIAL_OPERATION_MAC_AUTHENTICATE`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const MacAuthenticate: Self = Self::SECRET_MATERIAL_OPERATION_MAC_AUTHENTICATE;
@@ -2204,6 +2209,11 @@ impl ::buffa::Enumeration for SecretMaterialOperation {
                 )
             }
             300i32 => ::core::option::Option::Some(Self::SECRET_MATERIAL_OPERATION_HASH),
+            310i32 => {
+                ::core::option::Option::Some(
+                    Self::SECRET_MATERIAL_OPERATION_SHAKE_EXPAND,
+                )
+            }
             400i32 => {
                 ::core::option::Option::Some(
                     Self::SECRET_MATERIAL_OPERATION_MAC_AUTHENTICATE,
@@ -2349,6 +2359,9 @@ impl ::buffa::Enumeration for SecretMaterialOperation {
                 "SECRET_MATERIAL_OPERATION_CONSTANT_TIME_COMPARE"
             }
             Self::SECRET_MATERIAL_OPERATION_HASH => "SECRET_MATERIAL_OPERATION_HASH",
+            Self::SECRET_MATERIAL_OPERATION_SHAKE_EXPAND => {
+                "SECRET_MATERIAL_OPERATION_SHAKE_EXPAND"
+            }
             Self::SECRET_MATERIAL_OPERATION_MAC_AUTHENTICATE => {
                 "SECRET_MATERIAL_OPERATION_MAC_AUTHENTICATE"
             }
@@ -2453,6 +2466,11 @@ impl ::buffa::Enumeration for SecretMaterialOperation {
             }
             "SECRET_MATERIAL_OPERATION_HASH" => {
                 ::core::option::Option::Some(Self::SECRET_MATERIAL_OPERATION_HASH)
+            }
+            "SECRET_MATERIAL_OPERATION_SHAKE_EXPAND" => {
+                ::core::option::Option::Some(
+                    Self::SECRET_MATERIAL_OPERATION_SHAKE_EXPAND,
+                )
             }
             "SECRET_MATERIAL_OPERATION_MAC_AUTHENTICATE" => {
                 ::core::option::Option::Some(
@@ -2588,6 +2606,7 @@ impl ::buffa::Enumeration for SecretMaterialOperation {
             Self::SECRET_MATERIAL_OPERATION_AEAD_OPEN,
             Self::SECRET_MATERIAL_OPERATION_CONSTANT_TIME_COMPARE,
             Self::SECRET_MATERIAL_OPERATION_HASH,
+            Self::SECRET_MATERIAL_OPERATION_SHAKE_EXPAND,
             Self::SECRET_MATERIAL_OPERATION_MAC_AUTHENTICATE,
             Self::SECRET_MATERIAL_OPERATION_MAC_VERIFY,
             Self::SECRET_MATERIAL_OPERATION_KEY_DERIVATION,

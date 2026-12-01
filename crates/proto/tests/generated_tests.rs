@@ -435,6 +435,12 @@ fn algorithm_identifier_oneof_wire_contract_is_stable() -> Result<(), buffa::Dec
     )?;
     assert_golden_wire(
         &algorithm_identifier(Algorithm::Kdf(EnumValue::from(
+            KdfAlgorithm::KDF_ALGORITHM_HKDF_SHA512,
+        ))),
+        &[0x40, 0x78],
+    )?;
+    assert_golden_wire(
+        &algorithm_identifier(Algorithm::Kdf(EnumValue::from(
             KdfAlgorithm::KDF_ALGORITHM_KMAC_256,
         ))),
         &[0x40, 0xf4, 0x03],

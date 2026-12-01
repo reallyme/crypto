@@ -763,6 +763,9 @@ const vectorFileFor = (algorithmId) => {
   if (algorithmId === "HKDF-SHA384") {
     return "hkdf_sha384.json";
   }
+  if (algorithmId === "HKDF-SHA512") {
+    return "hkdf_sha512.json";
+  }
   if (algorithmId === "Argon2id") {
     return "argon2id.json";
   }

@@ -14,6 +14,8 @@ pub enum HkdfSuite {
     Sha2_384,
     /// HKDF using SHA3-256.
     Sha3_256,
+    /// HKDF using SHA-512.
+    Sha2_512,
 }
 
 /// Named purpose that binds a derived domain key to a specific use.

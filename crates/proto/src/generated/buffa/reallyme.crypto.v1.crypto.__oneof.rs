@@ -107,6 +107,9 @@ pub mod crypto_operation_request {
         MacVerify(
             ::buffa::alloc::boxed::Box<super::super::super::CryptoMacVerifyRequest>,
         ),
+        ShakeExpand(
+            ::buffa::alloc::boxed::Box<super::super::super::CryptoShakeExpandRequest>,
+        ),
         SignatureGenerateKeyPair(
             ::buffa::alloc::boxed::Box<
                 super::super::super::CryptoSignatureGenerateKeyPairRequest,
@@ -226,6 +229,9 @@ pub mod crypto_operation_request {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::MacVerify(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::ShakeExpand(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::SignatureGenerateKeyPair(value) => {
@@ -375,6 +381,18 @@ pub mod crypto_operation_request {
     impl ::core::convert::From<super::super::super::CryptoMacVerifyRequest>
     for ::core::option::Option<Operation> {
         fn from(v: super::super::super::CryptoMacVerifyRequest) -> Self {
+            Self::Some(Operation::from(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::CryptoShakeExpandRequest>
+    for Operation {
+        fn from(v: super::super::super::CryptoShakeExpandRequest) -> Self {
+            Self::ShakeExpand(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::CryptoShakeExpandRequest>
+    for ::core::option::Option<Operation> {
+        fn from(v: super::super::super::CryptoShakeExpandRequest) -> Self {
             Self::Some(Operation::from(v))
         }
     }
@@ -736,6 +754,9 @@ pub mod crypto_operation_request {
                 Self::MacVerify(v) => {
                     map.serialize_entry("macVerify", &**v)?;
                 }
+                Self::ShakeExpand(v) => {
+                    map.serialize_entry("shakeExpand", &**v)?;
+                }
                 Self::SignatureGenerateKeyPair(v) => {
                     map.serialize_entry("signatureGenerateKeyPair", &**v)?;
                 }
@@ -905,6 +926,9 @@ pub mod crypto_operation_result {
         MacVerify(
             ::buffa::alloc::boxed::Box<super::super::super::CryptoVerificationResult>,
         ),
+        ShakeExpand(
+            ::buffa::alloc::boxed::Box<super::super::super::CryptoShakeExpandResult>,
+        ),
         SignatureGenerateKeyPair(
             ::buffa::alloc::boxed::Box<super::super::super::CryptoKeyPair>,
         ),
@@ -1006,6 +1030,9 @@ pub mod crypto_operation_result {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::MacVerify(value) => {
+                    ::buffa::sensitive::Zeroize::zeroize(&mut **value)
+                }
+                Self::ShakeExpand(value) => {
                     ::buffa::sensitive::Zeroize::zeroize(&mut **value)
                 }
                 Self::SignatureGenerateKeyPair(value) => {
@@ -1141,6 +1168,17 @@ pub mod crypto_operation_result {
     impl ::core::convert::From<super::super::super::CryptoMacAuthenticateResult>
     for ::core::option::Option<Result> {
         fn from(v: super::super::super::CryptoMacAuthenticateResult) -> Self {
+            Self::Some(Result::from(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::CryptoShakeExpandResult> for Result {
+        fn from(v: super::super::super::CryptoShakeExpandResult) -> Self {
+            Self::ShakeExpand(::buffa::alloc::boxed::Box::new(v))
+        }
+    }
+    impl ::core::convert::From<super::super::super::CryptoShakeExpandResult>
+    for ::core::option::Option<Result> {
+        fn from(v: super::super::super::CryptoShakeExpandResult) -> Self {
             Self::Some(Result::from(v))
         }
     }
@@ -1288,6 +1326,9 @@ pub mod crypto_operation_result {
                 }
                 Self::MacVerify(v) => {
                     map.serialize_entry("macVerify", &**v)?;
+                }
+                Self::ShakeExpand(v) => {
+                    map.serialize_entry("shakeExpand", &**v)?;
                 }
                 Self::SignatureGenerateKeyPair(v) => {
                     map.serialize_entry("signatureGenerateKeyPair", &**v)?;

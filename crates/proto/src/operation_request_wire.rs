@@ -157,6 +157,7 @@ fn classify_json_operation(key: &[u8]) -> Option<JsonOperationPolicy> {
         | b"hpkeSenderExport" => JsonOperationPolicy::Allowed,
         b"aeadSeal"
         | b"aeadOpen"
+        | b"shakeExpand"
         | b"macAuthenticate"
         | b"macVerify"
         | b"signatureDeriveKeyPair"

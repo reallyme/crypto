@@ -75,6 +75,7 @@ fn every_declared_branch_fails_closed_without_algorithm_features() {
         CryptoOperation::AeadOpen(Box::default()),
         CryptoOperation::MacAuthenticate(Box::default()),
         CryptoOperation::MacVerify(Box::default()),
+        CryptoOperation::ShakeExpand(Box::default()),
         CryptoOperation::SignatureGenerateKeyPair(Box::default()),
         CryptoOperation::SignatureDeriveKeyPair(Box::default()),
         CryptoOperation::SignatureSign(Box::default()),
