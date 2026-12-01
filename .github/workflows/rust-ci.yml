@@ -323,9 +323,8 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      # The optional Brainpool provider needs the generic EC signing fix in
-      # OpenSSL 4.0.3. Build the exact registry-pinned source rather than using
-      # the runner's older system library or an implicitly vendored version.
+      # Build the registry-pinned OpenSSL source so the optional Brainpool
+      # provider runs with the required generic EC signing support.
       - name: Build reviewed optional native provider
         env:
           NUM_JOBS: '4'
