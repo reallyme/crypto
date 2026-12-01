@@ -490,7 +490,7 @@ dependencies = [
 
 [[package]]
 name = "crypto-conformance-vectors"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "base64",
  "ed25519-dalek",
@@ -546,7 +546,7 @@ dependencies = [
 
 [[package]]
 name = "crypto-ffi"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "base64",
  "hex-literal",
@@ -781,7 +781,7 @@ dependencies = [
 
 [[package]]
 name = "external-vector-audit"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "flate2",
  "hex",
@@ -1397,7 +1397,7 @@ dependencies = [
 
 [[package]]
 name = "optional-provider-build"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "openssl-src",
  "thiserror",
@@ -1796,7 +1796,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "aes",
  "aes-siv",
@@ -1872,7 +1872,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-aes-kw"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "aes-kw",
  "hex-literal",
@@ -1882,7 +1882,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-aes256-gcm"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -1895,7 +1895,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-aes256-gcm-siv"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "aes",
  "aes-gcm-siv",
@@ -1907,7 +1907,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-argon2id"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "argon2",
  "getrandom 0.4.3",
@@ -1921,7 +1921,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-chacha20-poly1305"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "chacha20poly1305",
  "getrandom 0.4.3",
@@ -1932,7 +1932,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-concat-kdf"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "reallyme-buffa",
  "reallyme-crypto-core",
@@ -1944,7 +1944,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-constant-time"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "reallyme-buffa",
  "reallyme-crypto-core",
@@ -1956,7 +1956,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-core"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "cpufeatures",
  "hex",
@@ -1970,7 +1970,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-csprng"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "reallyme-buffa",
@@ -1985,7 +1985,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-dispatch"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "hex",
  "reallyme-buffa",
@@ -2013,7 +2013,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ed25519"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "curve25519-dalek",
  "ed25519-dalek",
@@ -2026,7 +2026,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-hkdf"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "hex-literal",
@@ -2044,7 +2044,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-hmac"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "hex-literal",
  "hmac",
@@ -2056,7 +2056,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-hpke"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "aes-gcm",
  "chacha20poly1305",
@@ -2087,7 +2087,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-jwk"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-types",
@@ -2106,7 +2106,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-jwk-multikey"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "reallyme-buffa",
  "reallyme-codec-base64url",
@@ -2122,7 +2122,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-kmac"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "cshake",
  "hex-literal",
@@ -2132,7 +2132,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-dsa-44"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "ml-dsa",
@@ -2142,7 +2142,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-dsa-65"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "ml-dsa",
@@ -2152,7 +2152,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-dsa-87"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "ml-dsa",
@@ -2162,7 +2162,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-kem-1024"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "ml-kem",
@@ -2172,7 +2172,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-kem-512"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "ml-kem",
@@ -2182,7 +2182,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-kem-768"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "ml-kem",
@@ -2192,7 +2192,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-p256"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "der",
  "ecdsa",
@@ -2210,7 +2210,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-p384"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "ecdsa",
  "getrandom 0.4.3",
@@ -2222,7 +2222,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-p521"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "ecdsa",
  "getrandom 0.4.3",
@@ -2234,7 +2234,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-pbkdf2"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "hex-literal",
  "pbkdf2",
@@ -2248,7 +2248,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-poseidon2"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "ark-bn254",
  "ark-ff",
@@ -2264,7 +2264,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-proto"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "base64",
  "reallyme-buffa",
@@ -2280,7 +2280,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-rsa"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "base64",
  "const-oid",
@@ -2304,7 +2304,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-secp256k1"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "ecdsa",
  "getrandom 0.4.3",
@@ -2321,7 +2321,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-sha2"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "hex",
  "reallyme-crypto-proto",
@@ -2333,7 +2333,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-sha2-256"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "hex",
@@ -2346,7 +2346,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-sha3"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "hex",
  "reallyme-buffa",
@@ -2360,7 +2360,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-sha3-256"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "hex",
@@ -2372,7 +2372,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-signer"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "reallyme-crypto-core",
  "reallyme-crypto-dispatch",
@@ -2383,7 +2383,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-slh-dsa"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "hybrid-array",
  "reallyme-crypto-core",
@@ -2394,7 +2394,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-wasm"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "js-sys",
  "reallyme-crypto",
@@ -2417,7 +2417,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-x-wing"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "ml-kem",
@@ -2431,7 +2431,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-x25519"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "hex",
@@ -2443,7 +2443,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-x448"
-version = "0.4.9"
+version = "0.5.0"
 dependencies = [
  "getrandom 0.4.3",
  "hex",

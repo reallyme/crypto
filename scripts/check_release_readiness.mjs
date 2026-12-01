@@ -162,11 +162,11 @@ for (const path of ["packages/kotlin/build.gradle.kts", "packages/kotlin-android
   assertContains(path, 'name.set("Apache License, Version 2.0")');
 }
 
-const rustRootVersion = "0.4.9";
-const cryptoProtoPackageVersion = "0.4.9";
-const typescriptPackageVersion = "0.4.9";
-const kotlinPackageVersion = "0.4.9";
-const kotlinAndroidPackageVersion = "0.4.9";
+const rustRootVersion = "0.5.0";
+const cryptoProtoPackageVersion = "0.5.0";
+const typescriptPackageVersion = "0.5.0";
+const kotlinPackageVersion = "0.5.0";
+const kotlinAndroidPackageVersion = "0.5.0";
 const rustCodecVersion = "0.4.6";
 const tsCodecVersion = "0.4.6";
 const swiftCodecVersion = "0.4.6";
@@ -3129,7 +3129,7 @@ for (const path of [
   assertNotContains(path, `tool: cargo-semver-checks@${cargoSemverChecksVersion}`);
 }
 assertContains(rustWorkflow, "Cache Rust semver tooling and dependencies");
-assertContains(rustWorkflow, `shared-key: semver-${cargoSemverChecksVersion}-baseline-0.3.11`);
+assertContains(rustWorkflow, `shared-key: semver-${cargoSemverChecksVersion}-baseline-0.4.8`);
 assertContains(rustWorkflow, "cache-bin: true");
 for (const cacheAction of ["Swatinem/rust-cache@", "actions/cache@", "actions/cache/restore@"]) {
   assertNotContains(".github/workflows/crates-package-preflight.yml", cacheAction);

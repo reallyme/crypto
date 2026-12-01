@@ -1,7 +1,13 @@
 # Release Notes
 
-## 0.4.9
+## 0.5.0
 
+- Adds standalone, byte-oriented SHAKE128 and SHAKE256 expansion through
+  the protobuf operation API in Rust, Swift, Kotlin and WebAssembly. The
+  operation accepts up to 1 MiB of output per request.
+- Adds HKDF-SHA512 to the same API with 16, 24, 32, 48 and 64-byte outputs.
+  Rust callers matching `HkdfSuite` exhaustively must handle `Sha2_512`.
+  The existing protobuf algorithm and field numbers are preserved.
 - Runs KMAC256 on RustCrypto cSHAKE with zeroizing state and preserves
   existing KMAC256 output and API behavior.
 - Updates RustCrypto SHA-2 to 0.11.3.
