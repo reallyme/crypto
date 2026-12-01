@@ -173,7 +173,7 @@ const swiftCodecVersion = "0.4.6";
 const mavenCodecVersion = "0.4.6";
 const cargoSemverChecksVersion = "0.51.0";
 const buffaVersion = "0.1.3";
-const releaseReadinessCommit = "1b4d80de7c1ddf4cbfb8787cab8fde97f117088e";
+const releaseReadinessCommit = "6846528ed9ada3f1d2a0d34004b01e9a8dcf053d";
 const releaseReadinessCommand = "node scripts/run_pinned_release_readiness.mjs";
 const gradleWrapperValidationAction =
   "gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c";
@@ -2371,7 +2371,7 @@ const primaryOperationBoundaryPolicy = {
 const repositoryPolicy = {
   generatedFreshnessMode,
   vendoredCore: {
-    version: "0.9.11",
+    version: "0.9.12",
     scriptPath: "scripts/check_release_readiness.mjs",
     corePath: "scripts/release-readiness/core.mjs",
   },
@@ -2673,7 +2673,7 @@ const repositoryPolicy = {
         path: "scripts/run_pinned_release_readiness.mjs",
         required: [
           `const RELEASE_READINESS_COMMIT = "${releaseReadinessCommit}";`,
-          'const RELEASE_READINESS_CORE_SHA256 =\n  "44b4028ff35bc78d77a045d598a06ae5c1449e39348f3e1c91759637b1e9c166";',
+          'const RELEASE_READINESS_CORE_SHA256 =\n  "9dedc519becfd603a797bd97d892fac35b0f74f7bcec8aa9b910a325f2fa8850";',
           "const LOCAL_CHECKER_SHA256 =",
           "const LOCAL_CHECKER_DEPENDENCIES =",
           "scripts/crypto_operation_route_readiness.mjs",
