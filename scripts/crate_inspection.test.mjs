@@ -6,12 +6,13 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
 
+const fixtureVersion = "1.0.0";
 const names = ["reallyme-crypto-proto", "reallyme-crypto-core", "reallyme-crypto-hpke", "reallyme-crypto"];
 const packages = names.map((name, index) => ({
   name,
-  version: "1.0.0",
+  version: fixtureVersion,
   publish: null,
-  dependencies: index === 0 ? [] : [{ name: names[0], source: null, path: "/workspace/proto", req: "=1.0.0", kind: null }],
+  dependencies: index === 0 ? [] : [{ name: names[0], source: null, path: "/workspace/proto", req: `=${fixtureVersion}`, kind: null }],
 }));
 
 function inspect(failingOperation = null) {
@@ -32,7 +33,11 @@ function inspect(failingOperation = null) {
     syncBuiltinESMExports();
   `;
   const result = spawnSync(process.execPath, ["--import", `data:text/javascript,${encodeURIComponent(preload)}`,
-    "scripts/publish_crates_in_order.mjs", "inspect", "--allow-dirty"], { encoding: "utf8" });
+    "scripts/publish_crates_in_order.mjs", "inspect", "--allow-dirty"], {
+    encoding: "utf8",
+    // A real release invocation must leave the fixture's version unchanged.
+    env: { ...process.env, RELEASE_VERSION: fixtureVersion },
+  });
   assert.equal(result.error, undefined);
   const calls = JSON.parse(result.stdout.split("\nCALLS=")[1]);
   return { status: result.status, calls, stderr: result.stderr };

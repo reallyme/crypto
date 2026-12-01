@@ -162,15 +162,19 @@ for (const path of ["packages/kotlin/build.gradle.kts", "packages/kotlin-android
   assertContains(path, 'name.set("Apache License, Version 2.0")');
 }
 
-const rustRootVersion = "0.5.0";
-const cryptoProtoPackageVersion = "0.5.0";
-const typescriptPackageVersion = "0.5.0";
-const kotlinPackageVersion = "0.5.0";
-const kotlinAndroidPackageVersion = "0.5.0";
-const rustCodecVersion = "0.4.6";
-const tsCodecVersion = "0.4.6";
-const swiftCodecVersion = "0.4.6";
-const mavenCodecVersion = "0.4.6";
+const rustRootVersion = "0.5.1";
+const cryptoProtoPackageVersion = "0.5.1";
+const typescriptPackageVersion = "0.5.1";
+const kotlinPackageVersion = "0.5.1";
+const kotlinAndroidPackageVersion = "0.5.1";
+const codecMinimumVersion = "0.4.7";
+const codecNextMinorVersion = "0.5.0";
+// Use the same reviewed release in every repository lock while consumer
+// manifests allow compatible patch releases.
+const codecLockedVersion = "0.4.7";
+const tsCodecRequirement = `^${codecMinimumVersion}`;
+const swiftCodecRequirement = `"${codecMinimumVersion}"..<"${codecNextMinorVersion}"`;
+const mavenCodecRequirement = `[${codecMinimumVersion},${codecNextMinorVersion})`;
 const cargoSemverChecksVersion = "0.51.0";
 const buffaVersion = "0.1.3";
 const releaseReadinessCommit = "6846528ed9ada3f1d2a0d34004b01e9a8dcf053d";
@@ -411,35 +415,35 @@ const assertCodecDependencyProvenance = () => {
   const registryCodecCargoDependencies = [
     [
       "crates/crypto/Cargo.toml",
-      `codec-der = { package = "reallyme-codec", version = "=${rustCodecVersion}", default-features = false, features = ["der"], optional = true }`,
+      `codec-der = { package = "reallyme-codec", version = "${codecMinimumVersion}", default-features = false, features = ["der"], optional = true }`,
     ],
     [
       "crates/p256/Cargo.toml",
-      `codec-der = { package = "reallyme-codec", version = "=${rustCodecVersion}", default-features = false, features = ["der"] }`,
+      `codec-der = { package = "reallyme-codec", version = "${codecMinimumVersion}", default-features = false, features = ["der"] }`,
     ],
     [
       "crates/crypto/dispatch/Cargo.toml",
-      `codec-multikey = { package = "reallyme-codec-multikey", version = "${rustCodecVersion}" }`,
+      `codec-multikey = { package = "reallyme-codec-multikey", version = "${codecMinimumVersion}" }`,
     ],
     [
       "crates/p256/Cargo.toml",
-      `codec-pem = { package = "reallyme-codec-pem", version = "${rustCodecVersion}", optional = true }`,
+      `codec-pem = { package = "reallyme-codec-pem", version = "${codecMinimumVersion}", optional = true }`,
     ],
     [
       "crates/jwk/Cargo.toml",
-      `codec-base64url = { package = "reallyme-codec-base64url", version = "${rustCodecVersion}" }`,
+      `codec-base64url = { package = "reallyme-codec-base64url", version = "${codecMinimumVersion}" }`,
     ],
     [
       "crates/jwk/Cargo.toml",
-      `codec-jcs = { package = "reallyme-codec-jcs", version = "${rustCodecVersion}" }`,
+      `codec-jcs = { package = "reallyme-codec-jcs", version = "${codecMinimumVersion}" }`,
     ],
     [
       "crates/jwk-multikey/Cargo.toml",
-      `codec-multikey = { package = "reallyme-codec-multikey", version = "${rustCodecVersion}" }`,
+      `codec-multikey = { package = "reallyme-codec-multikey", version = "${codecMinimumVersion}" }`,
     ],
     [
       "crates/jwk-multikey/Cargo.toml",
-      `codec-base64url = { package = "reallyme-codec-base64url", version = "${rustCodecVersion}" }`,
+      `codec-base64url = { package = "reallyme-codec-base64url", version = "${codecMinimumVersion}" }`,
     ],
   ];
   for (const [path, dependency] of registryCodecCargoDependencies) {
@@ -448,14 +452,14 @@ const assertCodecDependencyProvenance = () => {
   }
 
   const registryCodecChecksums = new Map([
-    ["reallyme-codec", "ab4da118f2104a4d7ae3d0b51d7bde662f5800ec8cb5a87ee259e9cfe1b964f4"],
-    ["reallyme-codec-base64url", "48aa041b5ef855590c922fa367b667b7491f1473f4c995a8c1b2a7b48d0735c8"],
-    ["reallyme-codec-jcs", "151d308e693b7c7acd0852b12b041876d201172859d6923463d2a34f190a8337"],
-    ["reallyme-codec-multibase", "100cb9d522bd078c435718f68e5e9f7c0f5c01cf594e3e27b4c98b38b7361f5e"],
-    ["reallyme-codec-multicodec", "2097fec41c5f00da0f4d15521e62057b5a28b618d78a0919b6a42da889977746"],
-    ["reallyme-codec-multikey", "2e29337fcb2fc73b2e45e8de7b4424cce01ff01e438fc43c4dec99a8b08bc6f2"],
-    ["reallyme-codec-pem", "9dff25d322b64a5b0cf0480779126600866d1193d0d5f82b53c07cdb67e56fc4"],
-    ["reallyme-codec-proto", "9f773753f95a378495a6f6e2aae5a3e1f1e0d35d5a3dcdb1af45f94b5e47c5c2"],
+    ["reallyme-codec", "b4a814fa367d0b22c382dc81668f5d2b905d90c1a65c4246509dfa3d98a45ad7"],
+    ["reallyme-codec-base64url", "63a59d2882216ffc65803c7dc5e16c0f13332ef6fd6bf89a9fa463e4ac422488"],
+    ["reallyme-codec-jcs", "b9aab716a13fa90f2e7fd020d358ae3c3627cc2182e8e8e20350e0d444c37bfd"],
+    ["reallyme-codec-multibase", "9a8cf9491f0fdac1fee809c5c357e588910a25b34ca4f934f0d8546abcddf0d8"],
+    ["reallyme-codec-multicodec", "7b11046d159b22c1be54c40bfdda7819f34c0eddedf92f8ff9d353b56e41885d"],
+    ["reallyme-codec-multikey", "b1caf85262e4e07c35e570f79d290fe9ce2e7ae97e6542b217427596fd8af32e"],
+    ["reallyme-codec-pem", "a54a3f2fdf120426f17903db26cc128858754b2c54b10dded4a2b49e6ed3e10c"],
+    ["reallyme-codec-proto", "886c9254ccb95b956ed54f180b2eea4d0b8cf9f8a24589bd6bf57d8739dfee50"],
   ]);
   for (const lockPath of ["Cargo.lock", "fuzz/Cargo.lock"]) {
     for (const [packageName, checksum] of registryCodecChecksums) {
@@ -463,10 +467,10 @@ const assertCodecDependencyProvenance = () => {
       requireMatch(
         lockPath,
         new RegExp(
-          `name = "${escapedPackageName}"\\nversion = "${escapeRegExpLiteral(rustCodecVersion)}"\\nsource = "registry\\+https://github\\.com/rust-lang/crates\\.io-index"\\nchecksum = "${checksum}"`,
+          `name = "${escapedPackageName}"\\nversion = "${escapeRegExpLiteral(codecLockedVersion)}"\\nsource = "registry\\+https://github\\.com/rust-lang/crates\\.io-index"\\nchecksum = "${checksum}"`,
           "u",
         ),
-        `checksum-backed crates.io provenance for ${packageName} ${rustCodecVersion}`,
+        `checksum-backed crates.io provenance for ${packageName} ${codecLockedVersion}`,
       );
     }
   }
@@ -475,16 +479,44 @@ const assertCodecDependencyProvenance = () => {
   if (JSON.stringify(tsPackage.dependencies ?? {}).includes("../../../codec")) {
     fail("packages/ts/package.json must not depend on a local codec package path");
   }
-  if ((tsPackage.dependencies ?? {})["@reallyme/codec"] !== tsCodecVersion) {
-    fail(`packages/ts/package.json must depend on published @reallyme/codec ${tsCodecVersion}`);
+  if ((tsPackage.dependencies ?? {})["@reallyme/codec"] !== tsCodecRequirement) {
+    fail(`packages/ts/package.json must depend on published @reallyme/codec ${tsCodecRequirement}`);
+  }
+
+  const tsCodecLock = readJson("packages/ts/package-lock.json").packages;
+  const tsCodecPackage = tsCodecLock?.["node_modules/@reallyme/codec"];
+  if (tsCodecLock?.[""]?.dependencies?.["@reallyme/codec"] !== tsCodecRequirement ||
+      tsCodecPackage?.version !== codecLockedVersion ||
+      tsCodecPackage?.resolved !== `https://registry.npmjs.org/@reallyme/codec/-/codec-${codecLockedVersion}.tgz` ||
+      !/^sha512-[A-Za-z0-9+/]{86}==$/u.test(tsCodecPackage?.integrity ?? "")) {
+    fail(`packages/ts/package-lock.json must resolve the published Codec ${codecLockedVersion} tarball with SHA-512 integrity`);
+  }
+
+  const swiftPins = readJson("Package.resolved").pins;
+  const swiftCodecPin = Array.isArray(swiftPins) ? swiftPins.find((pin) => pin?.identity === "codec") : undefined;
+  if (swiftCodecPin?.kind !== "remoteSourceControl" ||
+      swiftCodecPin?.location !== "https://github.com/reallyme/codec" ||
+      swiftCodecPin?.state?.version !== codecLockedVersion ||
+      !/^[0-9a-f]{40}$/u.test(swiftCodecPin?.state?.revision ?? "")) {
+    fail(`Package.resolved must pin the published Codec ${codecLockedVersion} revision`);
+  }
+
+  for (const [directory, artifact] of [
+    ["packages/kotlin", "codec"],
+    ["packages/kotlin-android", "codec-android"],
+  ]) {
+    const coordinate = escapeRegExpLiteral(`me.really:${artifact}:${codecLockedVersion}`);
+    for (const lockPath of [`${directory}/gradle.lockfile`, `${directory}/runtime/gradle.lockfile`]) {
+      requireMatch(lockPath, new RegExp(`^${coordinate}=`, "mu"), `the Codec ${codecLockedVersion} lock`);
+    }
   }
 
   assertContains("Package.swift", 'url: "https://github.com/reallyme/codec"');
-  assertContains("Package.swift", `exact: "${swiftCodecVersion}"`);
-  assertContains("packages/kotlin/build.gradle.kts", `implementation("me.really:codec:${mavenCodecVersion}")`);
+  assertContains("Package.swift", swiftCodecRequirement);
+  assertContains("packages/kotlin/build.gradle.kts", `implementation("me.really:codec:${mavenCodecRequirement}")`);
   assertContains(
     "packages/kotlin-android/build.gradle.kts",
-    `implementation("me.really:codec-android:${mavenCodecVersion}")`,
+    `implementation("me.really:codec-android:${mavenCodecRequirement}")`,
   );
   assertNotContains("packages/kotlin/settings.gradle.kts", "includeBuild");
   assertNotContains("packages/kotlin/settings.gradle.kts", "../../../codec");
@@ -906,8 +938,8 @@ if (
 if (JSON.stringify(tsPackage.dependencies ?? {}).includes("../../../codec")) {
   fail("packages/ts/package.json must not depend on a local codec package path");
 }
-if ((tsPackage.dependencies ?? {})["@reallyme/codec"] !== tsCodecVersion) {
-  fail(`packages/ts/package.json must depend on published @reallyme/codec ${tsCodecVersion}`);
+if ((tsPackage.dependencies ?? {})["@reallyme/codec"] !== tsCodecRequirement) {
+  fail(`packages/ts/package.json must depend on published @reallyme/codec ${tsCodecRequirement}`);
 }
 if ((tsPackage.scripts ?? {}).prepack !== "npm run build && node scripts/check-pack.mjs --use-built") {
   fail("packages/ts/package.json must build and validate its npm publication in prepack");
@@ -1112,7 +1144,7 @@ if (!kotlinBuild.includes(`version = "${kotlinPackageVersion}"`)) {
   fail(`packages/kotlin/build.gradle.kts is not versioned ${kotlinPackageVersion}`);
 }
 assertContains("Package.swift", 'url: "https://github.com/reallyme/codec"');
-assertContains("Package.swift", `exact: "${swiftCodecVersion}"`);
+assertContains("Package.swift", swiftCodecRequirement);
 assertContains("Package.swift", 'name: "ReallyMeCryptoFFI"');
 assertContains("Package.swift", "ReallyMeCryptoFFI.xcframework.zip");
 assertContains("Package.swift", 'let ffiArtifactLocalPathOverride = ""');
@@ -1500,7 +1532,7 @@ assertContains(
   "packages/kotlin/src/test/java/me/really/crypto/ReallyMeCryptoJavaTest.java",
   "ReallyMeCrypto.hash",
 );
-assertContains("packages/kotlin/build.gradle.kts", `implementation("me.really:codec:${mavenCodecVersion}")`);
+assertContains("packages/kotlin/build.gradle.kts", `implementation("me.really:codec:${mavenCodecRequirement}")`);
 assertNotContains("packages/kotlin/settings.gradle.kts", "includeBuild");
 assertNotContains("packages/kotlin/settings.gradle.kts", "../../../codec");
 assertContains(
@@ -1592,7 +1624,7 @@ assertContains("packages/kotlin-android/settings.gradle.kts", 'rootProject.name 
 assertContains("packages/kotlin-android/build.gradle.kts", 'artifactId = "crypto-android"');
 assertContains(
   "packages/kotlin-android/build.gradle.kts",
-  `implementation("me.really:codec-android:${mavenCodecVersion}")`,
+  `implementation("me.really:codec-android:${mavenCodecRequirement}")`,
 );
 assertContains("packages/kotlin-android/build.gradle.kts", "patchAndroidModuleCapabilities");
 assertContains("packages/kotlin-android/build.gradle.kts", '"name" to "crypto-android"');
@@ -2546,7 +2578,7 @@ const repositoryPolicy = {
         dependencies: [
           {
             name: "reallyme-codec",
-            requirement: `=${rustCodecVersion}`,
+            requirement: `^${codecMinimumVersion}`,
             source: "registry",
             optional: true,
             defaultFeatures: false,
@@ -2593,7 +2625,7 @@ const repositoryPolicy = {
         dependencies: [
           {
             name: "reallyme-codec-multikey",
-            requirement: `^${rustCodecVersion}`,
+            requirement: `^${codecMinimumVersion}`,
             source: "registry",
           },
         ],
@@ -2605,14 +2637,14 @@ const repositoryPolicy = {
         dependencies: [
           {
             name: "reallyme-codec",
-            requirement: `=${rustCodecVersion}`,
+            requirement: `^${codecMinimumVersion}`,
             source: "registry",
             defaultFeatures: false,
             features: ["der"],
           },
           {
             name: "reallyme-codec-pem",
-            requirement: `^${rustCodecVersion}`,
+            requirement: `^${codecMinimumVersion}`,
             source: "registry",
             optional: true,
           },
@@ -2625,12 +2657,12 @@ const repositoryPolicy = {
         dependencies: [
           {
             name: "reallyme-codec-base64url",
-            requirement: `^${rustCodecVersion}`,
+            requirement: `^${codecMinimumVersion}`,
             source: "registry",
           },
           {
             name: "reallyme-codec-jcs",
-            requirement: `^${rustCodecVersion}`,
+            requirement: `^${codecMinimumVersion}`,
             source: "registry",
           },
         ],
@@ -2642,12 +2674,12 @@ const repositoryPolicy = {
         dependencies: [
           {
             name: "reallyme-codec-multikey",
-            requirement: `^${rustCodecVersion}`,
+            requirement: `^${codecMinimumVersion}`,
             source: "registry",
           },
           {
             name: "reallyme-codec-base64url",
-            requirement: `^${rustCodecVersion}`,
+            requirement: `^${codecMinimumVersion}`,
             source: "registry",
           },
         ],
@@ -3131,7 +3163,7 @@ for (const path of [
   assertNotContains(path, `tool: cargo-semver-checks@${cargoSemverChecksVersion}`);
 }
 assertContains(rustWorkflow, "Cache Rust semver tooling and dependencies");
-assertContains(rustWorkflow, `shared-key: semver-${cargoSemverChecksVersion}-baseline-0.4.8`);
+assertContains(rustWorkflow, `shared-key: semver-${cargoSemverChecksVersion}-baseline-0.5.0`);
 assertContains(rustWorkflow, "cache-bin: true");
 for (const cacheAction of ["Swatinem/rust-cache@", "actions/cache@", "actions/cache/restore@"]) {
   assertNotContains(".github/workflows/crates-package-preflight.yml", cacheAction);

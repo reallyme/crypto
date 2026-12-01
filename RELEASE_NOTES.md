@@ -1,5 +1,10 @@
 # Release Notes
 
+## 0.5.1
+
+- Supports Codec versions from 0.4.7 up to 0.5.0 (exclusive) in Rust,
+  Swift, Kotlin, Android and npm.
+
 ## 0.5.0
 
 - Adds standalone, byte-oriented SHAKE128 and SHAKE256 expansion through

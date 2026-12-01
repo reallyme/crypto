@@ -16,8 +16,8 @@ import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-// The tagged 0.4.8 release is the immutable baseline for the current API check.
-export const RUST_SEMVER_BASELINE_COMMIT = "9ae6f09c02f6b2dac3408c26ef14808ece680c93";
+// The tagged 0.5.0 release is the immutable baseline for the current API check.
+export const RUST_SEMVER_BASELINE_COMMIT = "360d188a61b4b21a1814a325dbac5a12fffcd364";
 
 const BASELINE_CODEC_VERSION = "0.4.6";
 const MAX_MANIFEST_BYTES = 65_536;

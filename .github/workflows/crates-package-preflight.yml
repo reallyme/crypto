@@ -18,7 +18,7 @@ on:
         description: Release version without leading v
         required: true
         type: string
-        default: 0.5.0
+        default: 0.5.1
 
 permissions:
   contents: read
@@ -147,7 +147,7 @@ jobs:
       - name: Checkout Rust semver baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 9ae6f09c02f6b2dac3408c26ef14808ece680c93 # v0.4.8
+          ref: 360d188a61b4b21a1814a325dbac5a12fffcd364 # v0.5.0
           path: .semver-baseline
           persist-credentials: false
 
