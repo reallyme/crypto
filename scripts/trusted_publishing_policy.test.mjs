@@ -68,11 +68,11 @@ test("crates publishing fails before invoking Cargo when its token is absent and
   assert.equal(invoke({ CARGO_REGISTRY_TOKEN: "fixture-only" }, 73).status, 73);
 });
 
-test("crypto dependencies preserve their reviewed exact releases", () => {
+test("Swift and Rust dependencies use the reviewed version requirements", () => {
   for (const path of ["Package.swift", "crates/conformance/platform/swift/Package.swift"]) {
     const manifest = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-    assert.match(manifest, /url: "https:\/\/github.com\/reallyme\/CSecp256k1",\s*exact: "0\.1\.0"/u);
+    assert.match(manifest, /url: "https:\/\/github\.com\/reallyme\/CSecp256k1",\s*\.upToNextMinor\(from: "0\.1\.0"\)/u);
     assert.match(manifest, /url: "https:\/\/github.com\/leif-ibsen\/Digest",\s*exact: "1\.13\.0"/u);
   }
-  assert.match(readFileSync(new URL("../Cargo.toml", import.meta.url), "utf8"), /^slh-dsa = "=0\.2\.0-rc\.5"$/mu);
+  assert.match(readFileSync(new URL("../Cargo.toml", import.meta.url), "utf8"), /^slh-dsa = "0\.2\.0"$/mu);
 });
