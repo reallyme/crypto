@@ -155,7 +155,7 @@ separate cleanup obligations. Read [memory ownership](../SECURITY.md).
 ## Generation
 
 Normal Cargo builds use committed generated code. To regenerate locally, use
-Buf 1.75.0 and Buffa 0.1.3:
+Buf 1.76.0 and Buffa 0.1.3:
 
 ```sh
 cargo install reallyme-protoc-gen-buffa --version '=0.1.3' --locked

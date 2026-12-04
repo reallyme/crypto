@@ -27,12 +27,12 @@ const dependencies = [
 ];
 
 const checksums = {
-  "reallyme-codec-base64url": "48aa041b5ef855590c922fa367b667b7491f1473f4c995a8c1b2a7b48d0735c8",
-  "reallyme-codec-jcs": "151d308e693b7c7acd0852b12b041876d201172859d6923463d2a34f190a8337",
-  "reallyme-codec-multibase": "100cb9d522bd078c435718f68e5e9f7c0f5c01cf594e3e27b4c98b38b7361f5e",
-  "reallyme-codec-multicodec": "2097fec41c5f00da0f4d15521e62057b5a28b618d78a0919b6a42da889977746",
-  "reallyme-codec-multikey": "2e29337fcb2fc73b2e45e8de7b4424cce01ff01e438fc43c4dec99a8b08bc6f2",
-  "reallyme-codec-pem": "9dff25d322b64a5b0cf0480779126600866d1193d0d5f82b53c07cdb67e56fc4",
+  "reallyme-codec-base64url": "63a59d2882216ffc65803c7dc5e16c0f13332ef6fd6bf89a9fa463e4ac422488",
+  "reallyme-codec-jcs": "b9aab716a13fa90f2e7fd020d358ae3c3627cc2182e8e8e20350e0d444c37bfd",
+  "reallyme-codec-multibase": "9a8cf9491f0fdac1fee809c5c357e588910a25b34ca4f934f0d8546abcddf0d8",
+  "reallyme-codec-multicodec": "7b11046d159b22c1be54c40bfdda7819f34c0eddedf92f8ff9d353b56e41885d",
+  "reallyme-codec-multikey": "b1caf85262e4e07c35e570f79d290fe9ce2e7ae97e6542b217427596fd8af32e",
+  "reallyme-codec-pem": "a54a3f2fdf120426f17903db26cc128858754b2c54b10dded4a2b49e6ed3e10c",
 };
 
 const fixture = () => {
@@ -40,7 +40,7 @@ const fixture = () => {
   const byPath = new Map();
   for (const [path, packageName] of dependencies) {
     const entries = byPath.get(path) ?? [];
-    entries.push(`dependency = { package = "${packageName}", version = "0.4.6" }`);
+    entries.push(`dependency = { package = "${packageName}", version = "0.4.7" }`);
     byPath.set(path, entries);
   }
   for (const [path, lines] of byPath) {
@@ -51,7 +51,7 @@ const fixture = () => {
   const lockfile = Object.entries(checksums)
     .map(
       ([packageName, checksum]) =>
-        `[[package]]\nname = "${packageName}"\nversion = "0.4.6"\n` +
+        `[[package]]\nname = "${packageName}"\nversion = "0.4.7"\n` +
         'source = "registry+https://github.com/rust-lang/crates.io-index"\n' +
         `checksum = "${checksum}"\n`,
     )
@@ -67,7 +67,7 @@ test("freezes reviewed baseline codec dependencies to the lockfile patch version
     const manifest = readFileSync(join(root, path), "utf8");
     assert.match(
       manifest,
-      new RegExp(`package = "${packageName}", version = "=0\\.4\\.6"`, "u"),
+      new RegExp(`package = "${packageName}", version = "=0\\.4\\.7"`, "u"),
     );
   }
 });
@@ -87,7 +87,7 @@ test("rejects dependency drift and a repeated preparation", () => {
   const manifestPath = join(root, dependencies[0][0]);
   writeFileSync(
     manifestPath,
-    readFileSync(manifestPath, "utf8").replace('version = "0.4.6"', 'version = "0.4.7"'),
+    readFileSync(manifestPath, "utf8").replace('version = "0.4.7"', 'version = "0.4.8"'),
   );
   assert.throws(
     () => prepareSemverBaseline(root),

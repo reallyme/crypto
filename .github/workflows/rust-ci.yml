@@ -40,7 +40,7 @@ jobs:
         run: python3 -B scripts/check_repository_privacy.py --index
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
 
@@ -54,7 +54,7 @@ jobs:
         run: python3 -B -m unittest discover -s scripts -p '*_test.py'
 
       - name: Install ShellCheck
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: shellcheck@0.11.0
           fallback: none
@@ -263,7 +263,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: 360d188a61b4b21a1814a325dbac5a12fffcd364 # v0.5.0
+          ref: 119e6c01dc5672348cff7aee0f0d0ec2a6808aa4 # v0.5.1
           path: .semver-baseline
 
       - name: Install Rust toolchain
@@ -276,11 +276,11 @@ jobs:
       - name: Cache Rust semver tooling and dependencies
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
-          shared-key: semver-0.51.0-baseline-0.5.0
+          shared-key: semver-0.52.0-baseline-0.5.1
           cache-bin: true
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
 
@@ -289,10 +289,10 @@ jobs:
 
       - name: Install cargo-semver-checks
         run: |
-          if cargo semver-checks --version 2>/dev/null | grep -Fq 'cargo-semver-checks 0.51.0'; then
+          if cargo semver-checks --version 2>/dev/null | grep -Fq 'cargo-semver-checks 0.52.0'; then
             exit 0
           fi
-          cargo install cargo-semver-checks --version 0.51.0 --locked
+          cargo install cargo-semver-checks --version 0.52.0 --locked
 
       - name: Check public Rust API semver
         run: node scripts/check_rust_semver.mjs
@@ -307,7 +307,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
 
@@ -334,20 +334,20 @@ jobs:
           echo "OPENSSL_STATIC=1" >> "$GITHUB_ENV"
 
       - name: Install nextest
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: nextest@0.9.152
           fallback: none
 
       - name: Install cargo-deny
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
-          tool: cargo-deny@0.22.2
+          tool: cargo-deny@0.22.3
           checksum: true
           fallback: none
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-audit@0.23.0
           fallback: none
@@ -451,7 +451,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
           cache: npm
@@ -474,13 +474,13 @@ jobs:
           shared-key: typescript-wasm
 
       - name: Install wasm-pack
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: wasm-pack@0.15.1
           fallback: none
 
       - name: Install wasm-bindgen-cli
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: wasm-bindgen-cli@0.2.130
           fallback: none

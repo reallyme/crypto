@@ -31,7 +31,7 @@ let package = Package(
     ),
     .package(
       url: "https://github.com/reallyme/CSecp256k1",
-      exact: "0.1.0"
+      .upToNextMinor(from: "0.1.0")
     ),
   ],
   targets: [

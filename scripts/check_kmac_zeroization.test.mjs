@@ -12,7 +12,7 @@ import test from "node:test";
 
 import { kmacBackendMatchesProfile } from "./check_kmac_zeroization.mjs";
 
-const correct = `0reallyme-crypto-kmac v0.5.1 (/source tree)|native
+const correct = `0reallyme-crypto-kmac v0.5.2 (/source tree)|native
 1cshake v0.2.1|zeroize
 1zeroize v1.9.2|alloc,derive
 `;

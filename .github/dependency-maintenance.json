@@ -13,15 +13,6 @@
     {
       "kind": "crate",
       "path": "Cargo.lock",
-      "name": "slh-dsa",
-      "current": "0.2.0-rc.5",
-      "latest": "0.1.0",
-      "reason": "The reviewed FIPS 205 implementation uses the 0.2 key, signing and zeroization APIs; stable 0.1 would require a backend downgrade.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
       "name": "x448",
       "current": "0.14.0-pre.12",
       "latest": "0.6.0",
@@ -35,15 +26,6 @@
       "current": "0.14.0-pre.15",
       "latest": "0.9.0",
       "reason": "The X448 0.14 backend and portable Ed448 API require this reviewed 0.14 prerelease; the older stable line uses incompatible key and trait APIs.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "slh-dsa",
-      "current": "0.2.0-rc.5",
-      "latest": "0.1.0",
-      "reason": "The reviewed FIPS 205 implementation uses the 0.2 key, signing and zeroization APIs; stable 0.1 would require a backend downgrade.",
       "expires": "2026-12-19"
     },
     {
@@ -66,29 +48,11 @@
     },
     {
       "kind": "requirement",
-      "path": "crates/slh-dsa/Cargo.toml",
-      "name": "slh-dsa",
-      "current": "=0.2.0-rc.5",
-      "latest": "0.1.0",
-      "reason": "The reviewed FIPS 205 implementation uses the 0.2 key, signing and zeroization APIs; stable 0.1 would require a backend downgrade.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "requirement",
       "path": "crates/x448/Cargo.toml",
       "name": "x448",
       "current": "=0.14.0-pre.12",
       "latest": "0.6.0",
       "reason": "HPKE and standalone X448 use the reviewed 0.14 key and zeroization APIs; stable 0.6 is not an API-compatible replacement.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "requirement",
-      "path": "tools/external-vector-audit/Cargo.toml",
-      "name": "slh-dsa",
-      "current": "=0.2.0-rc.5",
-      "latest": "0.1.0",
-      "reason": "The reviewed FIPS 205 implementation uses the 0.2 key, signing and zeroization APIs; stable 0.1 would require a backend downgrade.",
       "expires": "2026-12-19"
     },
     {
@@ -238,15 +202,6 @@
     {
       "kind": "crate",
       "path": "Cargo.lock",
-      "name": "sha3",
-      "current": "0.11.0",
-      "latest": "0.12.0",
-      "reason": "Current upstream releases require this compatibility line: slh-dsa 0.2.0-rc.5 (^0.11). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
       "name": "syn",
       "current": "2.0.119",
       "latest": "3.0.10",
@@ -368,15 +323,6 @@
       "current": "0.6.4",
       "latest": "0.10.1",
       "reason": "Current upstream releases require this compatibility line: rand 0.8.8 (^0.6.0); rand_chacha 0.3.1 (^0.6.0). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "sha3",
-      "current": "0.11.0",
-      "latest": "0.12.0",
-      "reason": "Current upstream releases require this compatibility line: slh-dsa 0.2.0-rc.5 (^0.11). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
     {

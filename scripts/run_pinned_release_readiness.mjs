@@ -10,20 +10,20 @@ import { fileURLToPath } from "node:url";
 
 // The upstream core and this repository's policy checker are separate inputs.
 // Pinning both makes an unreviewed policy edit fail before the checker runs.
-const RELEASE_READINESS_COMMIT = "6846528ed9ada3f1d2a0d34004b01e9a8dcf053d";
+const RELEASE_READINESS_COMMIT = "6586332b039ac6ca9723bc09bfc3003359132a6f";
 const RELEASE_READINESS_CORE_SHA256 =
-  "9dedc519becfd603a797bd97d892fac35b0f74f7bcec8aa9b910a325f2fa8850";
+  "bea4bb7a69d4f61536c80a12c7ff7abda7f64613610b946707346b4ae3fa8191";
 const LOCAL_CHECKER_SHA256 =
-  "cdd0e8825bb519b10a96b134f8f9a6edb38464f3b16142330f25d7ad22801dc7";
+  "4e5afe4d074c03d760917710a1ac5a5d988f028ee21ca097be146919a565cbcf";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
-  ["scripts/load_release_readiness_core.mjs", "ffac6f05d544568525052493fc6ee64d74fe64c792f266318f378912576803a4"],
+  ["scripts/load_release_readiness_core.mjs", "1a7ca0e7be56e67fc16ca3e06547091c0a2a20123be30214ed71f17972aa5552"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
-  ["scripts/generate_protobuf.mjs", "2cc10784a4e7699a0ff271f88014b2da7bab5ca69009c4f97228c72d9ab1d394"],
+  ["scripts/generate_protobuf.mjs", "c8705683a9580fb0ea7ace260e494abea854e445599ae63cf92018b682bb4878"],
   ["scripts/check_local_proto_tools.mjs", "576e2be8e86cacd3110576c6128cea026ff8c05f6fb353e7bf2fcadb28681638"],
   ["scripts/install_local_proto_tools.sh", "997e25952f4ad4c7721698001ecd3624d80654fde71688999c301a2bd660195b"],
-  ["scripts/native_buffa_readiness.mjs", "bdc838ba6bb5a07a36bb060a4cc1524baeaf70205b10f09e7ee8630f8ff128ca"],
+  ["scripts/native_buffa_readiness.mjs", "6b9dd449a37eb9c01650ac63c38c7e46e9b08f3f9b10bd1e5d73b02512d5b45b"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "fd27cad7c07236135cf1203a9cc54ec7b7951aeef75a80c893466ee0540ba508"],
   ["scripts/workflow_gate_policy.mjs", "718266cc78642abcc53414e0b2fe3c20cb76b7d5e39c672e5c6b6d8d17672325"],

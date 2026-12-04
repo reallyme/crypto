@@ -39,12 +39,12 @@ test("every pinned tool installer disables fallback downloads", () => {
   assert.ok(installers > 0);
 });
 
-test("dependency review uses cargo-deny 0.22.2 with verified downloads", () => {
+test("dependency review uses cargo-deny 0.22.3 with verified downloads", () => {
   const path = ".github/workflows/rust-ci.yml";
   const installer = steps(path).find((step) => step.job === "rust" && step.name === "Install cargo-deny");
   assert.ok(installer);
   const inputs = context.readWorkflowStepInputs(path, installer, source(path).split(/\r?\n/u));
-  assert.equal(inputs.get("tool"), "cargo-deny@0.22.2");
+  assert.equal(inputs.get("tool"), "cargo-deny@0.22.3");
   assert.equal(inputs.get("checksum"), "true");
   assert.equal(inputs.get("fallback"), "none");
 });

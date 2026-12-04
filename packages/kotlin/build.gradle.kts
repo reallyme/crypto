@@ -24,7 +24,7 @@ plugins {
 }
 
 group = "me.really"
-version = "0.5.1"
+version = "0.5.2"
 
 dependencyLocking {
     lockAllConfigurations()

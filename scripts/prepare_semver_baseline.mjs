@@ -16,10 +16,10 @@ import { resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-// The tagged 0.5.0 release is the immutable baseline for the current API check.
-export const RUST_SEMVER_BASELINE_COMMIT = "360d188a61b4b21a1814a325dbac5a12fffcd364";
+// The tagged 0.5.1 release is the immutable baseline for the current API check.
+export const RUST_SEMVER_BASELINE_COMMIT = "119e6c01dc5672348cff7aee0f0d0ec2a6808aa4";
 
-const BASELINE_CODEC_VERSION = "0.4.6";
+const BASELINE_CODEC_VERSION = "0.4.7";
 const MAX_MANIFEST_BYTES = 65_536;
 const MAX_LOCKFILE_BYTES = 524_288;
 
@@ -51,12 +51,12 @@ const BASELINE_DEPENDENCIES = Object.freeze([
 ]);
 
 const BASELINE_CHECKSUMS = Object.freeze({
-  "reallyme-codec-base64url": "48aa041b5ef855590c922fa367b667b7491f1473f4c995a8c1b2a7b48d0735c8",
-  "reallyme-codec-jcs": "151d308e693b7c7acd0852b12b041876d201172859d6923463d2a34f190a8337",
-  "reallyme-codec-multibase": "100cb9d522bd078c435718f68e5e9f7c0f5c01cf594e3e27b4c98b38b7361f5e",
-  "reallyme-codec-multicodec": "2097fec41c5f00da0f4d15521e62057b5a28b618d78a0919b6a42da889977746",
-  "reallyme-codec-multikey": "2e29337fcb2fc73b2e45e8de7b4424cce01ff01e438fc43c4dec99a8b08bc6f2",
-  "reallyme-codec-pem": "9dff25d322b64a5b0cf0480779126600866d1193d0d5f82b53c07cdb67e56fc4",
+  "reallyme-codec-base64url": "63a59d2882216ffc65803c7dc5e16c0f13332ef6fd6bf89a9fa463e4ac422488",
+  "reallyme-codec-jcs": "b9aab716a13fa90f2e7fd020d358ae3c3627cc2182e8e8e20350e0d444c37bfd",
+  "reallyme-codec-multibase": "9a8cf9491f0fdac1fee809c5c357e588910a25b34ca4f934f0d8546abcddf0d8",
+  "reallyme-codec-multicodec": "7b11046d159b22c1be54c40bfdda7819f34c0eddedf92f8ff9d353b56e41885d",
+  "reallyme-codec-multikey": "b1caf85262e4e07c35e570f79d290fe9ce2e7ae97e6542b217427596fd8af32e",
+  "reallyme-codec-pem": "a54a3f2fdf120426f17903db26cc128858754b2c54b10dded4a2b49e6ed3e10c",
 });
 
 const ERROR_MESSAGES = Object.freeze({

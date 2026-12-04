@@ -8,7 +8,7 @@
 // SwiftPM and Xcode only read a `Package.swift` at the repository root when a
 // package is consumed by URL, e.g.
 //
-//     .package(url: "https://github.com/reallyme/crypto", from: "0.5.1")
+//     .package(url: "https://github.com/reallyme/crypto", from: "0.5.2")
 //     .product(name: "ReallyMeCrypto", package: "crypto")
 //
 // The Swift sources live under `packages/swift/` to keep symmetry with the
@@ -19,7 +19,7 @@ import Foundation
 import PackageDescription
 
 let ffiArtifactChecksum = "0000000000000000000000000000000000000000000000000000000000000000"
-let ffiArtifactVersion = "0.5.1"
+let ffiArtifactVersion = "0.5.2"
 let ffiArtifactLocalPathOverride = ""
 // Source-tree CI explicitly exercises the runtime loader before testing the
 // linked release artifact. Public consumers do not set this development-only
@@ -127,11 +127,11 @@ let package = Package(
   dependencies: [
     .package(
       url: "https://github.com/reallyme/codec",
-      "0.4.7"..<"0.5.0"
+      .upToNextMinor(from: "0.4.7")
     ),
     .package(
       url: "https://github.com/reallyme/CSecp256k1",
-      exact: "0.1.0"
+      .upToNextMinor(from: "0.1.0")
     ),
     // Digest supplies SHA-3 (CryptoKit has none). Post-quantum goes
     // through the ReallyMe Rust C ABI per provider_manifest.json, so no

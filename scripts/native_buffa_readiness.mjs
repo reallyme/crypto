@@ -30,7 +30,7 @@ export function assertNativeBuffaReadiness(context, policy) {
   const workflow = ".github/workflows/protobuf-ci.yml";
   assertWorkflowPolicy({
     path: workflow,
-    required: [`BUFFA_VERSION: ${policy.buffaVersion}`, "BUF_VERSION: 1.75.0",
+    required: [`BUFFA_VERSION: ${policy.buffaVersion}`, "BUF_VERSION: 1.76.0",
       "shared-key: protobuf-generators-${{ env.BUFFA_VERSION }}"],
     forbidden: ["cargo test -p", "cargo install protoc-gen-buffa", "redact_crypto_proto_debug.mjs"],
     usesSteps: [{ name: "Install buf", uses: "bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6" }],
@@ -49,10 +49,10 @@ export function assertNativeBuffaReadiness(context, policy) {
     assertContains(config, needle);
   }
   assertNotContains(config, "allow_unmatched_message_rules");
-  assertContains("Cargo.toml", `buffa = { package = "reallyme-buffa", version = "=${policy.buffaVersion}", default-features = false }`);
+  assertContains("Cargo.toml", `buffa = { package = "reallyme-buffa", version = "^${policy.buffaVersion}", default-features = false }`);
   assertContains("crates/proto/Cargo.toml", '"buffa/zeroize"');
   for (const name of ["reallyme-buffa-descriptor", "reallyme-buffa-types"]) {
-    assertContains("crates/proto/Cargo.toml", `package = "${name}", version = "=${policy.buffaVersion}", default-features = false`);
+    assertContains("crates/proto/Cargo.toml", `package = "${name}", version = "^${policy.buffaVersion}", default-features = false`);
   }
   for (const path of ["wire/codec.rs", "wire/error.rs", "operation_response_wire.rs", "guarded_view.rs"]) {
     assertContains(`crates/proto/src/${path}`, ".reject_unknown_fields()");

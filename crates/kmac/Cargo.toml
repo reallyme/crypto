@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-crypto-kmac"
-version = "0.5.1"
+version = "0.5.2"
 include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE", "/NOTICE"]
 edition.workspace = true
 rust-version.workspace = true
@@ -22,7 +22,7 @@ native = ["dep:cshake"]
 wasm = ["dep:cshake"]
 
 [dependencies]
-crypto-core = { package = "reallyme-crypto-core", version = "=0.5.1", path = "../crypto/core" }
+crypto-core = { package = "reallyme-crypto-core", version = "^0.5.2", path = "../crypto/core" }
 cshake = { workspace = true, optional = true }
 zeroize = { workspace = true, features = ["derive"] }
 

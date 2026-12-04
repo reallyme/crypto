@@ -1,5 +1,11 @@
 # Release Notes
 
+## 0.5.2
+
+- Updates SLH-DSA to RustCrypto's stable 0.2.0 release.
+- Uses caret-compatible requirements for ReallyMe dependencies, including
+  compatible Codec and Buffa updates.
+
 ## 0.5.1
 
 - Supports Codec versions from 0.4.7 up to 0.5.0 (exclusive) in Rust,

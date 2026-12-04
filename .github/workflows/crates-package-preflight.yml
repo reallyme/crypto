@@ -18,7 +18,7 @@ on:
         description: Release version without leading v
         required: true
         type: string
-        default: 0.5.1
+        default: 0.5.2
 
 permissions:
   contents: read
@@ -56,12 +56,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 6846528ed9ada3f1d2a0d34004b01e9a8dcf053d
+          ref: 6586332b039ac6ca9723bc09bfc3003359132a6f
           path: .release-readiness
           persist-credentials: false
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
 
@@ -74,7 +74,7 @@ jobs:
         run: node scripts/run_pinned_release_readiness.mjs --check-pins
 
       - name: Install dependency maintenance tools
-        uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-audit@0.23.0
           checksum: true
@@ -130,7 +130,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: 6846528ed9ada3f1d2a0d34004b01e9a8dcf053d
+          ref: 6586332b039ac6ca9723bc09bfc3003359132a6f
           path: .release-readiness
           persist-credentials: false
 
@@ -140,14 +140,14 @@ jobs:
           toolchain: 1.100.1
 
       - name: Install Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
 
       - name: Checkout Rust semver baseline
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 360d188a61b4b21a1814a325dbac5a12fffcd364 # v0.5.0
+          ref: 119e6c01dc5672348cff7aee0f0d0ec2a6808aa4 # v0.5.1
           path: .semver-baseline
           persist-credentials: false
 
@@ -156,10 +156,10 @@ jobs:
 
       - name: Install cargo-semver-checks
         run: |
-          if cargo semver-checks --version 2>/dev/null | grep -Fq 'cargo-semver-checks 0.51.0'; then
+          if cargo semver-checks --version 2>/dev/null | grep -Fq 'cargo-semver-checks 0.52.0'; then
             exit 0
           fi
-          cargo install cargo-semver-checks --version 0.51.0 --locked
+          cargo install cargo-semver-checks --version 0.52.0 --locked
 
       - name: Check public Rust API semver
         run: node scripts/check_rust_semver.mjs
