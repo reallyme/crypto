@@ -20,7 +20,7 @@ const osvPath = ".github/workflows/osv-lockfile-scan.yml";
 test("crate package builds cannot restore executable or build caches", () => {
   const workflow = source(".github/workflows/crates-package-preflight.yml");
   assert.doesNotMatch(workflow, /uses:\s*(?:Swatinem\/rust-cache|actions\/cache(?:\/restore)?)@/u);
-  assert.match(workflow, /cargo install cargo-semver-checks --version 0\.51\.0 --locked/u);
+  assert.match(workflow, /cargo install cargo-semver-checks --version 0\.52\.0 --locked/u);
 });
 
 test("every pinned tool installer disables fallback downloads", () => {
