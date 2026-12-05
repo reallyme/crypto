@@ -30,6 +30,16 @@ REGISTRY = "registry+https://github.com/rust-lang/crates.io-index"
 PROFILES = ("release", "release-ffi", "consumer", "consumer-overflow", "consumer-lto")
 
 
+def dependency_minimum(requirement: object, reason: str) -> str:
+    # Cargo treats an implicit or explicit caret as the same compatibility range.
+    # The minimum-version probe pins the lower bound to test that exact release.
+    if isinstance(requirement, str):
+        version = requirement.removeprefix("^")
+        if re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+            return version
+    raise StackCheckError(reason)
+
+
 def profile_settings(workspace: dict) -> str:
     profiles = workspace.get("profile", {})
     allowed = {"opt-level", "lto", "codegen-units", "panic", "overflow-checks",
@@ -206,12 +216,9 @@ def execute(target: str, profile: str, *, boundary_only: bool = False) -> None:
     identities = registry_identities(production)
     fields_in_lock = [version for name, version, _source in identities if name == "primefield"]
     require(len(fields_in_lock) == 1, "STACK_FIELD_VERSION_AMBIGUOUS")
-    zeroize = workspace["workspace"]["dependencies"]["zeroize"]
-    cpufeatures = workspace['workspace']['dependencies']['cpufeatures']
-    require(isinstance(zeroize, str) and re.fullmatch(r"\d+\.\d+\.\d+", zeroize) is not None,
-            "STACK_ZEROIZE_MINIMUM_INVALID")
-    require(isinstance(cpufeatures, str) and re.fullmatch(r'\d+\.\d+\.\d+', cpufeatures) is not None,
-            'STACK_CPU_FEATURES_MINIMUM_INVALID')
+    dependencies = workspace["workspace"]["dependencies"]
+    zeroize = dependency_minimum(dependencies.get("zeroize"), "STACK_ZEROIZE_MINIMUM_INVALID")
+    cpufeatures = dependency_minimum(dependencies.get("cpufeatures"), "STACK_CPU_FEATURES_MINIMUM_INVALID")
     settings = profile_settings(workspace)
     with tempfile.TemporaryDirectory(prefix="sensitive-stack-") as temporary:
         root = Path(temporary)

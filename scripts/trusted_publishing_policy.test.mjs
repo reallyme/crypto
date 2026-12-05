@@ -69,10 +69,15 @@ test("crates publishing fails before invoking Cargo when its token is absent and
 });
 
 test("Swift and Rust dependencies use the reviewed version requirements", () => {
-  for (const path of ["Package.swift", "crates/conformance/platform/swift/Package.swift"]) {
+  for (const [path, digestRequirement] of [
+    ["Package.swift", /url: "https:\/\/github\.com\/leif-ibsen\/Digest",\s*from: "1\.13\.0"/u],
+    ["crates/conformance/platform/swift/Package.swift", /url: "https:\/\/github\.com\/leif-ibsen\/Digest",\s*exact: "1\.13\.0"/u],
+  ]) {
     const manifest = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
     assert.match(manifest, /url: "https:\/\/github\.com\/reallyme\/CSecp256k1",\s*\.upToNextMinor\(from: "0\.1\.0"\)/u);
-    assert.match(manifest, /url: "https:\/\/github.com\/leif-ibsen\/Digest",\s*exact: "1\.13\.0"/u);
+    assert.match(manifest, digestRequirement);
   }
-  assert.match(readFileSync(new URL("../Cargo.toml", import.meta.url), "utf8"), /^slh-dsa = "0\.2\.0"$/mu);
+  const swiftPins = JSON.parse(readFileSync(new URL("../Package.resolved", import.meta.url), "utf8")).pins;
+  assert.equal(swiftPins.find(({ identity }) => identity === "digest")?.state.version, "1.13.0");
+  assert.match(readFileSync(new URL("../Cargo.toml", import.meta.url), "utf8"), /^slh-dsa = "\^0\.2\.0"$/mu);
 });

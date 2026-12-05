@@ -45,6 +45,17 @@ def fixture() -> str:
 
 
 class StackInspectionTests(unittest.TestCase):
+    def test_dependency_minimum_uses_the_caret_floor_as_an_exact_version(self) -> None:
+        for requirement, version in (("1.9.2", "1.9.2"), ("^1.9.2", "1.9.2"), ("^0.3.1", "0.3.1")):
+            with self.subTest(requirement=requirement):
+                self.assertEqual(MODULE.dependency_minimum(requirement, "STACK_ZEROIZE_MINIMUM_INVALID"), version)
+
+    def test_dependency_minimum_rejects_other_requirements(self) -> None:
+        for requirement in (None, {"version": "^1.9.2"}, "=1.9.2", "~1.9.2", "^^1.9.2", "^1.9.2, <2", "^1.9.2-rc.1"):
+            with self.subTest(requirement=requirement):
+                with self.assertRaisesRegex(MODULE.StackCheckError, "^STACK_CPU_FEATURES_MINIMUM_INVALID$"):
+                    MODULE.dependency_minimum(requirement, "STACK_CPU_FEATURES_MINIMUM_INVALID")
+
     def test_saved_cpu_mode_is_the_only_post_scrub_load(self) -> None:
         source = fixture()
         leaf = 'registers14clear_selected'
