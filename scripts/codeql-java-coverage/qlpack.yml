@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: reallyme/crypto-java-coverage
+version: 0.0.0
+dependencies:
+  codeql/java-all: "*"

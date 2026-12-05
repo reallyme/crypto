@@ -1,0 +1,24 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+// CodeQL releases before 2.27.8 cannot extract Kotlin 2.5 JVM code.
+// https://github.com/github/codeql/issues/23167
+def extractionTasks = [
+    'compileKotlin', 'compileJava', 'compileReleaseKotlin', 'compileReleaseJavaWithJavac'
+]
+def lockTasks = ['buildEnvironment', 'dependencies']
+def requestedTasks = gradle.startParameter.taskNames
+def allowedTasks = gradle.startParameter.writeDependencyLocks ? extractionTasks + lockTasks : extractionTasks
+if (requestedTasks.isEmpty() || !requestedTasks.every { it in allowedTasks }) {
+    throw new GradleException('The CodeQL compiler is restricted to source extraction and lock generation.')
+}
+
+gradle.beforeProject { project ->
+    project.dependencyLocking.lockFile.set(project.layout.projectDirectory.file('codeql-gradle.lockfile'))
+    ['org.jetbrains.kotlin.jvm', 'com.android.library'].each { plugin ->
+        project.pluginManager.withPlugin(plugin) {
+            project.extensions.getByName('kotlin').compilerVersion.set('2.4.21')
+        }
+    }
+}

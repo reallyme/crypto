@@ -72,6 +72,9 @@ jobs:
             packages/kotlin/gradle.lockfile
             packages/kotlin-android/gradle.lockfile
             crates/conformance/platform/kotlin/gradle.lockfile
+            packages/kotlin/codeql-gradle.lockfile
+            packages/kotlin-android/codeql-gradle.lockfile
+            crates/conformance/platform/kotlin/codeql-gradle.lockfile
             packages/kotlin/buildscript-gradle.lockfile
             packages/kotlin-android/buildscript-gradle.lockfile
             crates/conformance/platform/kotlin/buildscript-gradle.lockfile
@@ -80,6 +83,7 @@ jobs:
             crates/conformance/platform/kotlin/gradle/verification-metadata.xml
 
       - name: Initialize CodeQL
+        id: codeql
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           languages: ${{ matrix.language }}
@@ -88,6 +92,8 @@ jobs:
 
       - name: Build Java and Kotlin for analysis
         if: matrix.language == 'java-kotlin'
+        env:
+          CODEQL_VERSION: ${{ steps.codeql.outputs.codeql-version }}
         # The independent Gradle roots are not discovered by the automatic
         # builder. Trace the JVM, Android, and conformance source sets explicitly.
         # Android extraction needs compiled JVM sources, not rebuilt JNI artifacts;
@@ -95,11 +101,37 @@ jobs:
         run: |
           # Tracing the generated protobuf DSLs exceeds the default compiler heap.
           gradle_args=(--dependency-verification strict --no-daemon --no-build-cache --rerun-tasks -Pkotlin.daemon.jvmargs=-Xmx2g)
+          # The CodeQL-only compiler uses its own verified dependency locks.
+          # Support for Kotlin 2.5 starts at https://github.com/github/codeql/issues/23167.
+          if [[ ! "$CODEQL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Unexpected CodeQL version."
+            exit 1
+          fi
+          if [[ "$(printf '%s\n' 2.27.8 "$CODEQL_VERSION" | sort -V | sed -n '1p')" != 2.27.8 ]]; then
+            gradle_args+=(--init-script "$GITHUB_WORKSPACE/scripts/codeql_kotlin_extraction.gradle")
+          else
+            echo "::notice::CodeQL now supports Kotlin 2.5.0. Remove the compatibility init script and extraction locks."
+          fi
           packages/kotlin/gradlew -p packages/kotlin "${gradle_args[@]}" compileKotlin compileJava
           packages/kotlin-android/gradlew -p packages/kotlin-android "${gradle_args[@]}" compileReleaseKotlin compileReleaseJavaWithJavac -x buildAndroidJniLibs -x generateAndroidNativeManifest -x verifyAndroidJniLibs
           crates/conformance/platform/kotlin/gradlew -p crates/conformance/platform/kotlin "${gradle_args[@]}" compileKotlin
 
       - name: Analyze CodeQL
+        id: analyze
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}
+
+      - name: Verify Java and Kotlin production source extraction
+        if: matrix.language == 'java-kotlin'
+        env:
+          CODEQL: ${{ steps.codeql.outputs.codeql-path }}
+          CODEQL_DATABASES: ${{ steps.analyze.outputs.db-locations }}
+        run: |
+          database=$(jq -er '.["java-kotlin"] // .java' <<< "$CODEQL_DATABASES")
+          evidence=$(mktemp -d)
+          trap 'rm -rf -- "$evidence"' EXIT
+          "$CODEQL" query run --database "$database" --search-path "$(dirname "$CODEQL")/qlpacks" \
+            --output "$evidence/sources.bqrs" scripts/codeql-java-coverage/production_sources.ql
+          "$CODEQL" bqrs decode --format=json --output "$evidence/sources.json" "$evidence/sources.bqrs"
+          python3 -B scripts/check_codeql_java_coverage.py "$evidence/sources.json"
