@@ -9,7 +9,7 @@ Kotlin facade.
 
 ```kotlin
 dependencies {
-    implementation("me.really:crypto:0.5.2")
+    implementation("me.really:crypto:0.5.3")
 }
 ```
 

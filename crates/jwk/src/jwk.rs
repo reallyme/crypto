@@ -11,6 +11,8 @@ use crate::JwtError;
 mod deserialize;
 mod public_key;
 
+#[cfg(feature = "proto")]
+pub(crate) use public_key::decode_akp_public_key;
 pub use public_key::public_key_bytes_from_jwk;
 
 /// Common optional JWK metadata controls.

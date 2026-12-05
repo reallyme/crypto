@@ -4,14 +4,18 @@
 
 //! Protected protobuf adapters for the existing public-only JWK model.
 
+use crate::jwk::decode_akp_public_key;
 use crate::{AkpJwk, EcJwk, Jwk, JwkOptions, Jwks, OkpJwk};
-use buffa::EnumValue;
 use crypto_core::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     __buffa::oneof::public_jwk::Key, CryptoJwkOptions, KeyAlgorithm, PublicAkpJwk, PublicEcJwk,
     PublicJwk, PublicJwks, PublicOkpJwk,
 };
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
+
+mod identify_key;
+
+use identify_key::{akp_identity, metadata, Shape};
 
 /// Owns copied option metadata and clears its legacy KID string on every exit.
 pub struct ProtectedJwkOptions {
@@ -172,6 +176,13 @@ impl TryFrom<&PublicJwk> for ProtectedJwk {
                 let usage = read_optional_text(value.usage.as_deref())?;
                 let public_key = read_text(&value.public_key_base64url)?;
                 let kid = read_optional_text(value.kid.as_deref())?;
+                // Validate the borrowed key before reserving space for the
+                // JWK, so invalid public members cannot trigger a large copy.
+                let _public_key = Zeroizing::new(decode_akp_public_key(
+                    metadata.algorithm,
+                    usage,
+                    public_key,
+                )?);
                 owner.jwk = Jwk::Akp(AkpJwk {
                     kty: String::new(),
                     alg: String::new(),
@@ -188,6 +199,7 @@ impl TryFrom<&PublicJwk> for ProtectedJwk {
                 } else {
                     return Err(CryptoError::BACKEND_INTERNAL);
                 }
+                return Ok(owner);
             }
             None => return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER),
         }
@@ -315,57 +327,6 @@ impl TryFrom<&Jwks> for PublicJwks {
     }
 }
 
-#[derive(PartialEq, Eq)]
-enum Shape {
-    Ec,
-    Okp,
-    Akp,
-}
-struct Metadata {
-    kty: &'static str,
-    curve: &'static str,
-    algorithm: &'static str,
-}
-fn metadata(value: EnumValue<KeyAlgorithm>, shape: Shape) -> Result<Metadata, CryptoError> {
-    let (expected_shape, kty, curve, algorithm) = match value.as_known() {
-        Some(KeyAlgorithm::KEY_ALGORITHM_P256) => (Shape::Ec, "EC", "P-256", "ES256"),
-        Some(KeyAlgorithm::KEY_ALGORITHM_SECP256K1) => (Shape::Ec, "EC", "secp256k1", "ES256K"),
-        Some(KeyAlgorithm::KEY_ALGORITHM_ED25519) => (Shape::Okp, "OKP", "Ed25519", "EdDSA"),
-        Some(KeyAlgorithm::KEY_ALGORITHM_X25519) => (Shape::Okp, "OKP", "X25519", "ECDH-ES"),
-        Some(KeyAlgorithm::KEY_ALGORITHM_ML_DSA_44) => (Shape::Akp, "AKP", "", "ML-DSA-44"),
-        Some(KeyAlgorithm::KEY_ALGORITHM_ML_DSA_65) => (Shape::Akp, "AKP", "", "ML-DSA-65"),
-        Some(KeyAlgorithm::KEY_ALGORITHM_ML_DSA_87) => (Shape::Akp, "AKP", "", "ML-DSA-87"),
-        Some(KeyAlgorithm::KEY_ALGORITHM_ML_KEM_512) => (Shape::Akp, "AKP", "", "ML-KEM-512"),
-        Some(KeyAlgorithm::KEY_ALGORITHM_ML_KEM_768) => (Shape::Akp, "AKP", "", "ML-KEM-768"),
-        Some(KeyAlgorithm::KEY_ALGORITHM_ML_KEM_1024) => (Shape::Akp, "AKP", "", "ML-KEM-1024"),
-        Some(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_128S) => {
-            (Shape::Akp, "AKP", "", "SLH-DSA-SHA2-128s")
-        }
-        Some(KeyAlgorithm::KEY_ALGORITHM_X_WING_768) => (Shape::Akp, "AKP", "", "X-Wing-768"),
-        _ => return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
-    };
-    if expected_shape != shape {
-        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
-    }
-    Ok(Metadata {
-        kty,
-        curve,
-        algorithm,
-    })
-}
-fn akp_identity(value: &str) -> Result<KeyAlgorithm, CryptoError> {
-    match value {
-        "ML-DSA-44" => Ok(KeyAlgorithm::KEY_ALGORITHM_ML_DSA_44),
-        "ML-DSA-65" => Ok(KeyAlgorithm::KEY_ALGORITHM_ML_DSA_65),
-        "ML-DSA-87" => Ok(KeyAlgorithm::KEY_ALGORITHM_ML_DSA_87),
-        "ML-KEM-512" => Ok(KeyAlgorithm::KEY_ALGORITHM_ML_KEM_512),
-        "ML-KEM-768" => Ok(KeyAlgorithm::KEY_ALGORITHM_ML_KEM_768),
-        "ML-KEM-1024" => Ok(KeyAlgorithm::KEY_ALGORITHM_ML_KEM_1024),
-        "SLH-DSA-SHA2-128s" => Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_128S),
-        "X-Wing-768" => Ok(KeyAlgorithm::KEY_ALGORITHM_X_WING_768),
-        _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
-    }
-}
 fn empty_jwk() -> Jwk {
     Jwk::Okp(OkpJwk {
         kty: String::new(),

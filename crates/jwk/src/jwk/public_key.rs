@@ -11,24 +11,23 @@ use crypto_p256::decompress_public_key as decompress_p256_public_key;
 use crypto_secp256k1::decompress_public_key as decompress_secp256k1_public_key;
 use zeroize::Zeroizing;
 
-use super::{AkpJwk, EcJwk, Jwk, OkpJwk};
+use super::{EcJwk, Jwk, OkpJwk};
+use crate::pq::slh_dsa_algorithm;
 use crate::JwtError;
 
 const BASE64URL_LEN_32_BYTES: usize = 43;
-const BASE64URL_LEN_ML_DSA_44_PUBLIC_KEY: usize = 1_750;
-const BASE64URL_LEN_ML_DSA_65_PUBLIC_KEY: usize = 2_603;
-const BASE64URL_LEN_ML_DSA_87_PUBLIC_KEY: usize = 3_456;
-const BASE64URL_LEN_ML_KEM_512_PUBLIC_KEY: usize = 1_067;
-const BASE64URL_LEN_ML_KEM_768_PUBLIC_KEY: usize = 1_579;
-const BASE64URL_LEN_ML_KEM_1024_PUBLIC_KEY: usize = 2_091;
-const BASE64URL_LEN_X_WING_768_PUBLIC_KEY: usize = 1_622;
 
 /// Extract the canonical ReallyMe public-key bytes from a supported JWK.
 pub fn public_key_bytes_from_jwk(jwk: &Jwk) -> Result<Vec<u8>, JwtError> {
     match jwk {
         Jwk::Okp(okp) => okp_public_key_bytes(okp),
         Jwk::Ec(ec) => ec_public_key_bytes(ec),
-        Jwk::Akp(akp) => akp_public_key_bytes(akp),
+        Jwk::Akp(akp) => {
+            if akp.kty != "AKP" {
+                return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
+            }
+            decode_akp_public_key(&akp.alg, akp.use_.as_deref(), &akp.public_key)
+        }
     }
 }
 
@@ -142,73 +141,40 @@ fn ec_public_key_bytes(ec: &EcJwk) -> Result<Vec<u8>, JwtError> {
     }
 }
 
-fn akp_public_key_bytes(akp: &AkpJwk) -> Result<Vec<u8>, JwtError> {
-    if akp.kty != "AKP" {
-        return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
-    }
-    let (expected_encoded_len, expected_len, invalid_error, expected_use) = match akp.alg.as_str() {
-        "ML-DSA-44" => (
-            BASE64URL_LEN_ML_DSA_44_PUBLIC_KEY,
-            1312,
-            JwtError::PRIMITIVE_INVALID_PUBLIC_KEY,
-            "sig",
-        ),
-        "ML-DSA-65" => (
-            BASE64URL_LEN_ML_DSA_65_PUBLIC_KEY,
-            1952,
-            JwtError::PRIMITIVE_INVALID_PUBLIC_KEY,
-            "sig",
-        ),
-        "ML-DSA-87" => (
-            BASE64URL_LEN_ML_DSA_87_PUBLIC_KEY,
-            2592,
-            JwtError::PRIMITIVE_INVALID_PUBLIC_KEY,
-            "sig",
-        ),
-        "ML-KEM-512" => (
-            BASE64URL_LEN_ML_KEM_512_PUBLIC_KEY,
-            800,
-            JwtError::PRIMITIVE_INVALID_PUBLIC_KEY,
-            "enc",
-        ),
-        "ML-KEM-768" => (
-            BASE64URL_LEN_ML_KEM_768_PUBLIC_KEY,
-            1184,
-            JwtError::PRIMITIVE_INVALID_PUBLIC_KEY,
-            "enc",
-        ),
-        "ML-KEM-1024" => (
-            BASE64URL_LEN_ML_KEM_1024_PUBLIC_KEY,
-            1568,
-            JwtError::PRIMITIVE_INVALID_PUBLIC_KEY,
-            "enc",
-        ),
-        "SLH-DSA-SHA2-128s" => (
-            BASE64URL_LEN_32_BYTES,
-            32,
-            JwtError::PRIMITIVE_INVALID_PUBLIC_KEY,
-            "sig",
-        ),
-        "X-Wing-768" => (
-            BASE64URL_LEN_X_WING_768_PUBLIC_KEY,
-            1216,
-            JwtError::PRIMITIVE_INVALID_PUBLIC_KEY,
-            "enc",
-        ),
-        _ => return Err(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM),
+pub(crate) fn decode_akp_public_key(
+    alg: &str,
+    usage: Option<&str>,
+    encoded: &str,
+) -> Result<Vec<u8>, JwtError> {
+    let (expected_len, expected_use) = match alg {
+        "ML-DSA-44" => (1312, "sig"),
+        "ML-DSA-65" => (1952, "sig"),
+        "ML-DSA-87" => (2592, "sig"),
+        "ML-KEM-512" => (800, "enc"),
+        "ML-KEM-768" => (1184, "enc"),
+        "ML-KEM-1024" => (1568, "enc"),
+        "X-Wing-768" => (1216, "enc"),
+        label => {
+            let sizes = slh_dsa_algorithm(label)
+                .and_then(crypto_core::Algorithm::slh_dsa_sizes)
+                .ok_or(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
+            (sizes.public_key, "sig")
+        }
     };
-    if akp
-        .use_
-        .as_deref()
-        .is_some_and(|value| value != expected_use)
-    {
+    if usage.is_some_and(|value| value != expected_use) {
         return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
     }
+    // Unpadded base64url takes ceil(4 * bytes / 3) characters.
+    let expected_encoded_len = expected_len
+        .checked_mul(4)
+        .and_then(|len| len.checked_add(2))
+        .ok_or(JwtError::PRIMITIVE_INVALID_LENGTH)?
+        / 3;
     decode_fixed_public_key(
-        &akp.public_key,
+        encoded,
         expected_encoded_len,
         expected_len,
-        invalid_error,
+        JwtError::PRIMITIVE_INVALID_PUBLIC_KEY,
     )
 }
 

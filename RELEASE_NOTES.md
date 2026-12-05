@@ -1,5 +1,11 @@
 # Release Notes
 
+## 0.5.3
+
+- Accepts all 12 pure SLH-DSA parameter sets when importing Rust JWKs.
+  Import checks the algorithm label, optional signature use, and canonical
+  base64url encoding for the parameter set's public-key size.
+
 ## 0.5.2
 
 - Updates SLH-DSA to RustCrypto's stable 0.2.0 release.

@@ -18,7 +18,7 @@ on:
         description: Release version without leading v
         required: true
         type: string
-        default: 0.5.2
+        default: 0.5.3
 
 permissions:
   contents: read
@@ -74,7 +74,7 @@ jobs:
         run: node scripts/run_pinned_release_readiness.mjs --check-pins
 
       - name: Install dependency maintenance tools
-        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
+        uses: taiki-e/install-action@b5eb9569a29786d1a546d194cfecdb4cb75a3814 # v2.90.14
         with:
           tool: cargo-audit@0.23.0
           checksum: true
@@ -463,7 +463,7 @@ jobs:
             --name "${AVD_NAME}" \
             --package "system-images;android-${{ matrix.api }};google_apis;x86_64" \
             --device "pixel"
-          if ! "${ANDROID_HOME}/emulator/emulator" -list-avds | grep -Fqx "${AVD_NAME}"; then
+          if ! "${ANDROID_HOME}/emulator/emulator" -list-avds | grep -Fx "${AVD_NAME}" >/dev/null; then
             echo "::error::avdmanager did not create the expected Android virtual device"
             exit 1
           fi
@@ -511,7 +511,7 @@ jobs:
             if ! kill -0 "${EMULATOR_PID}" 2>/dev/null; then
               fail_emulator "Android emulator exited before registering with ADB"
             fi
-            if "${ADB}" get-state 2>/dev/null | grep -Fqx "device"; then
+            if "${ADB}" get-state 2>/dev/null | grep -Fx "device" >/dev/null; then
               device_ready=true
               break
             fi

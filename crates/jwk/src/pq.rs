@@ -7,6 +7,28 @@
 use crate::canonicalize_jwk::canonicalize_jwk;
 use crate::{AkpJwk, JwkOptions, JwtError};
 use codec_base64url::bytes_to_base64url;
+use crypto_core::Algorithm;
+
+pub(crate) fn slh_dsa_algorithm(label: &str) -> Option<Algorithm> {
+    // The labels are case-sensitive and identify the pure parameter sets.
+    const PURE_ALGORITHMS: [Algorithm; 12] = [
+        Algorithm::SlhDsaSha2_128s,
+        Algorithm::SlhDsaSha2_128f,
+        Algorithm::SlhDsaSha2_192s,
+        Algorithm::SlhDsaSha2_192f,
+        Algorithm::SlhDsaSha2_256s,
+        Algorithm::SlhDsaSha2_256f,
+        Algorithm::SlhDsaShake128s,
+        Algorithm::SlhDsaShake128f,
+        Algorithm::SlhDsaShake192s,
+        Algorithm::SlhDsaShake192f,
+        Algorithm::SlhDsaShake256s,
+        Algorithm::SlhDsaShake256f,
+    ];
+    PURE_ALGORITHMS
+        .into_iter()
+        .find(|algorithm| algorithm.as_str() == label)
+}
 
 fn pq_public_key_to_jwk(
     public_key: &[u8],
