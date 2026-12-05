@@ -81,9 +81,9 @@ jobs:
         --lockfile=./packages/kotlin/gradle.lockfile
         --lockfile=./packages/kotlin-android/gradle.lockfile
         --lockfile=./crates/conformance/platform/kotlin/gradle.lockfile
-        --lockfile=./packages/kotlin/codeql-gradle.lockfile
-        --lockfile=./packages/kotlin-android/codeql-gradle.lockfile
-        --lockfile=./crates/conformance/platform/kotlin/codeql-gradle.lockfile
+        --lockfile=gradle.lockfile:./packages/kotlin/codeql-gradle.lockfile
+        --lockfile=gradle.lockfile:./packages/kotlin-android/codeql-gradle.lockfile
+        --lockfile=gradle.lockfile:./crates/conformance/platform/kotlin/codeql-gradle.lockfile
         --lockfile=./packages/kotlin/buildscript-gradle.lockfile
         --lockfile=./packages/kotlin-android/buildscript-gradle.lockfile
         --lockfile=./crates/conformance/platform/kotlin/buildscript-gradle.lockfile
