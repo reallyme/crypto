@@ -8,7 +8,7 @@ libraries required by Rust-backed routes.
 
 ```kotlin
 dependencies {
-    implementation("me.really:crypto-android:0.5.3")
+    implementation("me.really:crypto-android:[0.5.3,0.6.0)")
 }
 ```
 
