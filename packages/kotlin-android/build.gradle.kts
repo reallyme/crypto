@@ -363,7 +363,7 @@ kotlin {
 
 dependencies {
     // Keep the published runtime aligned with Codec and Kotlin 2.4 consumers.
-    api("org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
+    api("org.jetbrains.kotlin:kotlin-stdlib:2.5.0")
     implementation("com.google.code.gson:gson:2.15.0")
     api("com.google.protobuf:protobuf-javalite:4.36.2")
     api("com.google.protobuf:protobuf-kotlin-lite:4.36.2")
