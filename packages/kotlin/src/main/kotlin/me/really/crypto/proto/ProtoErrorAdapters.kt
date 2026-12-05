@@ -66,7 +66,7 @@ public interface ReallyMeCryptoProtoErrorAdapters {
                 strictWireError(ReallyMeCryptoWireErrorBranch.PROVIDER, value.provider.reasonValue)
             CryptoError.ErrorCase.BACKEND ->
                 strictWireError(ReallyMeCryptoWireErrorBranch.BACKEND, value.backend.reasonValue)
-            CryptoError.ErrorCase.ERROR_NOT_SET -> malformedCryptoErrorEnvelope()
+            CryptoError.ErrorCase.ERROR_NOT_SET, null -> malformedCryptoErrorEnvelope()
         }
 
     public fun wireErrorFromProtoBytes(bytes: ByteArray): ReallyMeCryptoWireError =

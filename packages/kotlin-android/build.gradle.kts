@@ -18,7 +18,7 @@ buildscript {
     }
     dependencies {
         // AGP's built-in Kotlin otherwise selects an older, vulnerable KGP.
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0")
         for (coordinate in listOf(
             "org.bouncycastle:bcpkix-jdk18on:1.87",
             "org.bouncycastle:bcprov-jdk18on:1.87",
@@ -83,6 +83,7 @@ kotlin {
         // Security updates to KGP must not raise the SDK's language baseline.
         languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
         apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_2)
+        freeCompilerArgs.add("-Xwarning-level=DEPRECATED_LANGUAGE_VERSION:disabled")
     }
 }
 
@@ -361,12 +362,14 @@ kotlin {
 }
 
 dependencies {
+    // Keep the published runtime aligned with Codec and Kotlin 2.4 consumers.
+    api("org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
     implementation("com.google.code.gson:gson:2.15.0")
     api("com.google.protobuf:protobuf-javalite:4.36.2")
     api("com.google.protobuf:protobuf-kotlin-lite:4.36.2")
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
-    implementation("fr.acinq.secp256k1:secp256k1-kmp:0.24.0")
-    implementation("fr.acinq.secp256k1:secp256k1-kmp-jni-android:0.24.0")
+    implementation("fr.acinq.secp256k1:secp256k1-kmp:0.25.0")
+    implementation("fr.acinq.secp256k1:secp256k1-kmp-jni-android:0.25.0")
     implementation("me.really:codec-android:[0.4.7,0.5.0)")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")

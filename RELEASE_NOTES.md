@@ -5,6 +5,11 @@
 - Accepts all 12 pure SLH-DSA parameter sets when importing Rust JWKs.
   Import checks the algorithm label, optional signature use, and canonical
   base64url encoding for the parameter set's public-key size.
+- Updates SwiftProtobuf to 1.42.1, including stricter JSON decoding
+  and fewer allocations when decoding chunked packed fields.
+- Updates the Kotlin build tools to 2.5.0 with the published Kotlin SDKs
+  continuing to use Kotlin stdlib 2.4.21, and updates the JVM and Android
+  secp256k1 provider to 0.25.0.
 
 ## 0.5.2
 

@@ -17,7 +17,7 @@ buildscript {
 }
 
 plugins {
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     `java-library`
     `maven-publish`
     signing
@@ -142,6 +142,9 @@ kotlin {
     jvmToolchain(21)
     compilerOptions {
         allWarningsAsErrors.set(true)
+        // Keep the published Kotlin language and API level across compiler updates.
+        languageVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_4)
+        apiVersion.set(org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_4)
     }
     sourceSets {
         main {
@@ -237,6 +240,8 @@ val writeHostNativeManifest = tasks.register("writeHostNativeManifest") {
 }
 
 dependencies {
+    // Keep the published runtime aligned with the supported Kotlin 2.4 line.
+    api("org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
     implementation("com.google.code.gson:gson:2.15.0")
     api("com.google.protobuf:protobuf-javalite:4.36.2")
     api("com.google.protobuf:protobuf-kotlin-lite:4.36.2")
@@ -249,8 +254,8 @@ dependencies {
     // CSecp256k1, so signatures are byte-identical across lanes and no EC
     // scalar math is hand-rolled. The `-jni-jvm` artifact bundles desktop
     // natives; an Android consumer swaps it for `secp256k1-kmp-jni-android`.
-    implementation("fr.acinq.secp256k1:secp256k1-kmp-jvm:0.24.0")
-    implementation("fr.acinq.secp256k1:secp256k1-kmp-jni-jvm:0.24.0")
+    implementation("fr.acinq.secp256k1:secp256k1-kmp-jvm:0.25.0")
+    implementation("fr.acinq.secp256k1:secp256k1-kmp-jni-jvm:0.25.0")
     implementation("me.really:codec:[0.4.7,0.5.0)")
 
     testImplementation("org.junit.jupiter:junit-jupiter-api:6.1.3")

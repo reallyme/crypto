@@ -8783,7 +8783,7 @@ nonisolated extension ReallyMeProtoCryptoError: SwiftProtobuf.Message, SwiftProt
         var hadOneofValue = false
         if let current = self.error {
           hadOneofValue = true
-          if case .primitive(let m) = current {v = m}
+          if case .primitive(let m) = current {v = m; self.error = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8796,7 +8796,7 @@ nonisolated extension ReallyMeProtoCryptoError: SwiftProtobuf.Message, SwiftProt
         var hadOneofValue = false
         if let current = self.error {
           hadOneofValue = true
-          if case .provider(let m) = current {v = m}
+          if case .provider(let m) = current {v = m; self.error = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8809,7 +8809,7 @@ nonisolated extension ReallyMeProtoCryptoError: SwiftProtobuf.Message, SwiftProt
         var hadOneofValue = false
         if let current = self.error {
           hadOneofValue = true
-          if case .backend(let m) = current {v = m}
+          if case .backend(let m) = current {v = m; self.error = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8957,7 +8957,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .hash(let m) = current {v = m}
+          if case .hash(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8970,7 +8970,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .aeadSeal(let m) = current {v = m}
+          if case .aeadSeal(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8983,7 +8983,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .aeadOpen(let m) = current {v = m}
+          if case .aeadOpen(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -8996,7 +8996,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .macAuthenticate(let m) = current {v = m}
+          if case .macAuthenticate(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9009,7 +9009,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .macVerify(let m) = current {v = m}
+          if case .macVerify(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9022,7 +9022,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .shakeExpand(let m) = current {v = m}
+          if case .shakeExpand(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9035,7 +9035,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .signatureGenerateKeyPair(let m) = current {v = m}
+          if case .signatureGenerateKeyPair(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9048,7 +9048,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .signatureDeriveKeyPair(let m) = current {v = m}
+          if case .signatureDeriveKeyPair(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9061,7 +9061,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .signatureSign(let m) = current {v = m}
+          if case .signatureSign(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9074,7 +9074,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .signatureVerify(let m) = current {v = m}
+          if case .signatureVerify(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9087,7 +9087,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .bip340SchnorrSign(let m) = current {v = m}
+          if case .bip340SchnorrSign(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9100,7 +9100,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .rsaVerify(let m) = current {v = m}
+          if case .rsaVerify(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9113,7 +9113,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .keyAgreementDeriveSharedSecret(let m) = current {v = m}
+          if case .keyAgreementDeriveSharedSecret(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9126,7 +9126,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .keyAgreementDeriveKeyPair(let m) = current {v = m}
+          if case .keyAgreementDeriveKeyPair(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9139,7 +9139,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .kemGenerateKeyPair(let m) = current {v = m}
+          if case .kemGenerateKeyPair(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9152,7 +9152,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .kemEncapsulate(let m) = current {v = m}
+          if case .kemEncapsulate(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9165,7 +9165,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .kemDecapsulate(let m) = current {v = m}
+          if case .kemDecapsulate(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9178,7 +9178,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .kemDeriveKeyPair(let m) = current {v = m}
+          if case .kemDeriveKeyPair(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9191,7 +9191,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .hkdfDerive(let m) = current {v = m}
+          if case .hkdfDerive(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9204,7 +9204,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .kdfDeriveKey(let m) = current {v = m}
+          if case .kdfDeriveKey(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9217,7 +9217,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .jwaConcatKdfSha256Derive(let m) = current {v = m}
+          if case .jwaConcatKdfSha256Derive(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9230,7 +9230,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .kmac256Derive(let m) = current {v = m}
+          if case .kmac256Derive(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9243,7 +9243,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .argon2IDDerive(let m) = current {v = m}
+          if case .argon2IDDerive(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9256,7 +9256,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .keyWrap(let m) = current {v = m}
+          if case .keyWrap(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9269,7 +9269,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .keyUnwrap(let m) = current {v = m}
+          if case .keyUnwrap(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9282,7 +9282,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .hpkeSeal(let m) = current {v = m}
+          if case .hpkeSeal(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9295,7 +9295,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .hpkeOpen(let m) = current {v = m}
+          if case .hpkeOpen(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9308,7 +9308,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .hpkeGenerateKeyPair(let m) = current {v = m}
+          if case .hpkeGenerateKeyPair(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9321,7 +9321,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .hpkeDeriveKeyPair(let m) = current {v = m}
+          if case .hpkeDeriveKeyPair(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9334,7 +9334,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .hpkeSenderExport(let m) = current {v = m}
+          if case .hpkeSenderExport(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9347,7 +9347,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .hpkeReceiverExport(let m) = current {v = m}
+          if case .hpkeReceiverExport(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9360,7 +9360,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .hpkePskSeal(let m) = current {v = m}
+          if case .hpkePskSeal(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9373,7 +9373,7 @@ nonisolated extension ReallyMeProtoCryptoOperationRequest: SwiftProtobuf.Message
         var hadOneofValue = false
         if let current = self.operation {
           hadOneofValue = true
-          if case .hpkePskOpen(let m) = current {v = m}
+          if case .hpkePskOpen(let m) = current {v = m; self.operation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9551,7 +9551,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResponse: SwiftProtobuf.Messag
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .result(let m) = current {v = m}
+          if case .result(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9564,7 +9564,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResponse: SwiftProtobuf.Messag
         var hadOneofValue = false
         if let current = self.outcome {
           hadOneofValue = true
-          if case .error(let m) = current {v = m}
+          if case .error(let m) = current {v = m; self.outcome = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9618,7 +9618,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hash(let m) = current {v = m}
+          if case .hash(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9631,7 +9631,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .aeadSeal(let m) = current {v = m}
+          if case .aeadSeal(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9644,7 +9644,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .aeadOpen(let m) = current {v = m}
+          if case .aeadOpen(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9657,7 +9657,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .macAuthenticate(let m) = current {v = m}
+          if case .macAuthenticate(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9670,7 +9670,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .macVerify(let m) = current {v = m}
+          if case .macVerify(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9683,7 +9683,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .shakeExpand(let m) = current {v = m}
+          if case .shakeExpand(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9696,7 +9696,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .signatureGenerateKeyPair(let m) = current {v = m}
+          if case .signatureGenerateKeyPair(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9709,7 +9709,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .signatureDeriveKeyPair(let m) = current {v = m}
+          if case .signatureDeriveKeyPair(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9722,7 +9722,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .signatureSign(let m) = current {v = m}
+          if case .signatureSign(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9735,7 +9735,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .signatureVerify(let m) = current {v = m}
+          if case .signatureVerify(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9748,7 +9748,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .bip340SchnorrSign(let m) = current {v = m}
+          if case .bip340SchnorrSign(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9761,7 +9761,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .rsaVerify(let m) = current {v = m}
+          if case .rsaVerify(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9774,7 +9774,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .keyAgreementDeriveSharedSecret(let m) = current {v = m}
+          if case .keyAgreementDeriveSharedSecret(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9787,7 +9787,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .keyAgreementDeriveKeyPair(let m) = current {v = m}
+          if case .keyAgreementDeriveKeyPair(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9800,7 +9800,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .kemGenerateKeyPair(let m) = current {v = m}
+          if case .kemGenerateKeyPair(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9813,7 +9813,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .kemEncapsulate(let m) = current {v = m}
+          if case .kemEncapsulate(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9826,7 +9826,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .kemDecapsulate(let m) = current {v = m}
+          if case .kemDecapsulate(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9839,7 +9839,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .kemDeriveKeyPair(let m) = current {v = m}
+          if case .kemDeriveKeyPair(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9852,7 +9852,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hkdfDerive(let m) = current {v = m}
+          if case .hkdfDerive(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9865,7 +9865,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .kdfDeriveKey(let m) = current {v = m}
+          if case .kdfDeriveKey(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9878,7 +9878,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .jwaConcatKdfSha256Derive(let m) = current {v = m}
+          if case .jwaConcatKdfSha256Derive(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9891,7 +9891,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .kmac256Derive(let m) = current {v = m}
+          if case .kmac256Derive(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9904,7 +9904,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .argon2IDDerive(let m) = current {v = m}
+          if case .argon2IDDerive(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9917,7 +9917,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .keyWrap(let m) = current {v = m}
+          if case .keyWrap(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9930,7 +9930,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .keyUnwrap(let m) = current {v = m}
+          if case .keyUnwrap(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9943,7 +9943,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hpkeSeal(let m) = current {v = m}
+          if case .hpkeSeal(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9956,7 +9956,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hpkeOpen(let m) = current {v = m}
+          if case .hpkeOpen(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9969,7 +9969,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hpkeGenerateKeyPair(let m) = current {v = m}
+          if case .hpkeGenerateKeyPair(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9982,7 +9982,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hpkeDeriveKeyPair(let m) = current {v = m}
+          if case .hpkeDeriveKeyPair(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -9995,7 +9995,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hpkeSenderExport(let m) = current {v = m}
+          if case .hpkeSenderExport(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10008,7 +10008,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hpkeReceiverExport(let m) = current {v = m}
+          if case .hpkeReceiverExport(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10021,7 +10021,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hpkePskSeal(let m) = current {v = m}
+          if case .hpkePskSeal(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -10034,7 +10034,7 @@ nonisolated extension ReallyMeProtoCryptoOperationResult: SwiftProtobuf.Message,
         var hadOneofValue = false
         if let current = self.result {
           hadOneofValue = true
-          if case .hpkePskOpen(let m) = current {v = m}
+          if case .hpkePskOpen(let m) = current {v = m; self.result = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -11471,7 +11471,7 @@ nonisolated extension ReallyMeProtoPublicJwk: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.key {
           hadOneofValue = true
-          if case .ec(let m) = current {v = m}
+          if case .ec(let m) = current {v = m; self.key = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -11484,7 +11484,7 @@ nonisolated extension ReallyMeProtoPublicJwk: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.key {
           hadOneofValue = true
-          if case .okp(let m) = current {v = m}
+          if case .okp(let m) = current {v = m; self.key = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -11497,7 +11497,7 @@ nonisolated extension ReallyMeProtoPublicJwk: SwiftProtobuf.Message, SwiftProtob
         var hadOneofValue = false
         if let current = self.key {
           hadOneofValue = true
-          if case .akp(let m) = current {v = m}
+          if case .akp(let m) = current {v = m; self.key = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -11585,7 +11585,7 @@ nonisolated extension ReallyMeProtoPublicJwkDocument: SwiftProtobuf.Message, Swi
         var hadOneofValue = false
         if let current = self.representation {
           hadOneofValue = true
-          if case .canonical(let m) = current {v = m}
+          if case .canonical(let m) = current {v = m; self.representation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -11598,7 +11598,7 @@ nonisolated extension ReallyMeProtoPublicJwkDocument: SwiftProtobuf.Message, Swi
         var hadOneofValue = false
         if let current = self.representation {
           hadOneofValue = true
-          if case .typed(let m) = current {v = m}
+          if case .typed(let m) = current {v = m; self.representation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -11611,7 +11611,7 @@ nonisolated extension ReallyMeProtoPublicJwkDocument: SwiftProtobuf.Message, Swi
         var hadOneofValue = false
         if let current = self.representation {
           hadOneofValue = true
-          if case .jsonFields(let m) = current {v = m}
+          if case .jsonFields(let m) = current {v = m; self.representation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -11624,7 +11624,7 @@ nonisolated extension ReallyMeProtoPublicJwkDocument: SwiftProtobuf.Message, Swi
         var hadOneofValue = false
         if let current = self.representation {
           hadOneofValue = true
-          if case .jsonSet(let m) = current {v = m}
+          if case .jsonSet(let m) = current {v = m; self.representation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -11857,7 +11857,7 @@ nonisolated extension ReallyMeProtoCryptoAlgorithmIdentifier: SwiftProtobuf.Mess
         var hadOneofValue = false
         if let current = self.algorithm {
           hadOneofValue = true
-          if case .hpkeSuite(let m) = current {v = m}
+          if case .hpkeSuite(let m) = current {v = m; self.algorithm = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -14526,7 +14526,7 @@ nonisolated extension ReallyMeProtoPlatformKeyPolicy: SwiftProtobuf.Message, Swi
         var hadOneofValue = false
         if let current = self.policy {
           hadOneofValue = true
-          if case .apple(let m) = current {v = m}
+          if case .apple(let m) = current {v = m; self.policy = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -14539,7 +14539,7 @@ nonisolated extension ReallyMeProtoPlatformKeyPolicy: SwiftProtobuf.Message, Swi
         var hadOneofValue = false
         if let current = self.policy {
           hadOneofValue = true
-          if case .android(let m) = current {v = m}
+          if case .android(let m) = current {v = m; self.policy = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -17070,7 +17070,7 @@ nonisolated extension ReallyMeProtoCryptoEcdsaInput: SwiftProtobuf.Message, Swif
         var hadOneofValue = false
         if let current = self.input {
           hadOneofValue = true
-          if case .message(let m) = current {v = m}
+          if case .message(let m) = current {v = m; self.input = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -17083,7 +17083,7 @@ nonisolated extension ReallyMeProtoCryptoEcdsaInput: SwiftProtobuf.Message, Swif
         var hadOneofValue = false
         if let current = self.input {
           hadOneofValue = true
-          if case .prehash(let m) = current {v = m}
+          if case .prehash(let m) = current {v = m; self.input = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -18831,7 +18831,7 @@ nonisolated extension ReallyMeProtoCryptoPublicKeyFormatResult: SwiftProtobuf.Me
         var hadOneofValue = false
         if let current = self.representation {
           hadOneofValue = true
-          if case .encoded(let m) = current {v = m}
+          if case .encoded(let m) = current {v = m; self.representation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
@@ -18844,7 +18844,7 @@ nonisolated extension ReallyMeProtoCryptoPublicKeyFormatResult: SwiftProtobuf.Me
         var hadOneofValue = false
         if let current = self.representation {
           hadOneofValue = true
-          if case .affine(let m) = current {v = m}
+          if case .affine(let m) = current {v = m; self.representation = nil}
         }
         try decoder.decodeSingularMessageField(value: &v)
         if let v = v {
