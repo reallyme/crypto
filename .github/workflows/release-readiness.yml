@@ -71,6 +71,9 @@ jobs:
       - name: Build crypto-ffi dylib
         run: cargo build --locked -p crypto-ffi
 
+      - name: Resolve Swift package dependencies before configuring FFI
+        run: swift package --manifest-cache none resolve --force-resolved-versions
+
       - name: Enable source-tree Swift runtime FFI
         run: touch .reallyme-crypto-runtime-ffi
 

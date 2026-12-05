@@ -21,11 +21,12 @@ import PackageDescription
 let ffiArtifactChecksum = "0000000000000000000000000000000000000000000000000000000000000000"
 let ffiArtifactVersion = "0.5.3"
 let ffiArtifactLocalPathOverride = ""
+let unboundFfiArtifactChecksum = String(repeating: "0", count: 64)
+let hasFfiArtifact =
+  ffiArtifactChecksum != unboundFfiArtifactChecksum || !ffiArtifactLocalPathOverride.isEmpty
 // Source-tree CI explicitly exercises the runtime loader before testing the
-// linked release artifact. Public consumers do not set this development-only
-// override and therefore always receive the reviewed binary target. Require a
-// repo-local marker as a second gate so inherited environment does not silently
-// remove the release binary target.
+// linked release artifact. Require a repo-local marker as a second gate so
+// inherited environment does not silently remove a release binary target.
 let packageRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 let runtimeFfiOverrideMarkerPath = "\(packageRoot)/.reallyme-crypto-runtime-ffi"
 let runtimeFfiOverrideRequested =
@@ -42,7 +43,7 @@ var cryptoTargetDependencies: [Target.Dependency] = [
 var cryptoSwiftSettings: [SwiftSetting] = []
 var packageTargets: [Target] = []
 
-if !useRuntimeFfiProvider {
+if !useRuntimeFfiProvider && hasFfiArtifact {
   cryptoTargetDependencies.append("ReallyMeCryptoFFI")
   cryptoSwiftSettings.append(.define("REALLYME_CRYPTO_LINKED_FFI"))
   if ffiArtifactLocalPathOverride.isEmpty {
@@ -62,6 +63,10 @@ if !useRuntimeFfiProvider {
       )
     )
   }
+} else if !useRuntimeFfiProvider {
+  // SwiftPM resolves dependencies for tooling before a release artifact is
+  // bound. Compiling this source still requires an explicit FFI provider.
+  cryptoSwiftSettings.append(.define("REALLYME_CRYPTO_UNBOUND_FFI"))
 }
 
 packageTargets.append(

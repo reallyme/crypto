@@ -2,6 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#if REALLYME_CRYPTO_UNBOUND_FFI
+  #error("Bind the ReallyMeCrypto FFI artifact or configure the source-tree FFI provider.")
+#endif
+
 import Foundation
 
 #if canImport(Darwin)
