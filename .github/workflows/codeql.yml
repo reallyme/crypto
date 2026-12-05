@@ -48,21 +48,47 @@ jobs:
           - language: rust
             os: ubuntu-24.04
             build-mode: none
-          - language: java-kotlin
-            os: ubuntu-24.04
-            build-mode: manual
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          queries: security-and-quality
+
+      - name: Analyze CodeQL
+        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
+
+  java-kotlin:
+    name: Analyze java-kotlin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
       - name: Validate Gradle wrapper
-        if: matrix.language == 'java-kotlin'
         uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
       - name: Install Java
-        if: matrix.language == 'java-kotlin'
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -86,52 +112,23 @@ jobs:
         id: codeql
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
+          languages: java-kotlin
+          build-mode: manual
           queries: security-and-quality
 
       - name: Build Java and Kotlin for analysis
-        if: matrix.language == 'java-kotlin'
         env:
           CODEQL_VERSION: ${{ steps.codeql.outputs.codeql-version }}
-        # The independent Gradle roots are not discovered by the automatic
-        # builder. Trace the JVM, Android, and conformance source sets explicitly.
-        # Android extraction needs compiled JVM sources, not rebuilt JNI artifacts;
-        # the Kotlin/native ABI gates validate those artifacts separately.
-        run: |
-          # Tracing the generated protobuf DSLs exceeds the default compiler heap.
-          gradle_args=(--dependency-verification strict --no-daemon --no-build-cache --rerun-tasks -Pkotlin.daemon.jvmargs=-Xmx2g)
-          # The CodeQL-only compiler uses its own verified dependency locks.
-          # Support for Kotlin 2.5 starts at https://github.com/github/codeql/issues/23167.
-          if [[ ! "$CODEQL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Unexpected CodeQL version."
-            exit 1
-          fi
-          if [[ "$(printf '%s\n' 2.27.8 "$CODEQL_VERSION" | sort -V | sed -n '1p')" != 2.27.8 ]]; then
-            gradle_args+=(--init-script "$GITHUB_WORKSPACE/scripts/codeql_kotlin_extraction.gradle")
-          else
-            echo "::notice::CodeQL now supports Kotlin 2.5.0. Remove the compatibility init script and extraction locks."
-          fi
-          packages/kotlin/gradlew -p packages/kotlin "${gradle_args[@]}" compileKotlin compileJava
-          packages/kotlin-android/gradlew -p packages/kotlin-android "${gradle_args[@]}" compileReleaseKotlin compileReleaseJavaWithJavac -x buildAndroidJniLibs -x generateAndroidNativeManifest -x verifyAndroidJniLibs
-          crates/conformance/platform/kotlin/gradlew -p crates/conformance/platform/kotlin "${gradle_args[@]}" compileKotlin
+        run: node scripts/run_pinned_release_readiness.mjs --check-pins && node scripts/release-readiness/tooling-compatibility.mjs build codeql.yml
 
       - name: Analyze CodeQL
         id: analyze
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          category: /language:${{ matrix.language }}
+          category: /language:java-kotlin
 
       - name: Verify Java and Kotlin production source extraction
-        if: matrix.language == 'java-kotlin'
         env:
           CODEQL: ${{ steps.codeql.outputs.codeql-path }}
           CODEQL_DATABASES: ${{ steps.analyze.outputs.db-locations }}
-        run: |
-          database=$(jq -er '.["java-kotlin"] // .java' <<< "$CODEQL_DATABASES")
-          evidence=$(mktemp -d)
-          trap 'rm -rf -- "$evidence"' EXIT
-          "$CODEQL" query run --database "$database" --search-path "$(dirname "$CODEQL")/qlpacks" \
-            --output "$evidence/sources.bqrs" scripts/codeql-java-coverage/production_sources.ql
-          "$CODEQL" bqrs decode --format=json --output "$evidence/sources.json" "$evidence/sources.bqrs"
-          python3 -B scripts/check_codeql_java_coverage.py "$evidence/sources.json"
+        run: node scripts/release-readiness/tooling-compatibility.mjs coverage codeql.yml

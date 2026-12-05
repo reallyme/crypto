@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+
 // CodeQL releases before 2.27.8 cannot extract Kotlin 2.5 JVM code.
 // https://github.com/github/codeql/issues/23167
 def extractionTasks = [
@@ -14,11 +16,40 @@ if (requestedTasks.isEmpty() || !requestedTasks.every { it in allowedTasks }) {
     throw new GradleException('The CodeQL compiler is restricted to source extraction and lock generation.')
 }
 
+// The runner validates these against the two independently audited lockfiles.
+def compiler = System.getProperty('reallyme.tooling.analysisCompiler')
+def lockfile = System.getProperty('reallyme.tooling.analysisLockfile')
+if (!(compiler ==~ /[0-9]+\.[0-9]+\.[0-9]+/) || !(lockfile ==~ /[a-z][a-z0-9-]*-gradle\.lockfile/)) {
+    throw new GradleException('Source extraction requires the declared analysis compiler and lockfile.')
+}
+
 gradle.beforeProject { project ->
-    project.dependencyLocking.lockFile.set(project.layout.projectDirectory.file('codeql-gradle.lockfile'))
+    def analysisLock = project.layout.projectDirectory.file(lockfile)
+    project.dependencyLocking.lockFile.set(analysisLock)
     ['org.jetbrains.kotlin.jvm', 'com.android.library'].each { plugin ->
         project.pluginManager.withPlugin(plugin) {
-            project.extensions.getByName('kotlin').compilerVersion.set('2.4.21')
+            project.extensions.getByName('kotlin').compilerVersion.set(compiler)
+        }
+    }
+
+    if (!gradle.startParameter.writeDependencyLocks) {
+        project.configurations.matching { it.name == 'kotlinBuildToolsApiClasspath' }.configureEach { classpath ->
+            classpath.incoming.afterResolve { resolved ->
+                // Report what Gradle resolved from the locked compiler classpath.
+                def selected = resolved.resolutionResult.allComponents.collect { it.id }.findAll { id ->
+                    id instanceof ModuleComponentIdentifier && id.group == 'org.jetbrains.kotlin' &&
+                        id.module == 'kotlin-compiler-embeddable'
+                }
+                if (selected.size() != 1 || selected[0].version != compiler) {
+                    throw new GradleException('CodeQL extraction resolved an unexpected Kotlin compiler.')
+                }
+                def effectiveLock = project.dependencyLocking.lockFile.get().asFile
+                if (effectiveLock != analysisLock.asFile || !effectiveLock.isFile()) {
+                    throw new GradleException('CodeQL extraction did not use its declared analysis lockfile.')
+                }
+                project.logger.lifecycle('CodeQL extraction resolved Kotlin {} with {} for {}.',
+                    selected[0].version, effectiveLock.name, project.name)
+            }
         }
     }
 }

@@ -10,15 +10,15 @@ import { fileURLToPath } from "node:url";
 
 // The upstream core and this repository's policy checker are separate inputs.
 // Pinning both makes an unreviewed policy edit fail before the checker runs.
-const RELEASE_READINESS_COMMIT = "79dd0b7bb73eecaa654648434b39d74eb6f150fd";
+const RELEASE_READINESS_COMMIT = "a7af720ced150139e99c8655d160c89c25ee6fdc";
 const RELEASE_READINESS_CORE_SHA256 =
-  "f6a40ec37f97031512d4672d24bfa2f5169b2529f44f203b3fda8a59bee3f717";
+  "3fd1374dd3ab480aa74825b32bba2a0541ec7692c366a4c201e7039a52e20fe4";
 const LOCAL_CHECKER_SHA256 =
-  "52d6c219a070f60dcd90a149ad10fb4176d9e2422a0b8870c8dcdd04105d44b0";
+  "25a4fc44787b7d2c5603c8eead8cdf846c2dcceeb65c495eb61a3b74ee1d3487";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
-  ["scripts/load_release_readiness_core.mjs", "bf3b9f4973632e76d88b35ed9c63cff5c5f0fa1ccf8f5ffde20d010e74b5b729"],
+  ["scripts/load_release_readiness_core.mjs", "8d614d115fcb9812ef19232d92b3bb00b2b4a9a4058285e65eff0ba9db7130df"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
   ["scripts/generate_protobuf.mjs", "c8705683a9580fb0ea7ace260e494abea854e445599ae63cf92018b682bb4878"],
   ["scripts/check_local_proto_tools.mjs", "08346d54571b8e95cd96275c6341a18c4dcf4a99a4f5791bf3e55e5b7b10ea2f"],
@@ -26,7 +26,9 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/native_buffa_readiness.mjs", "6b9dd449a37eb9c01650ac63c38c7e46e9b08f3f9b10bd1e5d73b02512d5b45b"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "fd27cad7c07236135cf1203a9cc54ec7b7951aeef75a80c893466ee0540ba508"],
-  ["scripts/workflow_gate_policy.mjs", "718266cc78642abcc53414e0b2fe3c20cb76b7d5e39c672e5c6b6d8d17672325"],
+  ["scripts/workflow_gate_policy.mjs", "e0b040d9d259a5fc728bcd97141a03889ea2251d5be3a33cda41b15ec0f23f11"],
+  ["scripts/release-readiness/tooling-compatibility.mjs", "b7681ffb8cb08f446e8f65a1e36b7dc2897fc36758eba7cab46e3a206035e797"],
+  ["scripts/verify_release_attestation.mjs", "c7ec9357803b719fd8b514baa21aef6160011c565e287ad4d17d088e2df74453"],
 ];
 const RELEASE_READINESS_CORE_URL =
   `https://raw.githubusercontent.com/reallyme/release-readiness/${RELEASE_READINESS_COMMIT}/core.mjs`;

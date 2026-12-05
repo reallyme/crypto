@@ -24,6 +24,7 @@ if (policyPins.error !== undefined || policyPins.status !== 0) {
 const { assertCryptoOperationRouteReadiness } = await import("./crypto_operation_route_readiness.mjs");
 const { LOCKED_DEPENDENCY_AUDIT, REQUIRED_WORKFLOW_GATES, publishingCredentialViolation, workflowGateViolation } =
   await import("./workflow_gate_policy.mjs");
+const { assertToolingCompatibility, ToolingCompatibilityError } = await import("./release-readiness/tooling-compatibility.mjs");
 const { assertNativeBuffaReadiness } = await import("./native_buffa_readiness.mjs");
 const managedCoreUrl = process.env.RELEASE_READINESS_CORE_URL;
 const { loadReleaseReadinessCore } = await import("./load_release_readiness_core.mjs");
@@ -98,6 +99,15 @@ const projectLicense = "MIT OR Apache-2.0";
 const packageLicenseText = readText("packages/ts/LICENSE");
 const trackedFiles = loadTrackedFiles();
 const trackedPaths = new Set(trackedFiles);
+try {
+  assertToolingCompatibility(fileURLToPath(new URL("../", import.meta.url)), readinessContext, trackedPaths, {
+    requiredWorkflows: ["codeql.yml"],
+  });
+} catch (error) {
+  if (!(error instanceof ToolingCompatibilityError)) throw error;
+  fail(`tooling compatibility failed: ${error.code} ${error.details.map((detail) => JSON.stringify(detail)).join(" ")}`);
+}
+
 readinessContext.assertPathsAbsent([
   "SECURITY_MEMORY_MODEL.md", "RELEASE_CHECKLIST.md",
   "PROVIDER_POLICY.md", "docs/release-process.md", "docs/trusted-publishing.md",
@@ -177,7 +187,7 @@ const swiftCodecRequirement = `.upToNextMinor(from: "${codecMinimumVersion}")`;
 const mavenCodecRequirement = `[${codecMinimumVersion},${codecNextMinorVersion})`;
 const cargoSemverChecksVersion = "0.52.0";
 const buffaVersion = "0.1.3";
-const releaseReadinessCommit = "79dd0b7bb73eecaa654648434b39d74eb6f150fd";
+const releaseReadinessCommit = "a7af720ced150139e99c8655d160c89c25ee6fdc";
 const releaseReadinessCommand = "node scripts/run_pinned_release_readiness.mjs";
 const gradleWrapperValidationAction =
   "gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c";
@@ -312,7 +322,7 @@ assertContains("Cargo.toml", 'default-members = ["crates/crypto"]');
 assertContains("Cargo.toml", '"crates/crypto"');
 assertContains(
   "Cargo.toml",
-  'aes-gcm = { version = "0.11.1", features = ["zeroize"] }',
+  'aes-gcm = { version = "^0.11.1", features = ["zeroize"] }',
 );
 assertNotContains("Cargo.toml", "\n[package]\n");
 
@@ -514,10 +524,10 @@ const assertCodecDependencyProvenance = () => {
 
   assertContains("Package.swift", 'url: "https://github.com/reallyme/codec"');
   assertContains("Package.swift", swiftCodecRequirement);
-  assertContains("packages/kotlin/build.gradle.kts", `implementation("me.really:codec:${mavenCodecRequirement}")`);
+  assertContains("packages/kotlin/build.gradle.kts", `implementation("me.really:codec") {\n        version { strictly("${mavenCodecRequirement}") }\n    }`);
   assertContains(
     "packages/kotlin-android/build.gradle.kts",
-    `implementation("me.really:codec-android:${mavenCodecRequirement}")`,
+    `implementation("me.really:codec-android") {\n        version { strictly("${mavenCodecRequirement}") }\n    }`,
   );
   assertNotContains("packages/kotlin/settings.gradle.kts", "includeBuild");
   assertNotContains("packages/kotlin/settings.gradle.kts", "../../../codec");
@@ -1533,7 +1543,7 @@ assertContains(
   "packages/kotlin/src/test/java/me/really/crypto/ReallyMeCryptoJavaTest.java",
   "ReallyMeCrypto.hash",
 );
-assertContains("packages/kotlin/build.gradle.kts", `implementation("me.really:codec:${mavenCodecRequirement}")`);
+assertContains("packages/kotlin/build.gradle.kts", `implementation("me.really:codec") {\n        version { strictly("${mavenCodecRequirement}") }\n    }`);
 assertNotContains("packages/kotlin/settings.gradle.kts", "includeBuild");
 assertNotContains("packages/kotlin/settings.gradle.kts", "../../../codec");
 assertContains(
@@ -1625,7 +1635,7 @@ assertContains("packages/kotlin-android/settings.gradle.kts", 'rootProject.name 
 assertContains("packages/kotlin-android/build.gradle.kts", 'artifactId = "crypto-android"');
 assertContains(
   "packages/kotlin-android/build.gradle.kts",
-  `implementation("me.really:codec-android:${mavenCodecRequirement}")`,
+  `implementation("me.really:codec-android") {\n        version { strictly("${mavenCodecRequirement}") }\n    }`,
 );
 assertContains("packages/kotlin-android/build.gradle.kts", "patchAndroidModuleCapabilities");
 assertContains("packages/kotlin-android/build.gradle.kts", '"name" to "crypto-android"');
@@ -2406,7 +2416,7 @@ const primaryOperationBoundaryPolicy = {
 const repositoryPolicy = {
   generatedFreshnessMode,
   vendoredCore: {
-    version: "0.9.14",
+    version: "0.9.17",
     scriptPath: "scripts/check_release_readiness.mjs",
     corePath: "scripts/release-readiness/core.mjs",
   },
@@ -2696,7 +2706,7 @@ const repositoryPolicy = {
         path: "scripts/run_pinned_release_readiness.mjs",
         required: [
           `const RELEASE_READINESS_COMMIT = "${releaseReadinessCommit}";`,
-          'const RELEASE_READINESS_CORE_SHA256 =\n  "f6a40ec37f97031512d4672d24bfa2f5169b2529f44f203b3fda8a59bee3f717";',
+          'const RELEASE_READINESS_CORE_SHA256 =\n  "3fd1374dd3ab480aa74825b32bba2a0541ec7692c366a4c201e7039a52e20fe4";',
           "const LOCAL_CHECKER_SHA256 =",
           "const LOCAL_CHECKER_DEPENDENCIES =",
           "scripts/crypto_operation_route_readiness.mjs",
@@ -3224,8 +3234,9 @@ assertContains(swiftPreflightWorkflow, "Test Swift package with linked binary ta
 assertContains(swiftPreflightWorkflow, "node scripts/run_pinned_release_readiness.mjs --release-packages");
 assertSubstringsInOrder(swiftPreflightWorkflow, [
   "Build SwiftPM binary artifact",
-  "Upload Swift release candidate",
   "Bind manifest to Swift release candidate",
+  "Verify published dependency metadata",
+  "Upload Swift release candidate",
   "Verify generated SwiftPM manifest and release candidate",
 ]);
 
@@ -3252,6 +3263,7 @@ assertSubstringsInOrder(swiftReleaseWorkflow, [
   "Verify SwiftPM manifest and downloaded artifact",
   "Download verified Swift artifact",
   "Bind release manifest to verified Swift artifact",
+  "Verify published Swift dependencies",
   "Create immutable GitHub release with Swift artifact",
 ]);
 const swiftReleaseArtifactVerificationCount = readText(swiftReleaseWorkflow).match(

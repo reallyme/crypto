@@ -27,6 +27,8 @@ const pinnedInputs = [
   { path: "scripts/release-readiness/core.mjs", maximumBytes: 262_144 },
   { path: "scripts/crypto_operation_route_readiness.mjs", maximumBytes: 524_288 },
   { path: "scripts/workflow_gate_policy.mjs", maximumBytes: 524_288 },
+  { path: "scripts/release-readiness/tooling-compatibility.mjs", maximumBytes: 524_288 },
+  { path: "scripts/verify_release_attestation.mjs", maximumBytes: 524_288 },
   { path: "scripts/native_buffa_readiness.mjs", maximumBytes: 524_288 },
   { path: "scripts/read_bounded_file.mjs", maximumBytes: 524_288 },
   { path: "scripts/load_release_readiness_core.mjs", maximumBytes: 524_288 },
@@ -137,7 +139,7 @@ test("explicit upstream verification authenticates downloaded bytes and request 
   const source = `
     import { readFileSync } from "node:fs";
     globalThis.fetch = async (url, options) => {
-      if (url !== "https://raw.githubusercontent.com/reallyme/release-readiness/79dd0b7bb73eecaa654648434b39d74eb6f150fd/core.mjs" ||
+      if (url !== "https://raw.githubusercontent.com/reallyme/release-readiness/a7af720ced150139e99c8655d160c89c25ee6fdc/core.mjs" ||
           options.redirect !== "error" || options.cache !== "no-store" ||
           !(options.signal instanceof AbortSignal)) {
         process.exit(96);

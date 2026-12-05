@@ -138,7 +138,7 @@ let package = Package(
     // Swift-native PQ package (SwiftKyber/SwiftDilithium) is linked.
     .package(
       url: "https://github.com/leif-ibsen/Digest",
-      exact: "1.13.0"
+      from: "1.13.0"
     ),
     .package(
       url: "https://github.com/apple/swift-protobuf.git",

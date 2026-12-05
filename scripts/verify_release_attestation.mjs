@@ -12,6 +12,14 @@ const REPOSITORY_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/u;
 const VERSION_PATTERN = /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/u;
 const CODE_CHECK_WORKFLOW = "rust-ci.yml";
 const DEPENDENCY_SECURITY_WORKFLOW = "dependency-security.yml";
+const CODEQL_WORKFLOW = "codeql.yml";
+const REQUIRED_CODEQL_EXTRACTION_STEPS = Object.freeze([
+  "Validate Gradle wrapper",
+  "Initialize CodeQL",
+  "Build Java and Kotlin for analysis",
+  "Analyze CodeQL",
+  "Verify Java and Kotlin production source extraction",
+]);
 const PREFLIGHT_WORKFLOWS = Object.freeze({
   "crates-package-preflight.yml": { ecosystem: "crates", legacyTitle: "Crates package preflight" },
   "swift-package-preflight.yml": { ecosystem: "swift", legacyTitle: "Swift package preflight" },
@@ -21,6 +29,7 @@ const PREFLIGHT_WORKFLOWS = Object.freeze({
 const REQUIRED_EVENTS = Object.freeze({
   [CODE_CHECK_WORKFLOW]: "push",
   [DEPENDENCY_SECURITY_WORKFLOW]: "push",
+  [CODEQL_WORKFLOW]: "push",
   "crates-package-preflight.yml": "workflow_dispatch",
   "swift-package-preflight.yml": "workflow_dispatch",
   "kotlin-android-package-preflight.yml": "workflow_dispatch",
@@ -42,6 +51,10 @@ const REQUIRED_JOB_NAMES = Object.freeze({
     "Verify published Gradle runtime dependencies",
     "Verify publisher bytes for Gradle checksums",
     "Gate published runtime dependencies / osv-scan",
+    "Gate Gradle build tooling advisories / osv-scan",
+  ],
+  [CODEQL_WORKFLOW]: [
+    "Analyze actions", "Analyze javascript-typescript", "Analyze rust", "Analyze java-kotlin",
   ],
   "crates-package-preflight.yml": ["verify source SHA", "crates.io package preflight"],
   "swift-package-preflight.yml": ["verify source SHA", "swift package preflight"],
@@ -113,6 +126,7 @@ const parsePreflightWorkflow = (value) => {
 export const requiredWorkflowsForRelease = (preflightWorkflow) => [
   CODE_CHECK_WORKFLOW,
   DEPENDENCY_SECURITY_WORKFLOW,
+  CODEQL_WORKFLOW,
   parsePreflightWorkflow(preflightWorkflow),
 ];
 
@@ -171,7 +185,7 @@ const selectLatestRun = (rawRuns, releaseSha, workflow, releaseVersion) => {
     .map((runValue) => validateRun(runValue, releaseSha))
     .filter((runValue) => runValue.headBranch === "main" && (
       runValue.event === expectedEvent ||
-      (workflow === DEPENDENCY_SECURITY_WORKFLOW && runValue.event === "workflow_dispatch")
+      ([DEPENDENCY_SECURITY_WORKFLOW, CODEQL_WORKFLOW].includes(workflow) && runValue.event === "workflow_dispatch")
     ))
     .sort((left, right) =>
       left.databaseId === right.databaseId
@@ -218,6 +232,14 @@ export const requireSuccessfulJobs = (rawJobs, workflow) => {
     }
     if (job.status !== "completed" || job.conclusion !== "success") {
       fail(`required-${workflow}-job-not-successful`);
+    }
+    if (workflow === CODEQL_WORKFLOW && job.name === "Analyze java-kotlin") {
+      for (const name of REQUIRED_CODEQL_EXTRACTION_STEPS) {
+        const steps = Array.isArray(job.steps) ? job.steps.filter((step) => step?.name === name) : [];
+        if (steps.length !== 1 || steps[0].status !== "completed" || steps[0].conclusion !== "success") {
+          fail("required-codeql-extraction-step-not-successful");
+        }
+      }
     }
     names.add(job.name);
   }
@@ -357,7 +379,7 @@ export const verifyReleaseAttestation = ({ cwd = process.cwd(), env = process.en
   }
 
   let preflightRunId;
-  const workflows = dependencySecurityOnly ? [DEPENDENCY_SECURITY_WORKFLOW] : requiredWorkflowsForRelease(preflightWorkflow);
+  const workflows = dependencySecurityOnly ? [DEPENDENCY_SECURITY_WORKFLOW, CODEQL_WORKFLOW] : requiredWorkflowsForRelease(preflightWorkflow);
   for (const workflow of workflows) {
     const successfulRun = requireWorkflowWithOptionalWait({
       cwd,
@@ -401,7 +423,7 @@ if (isMain) {
     const dependencySecurityOnly = args.length === 1;
     const attestation = verifyReleaseAttestation({ dependencySecurityOnly });
     if (dependencySecurityOnly) {
-      console.log("dependency security verified for the candidate SHA");
+      console.log("dependency security and CodeQL verified for the candidate SHA");
       process.exit(0);
     }
     if (process.env.RELEASE_ATTESTATION_WRITE_GITHUB_OUTPUT === "1") {

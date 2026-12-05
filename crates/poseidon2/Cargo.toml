@@ -33,7 +33,7 @@ zeroize = { workspace = true, features = ["derive"] }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # Arkworks 0.6 retains rand_core 0.6 and getrandom 0.2. Select its JS entropy
 # backend here so this crate's standalone wasm build does not depend on a facade.
-getrandom02 = { package = "getrandom", version = "0.2.17", features = ["js"], optional = true }
+getrandom02 = { package = "getrandom", version = "^0.2.17", features = ["js"], optional = true }
 
 [package.metadata.cargo-machete]
 # Enables the transitive arkworks entropy backend through feature unification.

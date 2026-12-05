@@ -59,6 +59,7 @@ jobs:
           scan-args: |-
             --output=results.json
             --format=json
+            --all-packages
             ${{ inputs.scan-args }}
         # A vulnerability finding exits nonzero too. The reporter decides
         # whether findings block this lane, after confirming the scan completed.
@@ -66,13 +67,26 @@ jobs:
 
       - name: Require completed scan results
         shell: bash
+        env:
+          OSV_SCAN_ARGS: ${{ inputs.scan-args }}
+          OSV_SCAN_OUTCOME: ${{ steps.scan.outcome }}
         run: |
           set -euo pipefail
-          if [[ ! -s results.json ]]; then
-            echo "::error::OSV scan did not produce results"
-            exit 1
-          fi
-          jq -e 'type == "object"' results.json >/dev/null
+          test -s results.json
+          jq -e --arg args "$OSV_SCAN_ARGS" --arg outcome "$OSV_SCAN_OUTCOME" --arg workspace "$GITHUB_WORKSPACE" '
+            "^--lockfile=(?:gradle\\.lockfile:)?\\./(?<path>[A-Za-z0-9_./-]+)$" as $argument
+            | ($args | split("\n") | map(select(length > 0))) as $lines
+            | ($lines | map(capture($argument).path)) as $locks
+            | ($locks | length > 0 and length == ($lines | length))
+              and (.results | type == "array")
+              and (.results as $results | all($locks[]; . as $lock |
+                any($results[]; .source.type == "lockfile"
+                  and (.source.path == $lock or .source.path == ("./" + $lock)
+                    or .source.path == ($workspace + "/" + $lock) or .source.path == ("/github/workspace/" + $lock))
+                  and (.packages | type == "array" and length > 0))))
+              and ($outcome == "success" or ($outcome == "failure" and
+                any(.results[].packages[]; (.vulnerabilities // []) | length > 0)))
+          ' results.json >/dev/null
 
       - name: Report vulnerabilities
         uses: google/osv-scanner-action/osv-reporter-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1

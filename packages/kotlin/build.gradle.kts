@@ -241,10 +241,18 @@ val writeHostNativeManifest = tasks.register("writeHostNativeManifest") {
 
 dependencies {
     // Keep the published runtime aligned with the supported Kotlin 2.4 line.
-    api("org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
-    implementation("com.google.code.gson:gson:2.15.0")
-    api("com.google.protobuf:protobuf-javalite:4.36.2")
-    api("com.google.protobuf:protobuf-kotlin-lite:4.36.2")
+    api("org.jetbrains.kotlin:kotlin-stdlib") {
+        version { strictly("[2.4.21,3.0.0)") }
+    }
+    implementation("com.google.code.gson:gson") {
+        version { strictly("[2.15.0,3.0.0)") }
+    }
+    api("com.google.protobuf:protobuf-javalite") {
+        version { strictly("[4.36.2,5.0.0)") }
+    }
+    api("com.google.protobuf:protobuf-kotlin-lite") {
+        version { strictly("[4.36.2,5.0.0)") }
+    }
     // Same pinned BouncyCastle the Kotlin conformance lane proves vectors
     // against; the SDK and the oracle must not drift apart.
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
@@ -254,9 +262,15 @@ dependencies {
     // CSecp256k1, so signatures are byte-identical across lanes and no EC
     // scalar math is hand-rolled. The `-jni-jvm` artifact bundles desktop
     // natives; an Android consumer swaps it for `secp256k1-kmp-jni-android`.
-    implementation("fr.acinq.secp256k1:secp256k1-kmp-jvm:0.25.0")
-    implementation("fr.acinq.secp256k1:secp256k1-kmp-jni-jvm:0.25.0")
-    implementation("me.really:codec:[0.4.7,0.5.0)")
+    implementation("fr.acinq.secp256k1:secp256k1-kmp-jvm") {
+        version { strictly("[0.25.0,0.26.0)") }
+    }
+    implementation("fr.acinq.secp256k1:secp256k1-kmp-jni-jvm") {
+        version { strictly("[0.25.0,0.26.0)") }
+    }
+    implementation("me.really:codec") {
+        version { strictly("[0.4.7,0.5.0)") }
+    }
 
     testImplementation("org.junit.jupiter:junit-jupiter-api:6.1.3")
     testImplementation(kotlin("test"))

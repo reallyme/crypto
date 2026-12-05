@@ -56,7 +56,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
           path: .release-readiness
           persist-credentials: false
 
@@ -129,7 +129,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: 79dd0b7bb73eecaa654648434b39d74eb6f150fd
+          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
           path: .release-readiness
           persist-credentials: false
 
@@ -194,6 +194,13 @@ jobs:
         run: python3 -B scripts/check_release_privacy.py --archive "build/npm/reallyme-crypto-${RELEASE_VERSION}.tgz" --source-root packages/ts --strip-components 1
         env:
           RELEASE_VERSION: ${{ inputs.version }}
+
+      - name: Verify published dependency metadata
+        shell: bash
+        working-directory: .
+        env:
+          PUBLICATION_PATH: build/npm/
+        run: node .release-readiness/scripts/run-consumer-check.mjs --check-package-dependencies npm "$PUBLICATION_PATH"
 
       - name: Verify publication privacy
         shell: bash

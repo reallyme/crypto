@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "runner": "scripts/release-readiness/tooling-compatibility.mjs",
+  "pinChecker": "scripts/run_pinned_release_readiness.mjs",
+  "workflows": {
+    "codeql.yml": {
+      "job": "java-kotlin",
+      "adapter": "codeql-gradle",
+      "query": "scripts/codeql-java-coverage/production_sources.ql",
+      "sourceRoots": [
+        "crates/conformance/platform/kotlin/src/main",
+        "gen/java",
+        "gen/kotlin",
+        "packages/kotlin/src/main",
+        "packages/kotlin-android/src/main",
+        "packages/kotlin-android/src/release"
+      ],
+      "testSourceRoots": [
+        "crates/conformance/platform/kotlin/src/test",
+        "packages/kotlin/src/test",
+        "packages/kotlin-android/src/androidTest"
+      ],
+      "sourceExtensions": [
+        "java",
+        "kt"
+      ],
+      "projects": [
+        {
+          "directory": "packages/kotlin",
+          "tasks": [
+            "compileKotlin",
+            "compileJava"
+          ]
+        },
+        {
+          "directory": "packages/kotlin-android",
+          "tasks": [
+            "compileReleaseKotlin",
+            "compileReleaseJavaWithJavac"
+          ],
+          "excludeTasks": [
+            "buildAndroidJniLibs",
+            "generateAndroidNativeManifest",
+            "verifyAndroidJniLibs"
+          ]
+        },
+        {
+          "directory": "crates/conformance/platform/kotlin",
+          "tasks": [
+            "compileKotlin"
+          ]
+        }
+      ],
+      "fallback": {
+        "supportedFrom": "2.27.8",
+        "upstreamIssue": "https://github.com/github/codeql/issues/23167",
+        "initScript": "scripts/codeql_kotlin_extraction.gradle",
+        "lockfile": "codeql-gradle.lockfile",
+        "compiler": "2.4.21",
+        "productionCompiler": "2.5.0",
+        "audit": {
+          "workflow": "dependency-security.yml",
+          "job": "scan-build-tooling",
+          "scanner": "osv-lockfile-scan.yml",
+          "checksumJob": "verify-gradle-publisher-provenance",
+          "checksumScript": "scripts/verify_gradle_checksum_provenance.py"
+        }
+      }
+    }
+  }
+}

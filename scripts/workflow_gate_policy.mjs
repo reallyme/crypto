@@ -12,6 +12,8 @@ const RUN_KEY = /^\s{8}run\s*:/mu;
 export const LOCKED_DEPENDENCY_AUDIT =
   "cargo +1.100.1 deny --locked --workspace --all-features --config deny.toml check advisories licenses sources";
 
+const SECURITY_ATTESTATION = "node scripts/verify_release_attestation.mjs --dependency-security";
+
 export const REQUIRED_WORKFLOW_GATES = [
   [".github/workflows/rust-ci.yml", [
     "python3 -B scripts/check_repository_privacy.py --index",
@@ -40,33 +42,41 @@ export const REQUIRED_WORKFLOW_GATES = [
     "node scripts/run_pinned_release_readiness.mjs --generated-freshness",
   ]],
   [".github/workflows/swift-package-preflight.yml", [
+    SECURITY_ATTESTATION,
     "node scripts/run_pinned_release_readiness.mjs --release-packages",
     "node scripts/run_pinned_release_readiness.mjs --swift-source",
     "run: swift test",
   ]],
   [".github/workflows/crates-package-preflight.yml", [
+    SECURITY_ATTESTATION,
     "cargo publish --workspace --dry-run --locked",
   ]],
   [".github/workflows/npm-package-preflight.yml", [
+    SECURITY_ATTESTATION,
     "node scripts/run_pinned_release_readiness.mjs --release-packages",
     "npm test",
     "npm run pack:check -- --use-built",
   ]],
   [".github/workflows/kotlin-android-package-preflight.yml", [
+    SECURITY_ATTESTATION,
     "node scripts/run_pinned_release_readiness.mjs --release-packages",
   ]],
   [".github/workflows/crates-release.yml", [
+    SECURITY_ATTESTATION,
     "node scripts/publish_crates_in_order.mjs publish",
   ]],
   [".github/workflows/npm-package-release.yml", [
+    SECURITY_ATTESTATION,
     "sha256sum --check",
     "npm publish \"reallyme-crypto-${RELEASE_VERSION}.tgz\" --provenance --access public",
   ]],
   [".github/workflows/swift-package-release.yml", [
+    SECURITY_ATTESTATION,
     "node scripts/verify_swift_release_artifact.mjs",
     "gh release create \"v${RELEASE_VERSION}\"",
   ]],
   [".github/workflows/kotlin-android-package-release.yml", [
+    SECURITY_ATTESTATION,
     "bash scripts/promote_maven_publications.sh",
   ]],
 ];

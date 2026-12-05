@@ -37,6 +37,7 @@ test("release evidence includes dependency security for every package lane", () 
     assert.deepEqual(requiredWorkflowsForRelease(preflight), [
       "rust-ci.yml",
       "dependency-security.yml",
+      "codeql.yml",
       preflight,
     ]);
   }
@@ -216,4 +217,35 @@ test("malformed or wrong-SHA workflow data fails closed", () => {
 
 test("silent successful command does not require captured stdout", () => {
   assert.equal(run(process.execPath, ["-e", ""], { capture: false }), "");
+});
+
+test("CodeQL release evidence requires wrapper validation, analysis, and production-source extraction", () => {
+  const names = ["Analyze actions", "Analyze javascript-typescript", "Analyze rust", "Analyze java-kotlin"];
+  const steps = [
+    "Validate Gradle wrapper",
+    "Initialize CodeQL",
+    "Build Java and Kotlin for analysis",
+    "Analyze CodeQL",
+    "Verify Java and Kotlin production source extraction",
+  ];
+  const jobs = names.map((name) => ({
+    name,
+    status: "completed",
+    conclusion: "success",
+    ...(name === "Analyze java-kotlin" ? {
+      steps: steps.map((step) => ({ name: step, status: "completed", conclusion: "success" })),
+    } : {}),
+  }));
+  assert.doesNotThrow(() => requireSuccessfulJobs(jobs, "codeql.yml"));
+  for (const [index, name] of steps.entries()) {
+    const missing = structuredClone(jobs);
+    missing.at(-1).steps.splice(index, 1);
+    const failure = { code: "required-codeql-extraction-step-not-successful" };
+    assert.throws(() => requireSuccessfulJobs(missing, "codeql.yml"), failure, name);
+    for (const conclusion of ["skipped", "failure"]) {
+      const changed = structuredClone(jobs);
+      changed.at(-1).steps[index].conclusion = conclusion;
+      assert.throws(() => requireSuccessfulJobs(changed, "codeql.yml"), failure, `${name} ${conclusion}`);
+    }
+  }
 });

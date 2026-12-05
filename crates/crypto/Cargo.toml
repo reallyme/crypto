@@ -15,9 +15,9 @@ include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE", "/NOTICE"]
 
 [dependencies]
 # Clear every legacy SIV key schedule and CMAC state, including standalone builds.
-legacy-siv-aes = { package = "aes", version = "0.9.4", default-features = false, features = ["zeroize"], optional = true }
-legacy-siv-cmac = { package = "cmac", version = "0.8.0", default-features = false, features = ["zeroize"], optional = true }
-aes-siv-backend = { package = "aes-siv", version = "0.8.0", default-features = false, features = ["alloc", "zeroize"], optional = true }
+legacy-siv-aes = { package = "aes", version = "^0.9.4", default-features = false, features = ["zeroize"], optional = true }
+legacy-siv-cmac = { package = "cmac", version = "^0.8.0", default-features = false, features = ["zeroize"], optional = true }
+aes-siv-backend = { package = "aes-siv", version = "^0.8.0", default-features = false, features = ["alloc", "zeroize"], optional = true }
 buffa = { workspace = true, optional = true }
 hex-literal = { workspace = true, optional = true }
 codec-der = { package = "reallyme-codec", version = "^0.4.7", default-features = false, features = ["der"], optional = true }
@@ -70,7 +70,7 @@ bp256 = { workspace = true, optional = true }
 bp384 = { workspace = true, optional = true }
 ed448-goldilocks = { workspace = true, optional = true }
 shake = { workspace = true, optional = true }
-sha2-backend = { package = "sha2", version = "0.11.3", features = ["zeroize"], optional = true }
+sha2-backend = { package = "sha2", version = "^0.11.3", features = ["zeroize"], optional = true }
 crypto-bigint = { workspace = true, features = ["zeroize"], optional = true }
 p256 = { workspace = true, features = ["ecdh", "ecdsa"], optional = true }
 p384 = { workspace = true, features = ["ecdh", "ecdsa"], optional = true }

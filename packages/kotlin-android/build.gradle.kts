@@ -363,14 +363,28 @@ kotlin {
 
 dependencies {
     // Keep the published runtime aligned with Codec and Kotlin 2.4 consumers.
-    api("org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
-    implementation("com.google.code.gson:gson:2.15.0")
-    api("com.google.protobuf:protobuf-javalite:4.36.2")
-    api("com.google.protobuf:protobuf-kotlin-lite:4.36.2")
+    api("org.jetbrains.kotlin:kotlin-stdlib") {
+        version { strictly("[2.4.21,3.0.0)") }
+    }
+    implementation("com.google.code.gson:gson") {
+        version { strictly("[2.15.0,3.0.0)") }
+    }
+    api("com.google.protobuf:protobuf-javalite") {
+        version { strictly("[4.36.2,5.0.0)") }
+    }
+    api("com.google.protobuf:protobuf-kotlin-lite") {
+        version { strictly("[4.36.2,5.0.0)") }
+    }
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
-    implementation("fr.acinq.secp256k1:secp256k1-kmp:0.25.0")
-    implementation("fr.acinq.secp256k1:secp256k1-kmp-jni-android:0.25.0")
-    implementation("me.really:codec-android:[0.4.7,0.5.0)")
+    implementation("fr.acinq.secp256k1:secp256k1-kmp") {
+        version { strictly("[0.25.0,0.26.0)") }
+    }
+    implementation("fr.acinq.secp256k1:secp256k1-kmp-jni-android") {
+        version { strictly("[0.25.0,0.26.0)") }
+    }
+    implementation("me.really:codec-android") {
+        version { strictly("[0.4.7,0.5.0)") }
+    }
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
 }

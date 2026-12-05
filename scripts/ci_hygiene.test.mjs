@@ -234,19 +234,43 @@ test("checked-in OSV reports cannot mask a scanner failure", (testContext) => {
   assert.equal(existsSync(join(directory, "results.sarif")), false);
 });
 
-test("OSV completion guard rejects missing, empty, and malformed results", (testContext) => {
+test("OSV completion requires evidence for every lockfile and attributes findings to a completed scan", (testContext) => {
   const directory = mkdtempSync(join(tmpdir(), "osv-completion-"));
   testContext.after(() => rmSync(directory, { recursive: true, force: true }));
   const guard = steps(osvPath).find((step) => step.name === "Require completed scan results");
   assert.ok(guard?.run);
-  for (const [contents, expected] of [
-    [null, false], ["", false], ["not json", false], ["null", false], ["[]", false],
-    ['{"results":[]}', true], ['{"results":[{"packages":[]}]}', true],
+  const source = (path, packages) => ({ source: { type: "lockfile", path: `/github/workspace/${path}` }, packages });
+  const runtime = source("apps/sdk/gradle.lockfile", [{ package: { name: "other-library" } }]);
+  const analysis = source("apps/sdk/codeql-gradle.lockfile", [{ package: { name: "kotlin-compiler-embeddable" } }]);
+  const findings = source("apps/sdk/codeql-gradle.lockfile", [{ vulnerabilities: [{ id: "OSV-TEST" }] }]);
+  const evidence = (results) => JSON.stringify({ results });
+  for (const [contents, outcome, expected] of [
+    [null, "success", false],
+    ["", "success", false],
+    ["not json", "success", false],
+    ["{}", "success", false],
+    [evidence([]), "success", false],
+    [evidence([runtime]), "success", false],
+    [evidence([runtime, source("other/apps/sdk/codeql-gradle.lockfile", [{}])]), "success", false],
+    [evidence([runtime, source("apps/sdk/codeql-gradle.lockfile", [])]), "success", false],
+    [evidence([runtime, analysis]), "success", true],
+    [evidence([runtime, analysis]), "failure", false],
+    [evidence([runtime, findings]), "failure", true],
+    [evidence([findings]), "failure", false],
+    [evidence([runtime, analysis]), "skipped", false],
   ]) {
     const path = join(directory, "results.json");
     if (contents !== null) writeFileSync(path, contents);
-    const result = spawnSync("bash", ["-c", guard.run], { cwd: directory, encoding: "utf8", timeout: 5_000 });
+    const result = spawnSync("bash", ["-c", guard.run], {
+      cwd: directory, encoding: "utf8", timeout: 5_000,
+      env: {
+        ...process.env,
+        GITHUB_WORKSPACE: directory,
+        OSV_SCAN_ARGS: "--lockfile=./apps/sdk/gradle.lockfile\n--lockfile=gradle.lockfile:./apps/sdk/codeql-gradle.lockfile",
+        OSV_SCAN_OUTCOME: outcome,
+      },
+    });
     assert.equal(result.error, undefined);
-    assert.equal(result.status === 0, expected, contents ?? "missing");
+    assert.equal(result.status === 0, expected, `${outcome} ${contents ?? "missing"} ${result.stderr}`);
   }
 });
