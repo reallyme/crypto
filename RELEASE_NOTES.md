@@ -4,6 +4,9 @@
 
 - Updates RustCrypto ML-DSA to 0.1.3 to address a timing side channel in
   key generation and signing on Arm Cortex-M3.
+- Updates RustCrypto ECDSA to 0.17.1 for the upstream P-521 prehash fix.
+  For keys shared with other signing libraries, see RustCrypto's
+  [key-rotation guidance](https://github.com/RustCrypto/signatures/blob/36a36a27b0ad8747b2dda4bc6716d522f9cf2f4e/ecdsa/README.md#warning-p-521-keys-used-with-prehash-signing-may-need-to-be-rotated).
 - Updates RustCrypto hybrid-array to 0.4.16.
 
 ## 0.5.4
