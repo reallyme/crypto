@@ -41,7 +41,7 @@ plugins {
 }
 
 group = "me.really"
-version = "0.5.3"
+version = "0.5.4"
 
 dependencyLocking {
     lockAllConfigurations()
@@ -383,7 +383,7 @@ dependencies {
         version { strictly("[0.25.0,0.26.0)") }
     }
     implementation("me.really:codec-android") {
-        version { strictly("[0.4.7,0.5.0)") }
+        version { strictly("[0.4.8,0.5.0)") }
     }
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")

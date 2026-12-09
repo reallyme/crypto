@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-crypto-p256"
-version = "0.5.3"
+version = "0.5.4"
 include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE", "/NOTICE"]
 edition.workspace = true
 rust-version.workspace = true
@@ -43,9 +43,9 @@ wasm = [
 ]
 
 [dependencies]
-crypto-core = { package = "reallyme-crypto-core", version = "^0.5.3", path = "../crypto/core" }
-codec-der = { package = "reallyme-codec", version = "^0.4.7", default-features = false, features = ["der"] }
-codec-pem = { package = "reallyme-codec-pem", version = "^0.4.7", optional = true }
+crypto-core = { package = "reallyme-crypto-core", version = "^0.5.4", path = "../crypto/core" }
+codec-der = { package = "reallyme-codec", version = "^0.4.8", default-features = false, features = ["der"] }
+codec-pem = { package = "reallyme-codec-pem", version = "^0.4.8", optional = true }
 zeroize = { workspace = true, features = ["derive"] }
 
 # -----------------------------

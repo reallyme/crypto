@@ -1,6 +1,6 @@
 {
   "name": "@reallyme/crypto-conformance-vectors",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,10 +9,10 @@
     "verify:all": "npm run verify:ts-native && npm run verify:noble-pq"
   },
   "dependencies": {
-    "@noble/ciphers": "2.4.0",
-    "@noble/curves": "2.4.0",
-    "@noble/hashes": "2.4.0",
-    "@noble/post-quantum": "0.7.1"
+    "@noble/ciphers": "2.5.0",
+    "@noble/curves": "2.5.0",
+    "@noble/hashes": "2.5.0",
+    "@noble/post-quantum": "0.8.0"
   },
   "engines": {
     "node": ">=20.19.0"

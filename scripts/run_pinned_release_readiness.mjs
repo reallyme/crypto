@@ -14,15 +14,15 @@ const RELEASE_READINESS_COMMIT = "a7af720ced150139e99c8655d160c89c25ee6fdc";
 const RELEASE_READINESS_CORE_SHA256 =
   "3fd1374dd3ab480aa74825b32bba2a0541ec7692c366a4c201e7039a52e20fe4";
 const LOCAL_CHECKER_SHA256 =
-  "25a4fc44787b7d2c5603c8eead8cdf846c2dcceeb65c495eb61a3b74ee1d3487";
+  "e6291b95bf112de2cdeecddb9657297a6ba9579b191eecc2fe05c8db0a250c80";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/load_release_readiness_core.mjs", "8d614d115fcb9812ef19232d92b3bb00b2b4a9a4058285e65eff0ba9db7130df"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
   ["scripts/generate_protobuf.mjs", "c8705683a9580fb0ea7ace260e494abea854e445599ae63cf92018b682bb4878"],
-  ["scripts/check_local_proto_tools.mjs", "08346d54571b8e95cd96275c6341a18c4dcf4a99a4f5791bf3e55e5b7b10ea2f"],
-  ["scripts/install_local_proto_tools.sh", "a2715689d2dbed275f2dcf53368a74e6d71bb5821683e970152b5f2ddd4ff970"],
+  ["scripts/check_local_proto_tools.mjs", "3909b08015197126ba5304b6533bb6b461ead740889029c3c3a68e8380bdaa5d"],
+  ["scripts/install_local_proto_tools.sh", "15df167fea849d0dbcf247723e4c96a4e1510f5518a60fe17a1c72d893c0953a"],
   ["scripts/native_buffa_readiness.mjs", "6b9dd449a37eb9c01650ac63c38c7e46e9b08f3f9b10bd1e5d73b02512d5b45b"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "fd27cad7c07236135cf1203a9cc54ec7b7951aeef75a80c893466ee0540ba508"],

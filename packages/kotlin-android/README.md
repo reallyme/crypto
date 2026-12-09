@@ -8,12 +8,12 @@ libraries required by Rust-backed routes.
 
 ```kotlin
 dependencies {
-    implementation("me.really:crypto-android:[0.5.3,0.6.0)")
+    implementation("me.really:crypto-android:[0.5.4,0.6.0)")
 }
 ```
 
 The package reuses the Kotlin facade sources from `packages/kotlin`,
-requires `me.really:codec-android:[0.4.7,0.5.0)` and Kotlin stdlib 2.4.21, and bundles
+requires `me.really:codec-android:[0.4.8,0.5.0)` and Kotlin stdlib 2.4.21, and bundles
 `libcrypto_ffi.so` for the standard Android ABIs:
 
 - `arm64-v8a`

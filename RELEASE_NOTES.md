@@ -1,5 +1,14 @@
 # Release Notes
 
+## 0.5.4
+
+- Requires Codec 0.4.8 or a compatible patch release in Rust, Swift,
+  Kotlin, Android and TypeScript.
+- Replaces yanked Serde 1.0.229 packages with 1.0.230. Updates Rust
+  ML-KEM, getrandom, crypto-bigint and the Poseidon2 backend.
+- Updates SwiftProtobuf to 1.43.0, Noble curves and hashes to 2.5.0,
+  and the Noble post-quantum conformance provider to 0.8.0.
+
 ## 0.5.3
 
 - Accepts all 12 pure SLH-DSA parameter sets when importing Rust JWKs.

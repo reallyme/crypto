@@ -33,7 +33,7 @@
       ],
       "dependency": "taceo-poseidon2",
       "package": "taceo-poseidon2",
-      "requirement": "=0.3.1",
+      "requirement": "=0.3.2",
       "reason": "The BN254 t4 implementation and its conformance vectors use this reviewed parameter set. Keep the existing exact backend version pending review of a compatible successor.",
       "expires": "2026-12-19"
     },
@@ -201,7 +201,7 @@
       "path": "Cargo.lock",
       "name": "generic-array",
       "current": "0.14.7",
-      "latest": "1.4.5",
+      "latest": "0.14.9",
       "reason": "Current upstream releases require this compatibility line: crypto-common 0.1.7 (=0.14.7). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
@@ -210,7 +210,7 @@
       "path": "Cargo.lock",
       "name": "getrandom",
       "current": "0.2.17",
-      "latest": "0.4.3",
+      "latest": "0.4.4",
       "reason": "Current upstream releases require this compatibility line: rand_core 0.6.4 (^0.2). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
@@ -244,24 +244,6 @@
     {
       "kind": "crate",
       "path": "Cargo.lock",
-      "name": "r-efi",
-      "current": "6.0.0",
-      "latest": "7.2.0",
-      "reason": "Current upstream releases require this compatibility line: getrandom 0.4.3 (^6). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "rand",
-      "current": "0.8.8",
-      "latest": "0.10.4",
-      "reason": "Current upstream releases require this compatibility line: ark-std 0.6.0 (^0.8). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
       "name": "rand_chacha",
       "current": "0.3.1",
       "latest": "0.10.0",
@@ -282,7 +264,7 @@
       "path": "crates/poseidon2/Cargo.toml",
       "name": "getrandom",
       "current": "^0.2.17",
-      "latest": "0.4.3",
+      "latest": "0.4.4",
       "reason": "Arkworks 0.6 uses rand 0.8 and getrandom 0.2; this target dependency enables that dependency graph's WASM entropy backend.",
       "expires": "2026-12-19"
     },
@@ -345,7 +327,7 @@
       "path": "fuzz/Cargo.lock",
       "name": "generic-array",
       "current": "0.14.7",
-      "latest": "1.4.5",
+      "latest": "0.14.9",
       "reason": "Current upstream releases require this compatibility line: crypto-common 0.1.7 (=0.14.7). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
@@ -354,7 +336,7 @@
       "path": "fuzz/Cargo.lock",
       "name": "getrandom",
       "current": "0.2.17",
-      "latest": "0.4.3",
+      "latest": "0.4.4",
       "reason": "Current upstream releases require this compatibility line: rand_core 0.6.4 (^0.2). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
@@ -374,24 +356,6 @@
       "current": "0.4.8",
       "latest": "0.5.1",
       "reason": "Current upstream releases require this compatibility line: ark-ec 0.6.0 (^0.4); ark-ff 0.6.0 (^0.4); ark-ff-macros 0.6.0 (^0.4). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "r-efi",
-      "current": "6.0.0",
-      "latest": "7.2.0",
-      "reason": "Current upstream releases require this compatibility line: getrandom 0.4.3 (^6). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "rand",
-      "current": "0.8.8",
-      "latest": "0.10.4",
-      "reason": "Current upstream releases require this compatibility line: ark-std 0.6.0 (^0.8). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
     {

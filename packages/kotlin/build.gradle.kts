@@ -24,7 +24,7 @@ plugins {
 }
 
 group = "me.really"
-version = "0.5.3"
+version = "0.5.4"
 
 dependencyLocking {
     lockAllConfigurations()
@@ -269,7 +269,7 @@ dependencies {
         version { strictly("[0.25.0,0.26.0)") }
     }
     implementation("me.really:codec") {
-        version { strictly("[0.4.7,0.5.0)") }
+        version { strictly("[0.4.8,0.5.0)") }
     }
 
     testImplementation("org.junit.jupiter:junit-jupiter-api:6.1.3")

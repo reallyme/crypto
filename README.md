@@ -130,7 +130,7 @@ imported RS256 signing keys. RSA encryption and decryption are not exposed.
 ### Rust
 
 ```sh
-cargo add 'reallyme-crypto@^0.5.3' --features native,dispatch,ed25519
+cargo add 'reallyme-crypto@^0.5.4' --features native,dispatch,ed25519
 ```
 
 Development and CI use Rust `1.100.1`, including its matching Cargo, Clippy and
@@ -143,7 +143,7 @@ When default features are disabled, enable one backend lane and each algorithm
 surface your crate calls:
 
 ```toml
-reallyme-crypto = { version = "^0.5.3", default-features = false, features = [
+reallyme-crypto = { version = "^0.5.4", default-features = false, features = [
   "native",
   "ed25519",
   "p256",
@@ -156,7 +156,7 @@ Messaging-focused consumers can use the narrow primitive bundle instead of the
 default feature set:
 
 ```toml
-reallyme-crypto = { version = "^0.5.3", default-features = false, features = [
+reallyme-crypto = { version = "^0.5.4", default-features = false, features = [
   "native",
   "messaging-primitives",
 ] }
@@ -171,7 +171,7 @@ OpenMLS adapters can select the narrow HPKE profile without enabling the full
 HPKE compatibility surface:
 
 ```toml
-reallyme-crypto = { version = "^0.5.3", default-features = false, features = [
+reallyme-crypto = { version = "^0.5.4", default-features = false, features = [
   "native",
   "hpke-openmls",
 ] }
@@ -259,7 +259,7 @@ separate from raw private-key bytes.
 ```swift
 .package(
     url: "https://github.com/reallyme/crypto",
-    .upToNextMinor(from: "0.5.3")
+    .upToNextMinor(from: "0.5.4")
 )
 ```
 
@@ -271,16 +271,16 @@ separate from raw private-key bytes.
 
 ```kotlin
 dependencies {
-    implementation("me.really:crypto:[0.5.3,0.6.0)")
+    implementation("me.really:crypto:[0.5.4,0.6.0)")
 }
 ```
 
-For Maven, use `[0.5.3,0.6.0)` in the dependency's `<version>` element.
+For Maven, use `[0.5.4,0.6.0)` in the dependency's `<version>` element.
 
 ### TypeScript
 
 ```sh
-npm install '@reallyme/crypto@^0.5.3'
+npm install '@reallyme/crypto@^0.5.4'
 ```
 
 These ranges accept later 0.5.x releases. For reproducible application builds,

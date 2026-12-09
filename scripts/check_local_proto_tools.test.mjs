@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const repository = fileURLToPath(new URL("../", import.meta.url));
-function fixture(t, { remote = false, protoc = "libprotoc 36.2", swift = "protoc-gen-swift 1.42.1", es = "protoc-gen-es v2.17.0" } = {}) {
+function fixture(t, { remote = false, protoc = "libprotoc 36.2", swift = "protoc-gen-swift 1.43.0", es = "protoc-gen-es v2.17.0" } = {}) {
   const root = mkdtempSync(join(tmpdir(), "local protocol # "));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, "scripts"));
