@@ -18,15 +18,19 @@ use crate::support::{
     read_repo_file, VectorTestError,
 };
 
-const NOBLE_POST_QUANTUM_VERSION: &str = "0.7.1";
+const NOBLE_POST_QUANTUM_VERSION: &str = "0.8.0";
 const NOBLE_POST_QUANTUM_INTEGRITY: &str =
-    "sha512-+P9981IiAnVh+rmcubozzVwrEy3XsN/tMhTnvsjV9VDaYpOnNCqWqKo2FLWxbu92YHfjGIlE5XnW175UK+ln+Q==";
+    "sha512-9ce7fJde2iItyW7zUS4GH3d3xhOshmLs9+a7Lv1nKyNELuLs0ylq9+wT6ASuERGjac0wH0MqaNlMcCAJRDYAtw==";
 
 #[test]
 fn noble_post_quantum_vector_oracle_is_pinned() -> Result<(), VectorTestError> {
     let package = load_package_json("package.json")?;
     let lock = load_package_json("package-lock.json")?;
+    let manifest = load("manifest.json")?;
+    let oracle = object_field(&manifest, "post_quantum_oracle")?;
 
+    assert_eq!(field_string(oracle, "package")?, "@noble/post-quantum");
+    assert_eq!(field_string(oracle, "version")?, NOBLE_POST_QUANTUM_VERSION);
     assert_eq!(
         package
             .get("dependencies")

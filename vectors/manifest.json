@@ -326,7 +326,7 @@
   ],
   "post_quantum_oracle": {
     "package": "@noble/post-quantum",
-    "version": "0.7.1",
+    "version": "0.8.0",
     "algorithms": [
       "ML-DSA-44",
       "ML-DSA-65",
