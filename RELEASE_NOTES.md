@@ -1,5 +1,11 @@
 # Release Notes
 
+## 0.5.5
+
+- Updates RustCrypto ML-DSA to 0.1.3 to address a timing side channel in
+  key generation and signing on Arm Cortex-M3.
+- Updates RustCrypto hybrid-array to 0.4.16.
+
 ## 0.5.4
 
 - Requires Codec 0.4.8 or a compatible patch release in Rust, Swift,

@@ -15,7 +15,7 @@
 
 [package]
 name = "crypto-fuzz"
-version = "0.5.4"
+version = "0.5.5"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 publish = false
@@ -26,25 +26,25 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4.13"
 
-crypto-p256 = { package = "reallyme-crypto-p256", version = "^0.5.4", path = "../crates/p256", features = ["native"] }
-crypto-rsa = { package = "reallyme-crypto-rsa", version = "^0.5.4", path = "../crates/rsa", features = ["native"] }
-crypto-proto = { package = "reallyme-crypto-proto", version = "^0.5.4", path = "../crates/proto", features = ["generated"] }
-crypto-concat-kdf = { package = "reallyme-crypto-concat-kdf", version = "^0.5.4", path = "../crates/concat-kdf", features = ["native"] }
-crypto-hkdf = { package = "reallyme-crypto-hkdf", version = "^0.5.4", path = "../crates/hkdf", features = ["native", "sha3"] }
-crypto-hpke = { package = "reallyme-crypto-hpke", version = "^0.5.4", path = "../crates/hpke", features = ["native"] }
-crypto-ml-dsa-44 = { package = "reallyme-crypto-ml-dsa-44", version = "^0.5.4", path = "../crates/ml-dsa-44", features = ["native"] }
-crypto-ml-dsa-65 = { package = "reallyme-crypto-ml-dsa-65", version = "^0.5.4", path = "../crates/ml-dsa-65", features = ["native"] }
-crypto-ml-dsa-87 = { package = "reallyme-crypto-ml-dsa-87", version = "^0.5.4", path = "../crates/ml-dsa-87", features = ["native"] }
-crypto-ml-kem-512 = { package = "reallyme-crypto-ml-kem-512", version = "^0.5.4", path = "../crates/ml-kem-512", features = ["native"] }
-crypto-ml-kem-768 = { package = "reallyme-crypto-ml-kem-768", version = "^0.5.4", path = "../crates/ml-kem-768", features = ["native"] }
-crypto-ml-kem-1024 = { package = "reallyme-crypto-ml-kem-1024", version = "^0.5.4", path = "../crates/ml-kem-1024", features = ["native"] }
-crypto-p384 = { package = "reallyme-crypto-p384", version = "^0.5.4", path = "../crates/p384", features = ["native"] }
-crypto-p521 = { package = "reallyme-crypto-p521", version = "^0.5.4", path = "../crates/p521", features = ["native"] }
-crypto-pbkdf2 = { package = "reallyme-crypto-pbkdf2", version = "^0.5.4", path = "../crates/pbkdf2", features = ["native"] }
-crypto-slh-dsa = { package = "reallyme-crypto-slh-dsa", version = "^0.5.4", path = "../crates/slh-dsa", features = ["native"] }
-envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.5.4", path = "../crates/jwk", features = ["native"] }
-envelopes-jwk-multikey = { package = "reallyme-crypto-jwk-multikey", version = "^0.5.4", path = "../crates/jwk-multikey", features = ["native"] }
-reallyme-crypto = { version = "^0.5.4", path = "../crates/crypto", default-features = false, features = ["native", "operation-response", "sha2", "sha3", "aes", "aes-kw", "aes-gcm-siv", "argon2id", "chacha20-poly1305", "concat-kdf", "hmac", "hkdf", "pbkdf2", "ed25519", "p256", "p384", "p521", "secp256k1", "x25519", "rsa", "ml-kem-512", "ml-kem-768", "ml-kem-1024", "ml-dsa-44", "ml-dsa-65", "ml-dsa-87", "slh-dsa", "x-wing", "hpke", "brainpool", "ed448", "key-identifier-sha1"] }
+crypto-p256 = { package = "reallyme-crypto-p256", version = "^0.5.5", path = "../crates/p256", features = ["native"] }
+crypto-rsa = { package = "reallyme-crypto-rsa", version = "^0.5.5", path = "../crates/rsa", features = ["native"] }
+crypto-proto = { package = "reallyme-crypto-proto", version = "^0.5.5", path = "../crates/proto", features = ["generated"] }
+crypto-concat-kdf = { package = "reallyme-crypto-concat-kdf", version = "^0.5.5", path = "../crates/concat-kdf", features = ["native"] }
+crypto-hkdf = { package = "reallyme-crypto-hkdf", version = "^0.5.5", path = "../crates/hkdf", features = ["native", "sha3"] }
+crypto-hpke = { package = "reallyme-crypto-hpke", version = "^0.5.5", path = "../crates/hpke", features = ["native"] }
+crypto-ml-dsa-44 = { package = "reallyme-crypto-ml-dsa-44", version = "^0.5.5", path = "../crates/ml-dsa-44", features = ["native"] }
+crypto-ml-dsa-65 = { package = "reallyme-crypto-ml-dsa-65", version = "^0.5.5", path = "../crates/ml-dsa-65", features = ["native"] }
+crypto-ml-dsa-87 = { package = "reallyme-crypto-ml-dsa-87", version = "^0.5.5", path = "../crates/ml-dsa-87", features = ["native"] }
+crypto-ml-kem-512 = { package = "reallyme-crypto-ml-kem-512", version = "^0.5.5", path = "../crates/ml-kem-512", features = ["native"] }
+crypto-ml-kem-768 = { package = "reallyme-crypto-ml-kem-768", version = "^0.5.5", path = "../crates/ml-kem-768", features = ["native"] }
+crypto-ml-kem-1024 = { package = "reallyme-crypto-ml-kem-1024", version = "^0.5.5", path = "../crates/ml-kem-1024", features = ["native"] }
+crypto-p384 = { package = "reallyme-crypto-p384", version = "^0.5.5", path = "../crates/p384", features = ["native"] }
+crypto-p521 = { package = "reallyme-crypto-p521", version = "^0.5.5", path = "../crates/p521", features = ["native"] }
+crypto-pbkdf2 = { package = "reallyme-crypto-pbkdf2", version = "^0.5.5", path = "../crates/pbkdf2", features = ["native"] }
+crypto-slh-dsa = { package = "reallyme-crypto-slh-dsa", version = "^0.5.5", path = "../crates/slh-dsa", features = ["native"] }
+envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.5.5", path = "../crates/jwk", features = ["native"] }
+envelopes-jwk-multikey = { package = "reallyme-crypto-jwk-multikey", version = "^0.5.5", path = "../crates/jwk-multikey", features = ["native"] }
+reallyme-crypto = { version = "^0.5.5", path = "../crates/crypto", default-features = false, features = ["native", "operation-response", "sha2", "sha3", "aes", "aes-kw", "aes-gcm-siv", "argon2id", "chacha20-poly1305", "concat-kdf", "hmac", "hkdf", "pbkdf2", "ed25519", "p256", "p384", "p521", "secp256k1", "x25519", "rsa", "ml-kem-512", "ml-kem-768", "ml-kem-1024", "ml-dsa-44", "ml-dsa-65", "ml-dsa-87", "slh-dsa", "x-wing", "hpke", "brainpool", "ed448", "key-identifier-sha1"] }
 serde_json = "^1.0.157"
 
 [[bin]]

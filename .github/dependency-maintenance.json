@@ -226,6 +226,15 @@
     {
       "kind": "crate",
       "path": "Cargo.lock",
+      "name": "openssl-src",
+      "current": "400.0.3+4.0.4",
+      "latest": "400.1.0+4.1.0",
+      "reason": "The pinned crate bundles OpenSSL 4.0.4 with the December 2026 security fixes. The newer crate bundles OpenSSL 4.1.0, which predates those fixes. Revisit when openssl-src bundles OpenSSL 4.1.1 or later.",
+      "expires": "2026-12-19"
+    },
+    {
+      "kind": "crate",
+      "path": "Cargo.lock",
       "name": "minicov",
       "current": "0.3.8",
       "latest": "0.3.9",

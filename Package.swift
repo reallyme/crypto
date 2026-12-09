@@ -8,7 +8,7 @@
 // SwiftPM and Xcode only read a `Package.swift` at the repository root when a
 // package is consumed by URL, e.g.
 //
-//     .package(url: "https://github.com/reallyme/crypto", .upToNextMinor(from: "0.5.4"))
+//     .package(url: "https://github.com/reallyme/crypto", .upToNextMinor(from: "0.5.5"))
 //     .product(name: "ReallyMeCrypto", package: "crypto")
 //
 // The Swift sources live under `packages/swift/` to keep symmetry with the
@@ -19,7 +19,7 @@ import Foundation
 import PackageDescription
 
 let ffiArtifactChecksum = "0000000000000000000000000000000000000000000000000000000000000000"
-let ffiArtifactVersion = "0.5.4"
+let ffiArtifactVersion = "0.5.5"
 let ffiArtifactLocalPathOverride = ""
 let unboundFfiArtifactChecksum = String(repeating: "0", count: 64)
 let hasFfiArtifact =
