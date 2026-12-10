@@ -5,12 +5,14 @@
 package me.really.crypto
 
 import android.annotation.TargetApi
+import android.content.Context
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
+import me.really.crypto.v1.CryptoPlatformKeyCapabilitiesResult
 import org.bouncycastle.asn1.sec.SECNamedCurves
 import java.math.BigInteger
 import java.security.AlgorithmParameters
@@ -49,6 +51,13 @@ public object ReallyMeAndroidPlatformKeys {
     public const val COMPRESSED_PUBLIC_KEY_LENGTH: Int = 33
     public const val SHARED_SECRET_LENGTH: Int = 32
     public const val SIGNATURE_DER_MAX_LENGTH: Int = 72
+
+    /**
+     * Reads device-reported TEE and StrongBox capabilities without accessing a
+     * key or prompting the user. Key operations still validate hardware residency.
+     */
+    public fun getCapabilities(context: Context): CryptoPlatformKeyCapabilitiesResult =
+        androidPlatformKeyCapabilities(Build.VERSION.SDK_INT, context.packageManager::hasSystemFeature)
 
     public fun generateSigningKeyPair(
         applicationTag: ByteArray,

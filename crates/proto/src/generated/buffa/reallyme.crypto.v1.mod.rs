@@ -7,6 +7,7 @@ include!("reallyme.crypto.v1.native_primitives.rs");
 include!("reallyme.crypto.v1.native_protocols.rs");
 include!("reallyme.crypto.v1.policy.rs");
 include!("reallyme.crypto.v1.crypto.rs");
+include!("reallyme.crypto.v1.platform_key_capabilities.rs");
 #[allow(
     non_camel_case_types,
     dead_code,
@@ -27,6 +28,7 @@ pub mod __buffa {
         include!("reallyme.crypto.v1.native_options.__view.rs");
         include!("reallyme.crypto.v1.policy.__view.rs");
         include!("reallyme.crypto.v1.crypto.__view.rs");
+        include!("reallyme.crypto.v1.platform_key_capabilities.__view.rs");
         pub mod oneof {
             #[allow(unused_imports)]
             use super::*;
@@ -376,6 +378,12 @@ pub mod __buffa {
         reg.register_json_any(super::__CRYPTO_LEGACY_AES256SIV_OPEN_RESULT_JSON_ANY);
         reg.register_json_any(super::__CRYPTO_ECDSA_DIGEST_VERIFY_REQUEST_JSON_ANY);
         reg.register_json_any(super::__CRYPTO_RSA_PSS_PARAMS_DER_REQUEST_JSON_ANY);
+        reg.register_json_any(super::__PLATFORM_KEY_OPERATION_CAPABILITY_JSON_ANY);
+        reg.register_json_any(super::__PLATFORM_KEY_PROVIDER_CAPABILITY_JSON_ANY);
+        reg.register_json_any(
+            super::__CRYPTO_PLATFORM_KEY_CAPABILITIES_REQUEST_JSON_ANY,
+        );
+        reg.register_json_any(super::__CRYPTO_PLATFORM_KEY_CAPABILITIES_RESULT_JSON_ANY);
     }
 }
 #[doc(inline)]
@@ -870,5 +878,13 @@ pub use self::__buffa::view::CryptoLegacyAes256SivOpenResultView;
 pub use self::__buffa::view::CryptoEcdsaDigestVerifyRequestView;
 #[doc(inline)]
 pub use self::__buffa::view::CryptoRsaPssParamsDerRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::PlatformKeyOperationCapabilityView;
+#[doc(inline)]
+pub use self::__buffa::view::PlatformKeyProviderCapabilityView;
+#[doc(inline)]
+pub use self::__buffa::view::CryptoPlatformKeyCapabilitiesRequestView;
+#[doc(inline)]
+pub use self::__buffa::view::CryptoPlatformKeyCapabilitiesResultView;
 #[doc(inline)]
 pub use self::__buffa::register_types;

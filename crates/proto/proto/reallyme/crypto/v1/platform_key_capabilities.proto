@@ -1,0 +1,56 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.crypto.v1;
+
+import "reallyme/crypto/v1/crypto.proto";
+
+option java_multiple_files = true;
+option java_package = "me.really.crypto.v1";
+option swift_prefix = "ReallyMeProto";
+
+// Runtime evidence for a hardware level or a particular operation. An unknown
+// result cannot authorize hardware-only use.
+enum PlatformKeyAvailability {
+  PLATFORM_KEY_AVAILABILITY_UNSPECIFIED = 0;
+  PLATFORM_KEY_AVAILABILITY_AVAILABLE = 1;
+  PLATFORM_KEY_AVAILABILITY_UNAVAILABLE = 2;
+  PLATFORM_KEY_AVAILABILITY_UNKNOWN = 3;
+}
+
+enum PlatformKeyCapabilityOperation {
+  PLATFORM_KEY_CAPABILITY_OPERATION_UNSPECIFIED = 0;
+  PLATFORM_KEY_CAPABILITY_OPERATION_P256_SIGNING = 1;
+  PLATFORM_KEY_CAPABILITY_OPERATION_P256_KEY_AGREEMENT = 2;
+  PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION = 3;
+}
+
+message PlatformKeyOperationCapability {
+  PlatformKeyCapabilityOperation operation = 1;
+  // The native SDK implements this operation for this provider and hardware level.
+  bool compiled = 2;
+  // Runtime support inferred from platform APIs without creating or loading a key.
+  PlatformKeyAvailability availability = 3;
+}
+
+message PlatformKeyProviderCapability {
+  PlatformKeyProvider provider = 1;
+  // The hardware level being probed, not the observed residency of a key.
+  PlatformKeySecurityLevel security_level = 2;
+  PlatformKeyAvailability hardware_availability = 3;
+  repeated PlatformKeyOperationCapability operations = 4;
+}
+
+// A native SDK query on the current device. This must not create, load,
+// attest, or delete a key, prompt the user, or change provider policy.
+message CryptoPlatformKeyCapabilitiesRequest {}
+
+// A snapshot of the hardware levels exposed by the native SDK. An available
+// operation is platform-reported capability. Key operations still enforce
+// hardware residency, authentication, and other per-key policy at use time.
+message CryptoPlatformKeyCapabilitiesResult {
+  repeated PlatformKeyProviderCapability providers = 1;
+}

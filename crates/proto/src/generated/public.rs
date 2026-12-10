@@ -169,6 +169,8 @@ pub mod reallyme {
             pub use crate::generated::raw::reallyme::crypto::v1::CryptoPlatformKeyAttestRequest;
             pub use crate::generated::raw::reallyme::crypto::v1::CryptoPlatformKeyAttestResult;
             pub use crate::generated::raw::reallyme::crypto::v1::CryptoPlatformKeyAttestationCertificate;
+            pub use crate::generated::raw::reallyme::crypto::v1::CryptoPlatformKeyCapabilitiesRequest;
+            pub use crate::generated::raw::reallyme::crypto::v1::CryptoPlatformKeyCapabilitiesResult;
             pub use crate::generated::raw::reallyme::crypto::v1::CryptoPlatformKeyDeleteRequest;
             pub use crate::generated::raw::reallyme::crypto::v1::CryptoPlatformKeyDeleteResult;
             pub use crate::generated::raw::reallyme::crypto::v1::CryptoPlatformKeyGenerateRequest;
@@ -274,9 +276,13 @@ pub mod reallyme {
             pub use crate::generated::raw::reallyme::crypto::v1::OperationSecretMaterialPolicy;
             pub use crate::generated::raw::reallyme::crypto::v1::OutputMaterial;
             pub use crate::generated::raw::reallyme::crypto::v1::P256KeyContainerFormat;
+            pub use crate::generated::raw::reallyme::crypto::v1::PlatformKeyAvailability;
+            pub use crate::generated::raw::reallyme::crypto::v1::PlatformKeyCapabilityOperation;
             pub use crate::generated::raw::reallyme::crypto::v1::PlatformKeyOperation;
+            pub use crate::generated::raw::reallyme::crypto::v1::PlatformKeyOperationCapability;
             pub use crate::generated::raw::reallyme::crypto::v1::PlatformKeyPolicy;
             pub use crate::generated::raw::reallyme::crypto::v1::PlatformKeyProvider;
+            pub use crate::generated::raw::reallyme::crypto::v1::PlatformKeyProviderCapability;
             pub use crate::generated::raw::reallyme::crypto::v1::PlatformKeyPurpose;
             pub use crate::generated::raw::reallyme::crypto::v1::PlatformKeySecurityLevel;
             pub use crate::generated::raw::reallyme::crypto::v1::PrimeGroup;
@@ -1121,6 +1127,18 @@ pub mod reallyme {
                     pub use crate::generated::raw::reallyme::crypto::v1::CryptoRsaPssParamsDerRequestView;
                     pub type CryptoRsaPssParamsDerRequestOwnedView =
                         crate::GuardedOwnedView<CryptoRsaPssParamsDerRequestView<'static>>;
+                    pub use crate::generated::raw::reallyme::crypto::v1::PlatformKeyOperationCapabilityView;
+                    pub type PlatformKeyOperationCapabilityOwnedView =
+                        crate::GuardedOwnedView<PlatformKeyOperationCapabilityView<'static>>;
+                    pub use crate::generated::raw::reallyme::crypto::v1::PlatformKeyProviderCapabilityView;
+                    pub type PlatformKeyProviderCapabilityOwnedView =
+                        crate::GuardedOwnedView<PlatformKeyProviderCapabilityView<'static>>;
+                    pub use crate::generated::raw::reallyme::crypto::v1::CryptoPlatformKeyCapabilitiesRequestView;
+                    pub type CryptoPlatformKeyCapabilitiesRequestOwnedView =
+                        crate::GuardedOwnedView<CryptoPlatformKeyCapabilitiesRequestView<'static>>;
+                    pub use crate::generated::raw::reallyme::crypto::v1::CryptoPlatformKeyCapabilitiesResultView;
+                    pub type CryptoPlatformKeyCapabilitiesResultOwnedView =
+                        crate::GuardedOwnedView<CryptoPlatformKeyCapabilitiesResultView<'static>>;
                 }
                 pub use crate::generated::raw::reallyme::crypto::v1::__buffa::register_types;
             }
@@ -1598,6 +1616,14 @@ pub mod reallyme {
                 CryptoPlatformKeyAttestationCertificateView,
             };
             pub use self::__buffa::view::{
+                CryptoPlatformKeyCapabilitiesRequestOwnedView,
+                CryptoPlatformKeyCapabilitiesRequestView,
+            };
+            pub use self::__buffa::view::{
+                CryptoPlatformKeyCapabilitiesResultOwnedView,
+                CryptoPlatformKeyCapabilitiesResultView,
+            };
+            pub use self::__buffa::view::{
                 CryptoPlatformKeyDeleteRequestOwnedView, CryptoPlatformKeyDeleteRequestView,
             };
             pub use self::__buffa::view::{
@@ -1837,7 +1863,13 @@ pub mod reallyme {
             pub use self::__buffa::view::{
                 OperationSecretMaterialPolicyOwnedView, OperationSecretMaterialPolicyView,
             };
+            pub use self::__buffa::view::{
+                PlatformKeyOperationCapabilityOwnedView, PlatformKeyOperationCapabilityView,
+            };
             pub use self::__buffa::view::{PlatformKeyPolicyOwnedView, PlatformKeyPolicyView};
+            pub use self::__buffa::view::{
+                PlatformKeyProviderCapabilityOwnedView, PlatformKeyProviderCapabilityView,
+            };
             pub use self::__buffa::view::{ProviderDecisionOwnedView, ProviderDecisionView};
             pub use self::__buffa::view::{
                 ProviderDecisionRequestOwnedView, ProviderDecisionRequestView,

@@ -239,7 +239,7 @@ internal fun validateApplicationTag(applicationTag: ByteArray) {
 }
 
 internal fun requirePlatformKeyApi() {
-    if (Build.VERSION.SDK_INT < 31) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
         throw ReallyMeCryptoException.UnsupportedPlatform()
     }
 }
