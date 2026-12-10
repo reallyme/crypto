@@ -27,7 +27,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "fd27cad7c07236135cf1203a9cc54ec7b7951aeef75a80c893466ee0540ba508"],
   ["scripts/workflow_gate_policy.mjs", "e0b040d9d259a5fc728bcd97141a03889ea2251d5be3a33cda41b15ec0f23f11"],
-  ["scripts/release-readiness/tooling-compatibility.mjs", "b7681ffb8cb08f446e8f65a1e36b7dc2897fc36758eba7cab46e3a206035e797"],
+  ["scripts/release-readiness/tooling-compatibility.mjs", "d85475e125c45bdf95dd048f87c6695172a59a4045f4df07e3dd3e1d35394a51"],
   ["scripts/verify_release_attestation.mjs", "c7ec9357803b719fd8b514baa21aef6160011c565e287ad4d17d088e2df74453"],
 ];
 const RELEASE_READINESS_CORE_URL =

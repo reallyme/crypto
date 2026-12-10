@@ -507,7 +507,11 @@ function run(root, program, args) {
 function build(root, fallback, builds) {
   const mode = selectToolingMode(fallback, process.env.CODEQL_VERSION);
   const common = ["--dependency-verification", "strict", "--no-daemon", "--no-build-cache",
-    "--rerun-tasks", "-Pkotlin.daemon.jvmargs=-Xmx2g"];
+    "--rerun-tasks", "-Pkotlin.daemon.jvmargs=-Xmx2g",
+    // A fresh analysis runner can encounter Maven Central's shared rate limit.
+    // Bound Gradle's backoff while leaving dependency verification strict.
+    "-Dorg.gradle.internal.repository.max.tentatives=5",
+    "-Dorg.gradle.internal.repository.initial.backoff=5000"];
   if (mode === "fallback") {
     const { compiler, initScript, lockfile } = fallback;
     common.push(
