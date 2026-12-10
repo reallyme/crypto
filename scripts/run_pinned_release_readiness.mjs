@@ -28,7 +28,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/crypto_operation_route_readiness.mjs", "fd27cad7c07236135cf1203a9cc54ec7b7951aeef75a80c893466ee0540ba508"],
   ["scripts/workflow_gate_policy.mjs", "e0b040d9d259a5fc728bcd97141a03889ea2251d5be3a33cda41b15ec0f23f11"],
   ["scripts/release-readiness/tooling-compatibility.mjs", "d85475e125c45bdf95dd048f87c6695172a59a4045f4df07e3dd3e1d35394a51"],
-  ["scripts/verify_release_attestation.mjs", "c7ec9357803b719fd8b514baa21aef6160011c565e287ad4d17d088e2df74453"],
+  ["scripts/verify_release_attestation.mjs", "a1b6977f3ebe60c96680b6de5c3ad52a7ea3f946a5d779bb1256ca661649797e"],
 ];
 const RELEASE_READINESS_CORE_URL =
   `https://raw.githubusercontent.com/reallyme/release-readiness/${RELEASE_READINESS_COMMIT}/core.mjs`;

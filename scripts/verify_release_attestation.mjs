@@ -51,7 +51,7 @@ const REQUIRED_JOB_NAMES = Object.freeze({
     "Verify published Gradle runtime dependencies",
     "Verify publisher bytes for Gradle checksums",
     "Gate published runtime dependencies / osv-scan",
-    "Gate Gradle build tooling advisories / osv-scan",
+    "Gate build tooling and conformance advisories / osv-scan",
   ],
   [CODEQL_WORKFLOW]: [
     "Analyze actions", "Analyze javascript-typescript", "Analyze rust", "Analyze java-kotlin",
