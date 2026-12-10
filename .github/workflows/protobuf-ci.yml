@@ -19,6 +19,30 @@ env:
   BUF_VERSION: 1.76.0
 
 jobs:
+  compatibility:
+    name: Protobuf compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout schema history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install Buf for compatibility
+        uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
+        with:
+          version: ${{ env.BUF_VERSION }}
+          checksum: a5207dc47826c273d84ce310b803e802c44d5de7d00e999ab3f240905696a0b8
+          github_token: ${{ github.token }}
+          setup_only: true
+
+      # The reviewed 0.3.17 schema baseline is pinned by commit so moving a tag
+      # cannot weaken compatibility validation for existing generated clients.
+      - name: Check protobuf compatibility
+        run: buf breaking --against '.git#ref=ea731e6f2366d68bf4dc4a9d4ac7ce35a49e592f,subdir=crates/proto/proto'
+
   protobuf:
     name: lint, immutable contracts, generated freshness
     runs-on: macos-26
@@ -74,11 +98,6 @@ jobs:
           bash scripts/install_local_proto_tools.sh
           printf '%s\n' "$PWD/.build/crypto-proto-tools/bin" >> "$GITHUB_PATH"
 
-      # The reviewed 0.3.17 schema baseline is pinned by commit so moving a tag
-      # cannot weaken compatibility validation for existing generated clients.
-      - name: Check protobuf compatibility
-        run: buf breaking --against '.git#ref=ea731e6f2366d68bf4dc4a9d4ac7ce35a49e592f,subdir=crates/proto/proto'
-
       # The all-feature Rust suite owns immutable selectors and wire goldens.
       # This lane owns reproducible generation, the shared error contract, and
       # committed-byte freshness through one maintenance pipeline.
@@ -87,9 +106,9 @@ jobs:
 
   verified:
     name: Record verified candidate
-    runs-on: macos-26
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
-    needs: [protobuf]
+    needs: [compatibility, protobuf]
     outputs:
       verified_sha: ${{ github.sha }}
     steps:
