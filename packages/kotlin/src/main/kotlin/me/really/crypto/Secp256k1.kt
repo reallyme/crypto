@@ -63,11 +63,12 @@ public object ReallyMeSecp256k1 {
         validateSecretKey(secp, secretKey)
         val digest = MessageDigest.getInstance("SHA-256").digest(message)
 
-        val signature = try {
-            secp.sign(digest, secretKey, null)
-        } catch (_: Secp256k1Exception) {
-            throw ReallyMeCryptoException.ProviderFailure()
-        }
+        val signature =
+            try {
+                secp.sign(digest, secretKey, null)
+            } catch (_: Secp256k1Exception) {
+                throw ReallyMeCryptoException.ProviderFailure()
+            }
         if (signature.size != SIGNATURE_LENGTH) {
             throw ReallyMeCryptoException.ProviderFailure()
         }
@@ -99,11 +100,12 @@ public object ReallyMeSecp256k1 {
         }
 
         val digest = MessageDigest.getInstance("SHA-256").digest(message)
-        val valid = try {
-            secp.verify(signature, digest, publicKey)
-        } catch (_: Secp256k1Exception) {
-            throw ReallyMeCryptoException.InvalidSignature()
-        }
+        val valid =
+            try {
+                secp.verify(signature, digest, publicKey)
+            } catch (_: Secp256k1Exception) {
+                throw ReallyMeCryptoException.InvalidSignature()
+            }
         if (!valid) {
             throw ReallyMeCryptoException.InvalidSignature()
         }
@@ -133,11 +135,12 @@ public object ReallyMeSecp256k1 {
     }
 
     private fun normalizedSignature(secp: Secp256k1, signature: ByteArray): ByteArray {
-        val normalized = try {
-            secp.signatureNormalize(signature)
-        } catch (_: Secp256k1Exception) {
-            throw ReallyMeCryptoException.InvalidSignature()
-        }
+        val normalized =
+            try {
+                secp.signatureNormalize(signature)
+            } catch (_: Secp256k1Exception) {
+                throw ReallyMeCryptoException.InvalidSignature()
+            }
         val normalizedSignature = normalized.first
         if (normalizedSignature.size != SIGNATURE_LENGTH) {
             throw ReallyMeCryptoException.InvalidSignature()

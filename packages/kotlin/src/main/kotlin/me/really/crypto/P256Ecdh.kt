@@ -17,8 +17,7 @@ public object ReallyMeP256Ecdh {
     public const val SHARED_SECRET_LENGTH: Int = 32
     private val ALGORITHM: ReallyMeKeyAgreementAlgorithm = ReallyMeKeyAgreementAlgorithm.P256_ECDH
 
-    public fun generateKeyPair(): Pair<ByteArray, ByteArray> =
-        ReallyMeRustKeyAgreement.generateKeyPair(ALGORITHM)
+    public fun generateKeyPair(): Pair<ByteArray, ByteArray> = ReallyMeRustKeyAgreement.generateKeyPair(ALGORITHM)
 
     public fun deriveKeyPair(secretKey: ByteArray): Pair<ByteArray, ByteArray> =
         Pair(derivePublicKey(secretKey), secretKey.copyOf())

@@ -48,11 +48,22 @@ jobs:
           - language: rust
             os: ubuntu-24.04
             build-mode: none
+          - language: swift
+            os: macos-26
+            build-mode: manual
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Select Xcode 26.6
+        if: matrix.language == 'swift'
+        run: sudo xcode-select -s /Applications/Xcode_26.6.app
+
+      - name: Resolve locked Swift dependencies
+        if: matrix.language == 'swift'
+        run: swift package --manifest-cache none resolve --force-resolved-versions
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
@@ -60,6 +71,14 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
           queries: security-and-quality
+
+      - name: Build Swift for analysis
+        if: matrix.language == 'swift'
+        env:
+          REALLYME_CRYPTO_SWIFTPM_RUNTIME_FFI: '1'
+        run: |
+          touch .reallyme-crypto-runtime-ffi
+          swift build --arch arm64
 
       - name: Analyze CodeQL
         uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6

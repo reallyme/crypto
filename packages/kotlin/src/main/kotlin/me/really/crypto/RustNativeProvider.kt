@@ -30,13 +30,15 @@ public object ReallyMeRustNativeProvider {
     private const val RESOURCE_ROOT: String = "/me/really/crypto/native"
     private const val RESOURCE_MANIFEST_PATH: String = "$RESOURCE_ROOT/native-manifest.json"
     private const val BUNDLED_LIBRARY_NAME: String = "crypto_ffi"
+
     // Escape both JSON object delimiters explicitly. Android's ICU regex engine
     // rejects an unmatched literal closing brace even though the desktop JVM accepts it.
-    private val nativeManifestEntryRegex = Regex(
-        "\\{\\s*\"path\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*" +
-            "\"sha256\"\\s*:\\s*\"([0-9a-f]{64})\"\\s*,\\s*" +
-            "\"size\"\\s*:\\s*([0-9]+)\\s*\\}",
-    )
+    private val nativeManifestEntryRegex =
+        Regex(
+            "\\{\\s*\"path\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*" +
+                "\"sha256\"\\s*:\\s*\"([0-9a-f]{64})\"\\s*,\\s*" +
+                "\"size\"\\s*:\\s*([0-9]+)\\s*\\}",
+        )
 
     @Volatile
     private var loaded: Boolean = false
@@ -79,8 +81,8 @@ public object ReallyMeRustNativeProvider {
         return loadClasspathResourceStatus()
     }
 
-    private fun loadAndroidLibraryStatus(): ReallyMeNativeStatus {
-        return try {
+    private fun loadAndroidLibraryStatus(): ReallyMeNativeStatus =
+        try {
             System.loadLibrary(BUNDLED_LIBRARY_NAME)
             markLoadedAfterProbe(loadedPath = null)
         } catch (_: LinkageError) {
@@ -88,19 +90,20 @@ public object ReallyMeRustNativeProvider {
         } catch (_: SecurityException) {
             ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
         }
-    }
 
     private fun loadClasspathResourceStatus(): ReallyMeNativeStatus {
         val resource = platformNativeResource() ?: return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
-        val stream = ReallyMeRustNativeProvider::class.java.getResourceAsStream(resource.path)
-            ?: return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
-        val bytes = try {
-            stream.use { source -> source.readBytes() }
-        } catch (_: IOException) {
-            return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
-        } catch (_: SecurityException) {
-            return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
-        }
+        val stream =
+            ReallyMeRustNativeProvider::class.java.getResourceAsStream(resource.path)
+                ?: return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
+        val bytes =
+            try {
+                stream.use { source -> source.readBytes() }
+            } catch (_: IOException) {
+                return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
+            } catch (_: SecurityException) {
+                return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
+            }
         if (!verifyNativeResource(resource, bytes)) {
             return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
         }
@@ -123,11 +126,12 @@ public object ReallyMeRustNativeProvider {
         var extractionDirectory: Path? = null
         var target: Path? = null
         return try {
-            extractionDirectory = if (parentDirectory == null) {
-                Files.createTempDirectory("reallyme-crypto-native-")
-            } else {
-                Files.createTempDirectory(parentDirectory, "reallyme-crypto-native-")
-            }
+            extractionDirectory =
+                if (parentDirectory == null) {
+                    Files.createTempDirectory("reallyme-crypto-native-")
+                } else {
+                    Files.createTempDirectory(parentDirectory, "reallyme-crypto-native-")
+                }
             if (!applyOwnerOnlyPermissions(extractionDirectory, OWNER_ONLY_DIRECTORY_PERMISSIONS)) {
                 cleanupExtractedLibrary(target, extractionDirectory)
                 return null
@@ -165,8 +169,9 @@ public object ReallyMeRustNativeProvider {
     }
 
     private fun verifyNativeResource(resource: NativeResource, bytes: ByteArray): Boolean {
-        val entry = nativeManifestEntries().firstOrNull { it.path == resource.manifestPath }
-            ?: return false
+        val entry =
+            nativeManifestEntries().firstOrNull { it.path == resource.manifestPath }
+                ?: return false
         if (entry.size != bytes.size) {
             return false
         }
@@ -178,23 +183,27 @@ public object ReallyMeRustNativeProvider {
     }
 
     private fun nativeManifestEntries(): List<NativeManifestEntry> {
-        val stream = ReallyMeRustNativeProvider::class.java.getResourceAsStream(RESOURCE_MANIFEST_PATH)
-            ?: return emptyList()
-        val text = try {
-            stream.use { source -> source.reader(Charsets.UTF_8).readText() }
-        } catch (_: IOException) {
-            return emptyList()
-        } catch (_: SecurityException) {
-            return emptyList()
-        }
-        return nativeManifestEntryRegex.findAll(text).mapNotNull { match ->
-            val size = match.groupValues[3].toIntOrNull() ?: return@mapNotNull null
-            NativeManifestEntry(
-                path = match.groupValues[1],
-                sha256 = match.groupValues[2],
-                size = size,
-            )
-        }.toList()
+        val stream =
+            ReallyMeRustNativeProvider::class.java.getResourceAsStream(RESOURCE_MANIFEST_PATH)
+                ?: return emptyList()
+        val text =
+            try {
+                stream.use { source -> source.reader(Charsets.UTF_8).readText() }
+            } catch (_: IOException) {
+                return emptyList()
+            } catch (_: SecurityException) {
+                return emptyList()
+            }
+        return nativeManifestEntryRegex
+            .findAll(text)
+            .mapNotNull { match ->
+                val size = match.groupValues[3].toIntOrNull() ?: return@mapNotNull null
+                NativeManifestEntry(
+                    path = match.groupValues[1],
+                    sha256 = match.groupValues[2],
+                    size = size,
+                )
+            }.toList()
     }
 
     private fun sha256Hex(bytes: ByteArray): String {
@@ -203,8 +212,9 @@ public object ReallyMeRustNativeProvider {
     }
 
     internal fun verifyNativeResourceOnDisk(resource: NativeResource, path: Path): Boolean {
-        val entry = nativeManifestEntries().firstOrNull { it.path == resource.manifestPath }
-            ?: return false
+        val entry =
+            nativeManifestEntries().firstOrNull { it.path == resource.manifestPath }
+                ?: return false
         return try {
             if (Files.size(path) != entry.size.toLong()) {
                 return false
@@ -268,13 +278,11 @@ public object ReallyMeRustNativeProvider {
         }
     }
 
-    private fun loadExtractedLibraryStatus(
-        resource: NativeResource,
-        path: Path,
-    ): ReallyMeNativeStatus {
+    private fun loadExtractedLibraryStatus(resource: NativeResource, path: Path): ReallyMeNativeStatus {
         return try {
-            val loadedPath = validateExtractedLibraryForLoad(resource, path)
-                ?: return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
+            val loadedPath =
+                validateExtractedLibraryForLoad(resource, path)
+                    ?: return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
             // Keep the final on-disk digest and permission verification directly
             // adjacent to loading. Java cannot provide an fd-backed System.load,
             // so minimizing this interval is the strongest portable contract.
@@ -292,12 +300,10 @@ public object ReallyMeRustNativeProvider {
         }
     }
 
-    private fun applyOwnerOnlyPermissions(
-        path: Path,
-        expected: Set<PosixFilePermission>,
-    ): Boolean {
-        val view = Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
-            ?: return true
+    private fun applyOwnerOnlyPermissions(path: Path, expected: Set<PosixFilePermission>): Boolean {
+        val view =
+            Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
+                ?: return true
         return try {
             view.setPermissions(expected)
             view.readAttributes().permissions() == expected
@@ -310,12 +316,10 @@ public object ReallyMeRustNativeProvider {
         }
     }
 
-    private fun hasExpectedOwnerOnlyPermissions(
-        path: Path,
-        expected: Set<PosixFilePermission>,
-    ): Boolean {
-        val view = Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
-            ?: return true
+    private fun hasExpectedOwnerOnlyPermissions(path: Path, expected: Set<PosixFilePermission>): Boolean {
+        val view =
+            Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
+                ?: return true
         return try {
             view.readAttributes().permissions() == expected
         } catch (_: UnsupportedOperationException) {
@@ -346,17 +350,18 @@ public object ReallyMeRustNativeProvider {
         if (path.isEmpty()) {
             return ReallyMeNativeStatus.INVALID_INPUT
         }
-        val canonicalPath = try {
-            val file = File(path)
-            if (!file.isFile) {
+        val canonicalPath =
+            try {
+                val file = File(path)
+                if (!file.isFile) {
+                    return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
+                }
+                file.canonicalPath
+            } catch (_: IOException) {
+                return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
+            } catch (_: SecurityException) {
                 return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
             }
-            file.canonicalPath
-        } catch (_: IOException) {
-            return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
-        } catch (_: SecurityException) {
-            return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
-        }
         if (loaded) {
             return if (loadedLibraryPath == canonicalPath) {
                 ReallyMeNativeStatus.OK
@@ -381,15 +386,14 @@ public object ReallyMeRustNativeProvider {
         }
     }
 
-    private fun markLoadedAfterProbe(loadedPath: String?): ReallyMeNativeStatus {
-        return if (probeNative() == 1) {
+    private fun markLoadedAfterProbe(loadedPath: String?): ReallyMeNativeStatus =
+        if (probeNative() == 1) {
             loaded = true
             loadedLibraryPath = loadedPath
             ReallyMeNativeStatus.OK
         } else {
             ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
         }
-    }
 
     internal fun platformNativeResource(
         osName: String? = System.getProperty("os.name"),
@@ -419,28 +423,28 @@ public object ReallyMeRustNativeProvider {
         }
     }
 
-    internal fun normalizedArch(osArch: String?): String? {
-        return when (osArch?.lowercase(Locale.ROOT)) {
+    internal fun normalizedArch(osArch: String?): String? =
+        when (osArch?.lowercase(Locale.ROOT)) {
             "aarch64", "arm64" -> "aarch64"
             "amd64", "x86_64" -> "x86_64"
             else -> null
         }
-    }
 
-    internal fun isAndroidRuntime(): Boolean = try {
-        // Android framework classes live on the boot class path. The null
-        // loader cannot see application classes, unlike mutable JVM system
-        // properties or the thread context loader. A desktop process must not
-        // select System.loadLibrary and bypass the bundled manifest check.
-        Class.forName("android.os.Build", false, null)
-        true
-    } catch (_: ClassNotFoundException) {
-        false
-    } catch (_: LinkageError) {
-        false
-    } catch (_: SecurityException) {
-        false
-    }
+    internal fun isAndroidRuntime(): Boolean =
+        try {
+            // Android framework classes live on the boot class path. The null
+            // loader cannot see application classes, unlike mutable JVM system
+            // properties or the thread context loader. A desktop process must not
+            // select System.loadLibrary and bypass the bundled manifest check.
+            Class.forName("android.os.Build", false, null)
+            true
+        } catch (_: ClassNotFoundException) {
+            false
+        } catch (_: LinkageError) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
 
     private fun nativeLibraryFileName(os: String): String =
         when (os) {
@@ -449,30 +453,24 @@ public object ReallyMeRustNativeProvider {
             else -> "libcrypto_ffi.so"
         }
 
-    internal data class NativeResource(
-        val fileName: String,
-        val path: String,
-        val manifestPath: String,
-    )
+    internal data class NativeResource(val fileName: String, val path: String, val manifestPath: String)
 
-    private data class NativeManifestEntry(
-        val path: String,
-        val sha256: String,
-        val size: Int,
-    )
+    private data class NativeManifestEntry(val path: String, val sha256: String, val size: Int)
 
     @JvmStatic
     private external fun probeNative(): Int
 
     private const val HEX_DIGITS: String = "0123456789abcdef"
     private const val FILE_HASH_BUFFER_BYTES: Int = 8192
-    private val OWNER_ONLY_DIRECTORY_PERMISSIONS: Set<PosixFilePermission> = setOf(
-        PosixFilePermission.OWNER_READ,
-        PosixFilePermission.OWNER_WRITE,
-        PosixFilePermission.OWNER_EXECUTE,
-    )
-    private val OWNER_ONLY_FILE_PERMISSIONS: Set<PosixFilePermission> = setOf(
-        PosixFilePermission.OWNER_READ,
-        PosixFilePermission.OWNER_WRITE,
-    )
+    private val OWNER_ONLY_DIRECTORY_PERMISSIONS: Set<PosixFilePermission> =
+        setOf(
+            PosixFilePermission.OWNER_READ,
+            PosixFilePermission.OWNER_WRITE,
+            PosixFilePermission.OWNER_EXECUTE,
+        )
+    private val OWNER_ONLY_FILE_PERMISSIONS: Set<PosixFilePermission> =
+        setOf(
+            PosixFilePermission.OWNER_READ,
+            PosixFilePermission.OWNER_WRITE,
+        )
 }

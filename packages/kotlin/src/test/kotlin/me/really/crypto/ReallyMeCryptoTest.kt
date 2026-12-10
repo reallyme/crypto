@@ -4,21 +4,7 @@
 
 package me.really.crypto
 
-import java.math.BigInteger
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.attribute.PosixFileAttributeView
-import java.nio.file.attribute.PosixFilePermission
-import java.security.SecureRandom
-import java.util.Base64
 import com.google.gson.JsonParser
-import kotlin.test.Test
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 import me.really.codec.ReallyMeCodec
 import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
 import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
@@ -28,6 +14,20 @@ import org.bouncycastle.asn1.ASN1Encodable
 import org.bouncycastle.asn1.DEROctetString
 import org.bouncycastle.asn1.DERSequence
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import java.math.BigInteger
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.PosixFileAttributeView
+import java.nio.file.attribute.PosixFilePermission
+import java.security.SecureRandom
+import java.util.Base64
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
     @Test
@@ -153,30 +153,33 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
     fun randomSecretSamplingClearsItsInternalCandidateOnSuccessAndFailure() {
         val sampledBytes = ByteArray(32) { index -> (index + 1).toByte() }
         var successfulCandidate: ByteArray? = null
-        val successfulRandom = object : SecureRandom() {
-            override fun nextBytes(bytes: ByteArray) {
-                sampledBytes.copyInto(bytes)
-                successfulCandidate = bytes
+        val successfulRandom =
+            object : SecureRandom() {
+                override fun nextBytes(bytes: ByteArray) {
+                    sampledBytes.copyInto(bytes)
+                    successfulCandidate = bytes
+                }
             }
-        }
 
-        val retainedSecret = withRandomSecretCandidate(
-            length = sampledBytes.size,
-            random = successfulRandom,
-            isValid = { true },
-            buildResult = { candidate -> candidate.copyOf() },
-        )
+        val retainedSecret =
+            withRandomSecretCandidate(
+                length = sampledBytes.size,
+                random = successfulRandom,
+                isValid = { true },
+                buildResult = { candidate -> candidate.copyOf() },
+            )
 
         assertContentEquals(sampledBytes, retainedSecret)
         assertTrue(successfulCandidate?.all { byte -> byte == 0.toByte() } == true)
 
         var rejectedCandidate: ByteArray? = null
-        val rejectingRandom = object : SecureRandom() {
-            override fun nextBytes(bytes: ByteArray) {
-                sampledBytes.copyInto(bytes)
-                rejectedCandidate = bytes
+        val rejectingRandom =
+            object : SecureRandom() {
+                override fun nextBytes(bytes: ByteArray) {
+                    sampledBytes.copyInto(bytes)
+                    rejectedCandidate = bytes
+                }
             }
-        }
         assertFailsWith<ReallyMeCryptoException.ProviderFailure> {
             withRandomSecretCandidate(
                 length = sampledBytes.size,
@@ -201,10 +204,11 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
         assertFalse(description.contains("91"))
         assertEquals(first.hashCode(), second.hashCode())
 
-        val encapsulation = ReallyMeKemEncapsulation(
-            sharedSecret = byteArrayOf(81, 82, 83),
-            ciphertext = byteArrayOf(1, 2, 3),
-        )
+        val encapsulation =
+            ReallyMeKemEncapsulation(
+                sharedSecret = byteArrayOf(81, 82, 83),
+                ciphertext = byteArrayOf(1, 2, 3),
+            )
         val encapsulationDescription = encapsulation.toString()
         assertTrue(encapsulationDescription.contains("<redacted>"))
         assertFalse(encapsulationDescription.contains("81"))
@@ -296,36 +300,40 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
 
     @Test
     fun rustNativeStatusesMapToLosslessWireErrors() {
-        val invalidInput = ReallyMeCryptoProtoAdapters.wireErrorFromNativeStatus(
-            ReallyMeNativeStatus.INVALID_INPUT,
-        )
+        val invalidInput =
+            ReallyMeCryptoProtoAdapters.wireErrorFromNativeStatus(
+                ReallyMeNativeStatus.INVALID_INPUT,
+            )
         assertEquals(ReallyMeCryptoWireErrorBranch.PRIMITIVE, invalidInput.branch)
         assertEquals(
             CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PARAMETER,
             invalidInput.reason,
         )
 
-        val authentication = ReallyMeCryptoProtoAdapters.wireErrorFromNativeStatus(
-            ReallyMeNativeStatus.AUTHENTICATION_FAILED,
-        )
+        val authentication =
+            ReallyMeCryptoProtoAdapters.wireErrorFromNativeStatus(
+                ReallyMeNativeStatus.AUTHENTICATION_FAILED,
+            )
         assertEquals(ReallyMeCryptoWireErrorBranch.PRIMITIVE, authentication.branch)
         assertEquals(
             CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_AUTHENTICATION_FAILED,
             authentication.reason,
         )
 
-        val providerUnavailable = ReallyMeCryptoProtoAdapters.wireErrorFromNativeStatus(
-            ReallyMeNativeStatus.PROVIDER_UNAVAILABLE,
-        )
+        val providerUnavailable =
+            ReallyMeCryptoProtoAdapters.wireErrorFromNativeStatus(
+                ReallyMeNativeStatus.PROVIDER_UNAVAILABLE,
+            )
         assertEquals(ReallyMeCryptoWireErrorBranch.PROVIDER, providerUnavailable.branch)
         assertEquals(
             CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNAVAILABLE,
             providerUnavailable.reason,
         )
 
-        val backend = ReallyMeCryptoProtoAdapters.wireErrorFromNativeStatus(
-            ReallyMeNativeStatus.BACKEND_INTERNAL,
-        )
+        val backend =
+            ReallyMeCryptoProtoAdapters.wireErrorFromNativeStatus(
+                ReallyMeNativeStatus.BACKEND_INTERNAL,
+            )
         assertEquals(ReallyMeCryptoWireErrorBranch.BACKEND, backend.branch)
         assertEquals(CryptoErrorReason.CRYPTO_ERROR_REASON_BACKEND_INTERNAL, backend.reason)
     }
@@ -334,10 +342,12 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
     fun rustNativeProviderLoadFailuresAreTyped() {
         assertEquals(ReallyMeNativeStatus.INVALID_INPUT, ReallyMeRustNativeProvider.loadLibraryStatus(""))
 
-        val missingPath = Files.createTempDirectory("reallyme-crypto-native-test")
-            .resolve("missing-libcrypto-ffi.so")
-            .toAbsolutePath()
-            .toString()
+        val missingPath =
+            Files
+                .createTempDirectory("reallyme-crypto-native-test")
+                .resolve("missing-libcrypto-ffi.so")
+                .toAbsolutePath()
+                .toString()
         val status = ReallyMeRustNativeProvider.loadLibraryStatus(missingPath)
         assertEquals(ReallyMeNativeStatus.PROVIDER_UNAVAILABLE, status)
 
@@ -394,9 +404,10 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
         val parent = Files.createTempDirectory("reallyme-crypto-native-parent")
         var extractedPath: Path? = null
         try {
-            val extracted = assertNotNull(
-                ReallyMeRustNativeProvider.extractNativeResourceForLoad(resource, bytes, parent),
-            )
+            val extracted =
+                assertNotNull(
+                    ReallyMeRustNativeProvider.extractNativeResourceForLoad(resource, bytes, parent),
+                )
             extractedPath = extracted
             val extractionParent = assertNotNull(extracted.parent?.parent)
             assertEquals(parent.toRealPath(), extractionParent.toRealPath())
@@ -405,10 +416,11 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
                 extracted.toRealPath(),
                 ReallyMeRustNativeProvider.validateExtractedLibraryForLoad(resource, extracted),
             )
-            val directoryView = Files.getFileAttributeView(
-                extracted.parent,
-                PosixFileAttributeView::class.java,
-            )
+            val directoryView =
+                Files.getFileAttributeView(
+                    extracted.parent,
+                    PosixFileAttributeView::class.java,
+                )
             val fileView = Files.getFileAttributeView(extracted, PosixFileAttributeView::class.java)
             if (directoryView != null && fileView != null) {
                 assertEquals(
@@ -448,45 +460,52 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
     @Test
     fun secretBearingKeyPairResultsDoNotAliasCallerInputs() {
         loadCryptoProviderForTest()
-        val xWingSecret = ByteArray(ReallyMeXWing.SECRET_KEY_LENGTH) { index ->
-            (index + 1).toByte()
-        }
+        val xWingSecret =
+            ByteArray(ReallyMeXWing.SECRET_KEY_LENGTH) { index ->
+                (index + 1).toByte()
+            }
         val originalXWingSecret = xWingSecret.copyOf()
-        val xWingKeyPair = ReallyMeCrypto.deriveKemKeyPair(
-            ReallyMeKemAlgorithm.X_WING_768,
-            xWingSecret,
-        )
+        val xWingKeyPair =
+            ReallyMeCrypto.deriveKemKeyPair(
+                ReallyMeKemAlgorithm.X_WING_768,
+                xWingSecret,
+            )
         xWingSecret.fill(0)
         assertContentEquals(originalXWingSecret, xWingKeyPair.secretKey)
 
-        val mlKemSecret = ByteArray(ReallyMeMlKem.SECRET_KEY_LENGTH) { index ->
-            (index + 3).toByte()
-        }
+        val mlKemSecret =
+            ByteArray(ReallyMeMlKem.SECRET_KEY_LENGTH) { index ->
+                (index + 3).toByte()
+            }
         val originalMlKemSecret = mlKemSecret.copyOf()
-        val mlKemKeyPair = ReallyMeCrypto.deriveKemKeyPair(
-            ReallyMeKemAlgorithm.ML_KEM_768,
-            mlKemSecret,
-        )
+        val mlKemKeyPair =
+            ReallyMeCrypto.deriveKemKeyPair(
+                ReallyMeKemAlgorithm.ML_KEM_768,
+                mlKemSecret,
+            )
         mlKemSecret.fill(0)
         assertContentEquals(originalMlKemSecret, mlKemKeyPair.secretKey)
 
-        val signingSecret = ByteArray(ReallyMeEd25519.SECRET_KEY_LENGTH) { index ->
-            (index + 5).toByte()
-        }
+        val signingSecret =
+            ByteArray(ReallyMeEd25519.SECRET_KEY_LENGTH) { index ->
+                (index + 5).toByte()
+            }
         val originalSigningSecret = signingSecret.copyOf()
-        val signingKeyPair = ReallyMeCrypto.deriveKeyPair(
-            ReallyMeSignatureAlgorithm.ED25519,
-            signingSecret,
-        )
+        val signingKeyPair =
+            ReallyMeCrypto.deriveKeyPair(
+                ReallyMeSignatureAlgorithm.ED25519,
+                signingSecret,
+            )
         signingSecret.fill(0)
         assertContentEquals(originalSigningSecret, signingKeyPair.secretKey)
 
         val agreementSecret = x25519SecretKey.copyOf()
         val originalAgreementSecret = agreementSecret.copyOf()
-        val agreementKeyPair = ReallyMeCrypto.deriveKeyAgreementKeyPair(
-            ReallyMeKeyAgreementAlgorithm.X25519,
-            agreementSecret,
-        )
+        val agreementKeyPair =
+            ReallyMeCrypto.deriveKeyAgreementKeyPair(
+                ReallyMeKeyAgreementAlgorithm.X25519,
+                agreementSecret,
+            )
         agreementSecret.fill(0)
         assertContentEquals(originalAgreementSecret, agreementKeyPair.secretKey)
     }
@@ -496,21 +515,23 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
         loadCryptoProviderForTest()
 
         val aeadSeal = nativeAeadMethod("aes256GcmSivSealNative")
-        val aeadNullKey = aeadSeal.invoke(
-            null,
-            null,
-            ByteArray(ReallyMeRustAead.AES_GCM_SIV_NONCE_LENGTH),
-            ByteArray(0),
-            ByteArray(0),
-        ) as ByteArray?
+        val aeadNullKey =
+            aeadSeal.invoke(
+                null,
+                null,
+                ByteArray(ReallyMeRustAead.AES_GCM_SIV_NONCE_LENGTH),
+                ByteArray(0),
+                ByteArray(0),
+            ) as ByteArray?
         assertEquals(ReallyMeNativeStatus.INVALID_INPUT, decodeRustNativeResult(aeadNullKey).status)
 
-        val argon2id = ReallyMeArgon2id::class.java.getDeclaredMethod(
-            "deriveKeyNative",
-            Int::class.javaPrimitiveType,
-            ByteArray::class.java,
-            ByteArray::class.java,
-        )
+        val argon2id =
+            ReallyMeArgon2id::class.java.getDeclaredMethod(
+                "deriveKeyNative",
+                Int::class.javaPrimitiveType,
+                ByteArray::class.java,
+                ByteArray::class.java,
+            )
         argon2id.isAccessible = true
         val argon2idNullSecret = argon2id.invoke(null, 1, null, "somesaltvalue1234".toByteArray()) as ByteArray?
         assertEquals(
@@ -527,9 +548,10 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
         val nonce = base64UrlBytes("0NHS09TV1tfY2drb")
         val aad = base64UrlBytes("cmVhbGx5bWUtY3J5cHRvLWdjbS1zaXYtdmVjdG9yLWFhZA")
         val plaintext = base64UrlBytes("UmVhbGx5TWUgQUVTLTI1Ni1HQ00tU0lWIGNvbmZvcm1hbmNlIHZlY3Rvcg")
-        val ciphertext = base64UrlBytes(
-            "830aIA-5lFFihlRNK2QIUHoFRAQXaaBqX2nDndhvyVq-EcnpsGqtqHVZC1bTdM8kugkvV_o3Ve9HQq4",
-        )
+        val ciphertext =
+            base64UrlBytes(
+                "830aIA-5lFFihlRNK2QIUHoFRAQXaaBqX2nDndhvyVq-EcnpsGqtqHVZC1bTdM8kugkvV_o3Ve9HQq4",
+            )
 
         val seal = nativeAeadMethod("aes256GcmSivSealNative")
         val invalidKey = seal.invoke(null, ByteArray(31), nonce, aad, plaintext) as ByteArray?
@@ -623,7 +645,11 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
             assertFailsWith<ReallyMeCryptoException.InvalidInput> {
                 ReallyMeMultikey.encode(ReallyMeMulticodecKeyAlgorithm.X25519_PUBLIC_KEY, publicKey)
             }
-            val x = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(publicKey)
+            val x =
+                java.util.Base64
+                    .getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString(publicKey)
             assertFailsWith<ReallyMeCryptoException.InvalidInput> {
                 ReallyMeJwk.fromJwkJson("""{"kty":"OKP","crv":"X25519","x":"$x"}""")
             }
@@ -633,10 +659,11 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
     @Test
     fun ed25519EnvelopesRejectInvalidPointIdentities() {
         val identity = ByteArray(32).also { it[0] = 1 }
-        val aliasedIdentity = ByteArray(32) { 0xff.toByte() }.also {
-            it[0] = 0xee.toByte()
-            it[31] = 0x7f
-        }
+        val aliasedIdentity =
+            ByteArray(32) { 0xff.toByte() }.also {
+                it[0] = 0xee.toByte()
+                it[31] = 0x7f
+            }
         for (publicKey in listOf(identity, aliasedIdentity, ByteArray(32))) {
             assertFailsWith<ReallyMeCryptoException.InvalidInput> {
                 ReallyMeJwk.toJwk(ReallyMeJwkAlgorithm.ED25519, publicKey)
@@ -737,5 +764,4 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
             ReallyMeMulticodec.algorithmForCodecName("not-a-codec")
         }
     }
-
 }

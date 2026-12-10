@@ -18,11 +18,12 @@ public enum class ReallyMeCryptoProvider(public val providerName: String) {
  * tests to assert that JVM crypto is backed by explicit provider packages.
  */
 public object ReallyMeCryptoProviderCatalog {
-    public val compiledProviders: List<ReallyMeCryptoProvider> = listOf(
-        ReallyMeCryptoProvider.KOTLIN_JDK_STDLIB,
-        ReallyMeCryptoProvider.JCA_JCE,
-        ReallyMeCryptoProvider.BOUNCY_CASTLE,
-        ReallyMeCryptoProvider.LIBSECP256K1,
-        ReallyMeCryptoProvider.RUST_C_ABI,
-    )
+    public val compiledProviders: List<ReallyMeCryptoProvider> =
+        listOf(
+            ReallyMeCryptoProvider.KOTLIN_JDK_STDLIB,
+            ReallyMeCryptoProvider.JCA_JCE,
+            ReallyMeCryptoProvider.BOUNCY_CASTLE,
+            ReallyMeCryptoProvider.LIBSECP256K1,
+            ReallyMeCryptoProvider.RUST_C_ABI,
+        )
 }

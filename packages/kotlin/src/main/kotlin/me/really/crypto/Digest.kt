@@ -4,9 +4,9 @@
 
 package me.really.crypto
 
+import org.bouncycastle.crypto.digests.SHA3Digest
 import java.security.MessageDigest
 import java.security.NoSuchAlgorithmException
-import org.bouncycastle.crypto.digests.SHA3Digest
 
 /**
  * Small JVM-native digest surface used by package tests and as the first
@@ -14,14 +14,11 @@ import org.bouncycastle.crypto.digests.SHA3Digest
  * Mirrors the Swift package's `ReallyMeDigest`.
  */
 public object ReallyMeDigest {
-    public fun sha256(bytes: ByteArray): ByteArray =
-        messageDigest("SHA-256").digest(bytes)
+    public fun sha256(bytes: ByteArray): ByteArray = messageDigest("SHA-256").digest(bytes)
 
-    public fun sha384(bytes: ByteArray): ByteArray =
-        messageDigest("SHA-384").digest(bytes)
+    public fun sha384(bytes: ByteArray): ByteArray = messageDigest("SHA-384").digest(bytes)
 
-    public fun sha512(bytes: ByteArray): ByteArray =
-        messageDigest("SHA-512").digest(bytes)
+    public fun sha512(bytes: ByteArray): ByteArray = messageDigest("SHA-512").digest(bytes)
 
     public fun sha3_224(bytes: ByteArray): ByteArray = sha3(bytes, bitLength = 224, outputLength = 28)
 

@@ -4,6 +4,14 @@
 
 package me.really.crypto
 
+import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
+import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
+import me.really.crypto.v1.CryptoErrorReason
+import me.really.crypto.v1.CryptoOperationResponse
+import org.bouncycastle.asn1.ASN1Encodable
+import org.bouncycastle.asn1.DEROctetString
+import org.bouncycastle.asn1.DERSequence
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.math.BigInteger
 import java.nio.file.Files
 import java.nio.file.Path
@@ -18,14 +26,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
-import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
-import me.really.crypto.v1.CryptoErrorReason
-import me.really.crypto.v1.CryptoOperationResponse
-import org.bouncycastle.asn1.ASN1Encodable
-import org.bouncycastle.asn1.DEROctetString
-import org.bouncycastle.asn1.DERSequence
-import org.junit.jupiter.api.Assumptions.assumeTrue
 
 internal const val MAX_PROTOBUF_REQUEST_BYTES: Int = 1_048_576
 internal const val MAX_PROTO_JSON_REQUEST_BYTES: Int = 1_572_864
@@ -55,13 +55,14 @@ abstract class ReallyMeCryptoTestSupport {
     }
 
     protected fun nativeAeadMethod(name: String): java.lang.reflect.Method =
-        ReallyMeRustAead::class.java.getDeclaredMethod(
-            name,
-            ByteArray::class.java,
-            ByteArray::class.java,
-            ByteArray::class.java,
-            ByteArray::class.java,
-        ).also { method -> method.isAccessible = true }
+        ReallyMeRustAead::class.java
+            .getDeclaredMethod(
+                name,
+                ByteArray::class.java,
+                ByteArray::class.java,
+                ByteArray::class.java,
+                ByteArray::class.java,
+            ).also { method -> method.isAccessible = true }
 
     protected fun assertRustAeadRoundTrip(
         algorithm: ReallyMeAeadAlgorithm,
@@ -139,23 +140,24 @@ abstract class ReallyMeCryptoTestSupport {
     protected fun base64UrlString(bytes: ByteArray): String =
         Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 
-    protected fun vectorField(vectorName: String, fieldName: String): ByteArray {
-        return base64UrlBytes(vectorString(vectorName, fieldName))
-    }
+    protected fun vectorField(vectorName: String, fieldName: String): ByteArray =
+        base64UrlBytes(vectorString(vectorName, fieldName))
 
     protected fun vectorString(vectorName: String, fieldName: String): String {
         val vectorPath = Path.of("..", "..", "vectors", vectorName)
         val text = Files.readString(vectorPath)
-        val match = Regex("\"$fieldName\"\\s*:\\s*\"([^\"]+)\"").find(text)
-            ?: throw IllegalStateException("missing vector field")
+        val match =
+            Regex("\"$fieldName\"\\s*:\\s*\"([^\"]+)\"").find(text)
+                ?: throw IllegalStateException("missing vector field")
         return match.groupValues[1]
     }
 
     protected fun vectorNumber(vectorName: String, fieldName: String): Int {
         val vectorPath = Path.of("..", "..", "vectors", vectorName)
         val text = Files.readString(vectorPath)
-        val match = Regex("\"$fieldName\"\\s*:\\s*([0-9]+)").find(text)
-            ?: throw IllegalStateException("missing vector field")
+        val match =
+            Regex("\"$fieldName\"\\s*:\\s*([0-9]+)").find(text)
+                ?: throw IllegalStateException("missing vector field")
         return match.groupValues[1].toInt()
     }
 
@@ -171,16 +173,17 @@ abstract class ReallyMeCryptoTestSupport {
     protected fun jwkVectors(): List<JwkVector> {
         val vectorPath = Path.of("..", "..", "vectors", "jwk.json")
         val text = Files.readString(vectorPath)
-        return topLevelVectorObjects(text).map { entry ->
-            JwkVector(
-                alg = jsonStringField(entry, "alg"),
-                publicKey = jsonStringField(entry, "public_key"),
-                publicKeyLength = jsonNumberField(entry, "public_key_length"),
-                jwkJcs = jsonStringField(entry, "jwk_jcs"),
-                multikey = jsonOptionalStringField(entry, "multikey"),
-                multikeyStatus = jsonStringField(entry, "multikey_status"),
-            )
-        }.toList()
+        return topLevelVectorObjects(text)
+            .map { entry ->
+                JwkVector(
+                    alg = jsonStringField(entry, "alg"),
+                    publicKey = jsonStringField(entry, "public_key"),
+                    publicKeyLength = jsonNumberField(entry, "public_key_length"),
+                    jwkJcs = jsonStringField(entry, "jwk_jcs"),
+                    multikey = jsonOptionalStringField(entry, "multikey"),
+                    multikeyStatus = jsonStringField(entry, "multikey_status"),
+                )
+            }.toList()
     }
 
     protected fun topLevelVectorObjects(text: String): List<String> {
@@ -225,9 +228,10 @@ abstract class ReallyMeCryptoTestSupport {
                             start = -1
                         }
                     }
-                    ']' -> if (depth == 0) {
-                        return objects
-                    }
+                    ']' ->
+                        if (depth == 0) {
+                            return objects
+                        }
                 }
             }
             index += 1
@@ -339,8 +343,9 @@ abstract class ReallyMeCryptoTestSupport {
         if (caseIndex < 0) {
             throw IllegalStateException("missing vector case")
         }
-        val match = Regex("\"$fieldName\"\\s*:\\s*\"([^\"]+)\"").find(text, caseIndex)
-            ?: throw IllegalStateException("missing vector field")
+        val match =
+            Regex("\"$fieldName\"\\s*:\\s*\"([^\"]+)\"").find(text, caseIndex)
+                ?: throw IllegalStateException("missing vector field")
         return base64UrlBytes(match.groupValues[1])
     }
 

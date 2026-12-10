@@ -4,6 +4,12 @@
 
 package me.really.crypto
 
+import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
+import org.bouncycastle.asn1.ASN1Integer
+import org.bouncycastle.asn1.ASN1Sequence
+import org.bouncycastle.asn1.BERSequence
+import org.bouncycastle.asn1.DERSequence
+import org.bouncycastle.asn1.sec.SECNamedCurves
 import java.math.BigInteger
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -11,12 +17,6 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
-import org.bouncycastle.asn1.ASN1Integer
-import org.bouncycastle.asn1.ASN1Sequence
-import org.bouncycastle.asn1.BERSequence
-import org.bouncycastle.asn1.DERSequence
-import org.bouncycastle.asn1.sec.SECNamedCurves
 
 class PcurveBoundaryTest : ReallyMeCryptoTestSupport() {
     @BeforeTest
@@ -32,16 +32,39 @@ class PcurveBoundaryTest : ReallyMeCryptoTestSupport() {
         val maximumDerLength: Int,
     )
 
-    private fun cases(): List<CurveCase> = listOf(
-        CurveCase("p256.json", "secp256r1", ReallyMeSignatureAlgorithm.ECDSA_P256_SHA256, ReallyMeKeyAgreementAlgorithm.P256_ECDH, ReallyMeP256Ecdsa::verify, 72),
-        CurveCase("p384.json", "secp384r1", ReallyMeSignatureAlgorithm.ECDSA_P384_SHA384, ReallyMeKeyAgreementAlgorithm.P384_ECDH, ReallyMeP384Ecdsa::verify, 104),
-        CurveCase("p521.json", "secp521r1", ReallyMeSignatureAlgorithm.ECDSA_P521_SHA512, ReallyMeKeyAgreementAlgorithm.P521_ECDH, ReallyMeP521Ecdsa::verify, 144),
-    )
+    private fun cases(): List<CurveCase> =
+        listOf(
+            CurveCase(
+                "p256.json",
+                "secp256r1",
+                ReallyMeSignatureAlgorithm.ECDSA_P256_SHA256,
+                ReallyMeKeyAgreementAlgorithm.P256_ECDH,
+                ReallyMeP256Ecdsa::verify,
+                72,
+            ),
+            CurveCase(
+                "p384.json",
+                "secp384r1",
+                ReallyMeSignatureAlgorithm.ECDSA_P384_SHA384,
+                ReallyMeKeyAgreementAlgorithm.P384_ECDH,
+                ReallyMeP384Ecdsa::verify,
+                104,
+            ),
+            CurveCase(
+                "p521.json",
+                "secp521r1",
+                ReallyMeSignatureAlgorithm.ECDSA_P521_SHA512,
+                ReallyMeKeyAgreementAlgorithm.P521_ECDH,
+                ReallyMeP521Ecdsa::verify,
+                144,
+            ),
+        )
 
     @Test
     fun canonicalDerVectorsVerifyWithCompressedAndUncompressedKeys() {
         for (case in cases()) {
-            val signature = vectorField(case.file, if (case.file == "p256.json") "ecdsa_signature_der" else "signature_der")
+            val signature =
+                vectorField(case.file, if (case.file == "p256.json") "ecdsa_signature_der" else "signature_der")
             val message = vectorField(case.file, if (case.file == "p256.json") "ecdsa_message" else "message")
             for (field in listOf("public_key_compressed", "public_key_uncompressed")) {
                 val publicKey = vectorField(case.file, field)
@@ -57,7 +80,8 @@ class PcurveBoundaryTest : ReallyMeCryptoTestSupport() {
     @Test
     fun sharedEncodingVectorsRejectBerSignaturesAndHybridKeys() {
         for (case in cases()) {
-            val signature = vectorField(case.file, if (case.file == "p256.json") "ecdsa_signature_der" else "signature_der")
+            val signature =
+                vectorField(case.file, if (case.file == "p256.json") "ecdsa_signature_der" else "signature_der")
             val message = vectorField(case.file, if (case.file == "p256.json") "ecdsa_message" else "message")
             val publicKey = vectorField(case.file, "public_key_compressed")
             case.verify(signature, message, publicKey)
@@ -89,7 +113,8 @@ class PcurveBoundaryTest : ReallyMeCryptoTestSupport() {
     @Test
     fun verificationRejectsBerAndNoncanonicalDerAsTypedInputErrors() {
         for (case in cases()) {
-            val signature = vectorField(case.file, if (case.file == "p256.json") "ecdsa_signature_der" else "signature_der")
+            val signature =
+                vectorField(case.file, if (case.file == "p256.json") "ecdsa_signature_der" else "signature_der")
             val message = vectorField(case.file, if (case.file == "p256.json") "ecdsa_message" else "message")
             val publicKey = vectorField(case.file, "public_key_compressed")
             val parsed = ASN1Sequence.getInstance(signature)
@@ -104,24 +129,26 @@ class PcurveBoundaryTest : ReallyMeCryptoTestSupport() {
             val rBytes = byteArrayOf(0) + r.toByteArray()
             val paddedR = byteArrayOf(0x02, rBytes.size.toByte()) + rBytes
             val paddedBody = paddedR + ASN1Integer(s).encoded
-            val paddedHeader = if (paddedBody.size < 128) {
-                byteArrayOf(0x30, paddedBody.size.toByte())
-            } else {
-                byteArrayOf(0x30, 0x81.toByte(), paddedBody.size.toByte())
-            }
-            val invalid = listOf(
-                ByteArray(0),
-                ByteArray(Math.addExact(case.maximumDerLength, 1)),
-                BERSequence(components).encoded,
-                nonminimalLength,
-                paddedHeader + paddedBody,
-                signature + byteArrayOf(0),
-                DERSequence(arrayOf(ASN1Integer(r.negate()), ASN1Integer(s))).encoded,
-                DERSequence(arrayOf(ASN1Integer(BigInteger.ZERO), ASN1Integer(s))).encoded,
-                DERSequence(arrayOf(ASN1Integer(order), ASN1Integer(s))).encoded,
-                DERSequence(arrayOf(ASN1Integer(r))).encoded,
-                DERSequence(arrayOf(ASN1Integer(r), ASN1Integer(s), ASN1Integer(BigInteger.ONE))).encoded,
-            )
+            val paddedHeader =
+                if (paddedBody.size < 128) {
+                    byteArrayOf(0x30, paddedBody.size.toByte())
+                } else {
+                    byteArrayOf(0x30, 0x81.toByte(), paddedBody.size.toByte())
+                }
+            val invalid =
+                listOf(
+                    ByteArray(0),
+                    ByteArray(Math.addExact(case.maximumDerLength, 1)),
+                    BERSequence(components).encoded,
+                    nonminimalLength,
+                    paddedHeader + paddedBody,
+                    signature + byteArrayOf(0),
+                    DERSequence(arrayOf(ASN1Integer(r.negate()), ASN1Integer(s))).encoded,
+                    DERSequence(arrayOf(ASN1Integer(BigInteger.ZERO), ASN1Integer(s))).encoded,
+                    DERSequence(arrayOf(ASN1Integer(order), ASN1Integer(s))).encoded,
+                    DERSequence(arrayOf(ASN1Integer(r))).encoded,
+                    DERSequence(arrayOf(ASN1Integer(r), ASN1Integer(s), ASN1Integer(BigInteger.ONE))).encoded,
+                )
             for (malformed in invalid) {
                 assertFailsWith<ReallyMeCryptoException.InvalidInput> { case.verify(malformed, message, publicKey) }
                 assertFailsWith<ReallyMeCryptoException.InvalidInput> {
@@ -134,7 +161,8 @@ class PcurveBoundaryTest : ReallyMeCryptoTestSupport() {
     @Test
     fun verificationRejectsHybridAndCompactPublicKeyAliases() {
         for (case in cases()) {
-            val signature = vectorField(case.file, if (case.file == "p256.json") "ecdsa_signature_der" else "signature_der")
+            val signature =
+                vectorField(case.file, if (case.file == "p256.json") "ecdsa_signature_der" else "signature_der")
             val message = vectorField(case.file, if (case.file == "p256.json") "ecdsa_message" else "message")
             for ((field, prefixes) in listOf(
                 "public_key_compressed" to listOf(0x00, 0x01, 0x04, 0x05, 0x06, 0x07, 0xff),
@@ -184,9 +212,13 @@ class PcurveBoundaryTest : ReallyMeCryptoTestSupport() {
 
     @Test
     fun nativeAgreementBoundaryRejectsNullOversizedAndUnknownInputs() {
-        val derive = ReallyMeRustKeyAgreement::class.java.getDeclaredMethod(
-            "derivePublicKeyNative", Int::class.javaPrimitiveType, ByteArray::class.java,
-        ).also { it.isAccessible = true }
+        val derive =
+            ReallyMeRustKeyAgreement::class.java
+                .getDeclaredMethod(
+                    "derivePublicKeyNative",
+                    Int::class.javaPrimitiveType,
+                    ByteArray::class.java,
+                ).also { it.isAccessible = true }
         for (selector in listOf(0, -1, Int.MAX_VALUE)) {
             val encoded = derive.invoke(null, selector, ByteArray(0)) as? ByteArray
             assertEquals(ReallyMeNativeStatus.UNSUPPORTED_ALGORITHM, decodeRustNativeResult(encoded).status)

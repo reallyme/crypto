@@ -12,8 +12,9 @@ public enum class ReallyMeAndroidCryptoProvider(public val providerName: String)
 
 /** Explicit Android-only complement to the shared Kotlin provider catalog. */
 public object ReallyMeAndroidCryptoProviderCatalog {
-    public val compiledHardwareProviders: List<ReallyMeAndroidCryptoProvider> = listOf(
-        ReallyMeAndroidCryptoProvider.ANDROID_KEYSTORE,
-        ReallyMeAndroidCryptoProvider.STRONGBOX,
-    )
+    public val compiledHardwareProviders: List<ReallyMeAndroidCryptoProvider> =
+        listOf(
+            ReallyMeAndroidCryptoProvider.ANDROID_KEYSTORE,
+            ReallyMeAndroidCryptoProvider.STRONGBOX,
+        )
 }

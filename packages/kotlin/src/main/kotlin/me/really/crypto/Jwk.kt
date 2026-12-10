@@ -58,9 +58,7 @@ public class ReallyMeJwkKey(
     }
 }
 
-public data class ReallyMeJwks(
-    public val keys: List<ReallyMeJwkDocument>,
-)
+public data class ReallyMeJwks(public val keys: List<ReallyMeJwkDocument>)
 
 private data class ReallyMeJwkSpec(
     val alg: String,
@@ -84,10 +82,7 @@ public object ReallyMeJwk {
     private val privateMemberNames: Set<String> =
         setOf("d", "p", "q", "dp", "dq", "qi", "oth", "k", "priv", "privateKey", "secretKey")
 
-    public fun toJwk(
-        algorithm: ReallyMeJwkAlgorithm,
-        publicKey: ByteArray,
-    ): ReallyMeJwkDocument {
+    public fun toJwk(algorithm: ReallyMeJwkAlgorithm, publicKey: ByteArray): ReallyMeJwkDocument {
         val spec = spec(algorithm.algorithmName)
         if (publicKey.size != spec.publicKeyLength) {
             throw ReallyMeCryptoException.InvalidInput()
@@ -126,9 +121,10 @@ public object ReallyMeJwk {
         )
     }
 
-    public fun toJcs(jwk: ReallyMeJwkDocument): String = codecOperation {
-        ReallyMeCodec.canonicalizeJson(jwkJson(jwk))
-    }
+    public fun toJcs(jwk: ReallyMeJwkDocument): String =
+        codecOperation {
+            ReallyMeCodec.canonicalizeJson(jwkJson(jwk))
+        }
 
     private fun jwkJson(jwk: ReallyMeJwkDocument): String =
         gson.toJson(
@@ -180,19 +176,21 @@ public object ReallyMeJwk {
             throw ReallyMeCryptoException.InvalidInput()
         }
         val kty = objectMap["kty"] ?: throw ReallyMeCryptoException.InvalidInput()
-        val algorithmName = if (kty == "AKP") {
-            objectMap["alg"] ?: throw ReallyMeCryptoException.InvalidInput()
-        } else {
-            objectMap["crv"] ?: throw ReallyMeCryptoException.InvalidInput()
-        }
+        val algorithmName =
+            if (kty == "AKP") {
+                objectMap["alg"] ?: throw ReallyMeCryptoException.InvalidInput()
+            } else {
+                objectMap["crv"] ?: throw ReallyMeCryptoException.InvalidInput()
+            }
         val spec = spec(algorithmName)
         val algorithm = algorithm(algorithmName)
-        val allowedMembers = when (spec.kty) {
-            "EC" -> setOf("alg", "crv", "kty", "use", "x", "y")
-            "OKP" -> setOf("alg", "crv", "kty", "use", "x")
-            "AKP" -> setOf("alg", "kty", "pub", "use")
-            else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-        }
+        val allowedMembers =
+            when (spec.kty) {
+                "EC" -> setOf("alg", "crv", "kty", "use", "x", "y")
+                "OKP" -> setOf("alg", "crv", "kty", "use", "x")
+                "AKP" -> setOf("alg", "kty", "pub", "use")
+                else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
+            }
         if (objectMap.size > 16 || objectMap.keys.any { it !in allowedMembers && it != "kid" }) {
             throw ReallyMeCryptoException.InvalidInput()
         }
@@ -206,16 +204,18 @@ public object ReallyMeJwk {
             throw ReallyMeCryptoException.InvalidInput()
         }
 
-        val publicKey = when (spec.kty) {
-            "EC" -> compressEcPublicKey(
-                algorithm,
-                codecBase64urlDecode(objectMap["x"] ?: throw ReallyMeCryptoException.InvalidInput()),
-                codecBase64urlDecode(objectMap["y"] ?: throw ReallyMeCryptoException.InvalidInput()),
-            )
-            "AKP" -> codecBase64urlDecode(objectMap["pub"] ?: throw ReallyMeCryptoException.InvalidInput())
-            "OKP" -> codecBase64urlDecode(objectMap["x"] ?: throw ReallyMeCryptoException.InvalidInput())
-            else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-        }
+        val publicKey =
+            when (spec.kty) {
+                "EC" ->
+                    compressEcPublicKey(
+                        algorithm,
+                        codecBase64urlDecode(objectMap["x"] ?: throw ReallyMeCryptoException.InvalidInput()),
+                        codecBase64urlDecode(objectMap["y"] ?: throw ReallyMeCryptoException.InvalidInput()),
+                    )
+                "AKP" -> codecBase64urlDecode(objectMap["pub"] ?: throw ReallyMeCryptoException.InvalidInput())
+                "OKP" -> codecBase64urlDecode(objectMap["x"] ?: throw ReallyMeCryptoException.InvalidInput())
+                else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
+            }
 
         if (publicKey.size != spec.publicKeyLength) {
             throw ReallyMeCryptoException.InvalidInput()
@@ -224,8 +224,7 @@ public object ReallyMeJwk {
         return ReallyMeJwkKey(algorithm, publicKey, jwk)
     }
 
-    public fun toJwks(keys: List<ReallyMeJwkDocument>): ReallyMeJwks =
-        ReallyMeJwks(keys.toList())
+    public fun toJwks(keys: List<ReallyMeJwkDocument>): ReallyMeJwks = ReallyMeJwks(keys.toList())
 
     public fun fromJwksJson(json: String): List<ReallyMeJwkKey> {
         val root = parseJsonObject(json)
@@ -241,54 +240,51 @@ public object ReallyMeJwk {
         }
     }
 
-    public fun publicKeyBytes(jwk: ReallyMeJwkDocument): ByteArray =
-        fromJwkJson(toJcs(jwk)).publicKey
+    public fun publicKeyBytes(jwk: ReallyMeJwkDocument): ByteArray = fromJwkJson(toJcs(jwk)).publicKey
 
-    private fun spec(algorithmName: String): ReallyMeJwkSpec = when (algorithmName) {
-        "Ed25519" -> ReallyMeJwkSpec("EdDSA", "Ed25519", "OKP", "sig", 32)
-        "X25519" -> ReallyMeJwkSpec("ECDH-ES", "X25519", "OKP", "enc", 32)
-        "P-256" -> ReallyMeJwkSpec("ES256", "P-256", "EC", "sig", 33)
-        "secp256k1" -> ReallyMeJwkSpec("ES256K", "secp256k1", "EC", "sig", 33)
-        "ML-DSA-44" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "sig", 1_312)
-        "ML-DSA-65" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "sig", 1_952)
-        "ML-DSA-87" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "sig", 2_592)
-        "ML-KEM-512" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "enc", 800)
-        "ML-KEM-768" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "enc", 1_184)
-        "ML-KEM-1024" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "enc", 1_568)
-        "SLH-DSA-SHA2-128s" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "sig", 32)
-        "X-Wing-768" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "enc", 1_216)
-        else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-    }
+    private fun spec(algorithmName: String): ReallyMeJwkSpec =
+        when (algorithmName) {
+            "Ed25519" -> ReallyMeJwkSpec("EdDSA", "Ed25519", "OKP", "sig", 32)
+            "X25519" -> ReallyMeJwkSpec("ECDH-ES", "X25519", "OKP", "enc", 32)
+            "P-256" -> ReallyMeJwkSpec("ES256", "P-256", "EC", "sig", 33)
+            "secp256k1" -> ReallyMeJwkSpec("ES256K", "secp256k1", "EC", "sig", 33)
+            "ML-DSA-44" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "sig", 1_312)
+            "ML-DSA-65" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "sig", 1_952)
+            "ML-DSA-87" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "sig", 2_592)
+            "ML-KEM-512" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "enc", 800)
+            "ML-KEM-768" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "enc", 1_184)
+            "ML-KEM-1024" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "enc", 1_568)
+            "SLH-DSA-SHA2-128s" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "sig", 32)
+            "X-Wing-768" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "enc", 1_216)
+            else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
+        }
 
     private fun algorithm(algorithmName: String): ReallyMeJwkAlgorithm =
         ReallyMeJwkAlgorithm.entries.firstOrNull { it.algorithmName == algorithmName }
             ?: throw ReallyMeCryptoException.UnsupportedAlgorithm()
 
-    private fun decompressEcPublicKey(
-        algorithm: ReallyMeJwkAlgorithm,
-        publicKey: ByteArray,
-    ): ByteArray {
+    private fun decompressEcPublicKey(algorithm: ReallyMeJwkAlgorithm, publicKey: ByteArray): ByteArray {
         if (publicKey.size != 33) {
             throw ReallyMeCryptoException.InvalidInput()
         }
-        val domainName = when (algorithm) {
-            ReallyMeJwkAlgorithm.P256 -> "secp256r1"
-            ReallyMeJwkAlgorithm.SECP256K1 -> "secp256k1"
-            else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-        }
+        val domainName =
+            when (algorithm) {
+                ReallyMeJwkAlgorithm.P256 -> "secp256r1"
+                ReallyMeJwkAlgorithm.SECP256K1 -> "secp256k1"
+                else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
+            }
         val domain = SECNamedCurves.getByName(domainName)
         return try {
-            domain.curve.decodePoint(publicKey).normalize().getEncoded(false)
+            domain.curve
+                .decodePoint(publicKey)
+                .normalize()
+                .getEncoded(false)
         } catch (_: IllegalArgumentException) {
             throw ReallyMeCryptoException.InvalidInput()
         }
     }
 
-    private fun compressEcPublicKey(
-        algorithm: ReallyMeJwkAlgorithm,
-        x: ByteArray,
-        y: ByteArray,
-    ): ByteArray {
+    private fun compressEcPublicKey(algorithm: ReallyMeJwkAlgorithm, x: ByteArray, y: ByteArray): ByteArray {
         if (x.size != 32 || y.size != 32) {
             throw ReallyMeCryptoException.InvalidInput()
         }
@@ -316,11 +312,12 @@ public object ReallyMeJwk {
             throw ReallyMeCryptoException.InvalidInput()
         }
         val canonical = codecOperation { ReallyMeCodec.canonicalizeJson(json) }
-        val element: JsonElement = try {
-            JsonParser.parseString(canonical)
-        } catch (_: JsonParseException) {
-            throw ReallyMeCryptoException.InvalidInput()
-        }
+        val element: JsonElement =
+            try {
+                JsonParser.parseString(canonical)
+            } catch (_: JsonParseException) {
+                throw ReallyMeCryptoException.InvalidInput()
+            }
         if (!element.isJsonObject) {
             throw ReallyMeCryptoException.InvalidInput()
         }
@@ -351,17 +348,17 @@ public object ReallyMeJwk {
             }
         }
 
-    private fun codecBase64urlEncode(bytes: ByteArray): String =
-        codecOperation { ReallyMeCodec.base64urlEncode(bytes) }
+    private fun codecBase64urlEncode(bytes: ByteArray): String = codecOperation { ReallyMeCodec.base64urlEncode(bytes) }
 
     private fun codecBase64urlDecode(encoded: String): ByteArray =
         codecOperation { ReallyMeCodec.base64urlDecode(encoded) }
 
-    private inline fun <T> codecOperation(operation: () -> T): T = try {
-        operation()
-    } catch (_: ReallyMeCodecException.InvalidInput) {
-        throw ReallyMeCryptoException.InvalidInput()
-    } catch (_: ReallyMeCodecException.ProviderFailure) {
-        throw ReallyMeCryptoException.ProviderFailure()
-    }
+    private inline fun <T> codecOperation(operation: () -> T): T =
+        try {
+            operation()
+        } catch (_: ReallyMeCodecException.InvalidInput) {
+            throw ReallyMeCryptoException.InvalidInput()
+        } catch (_: ReallyMeCodecException.ProviderFailure) {
+            throw ReallyMeCryptoException.ProviderFailure()
+        }
 }

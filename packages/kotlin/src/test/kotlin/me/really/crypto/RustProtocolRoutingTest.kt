@@ -4,6 +4,8 @@
 
 package me.really.crypto
 
+import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
+import java.util.jar.JarFile
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -12,8 +14,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import java.util.jar.JarFile
-import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
 
 class RustProtocolRoutingTest : ReallyMeCryptoTestSupport() {
     @Test
@@ -25,15 +25,19 @@ class RustProtocolRoutingTest : ReallyMeCryptoTestSupport() {
             ReallyMeHpke::class.java,
             ReallyMeRustProtocols::class.java,
         )) {
-            assertFalse(owner.declaredMethods.any {
-                it.name.contains("Deterministic") || it.name.contains("ForTest")
-            })
+            assertFalse(
+                owner.declaredMethods.any {
+                    it.name.contains("Deterministic") || it.name.contains("ForTest")
+                },
+            )
         }
         val path = assertNotNull(System.getProperty("reallyme.crypto.productionJar"))
         JarFile(path).use { jar ->
-            assertFalse(jar.entries().asSequence().any {
-                it.name.startsWith("me/really/crypto/ReallyMeProtocolConformance")
-            })
+            assertFalse(
+                jar.entries().asSequence().any {
+                    it.name.startsWith("me/really/crypto/ReallyMeProtocolConformance")
+                },
+            )
         }
     }
 
@@ -60,9 +64,13 @@ class RustProtocolRoutingTest : ReallyMeCryptoTestSupport() {
 
     @Test
     fun nativeBoundaryRejectsUnknownIdentifiersNullAndOversizedInputs() {
-        val encapsulate = ReallyMeRustProtocols::class.java.getDeclaredMethod(
-            "encapsulateNative", Int::class.javaPrimitiveType, ByteArray::class.java,
-        ).also { it.isAccessible = true }
+        val encapsulate =
+            ReallyMeRustProtocols::class.java
+                .getDeclaredMethod(
+                    "encapsulateNative",
+                    Int::class.javaPrimitiveType,
+                    ByteArray::class.java,
+                ).also { it.isAccessible = true }
         val algorithm = ReallyMeCryptoProtoAdapters.toProto(ReallyMeKemAlgorithm.X_WING_768).number
         for (unknown in listOf(0, -1, Int.MAX_VALUE)) {
             val result = encapsulate.invoke(null, unknown, ByteArray(0)) as? ByteArray
@@ -82,14 +90,17 @@ class RustProtocolRoutingTest : ReallyMeCryptoTestSupport() {
         val plaintext = ByteArray(MAX_PROTOBUF_REQUEST_BYTES)
         try {
             val sealed = ReallyMeHpke.seal(suite, publicKey, ByteArray(0), ByteArray(0), plaintext)
-            val opened = ReallyMeHpke.open(suite, secretKey, sealed.encapsulatedKey, ByteArray(0), ByteArray(0), sealed.ciphertext)
+            val opened =
+                ReallyMeHpke
+                    .open(suite, secretKey, sealed.encapsulatedKey, ByteArray(0), ByteArray(0), sealed.ciphertext)
             try {
                 assertContentEquals(plaintext, opened)
             } finally {
                 opened.fill(0)
             }
             assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-                ReallyMeHpke.seal(suite, publicKey, ByteArray(0), ByteArray(0), ByteArray(MAX_PROTOBUF_REQUEST_BYTES + 1))
+                ReallyMeHpke
+                    .seal(suite, publicKey, ByteArray(0), ByteArray(0), ByteArray(MAX_PROTOBUF_REQUEST_BYTES + 1))
             }
         } finally {
             plaintext.fill(0)
@@ -111,7 +122,10 @@ class RustProtocolRoutingTest : ReallyMeCryptoTestSupport() {
             ReallyMeProtocolConformance.seal(
                 ReallyMeHpkeSuite.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305,
                 vectorCaseField("hpke.json", "x25519_sha256_chacha20poly1305", "recipient_public_key"),
-                ByteArray(32), ByteArray(0), ByteArray(0), ByteArray(0),
+                ByteArray(32),
+                ByteArray(0),
+                ByteArray(0),
+                ByteArray(0),
             )
         }
     }
@@ -121,7 +135,10 @@ class RustProtocolRoutingTest : ReallyMeCryptoTestSupport() {
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
             ReallyMeHpke.seal(
                 ReallyMeHpkeSuite.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305,
-                ByteArray(32), ByteArray(0), ByteArray(0), ByteArray(0),
+                ByteArray(32),
+                ByteArray(0),
+                ByteArray(0),
+                ByteArray(0),
             )
         }
     }

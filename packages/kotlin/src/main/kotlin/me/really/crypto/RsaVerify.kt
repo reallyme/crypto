@@ -4,14 +4,14 @@
 
 package me.really.crypto
 
+import org.bouncycastle.asn1.pkcs.RSAPublicKey
 import java.security.GeneralSecurityException
 import java.security.PublicKey
-import java.security.interfaces.RSAPublicKey as JcaRsaPublicKey
 import java.security.spec.MGF1ParameterSpec
 import java.security.spec.PSSParameterSpec
 import java.security.spec.RSAPublicKeySpec
 import java.security.spec.X509EncodedKeySpec
-import org.bouncycastle.asn1.pkcs.RSAPublicKey
+import java.security.interfaces.RSAPublicKey as JcaRsaPublicKey
 
 public enum class ReallyMeRsaPublicKeyDerEncoding {
     PKCS1,
@@ -20,11 +20,7 @@ public enum class ReallyMeRsaPublicKeyDerEncoding {
 
 private data class RsaPkcs1v15Suite(val signatureAlgorithm: String)
 
-private data class RsaPssSuite(
-    val digestAlgorithm: String,
-    val mgf1DigestAlgorithm: String,
-    val saltLength: Int,
-)
+private data class RsaPssSuite(val digestAlgorithm: String, val mgf1DigestAlgorithm: String, val saltLength: Int)
 
 /**
  * RSA signature verification through the bundled, pinned BouncyCastle provider.
@@ -80,12 +76,7 @@ public object ReallyMeRsa {
         }
     }
 
-    private fun verifyPss(
-        suite: RsaPssSuite,
-        signature: ByteArray,
-        message: ByteArray,
-        publicKey: PublicKey,
-    ) {
+    private fun verifyPss(suite: RsaPssSuite, signature: ByteArray, message: ByteArray, publicKey: PublicKey) {
         try {
             val verifier = ReallyMeJceProviders.bouncyCastleSignature("RSASSA-PSS")
             verifier.setParameter(
@@ -107,28 +98,27 @@ public object ReallyMeRsa {
         }
     }
 
-    private fun parsePublicKey(
-        publicKeyDer: ByteArray,
-        encoding: ReallyMeRsaPublicKeyDerEncoding,
-    ): PublicKey {
+    private fun parsePublicKey(publicKeyDer: ByteArray, encoding: ReallyMeRsaPublicKeyDerEncoding): PublicKey {
         if (publicKeyDer.isEmpty()) {
             throw ReallyMeCryptoException.InvalidInput()
         }
-        val keyFactory = try {
-            ReallyMeJceProviders.bouncyCastleKeyFactory("RSA")
-        } catch (_: GeneralSecurityException) {
-            throw ReallyMeCryptoException.ProviderFailure()
-        }
+        val keyFactory =
+            try {
+                ReallyMeJceProviders.bouncyCastleKeyFactory("RSA")
+            } catch (_: GeneralSecurityException) {
+                throw ReallyMeCryptoException.ProviderFailure()
+            }
 
         return try {
-            val key = when (encoding) {
-                ReallyMeRsaPublicKeyDerEncoding.PKCS1 -> {
-                    val parsed = RSAPublicKey.getInstance(publicKeyDer)
-                    keyFactory.generatePublic(RSAPublicKeySpec(parsed.modulus, parsed.publicExponent))
+            val key =
+                when (encoding) {
+                    ReallyMeRsaPublicKeyDerEncoding.PKCS1 -> {
+                        val parsed = RSAPublicKey.getInstance(publicKeyDer)
+                        keyFactory.generatePublic(RSAPublicKeySpec(parsed.modulus, parsed.publicExponent))
+                    }
+                    ReallyMeRsaPublicKeyDerEncoding.SPKI ->
+                        keyFactory.generatePublic(X509EncodedKeySpec(publicKeyDer))
                 }
-                ReallyMeRsaPublicKeyDerEncoding.SPKI ->
-                    keyFactory.generatePublic(X509EncodedKeySpec(publicKeyDer))
-            }
             val rsaKey = key as? JcaRsaPublicKey ?: throw ReallyMeCryptoException.InvalidInput()
             // Match the Rust verifier's public-key policy before any signature
             // operation; e=1 makes a PKCS#1 v1.5 signature trivial to forge.

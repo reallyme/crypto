@@ -11,6 +11,7 @@ import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
+import org.bouncycastle.asn1.sec.SECNamedCurves
 import java.math.BigInteger
 import java.security.AlgorithmParameters
 import java.security.GeneralSecurityException
@@ -29,7 +30,7 @@ import java.security.spec.ECParameterSpec
 import java.security.spec.ECPoint
 import java.security.spec.ECPublicKeySpec
 import javax.crypto.KeyAgreement
-import org.bouncycastle.asn1.sec.SECNamedCurves
+
 /**
  * Internal Android Keystore implementation shared by the public platform-key facade.
  *
@@ -61,11 +62,12 @@ internal fun generateKeyPair(
     applicationTag: ByteArray,
     policy: ReallyMeAndroidPlatformKeyPolicy,
     overwriteExisting: Boolean,
-): ReallyMeAndroidPlatformKeyPair = synchronized(ReallyMeAndroidPlatformKeys) {
-    // deleteKey is synchronized on the facade singleton. Share that monitor
-    // so generation and deletion cannot race on the same Keystore alias.
-    generateKeyPairUnderLock(purpose, applicationTag, policy, overwriteExisting)
-}
+): ReallyMeAndroidPlatformKeyPair =
+    synchronized(ReallyMeAndroidPlatformKeys) {
+        // deleteKey is synchronized on the facade singleton. Share that monitor
+        // so generation and deletion cannot race on the same Keystore alias.
+        generateKeyPairUnderLock(purpose, applicationTag, policy, overwriteExisting)
+    }
 
 private fun generateKeyPairUnderLock(
     purpose: ReallyMeAndroidPlatformKeyPurpose,
@@ -96,11 +98,12 @@ private fun generateKeyPairUnderLock(
         generationStarted = true
         generator.initialize(generationSpec(alias, purpose, policy))
         val keyPair = generator.generateKeyPair()
-        val actualSecurityLevel = inspectPrivateKey(
-            keyPair.private,
-            purpose,
-            expectedSecurityLevel = null,
-        )
+        val actualSecurityLevel =
+            inspectPrivateKey(
+                keyPair.private,
+                purpose,
+                expectedSecurityLevel = null,
+            )
         enforceRequestedSecurityLevel(policy.requestedSecurityLevel, actualSecurityLevel)
         val handle = encodeHandle(digest, purpose, actualSecurityLevel)
         return try {
@@ -145,8 +148,10 @@ internal fun generationSpec(
     purpose: ReallyMeAndroidPlatformKeyPurpose,
     policy: ReallyMeAndroidPlatformKeyPolicy,
 ): KeyGenParameterSpec {
-    val builder = KeyGenParameterSpec.Builder(alias, keyPurpose(purpose))
-        .setAlgorithmParameterSpec(ECGenParameterSpec(P256_CURVE))
+    val builder =
+        KeyGenParameterSpec
+            .Builder(alias, keyPurpose(purpose))
+            .setAlgorithmParameterSpec(ECGenParameterSpec(P256_CURVE))
 
     if (purpose == ReallyMeAndroidPlatformKeyPurpose.SIGNING) {
         builder.setDigests(KeyProperties.DIGEST_SHA256)
@@ -177,10 +182,7 @@ internal fun generationSpec(
     return builder.build()
 }
 
-internal fun validatePolicy(
-    policy: ReallyMeAndroidPlatformKeyPolicy,
-    purpose: ReallyMeAndroidPlatformKeyPurpose,
-) {
+internal fun validatePolicy(policy: ReallyMeAndroidPlatformKeyPolicy, purpose: ReallyMeAndroidPlatformKeyPurpose) {
     if (
         policy.userAuthenticationTimeoutSeconds !in
         0..ReallyMeAndroidPlatformKeys.MAX_AUTHENTICATION_TIMEOUT_SECONDS
@@ -197,10 +199,12 @@ internal fun validatePolicy(
         throw ReallyMeCryptoException.InvalidInput()
     }
     if (policy.invalidatedByBiometricEnrollment &&
-        (!policy.userAuthenticationRequired ||
-            policy.userAuthenticationTimeoutSeconds != 0 ||
-            !policy.allowBiometricStrong ||
-            policy.allowDeviceCredential)
+        (
+            !policy.userAuthenticationRequired ||
+                policy.userAuthenticationTimeoutSeconds != 0 ||
+                !policy.allowBiometricStrong ||
+                policy.allowDeviceCredential
+        )
     ) {
         // Android only enforces enrollment invalidation for per-operation,
         // biometric-only keys. Reject policy combinations whose stated
@@ -218,11 +222,9 @@ internal fun validatePolicy(
     // Attestation challenges are public nonces embedded in the certificate
     // chain. The policy getter returns a defensive copy, so wiping that
     // temporary would neither protect nor modify the policy-owned value.
-    if (challenge != null &&
-        challenge.size !in
-        ReallyMeAndroidPlatformKeys.MIN_ATTESTATION_CHALLENGE_LENGTH..
-            ReallyMeAndroidPlatformKeys.MAX_ATTESTATION_CHALLENGE_LENGTH
-    ) {
+    val minimumChallengeLength = ReallyMeAndroidPlatformKeys.MIN_ATTESTATION_CHALLENGE_LENGTH
+    val maximumChallengeLength = ReallyMeAndroidPlatformKeys.MAX_ATTESTATION_CHALLENGE_LENGTH
+    if (challenge != null && challenge.size !in minimumChallengeLength..maximumChallengeLength) {
         throw ReallyMeCryptoException.InvalidInput()
     }
 }
@@ -230,8 +232,7 @@ internal fun validatePolicy(
 internal fun validateApplicationTag(applicationTag: ByteArray) {
     if (
         applicationTag.size !in
-        ReallyMeAndroidPlatformKeys.MIN_APPLICATION_TAG_LENGTH..
-            ReallyMeAndroidPlatformKeys.MAX_APPLICATION_TAG_LENGTH
+        ReallyMeAndroidPlatformKeys.MIN_APPLICATION_TAG_LENGTH..ReallyMeAndroidPlatformKeys.MAX_APPLICATION_TAG_LENGTH
     ) {
         throw ReallyMeCryptoException.InvalidInput()
     }
@@ -268,11 +269,9 @@ internal fun configureUserAuthentication(
     )
 }
 
-internal fun loadKeyStore(): KeyStore =
-    KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
+internal fun loadKeyStore(): KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
 
-internal fun privateKeyEntry(alias: String): KeyStore.PrivateKeyEntry =
-    privateKeyEntry(loadKeyStore(), alias)
+internal fun privateKeyEntry(alias: String): KeyStore.PrivateKeyEntry = privateKeyEntry(loadKeyStore(), alias)
 
 internal fun privateKeyEntry(store: KeyStore, alias: String): KeyStore.PrivateKeyEntry {
     if (!store.containsAlias(alias)) {
@@ -315,9 +314,7 @@ internal fun inspectPrivateKey(
 }
 
 @TargetApi(31)
-internal fun exactHardwareSecurityLevel(
-    keyInfo: KeyInfo,
-): ReallyMeAndroidPlatformKeySecurityLevel =
+internal fun exactHardwareSecurityLevel(keyInfo: KeyInfo): ReallyMeAndroidPlatformKeySecurityLevel =
     when (keyInfo.securityLevel) {
         KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT ->
             ReallyMeAndroidPlatformKeySecurityLevel.TRUSTED_ENVIRONMENT
@@ -338,12 +335,14 @@ internal fun enforceRequestedSecurityLevel(
 }
 
 internal fun compressedPublicKey(publicKey: java.security.PublicKey): ByteArray {
-    val ecPublicKey = publicKey as? ECPublicKey
-        ?: throw ReallyMeCryptoException.HardwareRejectedKey()
-    val x = unsignedFixed(
-        ecPublicKey.w.affineX,
-        ReallyMeAndroidPlatformKeys.SHARED_SECRET_LENGTH,
-    )
+    val ecPublicKey =
+        publicKey as? ECPublicKey
+            ?: throw ReallyMeCryptoException.HardwareRejectedKey()
+    val x =
+        unsignedFixed(
+            ecPublicKey.w.affineX,
+            ReallyMeAndroidPlatformKeys.SHARED_SECRET_LENGTH,
+        )
     val prefix: Byte = if (ecPublicKey.w.affineY.testBit(0)) 0x03.toByte() else 0x02.toByte()
     return byteArrayOf(prefix) + x
 }
@@ -353,18 +352,20 @@ internal fun decodeCompressedPublicKey(publicKey: ByteArray): java.security.Publ
         throw ReallyMeCryptoException.InvalidInput()
     }
     val parameters = SECNamedCurves.getByName(P256_CURVE)
-    val point = try {
-        parameters.curve.decodePoint(publicKey).normalize()
-    } catch (_: IllegalArgumentException) {
-        throw ReallyMeCryptoException.InvalidInput()
-    }
+    val point =
+        try {
+            parameters.curve.decodePoint(publicKey).normalize()
+        } catch (_: IllegalArgumentException) {
+            throw ReallyMeCryptoException.InvalidInput()
+        }
     if (point.isInfinity) {
         throw ReallyMeCryptoException.InvalidInput()
     }
     return withMappedPlatformErrors {
-        val algorithmParameters = AlgorithmParameters.getInstance(EC_ALGORITHM).apply {
-            init(ECGenParameterSpec(P256_CURVE))
-        }
+        val algorithmParameters =
+            AlgorithmParameters.getInstance(EC_ALGORITHM).apply {
+                init(ECGenParameterSpec(P256_CURVE))
+            }
         val ecParameters = algorithmParameters.getParameterSpec(ECParameterSpec::class.java)
         // Android Keystore delegates the peer half of ECDH to the platform
         // EC provider. Some hardware implementations reject a valid
@@ -388,21 +389,19 @@ internal fun decodeCompressedPublicKey(publicKey: ByteArray): java.security.Publ
 
 internal fun unsignedFixed(value: BigInteger, length: Int): ByteArray {
     val encoded = value.toByteArray()
-    val first = when {
-        encoded.size <= length -> 0
-        encoded.size == length + 1 && encoded[0] == 0.toByte() -> 1
-        else -> throw ReallyMeCryptoException.HardwareRejectedKey()
-    }
+    val first =
+        when {
+            encoded.size <= length -> 0
+            encoded.size == length + 1 && encoded[0] == 0.toByte() -> 1
+            else -> throw ReallyMeCryptoException.HardwareRejectedKey()
+        }
     val copied = encoded.size - first
     val output = ByteArray(length)
     System.arraycopy(encoded, first, output, length - copied, copied)
     return output
 }
 
-internal fun applicationTagDigest(
-    applicationTag: ByteArray,
-    purpose: ReallyMeAndroidPlatformKeyPurpose,
-): ByteArray =
+internal fun applicationTagDigest(applicationTag: ByteArray, purpose: ReallyMeAndroidPlatformKeyPurpose): ByteArray =
     java.security.MessageDigest.getInstance("SHA-256").run {
         update(aliasDomain)
         update(0.toByte())
@@ -438,9 +437,10 @@ internal fun resolveHandle(
         throw ReallyMeCryptoException.InvalidInput()
     }
     val purpose = purposeFromCode(privateKeyHandle[5])
-    val actualSecurityLevel = securityLevelFromCode(
-        privateKeyHandle[HANDLE_SECURITY_LEVEL_OFFSET],
-    )
+    val actualSecurityLevel =
+        securityLevelFromCode(
+            privateKeyHandle[HANDLE_SECURITY_LEVEL_OFFSET],
+        )
     if (expectedPurpose != null && purpose != expectedPurpose) {
         throw ReallyMeCryptoException.InvalidInput()
     }
@@ -452,10 +452,7 @@ internal fun resolveHandle(
     }
 }
 
-internal fun aliasFor(
-    digest: ByteArray,
-    purpose: ReallyMeAndroidPlatformKeyPurpose,
-): String {
+internal fun aliasFor(digest: ByteArray, purpose: ReallyMeAndroidPlatformKeyPurpose): String {
     if (digest.size != DIGEST_LENGTH) {
         throw ReallyMeCryptoException.InvalidInput()
     }
@@ -466,10 +463,11 @@ internal fun aliasFor(
         encoded[index * 2] = alphabet[value ushr 4]
         encoded[index * 2 + 1] = alphabet[value and 0x0f]
     }
-    val purposeLabel = when (purpose) {
-        ReallyMeAndroidPlatformKeyPurpose.SIGNING -> "signing"
-        ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT -> "agreement"
-    }
+    val purposeLabel =
+        when (purpose) {
+            ReallyMeAndroidPlatformKeyPurpose.SIGNING -> "signing"
+            ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT -> "agreement"
+        }
     return "$ALIAS_PREFIX.$purposeLabel.${String(encoded)}"
 }
 

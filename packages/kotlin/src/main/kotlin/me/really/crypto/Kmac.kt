@@ -54,12 +54,7 @@ public object ReallyMeKmac {
         outputLength: Int,
     ): ByteArray?
 
-    private fun validate(
-        key: ByteArray,
-        context: ByteArray,
-        customization: ByteArray,
-        outputLength: Int,
-    ) {
+    private fun validate(key: ByteArray, context: ByteArray, customization: ByteArray, outputLength: Int) {
         if (
             key.size < MIN_KEY_LENGTH ||
             key.size > MAX_KEY_LENGTH ||

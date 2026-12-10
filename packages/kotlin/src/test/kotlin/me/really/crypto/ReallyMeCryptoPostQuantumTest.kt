@@ -5,21 +5,6 @@
 package me.really.crypto
 
 import com.google.gson.JsonParser
-import java.math.BigInteger
-import java.nio.file.Files
-import java.nio.file.Path
-import java.nio.file.attribute.PosixFileAttributeView
-import java.nio.file.attribute.PosixFilePermission
-import java.security.SecureRandom
-import java.util.Base64
-import kotlin.test.Test
-import kotlin.test.BeforeTest
-import kotlin.test.assertContentEquals
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
 import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
 import me.really.crypto.v1.CryptoErrorReason
@@ -28,6 +13,21 @@ import org.bouncycastle.asn1.ASN1Encodable
 import org.bouncycastle.asn1.DEROctetString
 import org.bouncycastle.asn1.DERSequence
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import java.math.BigInteger
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.PosixFileAttributeView
+import java.nio.file.attribute.PosixFilePermission
+import java.security.SecureRandom
+import java.util.Base64
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
     @BeforeTest
@@ -72,16 +72,18 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
         assertContentEquals(keyPair.publicKey, repeatedKeyPair.publicKey)
         assertContentEquals(secretKey, keyPair.secretKey)
 
-        val encapsulation = ReallyMeProtocolConformance.encapsulate(
-            ReallyMeKemAlgorithm.ML_KEM_768,
-            keyPair.publicKey,
-            randomness,
-        )
-        val repeatedEncapsulation = ReallyMeProtocolConformance.encapsulate(
-            ReallyMeKemAlgorithm.ML_KEM_768,
-            keyPair.publicKey,
-            randomness,
-        )
+        val encapsulation =
+            ReallyMeProtocolConformance.encapsulate(
+                ReallyMeKemAlgorithm.ML_KEM_768,
+                keyPair.publicKey,
+                randomness,
+            )
+        val repeatedEncapsulation =
+            ReallyMeProtocolConformance.encapsulate(
+                ReallyMeKemAlgorithm.ML_KEM_768,
+                keyPair.publicKey,
+                randomness,
+            )
 
         assertContentEquals(encapsulation.ciphertext, repeatedEncapsulation.ciphertext)
         assertContentEquals(encapsulation.sharedSecret, repeatedEncapsulation.sharedSecret)
@@ -175,22 +177,24 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
         val publicKey = vectorCaseField("x_wing.json", "x_wing_768", "public_key")
         val encapsulationSeed = vectorCaseField("x_wing.json", "x_wing_768", "encaps_seed")
         val ciphertext = vectorCaseField("x_wing.json", "x_wing_768", "ciphertext")
-        val orderEightPoint = bytes(
-            "e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800"
-        )
+        val orderEightPoint =
+            bytes(
+                "e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800",
+            )
         // These expected secrets are pinned by the matching Rust primitive
         // test. Sharing the KAT outcomes makes an adversarial, length-valid
         // ciphertext produce byte-for-byte identical results across lanes.
-        val lowOrderCases = listOf(
-            Pair(
-                ByteArray(32),
-                bytes("a293a5fbf5b7c27782ab8dfad8c05ac6aab9d960d2b8c3dbe2887f6e1911eb0d"),
-            ),
-            Pair(
-                orderEightPoint,
-                bytes("dbbda70c3a15ffddf213d8abd918c30ffff602d67fd67e65a01bf0404bf05a78"),
-            ),
-        )
+        val lowOrderCases =
+            listOf(
+                Pair(
+                    ByteArray(32),
+                    bytes("a293a5fbf5b7c27782ab8dfad8c05ac6aab9d960d2b8c3dbe2887f6e1911eb0d"),
+                ),
+                Pair(
+                    orderEightPoint,
+                    bytes("dbbda70c3a15ffddf213d8abd918c30ffff602d67fd67e65a01bf0404bf05a78"),
+                ),
+            )
 
         for ((lowOrderPoint, expectedSharedSecret) in lowOrderCases) {
             val adversarialCiphertext = ciphertext.copyOf()
@@ -334,12 +338,13 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
         val secretKey = vectorField("slh_dsa_sha2_128s.json", "secret_key")
         val message = vectorField("slh_dsa_sha2_128s.json", "message")
         val signature = vectorField("slh_dsa_sha2_128s.json", "signature")
-        val derivedKeyPair = ReallyMeSlhDsa.deriveKeyPair(
-            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
-            skSeed,
-            skPrf,
-            pkSeed,
-        )
+        val derivedKeyPair =
+            ReallyMeSlhDsa.deriveKeyPair(
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
+                skSeed,
+                skPrf,
+                pkSeed,
+            )
 
         assertContentEquals(publicKey, derivedKeyPair.first)
         assertContentEquals(secretKey, derivedKeyPair.second)
@@ -382,11 +387,12 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
     fun slhDsaGenerateKeyPairAndRejectMalformedInputs() {
         val keyPair = ReallyMeCrypto.generateKeyPair(ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S)
         val message = "ReallyMe SLH-DSA generated key smoke test".toByteArray()
-        val signature = ReallyMeCrypto.sign(
-            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
-            message,
-            keyPair.secretKey,
-        )
+        val signature =
+            ReallyMeCrypto.sign(
+                ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
+                message,
+                keyPair.secretKey,
+            )
 
         assertEquals(ReallyMeSlhDsa.PUBLIC_KEY_LENGTH, keyPair.publicKey.size)
         assertEquals(ReallyMeSlhDsa.SECRET_KEY_LENGTH, keyPair.secretKey.size)
@@ -441,13 +447,14 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
         val info = "reallyme-hpke-info".toByteArray()
         val aad = "reallyme-hpke-aad".toByteArray()
         val plaintext = "reallyme hpke package smoke test".toByteArray()
-        val sealed = ReallyMeCrypto.sealHpke(
-            ReallyMeHpkeSuite.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305,
-            publicKey,
-            info,
-            aad,
-            plaintext,
-        )
+        val sealed =
+            ReallyMeCrypto.sealHpke(
+                ReallyMeHpkeSuite.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305,
+                publicKey,
+                info,
+                aad,
+                plaintext,
+            )
 
         assertEquals(publicKey.size, sealed.encapsulatedKey.size)
         assertEquals(plaintext.size + 16, sealed.ciphertext.size)
@@ -513,11 +520,12 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
         val encapsulationSeed = vectorCaseField("x_wing.json", caseName, "encaps_seed")
         val ciphertext = vectorCaseField("x_wing.json", caseName, "ciphertext")
         val sharedSecret = vectorCaseField("x_wing.json", caseName, "shared_secret")
-        val encapsulation = ReallyMeProtocolConformance.encapsulate(
-            algorithm,
-            publicKey,
-            encapsulationSeed,
-        )
+        val encapsulation =
+            ReallyMeProtocolConformance.encapsulate(
+                algorithm,
+                publicKey,
+                encapsulationSeed,
+            )
 
         assertContentEquals(publicKey, ReallyMeXWing.derivePublicKey(algorithm, secretKey))
         assertContentEquals(ciphertext, encapsulation.ciphertext)
@@ -552,14 +560,15 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
         val encapsulatedKey = vectorCaseField("hpke.json", caseName, "encapsulated_key")
         val ciphertext = vectorCaseField("hpke.json", caseName, "ciphertext")
         val tamperedCiphertext = vectorCaseField("hpke.json", caseName, "tampered_ciphertext")
-        val sealed = ReallyMeProtocolConformance.seal(
-            suite,
-            recipientPublicKey,
-            encapsulationSeed,
-            info,
-            aad,
-            plaintext,
-        )
+        val sealed =
+            ReallyMeProtocolConformance.seal(
+                suite,
+                recipientPublicKey,
+                encapsulationSeed,
+                info,
+                aad,
+                plaintext,
+            )
 
         assertContentEquals(encapsulatedKey, sealed.encapsulatedKey)
         assertContentEquals(ciphertext, sealed.ciphertext)
@@ -570,9 +579,12 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
         if (caseName == "p256_sha256_aes256gcm") {
             assertFailsWith<ReallyMeCryptoException.InvalidInput> {
                 ReallyMeCrypto.openHpke(
-                    suite, recipientSecretKey,
+                    suite,
+                    recipientSecretKey,
                     encapsulatedKey.copyOf(encapsulatedKey.size - 1),
-                    info, aad, ciphertext,
+                    info,
+                    aad,
+                    ciphertext,
                 )
             }
         }
@@ -581,7 +593,12 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
             wrongAad[0] = (wrongAad[0].toInt() xor 0x01).toByte()
             assertFailsWith<ReallyMeCryptoException.AuthenticationFailed> {
                 ReallyMeCrypto.openHpke(
-                    suite, recipientSecretKey, encapsulatedKey, info, wrongAad, ciphertext,
+                    suite,
+                    recipientSecretKey,
+                    encapsulatedKey,
+                    info,
+                    wrongAad,
+                    ciphertext,
                 )
             }
         }

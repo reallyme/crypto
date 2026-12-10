@@ -9,8 +9,8 @@ import com.google.protobuf.InvalidProtocolBufferException
 import me.really.crypto.ReallyMeAeadAlgorithm
 import me.really.crypto.ReallyMeCryptoException
 import me.really.crypto.ReallyMeHashAlgorithm
-import me.really.crypto.ReallyMeHpkeSuite
 import me.really.crypto.ReallyMeHpkeSealedMessage
+import me.really.crypto.ReallyMeHpkeSuite
 import me.really.crypto.ReallyMeJwk
 import me.really.crypto.ReallyMeJwkAlgorithm
 import me.really.crypto.ReallyMeJwkKey
@@ -18,14 +18,14 @@ import me.really.crypto.ReallyMeKdfAlgorithm
 import me.really.crypto.ReallyMeKemAlgorithm
 import me.really.crypto.ReallyMeKemEncapsulation
 import me.really.crypto.ReallyMeKemKeyPair
-import me.really.crypto.ReallyMeKeyAgreementKeyPair
 import me.really.crypto.ReallyMeKeyAgreementAlgorithm
+import me.really.crypto.ReallyMeKeyAgreementKeyPair
 import me.really.crypto.ReallyMeKeyWrapAlgorithm
 import me.really.crypto.ReallyMeMacAlgorithm
-import me.really.crypto.ReallyMeNativeStatus
 import me.really.crypto.ReallyMeMulticodecKeyAlgorithm
-import me.really.crypto.ReallyMeSignatureKeyPair
+import me.really.crypto.ReallyMeNativeStatus
 import me.really.crypto.ReallyMeSignatureAlgorithm
+import me.really.crypto.ReallyMeSignatureKeyPair
 import me.really.crypto.v1.AeadAlgorithm
 import me.really.crypto.v1.CryptoAlgorithmFamily
 import me.really.crypto.v1.CryptoAlgorithmIdentifier
@@ -35,9 +35,9 @@ import me.really.crypto.v1.CryptoErrorReason
 import me.really.crypto.v1.CryptoHpkeSealedMessage
 import me.really.crypto.v1.CryptoKemEncapsulation
 import me.really.crypto.v1.CryptoKeyPair
+import me.really.crypto.v1.CryptoPrimitiveError
 import me.really.crypto.v1.CryptoProviderCapability
 import me.really.crypto.v1.CryptoProviderCapabilitySet
-import me.really.crypto.v1.CryptoPrimitiveError
 import me.really.crypto.v1.CryptoProviderError
 import me.really.crypto.v1.CryptoProviderSupportStatus
 import me.really.crypto.v1.CryptoVerificationResult
@@ -86,17 +86,16 @@ public object ReallyMeCryptoProtoAdapters :
         }
 
     public fun toProto(value: ReallyMeJwkKey): JsonWebKey =
-        JsonWebKey.newBuilder()
+        JsonWebKey
+            .newBuilder()
             .setAlgorithm(jwkAlgorithmToProto(value.algorithm))
             .setPublicKey(ByteString.copyFrom(value.publicKey))
             .setCanonicalJcs(ByteString.copyFromUtf8(ReallyMeJwk.toJcs(value.jwk)))
             .build()
 
-    public fun toProtoBytes(value: ReallyMeJwkKey): ByteArray =
-        toProto(value).toByteArray()
+    public fun toProtoBytes(value: ReallyMeJwkKey): ByteArray = toProto(value).toByteArray()
 
-    public fun fromProto(value: JsonWebKeySet): List<ReallyMeJwkKey> =
-        value.keysList.map { fromProto(it) }
+    public fun fromProto(value: JsonWebKeySet): List<ReallyMeJwkKey> = value.keysList.map { fromProto(it) }
 
     public fun fromProtoJsonWebKeySetBytes(bytes: ByteArray): List<ReallyMeJwkKey> =
         try {
@@ -108,7 +107,8 @@ public object ReallyMeCryptoProtoAdapters :
         }
 
     public fun toProtoJsonWebKeySet(values: List<ReallyMeJwkKey>): JsonWebKeySet =
-        JsonWebKeySet.newBuilder()
+        JsonWebKeySet
+            .newBuilder()
             .addAllKeys(values.map { toProto(it) })
             .build()
 
@@ -119,7 +119,8 @@ public object ReallyMeCryptoProtoAdapters :
     public fun signatureKeyPairToProto(
         algorithm: ReallyMeSignatureAlgorithm,
         keyPair: ReallyMeSignatureKeyPair,
-    ): CryptoKeyPair = keyPairToProto(signatureAlgorithmIdentifierToProto(algorithm), keyPair.publicKey, keyPair.secretKey)
+    ): CryptoKeyPair =
+        keyPairToProto(signatureAlgorithmIdentifierToProto(algorithm), keyPair.publicKey, keyPair.secretKey)
 
     @JvmStatic
     public fun signatureKeyPairToProtoBytes(
@@ -148,7 +149,8 @@ public object ReallyMeCryptoProtoAdapters :
     public fun keyAgreementKeyPairToProto(
         algorithm: ReallyMeKeyAgreementAlgorithm,
         keyPair: ReallyMeKeyAgreementKeyPair,
-    ): CryptoKeyPair = keyPairToProto(keyAgreementAlgorithmIdentifierToProto(algorithm), keyPair.publicKey, keyPair.secretKey)
+    ): CryptoKeyPair =
+        keyPairToProto(keyAgreementAlgorithmIdentifierToProto(algorithm), keyPair.publicKey, keyPair.secretKey)
 
     @JvmStatic
     public fun keyAgreementKeyPairToProtoBytes(
@@ -174,16 +176,12 @@ public object ReallyMeCryptoProtoAdapters :
         }
 
     @JvmStatic
-    public fun kemKeyPairToProto(
-        algorithm: ReallyMeKemAlgorithm,
-        keyPair: ReallyMeKemKeyPair,
-    ): CryptoKeyPair = keyPairToProto(kemAlgorithmIdentifierToProto(algorithm), keyPair.publicKey, keyPair.secretKey)
+    public fun kemKeyPairToProto(algorithm: ReallyMeKemAlgorithm, keyPair: ReallyMeKemKeyPair): CryptoKeyPair =
+        keyPairToProto(kemAlgorithmIdentifierToProto(algorithm), keyPair.publicKey, keyPair.secretKey)
 
     @JvmStatic
-    public fun kemKeyPairToProtoBytes(
-        algorithm: ReallyMeKemAlgorithm,
-        keyPair: ReallyMeKemKeyPair,
-    ): ByteArray = kemKeyPairToProto(algorithm, keyPair).toByteArray()
+    public fun kemKeyPairToProtoBytes(algorithm: ReallyMeKemAlgorithm, keyPair: ReallyMeKemKeyPair): ByteArray =
+        kemKeyPairToProto(algorithm, keyPair).toByteArray()
 
     @JvmStatic
     public fun kemKeyPairFromProto(value: CryptoKeyPair): ReallyMeKemKeyPairProtoValue =
@@ -207,7 +205,8 @@ public object ReallyMeCryptoProtoAdapters :
         algorithm: ReallyMeKemAlgorithm,
         encapsulation: ReallyMeKemEncapsulation,
     ): CryptoKemEncapsulation =
-        CryptoKemEncapsulation.newBuilder()
+        CryptoKemEncapsulation
+            .newBuilder()
             .setAlgorithm(kemAlgorithmIdentifierToProto(algorithm))
             .setCiphertext(ByteString.copyFrom(encapsulation.ciphertext))
             .setSharedSecret(ByteString.copyFrom(encapsulation.sharedSecret))
@@ -241,7 +240,8 @@ public object ReallyMeCryptoProtoAdapters :
         suite: ReallyMeHpkeSuite,
         sealedMessage: ReallyMeHpkeSealedMessage,
     ): CryptoHpkeSealedMessage =
-        CryptoHpkeSealedMessage.newBuilder()
+        CryptoHpkeSealedMessage
+            .newBuilder()
             .setAlgorithm(hpkeSuiteIdentifierToProto(suite))
             .setEncapsulatedKey(ByteString.copyFrom(sealedMessage.encapsulatedKey))
             .setCiphertext(ByteString.copyFrom(sealedMessage.ciphertext))
@@ -275,7 +275,8 @@ public object ReallyMeCryptoProtoAdapters :
         algorithm: CryptoAlgorithmIdentifier,
         valid: Boolean,
     ): CryptoVerificationResult =
-        CryptoVerificationResult.newBuilder()
+        CryptoVerificationResult
+            .newBuilder()
             .setAlgorithm(algorithm)
             .setStatus(
                 if (valid) {
@@ -283,23 +284,22 @@ public object ReallyMeCryptoProtoAdapters :
                 } else {
                     CryptoVerificationStatus.CRYPTO_VERIFICATION_STATUS_INVALID
                 },
-            )
-            .build()
+            ).build()
 
     @JvmStatic
     public fun verificationErrorToProto(
         algorithm: CryptoAlgorithmIdentifier,
         error: ReallyMeCryptoException,
     ): CryptoVerificationResult =
-        CryptoVerificationResult.newBuilder()
+        CryptoVerificationResult
+            .newBuilder()
             .setAlgorithm(algorithm)
             .setStatus(CryptoVerificationStatus.CRYPTO_VERIFICATION_STATUS_ERROR)
             .setError(toProto(error))
             .build()
 
     @JvmStatic
-    public fun verificationResultToProtoBytes(value: CryptoVerificationResult): ByteArray =
-        value.toByteArray()
+    public fun verificationResultToProtoBytes(value: CryptoVerificationResult): ByteArray = value.toByteArray()
 
     @JvmStatic
     public fun verificationResultFromProtoBytes(bytes: ByteArray): CryptoVerificationResult =
@@ -315,7 +315,8 @@ public object ReallyMeCryptoProtoAdapters :
             // verification; keep the error branch distinct from both outcomes.
             when (value.status) {
                 CryptoVerificationStatus.CRYPTO_VERIFICATION_STATUS_VALID,
-                CryptoVerificationStatus.CRYPTO_VERIFICATION_STATUS_INVALID -> {
+                CryptoVerificationStatus.CRYPTO_VERIFICATION_STATUS_INVALID,
+                -> {
                     if (value.hasError()) {
                         throw ReallyMeCryptoException.InvalidInput()
                     }
@@ -333,9 +334,7 @@ public object ReallyMeCryptoProtoAdapters :
         }
 
     @JvmStatic
-    public fun providerCapabilityToProto(
-        value: ReallyMeProviderCapabilityProtoValue,
-    ): CryptoProviderCapability {
+    public fun providerCapabilityToProto(value: ReallyMeProviderCapabilityProtoValue): CryptoProviderCapability {
         if (
             value.algorithm.algorithmCase == CryptoAlgorithmIdentifier.AlgorithmCase.ALGORITHM_NOT_SET ||
             value.family == CryptoAlgorithmFamily.CRYPTO_ALGORITHM_FAMILY_UNSPECIFIED ||
@@ -344,7 +343,8 @@ public object ReallyMeCryptoProtoAdapters :
         ) {
             throw ReallyMeCryptoException.InvalidInput()
         }
-        return CryptoProviderCapability.newBuilder()
+        return CryptoProviderCapability
+            .newBuilder()
             .setAlgorithm(value.algorithm)
             .setFamily(value.family)
             .addAllProviderNames(value.providerNames)
@@ -377,20 +377,19 @@ public object ReallyMeCryptoProtoAdapters :
     public fun providerCapabilitySetToProto(
         values: List<ReallyMeProviderCapabilityProtoValue>,
     ): CryptoProviderCapabilitySet =
-        CryptoProviderCapabilitySet.newBuilder()
+        CryptoProviderCapabilitySet
+            .newBuilder()
             .addAllCapabilities(values.map { providerCapabilityToProto(it) })
             .build()
 
     @JvmStatic
-    public fun providerCapabilitySetToProtoBytes(
-        values: List<ReallyMeProviderCapabilityProtoValue>,
-    ): ByteArray = providerCapabilitySetToProto(values).toByteArray()
+    public fun providerCapabilitySetToProtoBytes(values: List<ReallyMeProviderCapabilityProtoValue>): ByteArray =
+        providerCapabilitySetToProto(values).toByteArray()
 
     @JvmStatic
     public fun providerCapabilitySetFromProto(
         value: CryptoProviderCapabilitySet,
-    ): List<ReallyMeProviderCapabilityProtoValue> =
-        value.capabilitiesList.map { providerCapabilityFromProto(it) }
+    ): List<ReallyMeProviderCapabilityProtoValue> = value.capabilitiesList.map { providerCapabilityFromProto(it) }
 
     @JvmStatic
     public fun providerCapabilitySetFromProtoBytes(bytes: ByteArray): List<ReallyMeProviderCapabilityProtoValue> =
@@ -401,5 +400,4 @@ public object ReallyMeCryptoProtoAdapters :
         } catch (_: InvalidProtocolBufferException) {
             throw ReallyMeCryptoException.InvalidInput()
         }
-
 }

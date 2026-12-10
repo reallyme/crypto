@@ -4,28 +4,28 @@
 
 package me.really.crypto
 
-import android.util.Base64
-import android.os.Build
 import android.content.pm.PackageManager
-import androidx.test.platform.app.InstrumentationRegistry
+import android.os.Build
+import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.fail
-import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
-import org.junit.Test
-import org.junit.runner.RunWith
+import androidx.test.platform.app.InstrumentationRegistry
 import org.bouncycastle.asn1.ASN1Enumerated
 import org.bouncycastle.asn1.ASN1OctetString
 import org.bouncycastle.asn1.ASN1Sequence
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
 import java.io.ByteArrayInputStream
+import java.security.KeyPairGenerator
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
-import java.util.UUID
-import java.security.KeyPairGenerator
 import java.security.spec.ECGenParameterSpec
+import java.util.UUID
 import javax.crypto.KeyAgreement
 
 @RunWith(AndroidJUnit4::class)
@@ -39,20 +39,22 @@ class ReallyMeCryptoAndroidInstrumentedTest {
         val cipher = ReallyMeJceProviders.bouncyCastleCipher("AES/GCM/NoPadding")
 
         assertTrue(ReallyMeJceProviders.isBundledBouncyCastleProvider(cipher.provider))
-        val sealed = ReallyMeCrypto.seal(
-            ReallyMeAeadAlgorithm.AES_256_GCM,
-            key,
-            nonce,
-            aad,
-            plaintext,
-        )
-        val opened = ReallyMeCrypto.open(
-            ReallyMeAeadAlgorithm.AES_256_GCM,
-            key,
-            nonce,
-            aad,
-            sealed,
-        )
+        val sealed =
+            ReallyMeCrypto.seal(
+                ReallyMeAeadAlgorithm.AES_256_GCM,
+                key,
+                nonce,
+                aad,
+                plaintext,
+            )
+        val opened =
+            ReallyMeCrypto.open(
+                ReallyMeAeadAlgorithm.AES_256_GCM,
+                key,
+                nonce,
+                aad,
+                sealed,
+            )
 
         assertArrayEquals(plaintext, opened)
     }
@@ -64,17 +66,19 @@ class ReallyMeCryptoAndroidInstrumentedTest {
         val cipher = ReallyMeJceProviders.bouncyCastleCipher("AESWrap")
 
         assertTrue(ReallyMeJceProviders.isBundledBouncyCastleProvider(cipher.provider))
-        val wrapped = ReallyMeCrypto.wrapKey(
-            ReallyMeKeyWrapAlgorithm.AES_256_KW,
-            wrappingKey,
-            keyToWrap,
-        )
+        val wrapped =
+            ReallyMeCrypto.wrapKey(
+                ReallyMeKeyWrapAlgorithm.AES_256_KW,
+                wrappingKey,
+                keyToWrap,
+            )
         assertEquals(keyToWrap.size + ReallyMeAesKw.INTEGRITY_LENGTH, wrapped.size)
-        val unwrapped = ReallyMeCrypto.unwrapKey(
-            ReallyMeKeyWrapAlgorithm.AES_256_KW,
-            wrappingKey,
-            wrapped,
-        )
+        val unwrapped =
+            ReallyMeCrypto.unwrapKey(
+                ReallyMeKeyWrapAlgorithm.AES_256_KW,
+                wrappingKey,
+                wrapped,
+            )
 
         assertEquals(wrapped.size - ReallyMeAesKw.INTEGRITY_LENGTH, unwrapped.size)
         assertArrayEquals(keyToWrap, unwrapped)
@@ -84,28 +88,31 @@ class ReallyMeCryptoAndroidInstrumentedTest {
     fun rsaPkcs1v15AndPssVerifyOnAndroid() {
         val signature = ReallyMeJceProviders.bouncyCastleSignature("RSASSA-PSS")
         val keyFactory = ReallyMeJceProviders.bouncyCastleKeyFactory("RSA")
-        val publicKeyDer = base64UrlBytes(
-            "MIIBCgKCAQEAtLGfC3GxzVAbnFDLYwUlIB52PJUl3yVGcY2X-3vFcQsbOhdYKVW7Ug1G0-adGVsz7Sl4" +
-                "CAVZCgDy9LVawN6Wl5TUj8_obkDrtKv9srFmUm0OfYP4REpZq0OBKAs6jf5E5aHqe09edvsO3LOJt" +
-                "VqhHgtFM_xvobGr4TtaPGSoFjssvzJ9YVyK08xDOhCaT4K6ukKlaKBTiOjgVxUtmDRnzct--bNxkh" +
-                "J88ObqNyJTbp78FWKMsKNfJCTVnKnQIdDMCCQgS6AIXm_d2bPK6FrvDphqfem9ysGQaqPeZjCCoEU9" +
-                "lF9ha_v29bQn6CPxzT7cCYW8V-J_mqhOIwqocTI7jQIDAQAB",
-        )
+        val publicKeyDer =
+            base64UrlBytes(
+                "MIIBCgKCAQEAtLGfC3GxzVAbnFDLYwUlIB52PJUl3yVGcY2X-3vFcQsbOhdYKVW7Ug1G0-adGVsz7Sl4" +
+                    "CAVZCgDy9LVawN6Wl5TUj8_obkDrtKv9srFmUm0OfYP4REpZq0OBKAs6jf5E5aHqe09edvsO3LOJt" +
+                    "VqhHgtFM_xvobGr4TtaPGSoFjssvzJ9YVyK08xDOhCaT4K6ukKlaKBTiOjgVxUtmDRnzct--bNxkh" +
+                    "J88ObqNyJTbp78FWKMsKNfJCTVnKnQIdDMCCQgS6AIXm_d2bPK6FrvDphqfem9ysGQaqPeZjCCoEU9" +
+                    "lF9ha_v29bQn6CPxzT7cCYW8V-J_mqhOIwqocTI7jQIDAQAB",
+            )
         val message = base64UrlBytes("UmVhbGx5TWUgc2lnbmF0dXJlIGNvbmZvcm1hbmNlIHZlY3Rvcg")
-        val pkcs1v15Sha256Signature = base64UrlBytes(
-            "Re77CuddLv7YajqprynKArLWsc_5tMp5UOAgi1M4cHgj9lKJ14VuI78Lx4if-ngxz4hDxwbRMOh0" +
-                "V50DkRYcd_oyfdzecsqo-SisuGGGer5gWJ8h2_8wyrKuSXroNt2CyPUGv5Jn6K5I9krL6Cx0U7_" +
-                "MyE6HZJNSVH1w6VpxNsf8iNvp-p_eFkt8dEVuBFxsNlGQV3ltFNVg99kBDOiammOuXIrkCf_V67" +
-                "xy3Hc2RkptbmNHTnlC8hw8WBoMH5ds5UcYMuHVgRr8CmXr4YNX9Vel46L7UV69FN5xcJNTLEW0_" +
-                "Ylo9N_Csh8urYUbupfvZ49uWMOzyReMg4tzu90lSw",
-        )
-        val pssSha256Signature = base64UrlBytes(
-            "bYeyCHaW_4vy7QDQlAtm7fY5CV9XH4Kt0eINKPRd9E1YFrvI2KLaVgG7-T0uGPu8P_t3BV0n_" +
-                "FJJBRxMlSySqFqT_VllgzXuBJ3A7fC_pFyMPK6A3XZ0Y_3rWShvjeZnBf_doMSjoGuWFSaB0K4" +
-                "IOAiyjyoJ3RGea6ikt-5nGPvaiFb6K3YXZTJXavH8AKu3J19V2kTrUGHZ6Lf5RuqWHFyzFsEz" +
-                "NPcp13ezECkVMZHQEwLxt9Li_mWqXDhPF4bpPCUpGljfmsgqo0RBYogEau7YxqaS15-HhLhWT" +
-                "aJYGEcvWBL9burCgU4nlqfEt9gU0m2EDhhUGR38CS86RSiwEw",
-        )
+        val pkcs1v15Sha256Signature =
+            base64UrlBytes(
+                "Re77CuddLv7YajqprynKArLWsc_5tMp5UOAgi1M4cHgj9lKJ14VuI78Lx4if-ngxz4hDxwbRMOh0" +
+                    "V50DkRYcd_oyfdzecsqo-SisuGGGer5gWJ8h2_8wyrKuSXroNt2CyPUGv5Jn6K5I9krL6Cx0U7_" +
+                    "MyE6HZJNSVH1w6VpxNsf8iNvp-p_eFkt8dEVuBFxsNlGQV3ltFNVg99kBDOiammOuXIrkCf_V67" +
+                    "xy3Hc2RkptbmNHTnlC8hw8WBoMH5ds5UcYMuHVgRr8CmXr4YNX9Vel46L7UV69FN5xcJNTLEW0_" +
+                    "Ylo9N_Csh8urYUbupfvZ49uWMOzyReMg4tzu90lSw",
+            )
+        val pssSha256Signature =
+            base64UrlBytes(
+                "bYeyCHaW_4vy7QDQlAtm7fY5CV9XH4Kt0eINKPRd9E1YFrvI2KLaVgG7-T0uGPu8P_t3BV0n_" +
+                    "FJJBRxMlSySqFqT_VllgzXuBJ3A7fC_pFyMPK6A3XZ0Y_3rWShvjeZnBf_doMSjoGuWFSaB0K4" +
+                    "IOAiyjyoJ3RGea6ikt-5nGPvaiFb6K3YXZTJXavH8AKu3J19V2kTrUGHZ6Lf5RuqWHFyzFsEz" +
+                    "NPcp13ezECkVMZHQEwLxt9Li_mWqXDhPF4bpPCUpGljfmsgqo0RBYogEau7YxqaS15-HhLhWT" +
+                    "aJYGEcvWBL9burCgU4nlqfEt9gU0m2EDhhUGR38CS86RSiwEw",
+            )
 
         assertTrue(ReallyMeJceProviders.isBundledBouncyCastleProvider(signature.provider))
         assertTrue(ReallyMeJceProviders.isBundledBouncyCastleProvider(keyFactory.provider))
@@ -128,11 +135,12 @@ class ReallyMeCryptoAndroidInstrumentedTest {
     @Test
     fun rustJniArgon2idRouteLoadsFromBundledAndroidLibrary() {
         assertEquals(ReallyMeNativeStatus.OK, ReallyMeRustNativeProvider.loadBundledLibraryStatus())
-        val derived = ReallyMeArgon2id.deriveKey(
-            ReallyMeArgon2id.V1,
-            "android-rust-jni-secret".toByteArray(Charsets.UTF_8),
-            "reallyme-argon2id-salt".toByteArray(Charsets.UTF_8),
-        )
+        val derived =
+            ReallyMeArgon2id.deriveKey(
+                ReallyMeArgon2id.V1,
+                "android-rust-jni-secret".toByteArray(Charsets.UTF_8),
+                "reallyme-argon2id-salt".toByteArray(Charsets.UTF_8),
+            )
 
         assertEquals(ReallyMeArgon2id.DERIVED_KEY_LENGTH, derived.size)
     }
@@ -161,32 +169,35 @@ class ReallyMeCryptoAndroidInstrumentedTest {
             return
         }
 
-        val applicationTag = "me.really.crypto.android.signing.${UUID.randomUUID()}"
-            .toByteArray(Charsets.UTF_8)
+        val applicationTag =
+            "me.really.crypto.android.signing.${UUID.randomUUID()}"
+                .toByteArray(Charsets.UTF_8)
         val attestationChallenge = ByteArray(32) { index -> (index + 1).toByte() }
-        val policy = ReallyMeAndroidPlatformKeyPolicy(
-            requestedSecurityLevel = ReallyMeAndroidPlatformKeySecurityLevel.TRUSTED_ENVIRONMENT,
-            attestationChallenge = attestationChallenge,
-        )
-        val keyPair = try {
-            ReallyMeAndroidPlatformKeys.generateSigningKeyPair(
-                applicationTag = applicationTag,
-                policy = policy,
-                overwriteExisting = true,
+        val policy =
+            ReallyMeAndroidPlatformKeyPolicy(
+                requestedSecurityLevel = ReallyMeAndroidPlatformKeySecurityLevel.TRUSTED_ENVIRONMENT,
+                attestationChallenge = attestationChallenge,
             )
-        } catch (_: ReallyMeCryptoException.HardwareUnavailable) {
-            assertTrue("physical devices must provide hardware-backed Android Keystore", isEmulator())
-            assertHardwareGenerationFailsClosedWithoutLeavingDuplicate {
+        val keyPair =
+            try {
                 ReallyMeAndroidPlatformKeys.generateSigningKeyPair(
                     applicationTag = applicationTag,
                     policy = policy,
-                    overwriteExisting = false,
+                    overwriteExisting = true,
                 )
+            } catch (_: ReallyMeCryptoException.HardwareUnavailable) {
+                assertTrue("physical devices must provide hardware-backed Android Keystore", isEmulator())
+                assertHardwareGenerationFailsClosedWithoutLeavingDuplicate {
+                    ReallyMeAndroidPlatformKeys.generateSigningKeyPair(
+                        applicationTag = applicationTag,
+                        policy = policy,
+                        overwriteExisting = false,
+                    )
+                }
+                attestationChallenge.fill(0)
+                applicationTag.fill(0)
+                return
             }
-            attestationChallenge.fill(0)
-            applicationTag.fill(0)
-            return
-        }
 
         try {
             assertEquals(ReallyMeAndroidPlatformKeyPurpose.SIGNING, keyPair.purpose)
@@ -249,29 +260,32 @@ class ReallyMeCryptoAndroidInstrumentedTest {
             return
         }
 
-        val applicationTag = "me.really.crypto.android.ecdh.${UUID.randomUUID()}"
-            .toByteArray(Charsets.UTF_8)
-        val policy = ReallyMeAndroidPlatformKeyPolicy(
-            requestedSecurityLevel = ReallyMeAndroidPlatformKeySecurityLevel.TRUSTED_ENVIRONMENT,
-        )
-        val keyPair = try {
-            ReallyMeAndroidPlatformKeys.generateKeyAgreementKeyPair(
-                applicationTag = applicationTag,
-                policy = policy,
-                overwriteExisting = true,
+        val applicationTag =
+            "me.really.crypto.android.ecdh.${UUID.randomUUID()}"
+                .toByteArray(Charsets.UTF_8)
+        val policy =
+            ReallyMeAndroidPlatformKeyPolicy(
+                requestedSecurityLevel = ReallyMeAndroidPlatformKeySecurityLevel.TRUSTED_ENVIRONMENT,
             )
-        } catch (_: ReallyMeCryptoException.HardwareUnavailable) {
-            assertTrue("physical devices must provide hardware-backed Android Keystore", isEmulator())
-            assertHardwareGenerationFailsClosedWithoutLeavingDuplicate {
+        val keyPair =
+            try {
                 ReallyMeAndroidPlatformKeys.generateKeyAgreementKeyPair(
                     applicationTag = applicationTag,
                     policy = policy,
-                    overwriteExisting = false,
+                    overwriteExisting = true,
                 )
+            } catch (_: ReallyMeCryptoException.HardwareUnavailable) {
+                assertTrue("physical devices must provide hardware-backed Android Keystore", isEmulator())
+                assertHardwareGenerationFailsClosedWithoutLeavingDuplicate {
+                    ReallyMeAndroidPlatformKeys.generateKeyAgreementKeyPair(
+                        applicationTag = applicationTag,
+                        policy = policy,
+                        overwriteExisting = false,
+                    )
+                }
+                applicationTag.fill(0)
+                return
             }
-            applicationTag.fill(0)
-            return
-        }
 
         val peer = ReallyMeP256Ecdh.generateKeyPair()
         val softwareGenerator = KeyPairGenerator.getInstance("EC")
@@ -287,13 +301,15 @@ class ReallyMeCryptoAndroidInstrumentedTest {
         var platformSecret = ByteArray(0)
         var peerSecret = ByteArray(0)
         try {
-            val operation = ReallyMeAndroidPlatformKeys.newKeyAgreementOperation(
-                keyPair.privateKeyHandle,
-            )
-            platformSecret = ReallyMeAndroidPlatformKeys.completeKeyAgreementOperation(
-                agreement = operation,
-                peerPublicKey = peer.first,
-            )
+            val operation =
+                ReallyMeAndroidPlatformKeys.newKeyAgreementOperation(
+                    keyPair.privateKeyHandle,
+                )
+            platformSecret =
+                ReallyMeAndroidPlatformKeys.completeKeyAgreementOperation(
+                    agreement = operation,
+                    peerPublicKey = peer.first,
+                )
             peerSecret = ReallyMeP256Ecdh.deriveSharedSecret(keyPair.publicKey, peer.second)
             assertEquals(ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT, keyPair.purpose)
             assertEquals(ReallyMeAndroidPlatformKeys.SHARED_SECRET_LENGTH, platformSecret.size)
@@ -324,17 +340,20 @@ class ReallyMeCryptoAndroidInstrumentedTest {
         assumeTrue(
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE),
         )
-        val applicationTag = "me.really.crypto.android.strongbox.${UUID.randomUUID()}"
-            .toByteArray(Charsets.UTF_8)
+        val applicationTag =
+            "me.really.crypto.android.strongbox.${UUID.randomUUID()}"
+                .toByteArray(Charsets.UTF_8)
         val attestationChallenge = ByteArray(32) { index -> (index + 33).toByte() }
-        val keyPair = ReallyMeAndroidPlatformKeys.generateSigningKeyPair(
-            applicationTag = applicationTag,
-            policy = ReallyMeAndroidPlatformKeyPolicy(
-                requestedSecurityLevel = ReallyMeAndroidPlatformKeySecurityLevel.STRONGBOX,
-                attestationChallenge = attestationChallenge,
-            ),
-            overwriteExisting = true,
-        )
+        val keyPair =
+            ReallyMeAndroidPlatformKeys.generateSigningKeyPair(
+                applicationTag = applicationTag,
+                policy =
+                    ReallyMeAndroidPlatformKeyPolicy(
+                        requestedSecurityLevel = ReallyMeAndroidPlatformKeySecurityLevel.STRONGBOX,
+                        attestationChallenge = attestationChallenge,
+                    ),
+                overwriteExisting = true,
+            )
         try {
             assertEquals(
                 ReallyMeAndroidPlatformKeySecurityLevel.STRONGBOX,
@@ -427,9 +446,10 @@ class ReallyMeCryptoAndroidInstrumentedTest {
         expectedSecurityLevel: ReallyMeAndroidPlatformKeySecurityLevel,
     ) {
         val factory = CertificateFactory.getInstance("X.509")
-        val certificates = attestation.certificateChain.map { encoded ->
-            factory.generateCertificate(ByteArrayInputStream(encoded)) as X509Certificate
-        }
+        val certificates =
+            attestation.certificateChain.map { encoded ->
+                factory.generateCertificate(ByteArrayInputStream(encoded)) as X509Certificate
+            }
         for (index in 0 until certificates.lastIndex) {
             certificates[index].verify(certificates[index + 1].publicKey)
         }
@@ -451,9 +471,7 @@ class ReallyMeCryptoAndroidInstrumentedTest {
         }
     }
 
-    private fun attestationSecurityLevelCode(
-        level: ReallyMeAndroidPlatformKeySecurityLevel,
-    ): Int =
+    private fun attestationSecurityLevelCode(level: ReallyMeAndroidPlatformKeySecurityLevel): Int =
         when (level) {
             ReallyMeAndroidPlatformKeySecurityLevel.TRUSTED_ENVIRONMENT -> 1
             ReallyMeAndroidPlatformKeySecurityLevel.STRONGBOX -> 2

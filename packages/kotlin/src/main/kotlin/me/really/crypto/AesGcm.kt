@@ -30,26 +30,14 @@ public object ReallyMeAesGcm {
     private const val KEY_ALGORITHM = "AES"
     private const val TAG_LENGTH_BITS = TAG_LENGTH * 8
 
-    public fun sealAes128Gcm(
-        key: ByteArray,
-        nonce: ByteArray,
-        aad: ByteArray,
-        plaintext: ByteArray,
-    ): ByteArray = sealWithKeyLength(key, AES_128_KEY_LENGTH, nonce, aad, plaintext)
+    public fun sealAes128Gcm(key: ByteArray, nonce: ByteArray, aad: ByteArray, plaintext: ByteArray): ByteArray =
+        sealWithKeyLength(key, AES_128_KEY_LENGTH, nonce, aad, plaintext)
 
-    public fun sealAes192Gcm(
-        key: ByteArray,
-        nonce: ByteArray,
-        aad: ByteArray,
-        plaintext: ByteArray,
-    ): ByteArray = sealWithKeyLength(key, AES_192_KEY_LENGTH, nonce, aad, plaintext)
+    public fun sealAes192Gcm(key: ByteArray, nonce: ByteArray, aad: ByteArray, plaintext: ByteArray): ByteArray =
+        sealWithKeyLength(key, AES_192_KEY_LENGTH, nonce, aad, plaintext)
 
-    public fun seal(
-        key: ByteArray,
-        nonce: ByteArray,
-        aad: ByteArray,
-        plaintext: ByteArray,
-    ): ByteArray = sealWithKeyLength(key, AES_256_KEY_LENGTH, nonce, aad, plaintext)
+    public fun seal(key: ByteArray, nonce: ByteArray, aad: ByteArray, plaintext: ByteArray): ByteArray =
+        sealWithKeyLength(key, AES_256_KEY_LENGTH, nonce, aad, plaintext)
 
     public fun openAes128Gcm(
         key: ByteArray,
@@ -65,12 +53,8 @@ public object ReallyMeAesGcm {
         ciphertextWithTag: ByteArray,
     ): ByteArray = openWithKeyLength(key, AES_192_KEY_LENGTH, nonce, aad, ciphertextWithTag)
 
-    public fun open(
-        key: ByteArray,
-        nonce: ByteArray,
-        aad: ByteArray,
-        ciphertextWithTag: ByteArray,
-    ): ByteArray = openWithKeyLength(key, AES_256_KEY_LENGTH, nonce, aad, ciphertextWithTag)
+    public fun open(key: ByteArray, nonce: ByteArray, aad: ByteArray, ciphertextWithTag: ByteArray): ByteArray =
+        openWithKeyLength(key, AES_256_KEY_LENGTH, nonce, aad, ciphertextWithTag)
 
     private fun sealWithKeyLength(
         key: ByteArray,

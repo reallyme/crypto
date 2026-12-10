@@ -4,8 +4,6 @@
 
 package me.really.crypto
 
-import java.math.BigInteger
-import java.security.MessageDigest
 import org.bouncycastle.asn1.ASN1Integer
 import org.bouncycastle.asn1.DERSequence
 import org.bouncycastle.asn1.sec.SECNamedCurves
@@ -16,6 +14,8 @@ import org.bouncycastle.crypto.params.ECPublicKeyParameters
 import org.bouncycastle.crypto.signers.ECDSASigner
 import org.bouncycastle.crypto.signers.HMacDSAKCalculator
 import org.bouncycastle.math.ec.FixedPointCombMultiplier
+import java.math.BigInteger
+import java.security.MessageDigest
 
 /**
  * Deterministic P-256 ECDSA over SHA-256 backed by BouncyCastle.
@@ -35,8 +35,8 @@ public object ReallyMeP256Ecdsa {
     private val domain: ECDomainParameters =
         ECDomainParameters(SECNamedCurves.getByName("secp256r1"))
 
-    public fun generateKeyPair(): Pair<ByteArray, ByteArray> {
-        return withRandomSecretCandidate(
+    public fun generateKeyPair(): Pair<ByteArray, ByteArray> =
+        withRandomSecretCandidate(
             length = SECRET_KEY_LENGTH,
             isValid = { secretKey ->
                 val scalar = BigInteger(1, secretKey)
@@ -45,7 +45,6 @@ public object ReallyMeP256Ecdsa {
         ) { secretKey ->
             Pair(derivePublicKey(secretKey), secretKey.copyOf())
         }
-    }
 
     public fun deriveKeyPair(secretKey: ByteArray): Pair<ByteArray, ByteArray> =
         Pair(derivePublicKey(secretKey), secretKey.copyOf())
@@ -101,11 +100,12 @@ public object ReallyMeP256Ecdsa {
     public fun verify(signature: ByteArray, message: ByteArray, publicKey: ByteArray) {
         requireStandardSec1PublicKey(publicKey, COMPRESSED_PUBLIC_KEY_LENGTH, UNCOMPRESSED_PUBLIC_KEY_LENGTH)
 
-        val point = try {
-            domain.curve.decodePoint(publicKey)
-        } catch (_: IllegalArgumentException) {
-            throw ReallyMeCryptoException.InvalidInput()
-        }
+        val point =
+            try {
+                domain.curve.decodePoint(publicKey)
+            } catch (_: IllegalArgumentException) {
+                throw ReallyMeCryptoException.InvalidInput()
+            }
         val (r, s) = decodeCanonicalDerSignature(signature)
         val digest = MessageDigest.getInstance("SHA-256").digest(message)
         val verifier = ECDSASigner()
@@ -129,16 +129,16 @@ public object ReallyMeP256Ecdsa {
     private fun encodeDerSignature(r: BigInteger, s: BigInteger): ByteArray =
         DERSequence(arrayOf(ASN1Integer(r), ASN1Integer(s))).encoded
 
-    private fun normalizeS(s: BigInteger): BigInteger =
-        if (s > domain.n.shiftRight(1)) domain.n.subtract(s) else s
+    private fun normalizeS(s: BigInteger): BigInteger = if (s > domain.n.shiftRight(1)) domain.n.subtract(s) else s
 
     private fun scalarToFixedWidth(scalar: BigInteger): ByteArray {
         val encoded = scalar.toByteArray()
-        val withoutSignByte = if (encoded.size == SECRET_KEY_LENGTH + 1 && encoded[0] == 0.toByte()) {
-            encoded.copyOfRange(1, encoded.size)
-        } else {
-            encoded
-        }
+        val withoutSignByte =
+            if (encoded.size == SECRET_KEY_LENGTH + 1 && encoded[0] == 0.toByte()) {
+                encoded.copyOfRange(1, encoded.size)
+            } else {
+                encoded
+            }
         if (withoutSignByte.isEmpty() || withoutSignByte.size > SECRET_KEY_LENGTH) {
             throw ReallyMeCryptoException.InvalidInput()
         }

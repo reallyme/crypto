@@ -4,23 +4,25 @@
 
 package me.really.crypto
 
+import org.bouncycastle.asn1.sec.SECNamedCurves
 import java.security.ProviderException
 import java.security.SecureRandom
-import kotlin.test.Test
 import kotlin.test.BeforeTest
+import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import org.bouncycastle.asn1.sec.SECNamedCurves
 
 class ReallyMeP521KeyGenerationTest : ReallyMeCryptoTestSupport() {
     @BeforeTest
     fun loadProvider() = loadCryptoProviderForTest()
-    private val generators: List<(SecureRandom) -> Pair<ByteArray, ByteArray>> = listOf(
-        { random -> ReallyMeP521Ecdh.generateKeyPair(random) },
-        { random -> ReallyMeP521Ecdsa.generateKeyPair(random) },
-    )
+
+    private val generators: List<(SecureRandom) -> Pair<ByteArray, ByteArray>> =
+        listOf(
+            { random -> ReallyMeP521Ecdh.generateKeyPair(random) },
+            { random -> ReallyMeP521Ecdsa.generateKeyPair(random) },
+        )
 
     @Test
     fun masksUnusedBitsBeforeRejectionAndClearsAcceptedCandidate() {
@@ -110,10 +112,8 @@ class ReallyMeP521KeyGenerationTest : ReallyMeCryptoTestSupport() {
         }
     }
 
-    private class RecordingRandom(
-        private val values: List<ByteArray>,
-        private val failAfterWrite: Boolean = false,
-    ) : SecureRandom() {
+    private class RecordingRandom(private val values: List<ByteArray>, private val failAfterWrite: Boolean = false) :
+        SecureRandom() {
         var draws: Int = 0
             private set
         var candidate: ByteArray? = null

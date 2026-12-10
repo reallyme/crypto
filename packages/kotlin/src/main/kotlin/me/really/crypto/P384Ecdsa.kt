@@ -4,9 +4,6 @@
 
 package me.really.crypto
 
-import java.math.BigInteger
-import java.security.MessageDigest
-import java.security.SecureRandom
 import org.bouncycastle.asn1.ASN1Integer
 import org.bouncycastle.asn1.DERSequence
 import org.bouncycastle.asn1.sec.SECNamedCurves
@@ -17,6 +14,9 @@ import org.bouncycastle.crypto.params.ECPublicKeyParameters
 import org.bouncycastle.crypto.signers.ECDSASigner
 import org.bouncycastle.crypto.signers.HMacDSAKCalculator
 import org.bouncycastle.math.ec.FixedPointCombMultiplier
+import java.math.BigInteger
+import java.security.MessageDigest
+import java.security.SecureRandom
 
 /**
  * Deterministic P-384 ECDSA over SHA-384 backed by BouncyCastle.
@@ -67,11 +67,12 @@ public object ReallyMeP384Ecdsa {
     public fun verify(signature: ByteArray, message: ByteArray, publicKey: ByteArray) {
         requireStandardSec1PublicKey(publicKey, COMPRESSED_PUBLIC_KEY_LENGTH, UNCOMPRESSED_PUBLIC_KEY_LENGTH)
 
-        val point = try {
-            domain.curve.decodePoint(publicKey)
-        } catch (_: IllegalArgumentException) {
-            throw ReallyMeCryptoException.InvalidInput()
-        }
+        val point =
+            try {
+                domain.curve.decodePoint(publicKey)
+            } catch (_: IllegalArgumentException) {
+                throw ReallyMeCryptoException.InvalidInput()
+            }
         val (r, s) = decodeCanonicalDerSignature(signature)
         val digest = MessageDigest.getInstance("SHA-384").digest(message)
         val verifier = ECDSASigner()

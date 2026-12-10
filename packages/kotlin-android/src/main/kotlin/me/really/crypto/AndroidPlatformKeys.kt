@@ -11,6 +11,7 @@ import android.security.keystore.KeyInfo
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
+import org.bouncycastle.asn1.sec.SECNamedCurves
 import java.math.BigInteger
 import java.security.AlgorithmParameters
 import java.security.GeneralSecurityException
@@ -29,7 +30,6 @@ import java.security.spec.ECParameterSpec
 import java.security.spec.ECPoint
 import java.security.spec.ECPublicKeySpec
 import javax.crypto.KeyAgreement
-import org.bouncycastle.asn1.sec.SECNamedCurves
 
 /**
  * Non-exportable P-256 signing and ECDH keys held by Android Keystore.
@@ -88,9 +88,7 @@ public object ReallyMeAndroidPlatformKeys {
         }
     }
 
-    public fun actualSecurityLevel(
-        privateKeyHandle: ByteArray,
-    ): ReallyMeAndroidPlatformKeySecurityLevel {
+    public fun actualSecurityLevel(privateKeyHandle: ByteArray): ReallyMeAndroidPlatformKeySecurityLevel {
         requirePlatformKeyApi()
         val resolved = resolveHandle(privateKeyHandle)
         return withMappedPlatformErrors {
@@ -147,10 +145,7 @@ public object ReallyMeAndroidPlatformKeys {
         ReallyMeP256Ecdsa.verify(signature, message, publicKey)
     }
 
-    public fun deriveSharedSecret(
-        peerPublicKey: ByteArray,
-        privateKeyHandle: ByteArray,
-    ): ByteArray {
+    public fun deriveSharedSecret(peerPublicKey: ByteArray, privateKeyHandle: ByteArray): ByteArray {
         val agreement = newKeyAgreementOperation(privateKeyHandle)
         return completeKeyAgreementOperation(agreement, peerPublicKey)
     }
@@ -163,10 +158,7 @@ public object ReallyMeAndroidPlatformKeys {
      * SEC1 validation, platform-key conversion, ECDH, and output bounds remain
      * owned by ReallyMe Crypto instead of being copied into each SDK.
      */
-    public fun completeKeyAgreementOperation(
-        agreement: KeyAgreement,
-        peerPublicKey: ByteArray,
-    ): ByteArray {
+    public fun completeKeyAgreementOperation(agreement: KeyAgreement, peerPublicKey: ByteArray): ByteArray {
         // Only an Android Keystore operation can carry the non-exportable key
         // across BiometricPrompt. A software JCA agreement is not equivalent.
         if (agreement.provider.name != ANDROID_KEYSTORE) {
@@ -194,10 +186,11 @@ public object ReallyMeAndroidPlatformKeys {
      */
     public fun newKeyAgreementOperation(privateKeyHandle: ByteArray): KeyAgreement {
         requirePlatformKeyApi()
-        val resolved = resolveHandle(
-            privateKeyHandle,
-            ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT,
-        )
+        val resolved =
+            resolveHandle(
+                privateKeyHandle,
+                ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT,
+            )
         return withMappedPlatformErrors {
             val privateKey = privateKeyEntry(resolved.alias).privateKey
             validatePrivateKey(
@@ -234,17 +227,19 @@ public object ReallyMeAndroidPlatformKeys {
         return withMappedPlatformErrors {
             val store = loadKeyStore()
             val entry = privateKeyEntry(store, resolved.alias)
-            val actualSecurityLevel = inspectPrivateKey(
-                entry.privateKey,
-                resolved.purpose,
-                resolved.actualSecurityLevel,
-            )
-            val chain = store.getCertificateChain(resolved.alias)
-                ?.map { certificate -> certificate.encoded }
-                ?.takeIf { certificates -> certificates.isNotEmpty() }
-                ?: throw ReallyMeCryptoException.ProviderFailure()
+            val actualSecurityLevel =
+                inspectPrivateKey(
+                    entry.privateKey,
+                    resolved.purpose,
+                    resolved.actualSecurityLevel,
+                )
+            val chain =
+                store
+                    .getCertificateChain(resolved.alias)
+                    ?.map { certificate -> certificate.encoded }
+                    ?.takeIf { certificates -> certificates.isNotEmpty() }
+                    ?: throw ReallyMeCryptoException.ProviderFailure()
             ReallyMeAndroidPlatformKeyAttestation(actualSecurityLevel, chain)
         }
     }
-
 }

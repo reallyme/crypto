@@ -22,10 +22,7 @@ public enum class ReallyMeNativeStatus(public val code: Int) {
     INVALID_SIGNATURE(6),
 }
 
-internal class ReallyMeNativeResult(
-    val status: ReallyMeNativeStatus,
-    val bytes: ByteArray,
-) {
+internal class ReallyMeNativeResult(val status: ReallyMeNativeStatus, val bytes: ByteArray) {
     override fun toString(): String = "ReallyMeNativeResult(status=$status, bytes=<redacted>)"
 }
 
@@ -44,8 +41,9 @@ internal fun decodeRustNativeResult(encoded: ByteArray?): ReallyMeNativeResult {
             ((encoded[1].toInt() and 0xff) shl 16) or
             ((encoded[2].toInt() and 0xff) shl 8) or
             (encoded[3].toInt() and 0xff)
-    val status = ReallyMeNativeStatus.entries.firstOrNull { it.code == statusCode }
-        ?: ReallyMeNativeStatus.BACKEND_INTERNAL
+    val status =
+        ReallyMeNativeStatus.entries.firstOrNull { it.code == statusCode }
+            ?: ReallyMeNativeStatus.BACKEND_INTERNAL
     // Error payloads are forbidden by the native contract. Do not duplicate
     // unexpected bytes from a malformed or compromised provider response.
     val payload =

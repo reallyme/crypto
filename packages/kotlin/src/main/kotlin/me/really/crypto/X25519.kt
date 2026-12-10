@@ -4,9 +4,9 @@
 
 package me.really.crypto
 
-import java.security.SecureRandom
 import org.bouncycastle.crypto.params.X25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.X25519PublicKeyParameters
+import java.security.SecureRandom
 
 /**
  * X25519 key agreement backed by BouncyCastle.

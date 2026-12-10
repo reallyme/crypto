@@ -20,7 +20,9 @@ public object ReallyMeXWing {
     public fun derivePublicKey(algorithm: ReallyMeKemAlgorithm, secretKey: ByteArray): ByteArray {
         requireAlgorithm(algorithm)
         requireLength(secretKey, SECRET_KEY_LENGTH)
-        val (publicKey, ownedSecret) = ReallyMeRustProtocols.kemKeyPair(algorithm, secretKey, PUBLIC_KEY_LENGTH, SECRET_KEY_LENGTH)
+        val (publicKey, ownedSecret) =
+            ReallyMeRustProtocols
+                .kemKeyPair(algorithm, secretKey, PUBLIC_KEY_LENGTH, SECRET_KEY_LENGTH)
         ownedSecret.fill(0)
         return publicKey
     }

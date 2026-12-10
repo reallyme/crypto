@@ -5,48 +5,48 @@
 package me.really.crypto.conformance
 
 import fr.acinq.secp256k1.Secp256k1
-import java.math.BigInteger
-import java.nio.file.Files
-import java.security.GeneralSecurityException
-import java.util.Arrays
-import java.security.MessageDigest
-import java.security.KeyFactory
-import java.security.Signature
-import java.security.spec.MGF1ParameterSpec
-import java.security.spec.PSSParameterSpec
-import java.security.spec.RSAPublicKeySpec
-import javax.crypto.Cipher
-import javax.crypto.Mac
-import javax.crypto.SecretKeyFactory
-import org.bouncycastle.asn1.sec.SECNamedCurves
 import org.bouncycastle.asn1.ASN1Integer
 import org.bouncycastle.asn1.ASN1Sequence
-import org.bouncycastle.crypto.agreement.X25519Agreement
+import org.bouncycastle.asn1.sec.SECNamedCurves
 import org.bouncycastle.crypto.Digest
+import org.bouncycastle.crypto.agreement.X25519Agreement
 import org.bouncycastle.crypto.digests.SHA256Digest
 import org.bouncycastle.crypto.digests.SHA384Digest
-import org.bouncycastle.crypto.digests.SHA512Digest
 import org.bouncycastle.crypto.digests.SHA3Digest
+import org.bouncycastle.crypto.digests.SHA512Digest
 import org.bouncycastle.crypto.digests.SHAKEDigest
+import org.bouncycastle.crypto.generators.HKDFBytesGenerator
 import org.bouncycastle.crypto.kems.MLKEMExtractor
 import org.bouncycastle.crypto.kems.MLKEMGenerator
 import org.bouncycastle.crypto.macs.KMAC
-import org.bouncycastle.crypto.generators.HKDFBytesGenerator
-import org.bouncycastle.crypto.params.HKDFParameters
 import org.bouncycastle.crypto.params.ECDomainParameters
 import org.bouncycastle.crypto.params.ECPublicKeyParameters
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters
-import org.bouncycastle.crypto.params.X25519PrivateKeyParameters
-import org.bouncycastle.crypto.params.X25519PublicKeyParameters
-import org.bouncycastle.crypto.signers.Ed25519Signer
-import org.bouncycastle.crypto.signers.ECDSASigner
+import org.bouncycastle.crypto.params.HKDFParameters
 import org.bouncycastle.crypto.params.MLDSAParameters
 import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters
 import org.bouncycastle.crypto.params.MLKEMParameters
 import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
 import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
+import org.bouncycastle.crypto.params.X25519PrivateKeyParameters
+import org.bouncycastle.crypto.params.X25519PublicKeyParameters
+import org.bouncycastle.crypto.signers.ECDSASigner
+import org.bouncycastle.crypto.signers.Ed25519Signer
 import org.bouncycastle.crypto.signers.MLDSASigner
+import java.math.BigInteger
+import java.nio.file.Files
+import java.security.GeneralSecurityException
+import java.security.KeyFactory
+import java.security.MessageDigest
+import java.security.Signature
+import java.security.spec.MGF1ParameterSpec
+import java.security.spec.PSSParameterSpec
+import java.security.spec.RSAPublicKeySpec
+import java.util.Arrays
+import javax.crypto.Cipher
+import javax.crypto.Mac
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.PBEKeySpec
@@ -180,7 +180,10 @@ internal class VectorConformanceTest : VectorConformanceTestSupport() {
         try {
             assertEquals("KMAC256", vector.requiredString("alg"))
             val kmac = KMAC(256, customization)
-            kmac.init(org.bouncycastle.crypto.params.KeyParameter(key))
+            kmac.init(
+                org.bouncycastle.crypto.params
+                    .KeyParameter(key),
+            )
             kmac.update(context, 0, context.size)
             val out = ByteArray(outputLength)
             kmac.doFinal(out, 0, outputLength)
@@ -427,14 +430,18 @@ internal class VectorConformanceTest : VectorConformanceTestSupport() {
                 BouncyCastleVectors.deriveP256PublicKey(secretKey, compressed = true).contentEquals(expectedCompressed),
             )
             assertTrue(
-                BouncyCastleVectors.deriveP256PublicKey(secretKey, compressed = false).contentEquals(expectedUncompressed),
+                BouncyCastleVectors
+                    .deriveP256PublicKey(secretKey, compressed = false)
+                    .contentEquals(expectedUncompressed),
             )
             assertTrue(
-                BouncyCastleVectors.deriveP256PublicKey(peerSecretKey, compressed = true)
+                BouncyCastleVectors
+                    .deriveP256PublicKey(peerSecretKey, compressed = true)
                     .contentEquals(expectedPeerCompressed),
             )
             assertTrue(
-                BouncyCastleVectors.deriveP256PublicKey(peerSecretKey, compressed = false)
+                BouncyCastleVectors
+                    .deriveP256PublicKey(peerSecretKey, compressed = false)
                     .contentEquals(expectedPeerUncompressed),
             )
             val sharedSecret = BouncyCastleVectors.deriveP256SharedSecret(secretKey, expectedPeerCompressed)
@@ -466,11 +473,13 @@ internal class VectorConformanceTest : VectorConformanceTestSupport() {
 
         try {
             assertTrue(
-                BouncyCastleVectors.deriveSec1PublicKey(curveName, secretKey, compressed = true)
+                BouncyCastleVectors
+                    .deriveSec1PublicKey(curveName, secretKey, compressed = true)
                     .contentEquals(expectedCompressed),
             )
             assertTrue(
-                BouncyCastleVectors.deriveSec1PublicKey(curveName, secretKey, compressed = false)
+                BouncyCastleVectors
+                    .deriveSec1PublicKey(curveName, secretKey, compressed = false)
                     .contentEquals(expectedUncompressed),
             )
             assertTrue(BouncyCastleVectors.verifySec1Ecdsa(curveName, expectedCompressed, message, signature))
@@ -554,8 +563,10 @@ internal class VectorConformanceTest : VectorConformanceTestSupport() {
     @Test
     fun manifestDeclaresKotlinBouncyCastleExecutableCoverage() {
         val manifest = JsonObject.parse(readVector("manifest.json"))
-        val lane = manifest.requiredObjectArray("runtime_lanes")
-            .first { it.requiredString("name") == "kotlin-native-jvm" }
+        val lane =
+            manifest
+                .requiredObjectArray("runtime_lanes")
+                .first { it.requiredString("name") == "kotlin-native-jvm" }
 
         assertEquals("executable", lane.requiredString("status"))
         assertEquals(
@@ -615,5 +626,4 @@ internal class VectorConformanceTest : VectorConformanceTestSupport() {
         assertContains(notes, "Bouncy Castle bcprov-jdk18on 1.86")
         assertContains(notes, "--rerun-tasks")
     }
-
 }

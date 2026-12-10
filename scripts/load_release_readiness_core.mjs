@@ -7,7 +7,7 @@ import { registerHooks } from "node:module";
 import { readBoundedFile } from "./read_bounded_file.mjs";
 
 const MAX_CORE_BYTES = 262_144;
-const CORE_SHA256 = "3fd1374dd3ab480aa74825b32bba2a0541ec7692c366a4c201e7039a52e20fe4";
+const CORE_SHA256 = "37109f53b6420bc5fc88319c165254bf85e88364485a6557a356e10c0c74aafc";
 
 export class ReadinessCoreError extends Error {
   constructor() {

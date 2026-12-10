@@ -48,12 +48,13 @@ public object ReallyMeMlDsa {
         ReallyMeRustProtocols.verify(algorithm, publicKey, message, signature)
     }
 
-    private fun suite(algorithm: ReallyMeSignatureAlgorithm): MlDsaSuite = when (algorithm) {
-        ReallyMeSignatureAlgorithm.ML_DSA_44 -> MlDsaSuite(1_312, 2_420)
-        ReallyMeSignatureAlgorithm.ML_DSA_65 -> MlDsaSuite(1_952, 3_309)
-        ReallyMeSignatureAlgorithm.ML_DSA_87 -> MlDsaSuite(2_592, 4_627)
-        else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-    }
+    private fun suite(algorithm: ReallyMeSignatureAlgorithm): MlDsaSuite =
+        when (algorithm) {
+            ReallyMeSignatureAlgorithm.ML_DSA_44 -> MlDsaSuite(1_312, 2_420)
+            ReallyMeSignatureAlgorithm.ML_DSA_65 -> MlDsaSuite(1_952, 3_309)
+            ReallyMeSignatureAlgorithm.ML_DSA_87 -> MlDsaSuite(2_592, 4_627)
+            else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
+        }
 
     private fun requireLength(bytes: ByteArray, length: Int) {
         if (bytes.size != length) throw ReallyMeCryptoException.InvalidInput()

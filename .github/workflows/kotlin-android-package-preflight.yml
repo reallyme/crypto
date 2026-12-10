@@ -56,7 +56,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
           path: .release-readiness
           persist-credentials: false
 
@@ -148,7 +148,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
           path: .release-readiness
           persist-credentials: false
 
@@ -201,7 +201,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
           path: .release-readiness
           persist-credentials: false
 
@@ -250,7 +250,7 @@ jobs:
 
       - name: Test and publish to Maven local
         working-directory: packages/kotlin
-        run: ./gradlew --dependency-verification strict test publishMavenPublicationToLocalReleaseRepository -Preallyme.crypto.nativeResourcesDir=${{ github.workspace }}/build/kotlin-native-resources -Preallyme.crypto.requireFullNativeResources=true
+        run: ./gradlew --dependency-verification strict check publishMavenPublicationToLocalReleaseRepository -Preallyme.crypto.nativeResourcesDir=${{ github.workspace }}/build/kotlin-native-resources -Preallyme.crypto.requireFullNativeResources=true
 
       - name: Stage versioned JVM publication
         run: node scripts/stage_maven_publications.mjs jvm packages/kotlin/build/repos/releases "$RELEASE_VERSION" "$RUNNER_TEMP/maven-jvm"
@@ -325,7 +325,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: a7af720ced150139e99c8655d160c89c25ee6fdc
+          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
           path: .release-readiness
           persist-credentials: false
 
@@ -361,7 +361,7 @@ jobs:
         run: node scripts/write_native_manifest.mjs build/android-jniLibs build/android-native-assets/reallyme-crypto/native-manifest.json
 
       - name: Build Android AAR
-        run: packages/kotlin-android/gradlew --dependency-verification strict -p packages/kotlin-android verifyAndroidJniLibs bundleReleaseAar verifyReleaseAarContainsJniLibs publishAndroidReleasePublicationToLocalReleaseRepository -Preallyme.crypto.androidJniLibsDir=${{ github.workspace }}/build/android-jniLibs -Preallyme.crypto.androidNativeAssetsDir=${{ github.workspace }}/build/android-native-assets -Preallyme.crypto.requireAndroidJniLibs=true
+        run: packages/kotlin-android/gradlew --dependency-verification strict -p packages/kotlin-android ktlintCheck verifyAndroidJniLibs bundleReleaseAar verifyReleaseAarContainsJniLibs publishAndroidReleasePublicationToLocalReleaseRepository -Preallyme.crypto.androidJniLibsDir=${{ github.workspace }}/build/android-jniLibs -Preallyme.crypto.androidNativeAssetsDir=${{ github.workspace }}/build/android-native-assets -Preallyme.crypto.requireAndroidJniLibs=true
 
       - name: Stage versioned Android publication
         run: node scripts/stage_maven_publications.mjs android packages/kotlin-android/build/repos/releases "$RELEASE_VERSION" "$RUNNER_TEMP/maven-android"

@@ -5,48 +5,48 @@
 package me.really.crypto.conformance
 
 import fr.acinq.secp256k1.Secp256k1
-import java.math.BigInteger
-import java.nio.file.Files
-import java.security.GeneralSecurityException
-import java.util.Arrays
-import java.security.MessageDigest
-import java.security.KeyFactory
-import java.security.Signature
-import java.security.spec.MGF1ParameterSpec
-import java.security.spec.PSSParameterSpec
-import java.security.spec.RSAPublicKeySpec
-import javax.crypto.Cipher
-import javax.crypto.Mac
-import javax.crypto.SecretKeyFactory
-import org.bouncycastle.asn1.sec.SECNamedCurves
 import org.bouncycastle.asn1.ASN1Integer
 import org.bouncycastle.asn1.ASN1Sequence
-import org.bouncycastle.crypto.agreement.X25519Agreement
+import org.bouncycastle.asn1.sec.SECNamedCurves
 import org.bouncycastle.crypto.Digest
+import org.bouncycastle.crypto.agreement.X25519Agreement
 import org.bouncycastle.crypto.digests.SHA256Digest
 import org.bouncycastle.crypto.digests.SHA384Digest
-import org.bouncycastle.crypto.digests.SHA512Digest
 import org.bouncycastle.crypto.digests.SHA3Digest
+import org.bouncycastle.crypto.digests.SHA512Digest
 import org.bouncycastle.crypto.digests.SHAKEDigest
+import org.bouncycastle.crypto.generators.HKDFBytesGenerator
 import org.bouncycastle.crypto.kems.MLKEMExtractor
 import org.bouncycastle.crypto.kems.MLKEMGenerator
 import org.bouncycastle.crypto.macs.KMAC
-import org.bouncycastle.crypto.generators.HKDFBytesGenerator
-import org.bouncycastle.crypto.params.HKDFParameters
 import org.bouncycastle.crypto.params.ECDomainParameters
 import org.bouncycastle.crypto.params.ECPublicKeyParameters
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters
-import org.bouncycastle.crypto.params.X25519PrivateKeyParameters
-import org.bouncycastle.crypto.params.X25519PublicKeyParameters
-import org.bouncycastle.crypto.signers.Ed25519Signer
-import org.bouncycastle.crypto.signers.ECDSASigner
+import org.bouncycastle.crypto.params.HKDFParameters
 import org.bouncycastle.crypto.params.MLDSAParameters
 import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters
 import org.bouncycastle.crypto.params.MLKEMParameters
 import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
 import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
+import org.bouncycastle.crypto.params.X25519PrivateKeyParameters
+import org.bouncycastle.crypto.params.X25519PublicKeyParameters
+import org.bouncycastle.crypto.signers.ECDSASigner
+import org.bouncycastle.crypto.signers.Ed25519Signer
 import org.bouncycastle.crypto.signers.MLDSASigner
+import java.math.BigInteger
+import java.nio.file.Files
+import java.security.GeneralSecurityException
+import java.security.KeyFactory
+import java.security.MessageDigest
+import java.security.Signature
+import java.security.spec.MGF1ParameterSpec
+import java.security.spec.PSSParameterSpec
+import java.security.spec.RSAPublicKeySpec
+import java.util.Arrays
+import javax.crypto.Cipher
+import javax.crypto.Mac
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.PBEKeySpec
@@ -61,11 +61,12 @@ import kotlin.test.assertTrue
 
 internal fun readVector(name: String): String {
     val configured = System.getProperty("reallyme.crypto.vectors.dir")
-    val vectorsDir = if (configured.isNullOrBlank()) {
-        Path("../../../../vectors")
-    } else {
-        Path(configured)
-    }
+    val vectorsDir =
+        if (configured.isNullOrBlank()) {
+            Path("../../../../vectors")
+        } else {
+            Path(configured)
+        }
     return Files.readString(vectorsDir.resolve(name))
 }
 
@@ -99,11 +100,16 @@ internal fun sha3_256(input: ByteArray): ByteArray {
 internal object Base64Url {
     fun decode(value: String): ByteArray {
         require(value.all { it.isLetterOrDigit() || it == '-' || it == '_' })
-        return java.util.Base64.getUrlDecoder().decode(value)
+        return java.util.Base64
+            .getUrlDecoder()
+            .decode(value)
     }
 
     fun encode(value: ByteArray): String =
-        java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(value)
+        java.util.Base64
+            .getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(value)
 }
 
 internal data class KotlinJwkSpec(
@@ -124,13 +130,19 @@ internal object KotlinJwk {
             val uncompressed = BouncyCastleVectors.decompressEcPublicKey(curveName(alg), publicKey)
             val x = Base64Url.encode(uncompressed.copyOfRange(1, 33))
             val y = Base64Url.encode(uncompressed.copyOfRange(33, 65))
-            """{"alg":${jsonString(spec.alg)},"crv":${jsonString(spec.crv)},"kty":"EC","use":"sig","x":${jsonString(x)},"y":${jsonString(y)}}"""
+            """{"alg":${jsonString(spec.alg)},"crv":${jsonString(spec.crv)},"kty":"EC","use":"sig","x":${jsonString(x)},"y":${jsonString(
+                y,
+            )}}"""
         } else {
             val encodedPublicKey = Base64Url.encode(publicKey)
             if (spec.kty == "AKP") {
-                """{"alg":${jsonString(spec.alg)},"kty":"AKP","pub":${jsonString(encodedPublicKey)},"use":${jsonString(spec.keyUse)}}"""
+                """{"alg":${jsonString(spec.alg)},"kty":"AKP","pub":${jsonString(encodedPublicKey)},"use":${jsonString(
+                    spec.keyUse,
+                )}}"""
             } else {
-                """{"alg":${jsonString(spec.alg)},"crv":${jsonString(spec.crv)},"kty":"OKP","use":${jsonString(spec.keyUse)},"x":${jsonString(encodedPublicKey)}}"""
+                """{"alg":${jsonString(spec.alg)},"crv":${jsonString(spec.crv)},"kty":"OKP","use":${jsonString(
+                    spec.keyUse,
+                )},"x":${jsonString(encodedPublicKey)}}"""
             }
         }
     }
@@ -144,42 +156,45 @@ internal object KotlinJwk {
         require(jwk.requiredString("alg") == spec.alg)
         require(jwk.requiredString("use") == spec.keyUse)
 
-        val publicKey = if (spec.kty == "EC") {
-            BouncyCastleVectors.compressEcPublicKey(
-                curveName(keyIdentifier),
-                Base64Url.decode(jwk.requiredString("x")),
-                Base64Url.decode(jwk.requiredString("y")),
-            )
-        } else if (spec.kty == "AKP") {
-            Base64Url.decode(jwk.requiredString("pub"))
-        } else {
-            Base64Url.decode(jwk.requiredString("x"))
-        }
+        val publicKey =
+            if (spec.kty == "EC") {
+                BouncyCastleVectors.compressEcPublicKey(
+                    curveName(keyIdentifier),
+                    Base64Url.decode(jwk.requiredString("x")),
+                    Base64Url.decode(jwk.requiredString("y")),
+                )
+            } else if (spec.kty == "AKP") {
+                Base64Url.decode(jwk.requiredString("pub"))
+            } else {
+                Base64Url.decode(jwk.requiredString("x"))
+            }
         require(publicKey.size == spec.publicKeyLength)
         return ParsedKotlinJwk(keyIdentifier, publicKey)
     }
 
-    private fun spec(alg: String): KotlinJwkSpec = when (alg) {
-        "Ed25519" -> KotlinJwkSpec("EdDSA", "Ed25519", "OKP", "sig", 32)
-        "X25519" -> KotlinJwkSpec("ECDH-ES", "X25519", "OKP", "enc", 32)
-        "P-256" -> KotlinJwkSpec("ES256", "P-256", "EC", "sig", 33)
-        "secp256k1" -> KotlinJwkSpec("ES256K", "secp256k1", "EC", "sig", 33)
-        "ML-DSA-44" -> KotlinJwkSpec(alg, alg, "AKP", "sig", 1_312)
-        "ML-DSA-65" -> KotlinJwkSpec(alg, alg, "AKP", "sig", 1_952)
-        "ML-DSA-87" -> KotlinJwkSpec(alg, alg, "AKP", "sig", 2_592)
-        "ML-KEM-512" -> KotlinJwkSpec(alg, alg, "AKP", "enc", 800)
-        "ML-KEM-768" -> KotlinJwkSpec(alg, alg, "AKP", "enc", 1_184)
-        "ML-KEM-1024" -> KotlinJwkSpec(alg, alg, "AKP", "enc", 1_568)
-        "SLH-DSA-SHA2-128s" -> KotlinJwkSpec(alg, alg, "AKP", "sig", 32)
-        "X-Wing-768" -> KotlinJwkSpec(alg, alg, "AKP", "enc", 1_216)
-        else -> error("unsupported JWK algorithm")
-    }
+    private fun spec(alg: String): KotlinJwkSpec =
+        when (alg) {
+            "Ed25519" -> KotlinJwkSpec("EdDSA", "Ed25519", "OKP", "sig", 32)
+            "X25519" -> KotlinJwkSpec("ECDH-ES", "X25519", "OKP", "enc", 32)
+            "P-256" -> KotlinJwkSpec("ES256", "P-256", "EC", "sig", 33)
+            "secp256k1" -> KotlinJwkSpec("ES256K", "secp256k1", "EC", "sig", 33)
+            "ML-DSA-44" -> KotlinJwkSpec(alg, alg, "AKP", "sig", 1_312)
+            "ML-DSA-65" -> KotlinJwkSpec(alg, alg, "AKP", "sig", 1_952)
+            "ML-DSA-87" -> KotlinJwkSpec(alg, alg, "AKP", "sig", 2_592)
+            "ML-KEM-512" -> KotlinJwkSpec(alg, alg, "AKP", "enc", 800)
+            "ML-KEM-768" -> KotlinJwkSpec(alg, alg, "AKP", "enc", 1_184)
+            "ML-KEM-1024" -> KotlinJwkSpec(alg, alg, "AKP", "enc", 1_568)
+            "SLH-DSA-SHA2-128s" -> KotlinJwkSpec(alg, alg, "AKP", "sig", 32)
+            "X-Wing-768" -> KotlinJwkSpec(alg, alg, "AKP", "enc", 1_216)
+            else -> error("unsupported JWK algorithm")
+        }
 
-    private fun curveName(alg: String): String = when (alg) {
-        "P-256" -> "secp256r1"
-        "secp256k1" -> "secp256k1"
-        else -> error("unsupported EC JWK algorithm")
-    }
+    private fun curveName(alg: String): String =
+        when (alg) {
+            "P-256" -> "secp256r1"
+            "secp256k1" -> "secp256k1"
+            else -> error("unsupported EC JWK algorithm")
+        }
 
     private fun jsonString(value: String): String =
         buildString {
@@ -201,22 +216,18 @@ internal object KotlinJwk {
 }
 
 internal class JsonObject private constructor(private val fields: Map<String, Any?>) {
-    fun requiredString(name: String): String =
-        fields[name] as? String ?: error("missing string field $name")
+    fun requiredString(name: String): String = fields[name] as? String ?: error("missing string field $name")
 
-    fun optionalString(name: String): String? =
-        fields[name] as? String
+    fun optionalString(name: String): String? = fields[name] as? String
 
-    fun requiredLong(name: String): Long =
-        fields[name] as? Long ?: error("missing number field $name")
+    fun requiredLong(name: String): Long = fields[name] as? Long ?: error("missing number field $name")
 
     fun requiredStringArray(name: String): List<String> =
         (fields[name] as? List<*>)?.map { it as? String ?: error("invalid string array $name") }
             ?: error("missing string array $name")
 
-    fun requiredObject(name: String): JsonObject {
-        return JsonObject(requireStringKeyedMap(fields[name], "missing object field $name"))
-    }
+    fun requiredObject(name: String): JsonObject =
+        JsonObject(requireStringKeyedMap(fields[name], "missing object field $name"))
 
     fun requiredObjectArray(name: String): List<JsonObject> =
         (fields[name] as? List<*>)?.map {

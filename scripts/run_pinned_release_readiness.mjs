@@ -10,15 +10,15 @@ import { fileURLToPath } from "node:url";
 
 // The upstream core and this repository's policy checker are separate inputs.
 // Pinning both makes an unreviewed policy edit fail before the checker runs.
-const RELEASE_READINESS_COMMIT = "a7af720ced150139e99c8655d160c89c25ee6fdc";
+const RELEASE_READINESS_COMMIT = "edded9c6625f9fca72dd523fa900989e261f8a5d";
 const RELEASE_READINESS_CORE_SHA256 =
-  "3fd1374dd3ab480aa74825b32bba2a0541ec7692c366a4c201e7039a52e20fe4";
+  "37109f53b6420bc5fc88319c165254bf85e88364485a6557a356e10c0c74aafc";
 const LOCAL_CHECKER_SHA256 =
-  "01dcb6bbc24ed7cce0ee5c6dfaca66c4e5b56522a0422f5d1b6cef5217d42b70";
+  "6a2efb273be567f221a1519e3676eed5ab32cf88d336bfee25d412002a6290f9";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
-  ["scripts/load_release_readiness_core.mjs", "8d614d115fcb9812ef19232d92b3bb00b2b4a9a4058285e65eff0ba9db7130df"],
+  ["scripts/load_release_readiness_core.mjs", "e6898ccb716f2eef3b8c9e32bff3d39fc566f8df16dab4f32c76da4fddacb013"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
   ["scripts/generate_protobuf.mjs", "c8705683a9580fb0ea7ace260e494abea854e445599ae63cf92018b682bb4878"],
   ["scripts/check_local_proto_tools.mjs", "2ccad584092a3ee383e846aa3cb87880b83db642807d42ff895d223ce4d7f0d1"],

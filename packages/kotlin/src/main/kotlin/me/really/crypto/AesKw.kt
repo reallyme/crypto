@@ -27,11 +27,7 @@ public object ReallyMeAesKw {
     private const val TRANSFORMATION = "AESWrap"
     private const val KEY_ALGORITHM = "AES"
 
-    public fun wrapKey(
-        algorithm: ReallyMeKeyWrapAlgorithm,
-        wrappingKey: ByteArray,
-        keyToWrap: ByteArray,
-    ): ByteArray {
+    public fun wrapKey(algorithm: ReallyMeKeyWrapAlgorithm, wrappingKey: ByteArray, keyToWrap: ByteArray): ByteArray {
         validateWrappingKey(algorithm, wrappingKey)
         validateKeyData(keyToWrap)
 
@@ -59,13 +55,14 @@ public object ReallyMeAesKw {
         validateWrappingKey(algorithm, wrappingKey)
         validateWrappedKey(wrappedKey)
 
-        val cipher = try {
-            ReallyMeJceProviders.bouncyCastleCipher(TRANSFORMATION).also { cipher ->
-                cipher.init(Cipher.UNWRAP_MODE, SecretKeySpec(wrappingKey, KEY_ALGORITHM))
+        val cipher =
+            try {
+                ReallyMeJceProviders.bouncyCastleCipher(TRANSFORMATION).also { cipher ->
+                    cipher.init(Cipher.UNWRAP_MODE, SecretKeySpec(wrappingKey, KEY_ALGORITHM))
+                }
+            } catch (_: GeneralSecurityException) {
+                throw ReallyMeCryptoException.ProviderFailure()
             }
-        } catch (_: GeneralSecurityException) {
-            throw ReallyMeCryptoException.ProviderFailure()
-        }
         return try {
             val key = cipher.unwrap(wrappedKey, KEY_ALGORITHM, Cipher.SECRET_KEY)
             val encoded = key.encoded ?: throw ReallyMeCryptoException.ProviderFailure()
