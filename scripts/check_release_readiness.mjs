@@ -190,7 +190,7 @@ const buffaVersion = "0.1.3";
 const releaseReadinessCommit = "edded9c6625f9fca72dd523fa900989e261f8a5d";
 const releaseReadinessCommand = "node scripts/run_pinned_release_readiness.mjs";
 const gradleWrapperValidationAction =
-  "gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c";
+  "gradle/actions/wrapper-validation@9de80aa3c95575db3e2f0b073e31fbed0151b9b6";
 const checkerModes = new Set([
   "--generated-freshness", "--release-packages", "--ci-policy",
   "--typescript-source", "--swift-source", "--kotlin-source",
