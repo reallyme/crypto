@@ -15,18 +15,36 @@ from scripts import verify_gradle_checksum_provenance as provenance
 
 
 class ProvenanceTests(unittest.TestCase):
+    def test_published_maven_file_is_used_for_gradle_runtime_aliases(self):
+        digest = "0" * 64
+        cases = (
+            ("com.github.ajalt.clikt", "clikt-core-jvm", "5.2.1", "clikt-jvm-5.2.1.jar",
+             "clikt-core-jvm-5.2.1.jar"),
+            ("one.util", "streamex", "0.7.2", "streamex-0.7.2.multi-release-jar",
+             "streamex-0.7.2.jar"),
+        )
+        for group, artifact, version, variant, published in cases:
+            with self.subTest(variant=variant):
+                item = ((group, artifact, version, variant), digest)
+                response = subprocess.CompletedProcess(args=(), returncode=0, stdout=digest, stderr="")
+                with patch.object(provenance.subprocess, "run", return_value=response) as fetch:
+                    status, _, _ = provenance.verify(item)
+                self.assertEqual(status, "match-sha256")
+                self.assertTrue(fetch.call_args.args[0][-1].endswith(f"/{published}.sha256"))
+
     def test_tooling_inventory_includes_plugin_jars_and_aars_once(self):
         artifacts = {
             ("example.org", "plugin", "1.0", "plugin-1.0.jar"): "0" * 64,
             ("example.org", "plugin", "1.0", "plugin-1.0-linux.jar"): "1" * 64,
             ("example.org", "android", "2.0", "android-2.0.aar"): "2" * 64,
             ("example.org", "metadata", "3.0", "metadata-3.0.pom"): "3" * 64,
+            ("example.org", "stream", "3.0", "stream-3.0.multi-release-jar"): "6" * 64,
             ("example.org", "sources", "4.0", "sources-4.0-sources.jar"): "4" * 64,
             ("example.org", "docs", "5.0", "docs-5.0-javadoc.jar"): "5" * 64,
         }
         self.assertEqual(
             provenance.tooling_records(artifacts),
-            "example.org:android:2.0=buildTooling\nexample.org:plugin:1.0=buildTooling\n",
+            "example.org:android:2.0=buildTooling\nexample.org:plugin:1.0=buildTooling\nexample.org:stream:3.0=buildTooling\n",
         )
 
     def test_tooling_inventory_rejects_empty_executable_dependencies(self):

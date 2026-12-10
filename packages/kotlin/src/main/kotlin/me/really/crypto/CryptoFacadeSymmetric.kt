@@ -85,23 +85,14 @@ internal object ReallyMeCryptoSymmetricFacade {
                 ReallyMeRustAead.openXChaCha20Poly1305(key, nonce, aad, ciphertextWithTag)
         }
 
-    internal fun authenticate(
-        algorithm: ReallyMeMacAlgorithm,
-        key: ByteArray,
-        message: ByteArray,
-    ): ByteArray =
+    internal fun authenticate(algorithm: ReallyMeMacAlgorithm, key: ByteArray, message: ByteArray): ByteArray =
         when (algorithm) {
             ReallyMeMacAlgorithm.HMAC_SHA256 -> ReallyMeHmac.authenticateSha256(key, message)
             ReallyMeMacAlgorithm.HMAC_SHA384 -> ReallyMeHmac.authenticateSha384(key, message)
             ReallyMeMacAlgorithm.HMAC_SHA512 -> ReallyMeHmac.authenticateSha512(key, message)
         }
 
-    internal fun verifyMac(
-        algorithm: ReallyMeMacAlgorithm,
-        tag: ByteArray,
-        key: ByteArray,
-        message: ByteArray,
-    ) {
+    internal fun verifyMac(algorithm: ReallyMeMacAlgorithm, tag: ByteArray, key: ByteArray, message: ByteArray) {
         when (algorithm) {
             ReallyMeMacAlgorithm.HMAC_SHA256 -> ReallyMeHmac.verifySha256(tag, key, message)
             ReallyMeMacAlgorithm.HMAC_SHA384 -> ReallyMeHmac.verifySha384(tag, key, message)
@@ -130,11 +121,8 @@ internal object ReallyMeCryptoSymmetricFacade {
             -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
         }
 
-    internal fun deriveArgon2id(
-        kdfVersion: UInt,
-        secret: ByteArray,
-        salt: ByteArray,
-    ): ByteArray = ReallyMeArgon2id.deriveKey(kdfVersion, secret, salt)
+    internal fun deriveArgon2id(kdfVersion: UInt, secret: ByteArray, salt: ByteArray): ByteArray =
+        ReallyMeArgon2id.deriveKey(kdfVersion, secret, salt)
 
     internal fun deriveHkdf(
         algorithm: ReallyMeKdfAlgorithm,
@@ -228,5 +216,4 @@ internal object ReallyMeCryptoSymmetricFacade {
             ReallyMeKeyWrapAlgorithm.AES_256_KW,
             -> ReallyMeAesKw.unwrapKey(algorithm, wrappingKey, wrappedKey)
         }
-
 }

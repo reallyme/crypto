@@ -5,6 +5,17 @@
 package me.really.crypto
 
 import com.google.protobuf.ByteString
+import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
+import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
+import me.really.crypto.v1.CryptoErrorReason
+import me.really.crypto.v1.CryptoOperationRequest
+import me.really.crypto.v1.CryptoOperationResponse
+import me.really.crypto.v1.CryptoShakeExpandRequest
+import me.really.crypto.v1.ShakeAlgorithm
+import org.bouncycastle.asn1.ASN1Encodable
+import org.bouncycastle.asn1.DEROctetString
+import org.bouncycastle.asn1.DERSequence
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.math.BigInteger
 import java.nio.file.Files
 import java.nio.file.Path
@@ -19,38 +30,37 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
-import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
-import me.really.crypto.v1.CryptoErrorReason
-import me.really.crypto.v1.CryptoOperationRequest
-import me.really.crypto.v1.CryptoOperationResponse
-import me.really.crypto.v1.CryptoShakeExpandRequest
-import me.really.crypto.v1.ShakeAlgorithm
-import org.bouncycastle.asn1.ASN1Encodable
-import org.bouncycastle.asn1.DEROctetString
-import org.bouncycastle.asn1.DERSequence
-import org.junit.jupiter.api.Assumptions.assumeTrue
 
 class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
     @Test
     fun shakeExpansionThroughTheGeneratedOperation() {
         loadCryptoProviderForTest()
+
         fun run(algorithm: Int, length: Int?): CryptoOperationResponse {
-            val expand = CryptoShakeExpandRequest.newBuilder()
-                .setAlgorithmValue(algorithm)
-                .setInput(ByteString.copyFromUtf8("abc"))
+            val expand =
+                CryptoShakeExpandRequest
+                    .newBuilder()
+                    .setAlgorithmValue(algorithm)
+                    .setInput(ByteString.copyFromUtf8("abc"))
             if (length != null) expand.setOutputLength(length)
             val request = CryptoOperationRequest.newBuilder().setShakeExpand(expand).build()
             return CryptoOperationResponse.parseFrom(ReallyMeCrypto.processOperationResponse(request.toByteArray()))
         }
-        val vectors = listOf(
-            ShakeAlgorithm.SHAKE_ALGORITHM_SHAKE128 to "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8",
-            ShakeAlgorithm.SHAKE_ALGORITHM_SHAKE256 to "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739",
-        )
+        val vectors =
+            listOf(
+                ShakeAlgorithm.SHAKE_ALGORITHM_SHAKE128 to
+                    "5881092dd818bf5cf8a3ddb793fbcba74097d5c526a6d35f97b83351940f2cc8",
+                ShakeAlgorithm.SHAKE_ALGORITHM_SHAKE256 to
+                    "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739",
+            )
         for ((algorithm, expected) in vectors) {
             val response = run(algorithm.number, 32)
             assertEquals(algorithm, response.result.shakeExpand.algorithm)
-            assertContentEquals(bytes(expected), response.result.shakeExpand.output.toByteArray())
+            assertContentEquals(
+                bytes(expected),
+                response.result.shakeExpand.output
+                    .toByteArray(),
+            )
         }
         val shake128 = ShakeAlgorithm.SHAKE_ALGORITHM_SHAKE128.number
         val empty = run(shake128, 0).result.shakeExpand
@@ -64,12 +74,18 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
             bytes("d694c48f77c24e42cbda2b9b811c3b28506b3a4df1aa1b594072331472789ecc"),
             ReallyMeDigest.sha256(maximum.output.toByteArray()),
         )
-        assertEquals(CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PARAMETER, run(shake128, null).error.primitive.reason)
+        assertEquals(
+            CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PARAMETER,
+            run(shake128, null).error.primitive.reason,
+        )
         assertEquals(
             CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
             run(shake128, maximumWidth + 1).error.primitive.reason,
         )
-        assertEquals(CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_ALGORITHM, run(1234, 32).error.provider.reason)
+        assertEquals(
+            CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_ALGORITHM,
+            run(1234, 32).error.provider.reason,
+        )
     }
 
     @Test
@@ -79,11 +95,12 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
         val aad = byteArrayOf(0x63)
 
         for (algorithm in ReallyMeAeadAlgorithm.entries) {
-            val keyLength = when (algorithm) {
-                ReallyMeAeadAlgorithm.AES_128_GCM -> 16
-                ReallyMeAeadAlgorithm.AES_192_GCM -> 24
-                else -> 32
-            }
+            val keyLength =
+                when (algorithm) {
+                    ReallyMeAeadAlgorithm.AES_128_GCM -> 16
+                    ReallyMeAeadAlgorithm.AES_192_GCM -> 24
+                    else -> 32
+                }
             val nonceLength = if (algorithm == ReallyMeAeadAlgorithm.XCHACHA20_POLY1305) 24 else 12
             val key = ByteArray(keyLength) { 0x21 }
             val nonce = ByteArray(nonceLength) { 0x42 }
@@ -159,21 +176,24 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
     fun genericFacadeHmacKnownAnswers() {
         val key = bytes("0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b")
         val message = bytes("4869205468657265")
-        val sha256Tag = ReallyMeCrypto.authenticate(
-            ReallyMeMacAlgorithm.HMAC_SHA256,
-            key,
-            message,
-        )
-        val sha384Tag = ReallyMeCrypto.authenticate(
-            ReallyMeMacAlgorithm.HMAC_SHA384,
-            key,
-            message,
-        )
-        val sha512Tag = ReallyMeCrypto.authenticate(
-            ReallyMeMacAlgorithm.HMAC_SHA512,
-            key,
-            message,
-        )
+        val sha256Tag =
+            ReallyMeCrypto.authenticate(
+                ReallyMeMacAlgorithm.HMAC_SHA256,
+                key,
+                message,
+            )
+        val sha384Tag =
+            ReallyMeCrypto.authenticate(
+                ReallyMeMacAlgorithm.HMAC_SHA384,
+                key,
+                message,
+            )
+        val sha512Tag =
+            ReallyMeCrypto.authenticate(
+                ReallyMeMacAlgorithm.HMAC_SHA512,
+                key,
+                message,
+            )
 
         assertContentEquals(
             bytes(
@@ -298,9 +318,10 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
         val nonce = base64UrlBytes("oKGio6Slpqeoqaqr")
         val aad = base64UrlBytes("cmVhbGx5bWUtY3J5cHRvLXZlY3Rvci1hYWQ")
         val plaintext = base64UrlBytes("UmVhbGx5TWUgQUVTLTI1Ni1HQ00gY29uZm9ybWFuY2UgdmVjdG9y")
-        val ciphertext = base64UrlBytes(
-            "tH0dQSmyT9pCJMKAKkj16F3rGl2y1C0C-mFU6x7FFmTyACKc200hQ-HjxbBMVxDl2Nsc_KOsUQ",
-        )
+        val ciphertext =
+            base64UrlBytes(
+                "tH0dQSmyT9pCJMKAKkj16F3rGl2y1C0C-mFU6x7FFmTyACKc200hQ-HjxbBMVxDl2Nsc_KOsUQ",
+            )
 
         assertContentEquals(
             ciphertext,
@@ -330,9 +351,10 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
             nonce = base64UrlBytes("0NHS09TV1tfY2drb"),
             aad = base64UrlBytes("cmVhbGx5bWUtY3J5cHRvLWdjbS1zaXYtdmVjdG9yLWFhZA"),
             plaintext = base64UrlBytes("UmVhbGx5TWUgQUVTLTI1Ni1HQ00tU0lWIGNvbmZvcm1hbmNlIHZlY3Rvcg"),
-            ciphertext = base64UrlBytes(
-                "830aIA-5lFFihlRNK2QIUHoFRAQXaaBqX2nDndhvyVq-EcnpsGqtqHVZC1bTdM8kugkvV_o3Ve9HQq4",
-            ),
+            ciphertext =
+                base64UrlBytes(
+                    "830aIA-5lFFihlRNK2QIUHoFRAQXaaBqX2nDndhvyVq-EcnpsGqtqHVZC1bTdM8kugkvV_o3Ve9HQq4",
+                ),
         )
         assertRustAeadRoundTrip(
             algorithm = ReallyMeAeadAlgorithm.CHACHA20_POLY1305,
@@ -340,9 +362,10 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
             nonce = base64UrlBytes("oKGio6Slpqeoqaqr"),
             aad = base64UrlBytes("cmVhbGx5bWUtY3J5cHRvLWNoYWNoYS12ZWN0b3ItYWFk"),
             plaintext = base64UrlBytes("UmVhbGx5TWUgQ2hhQ2hhMjAtUG9seTEzMDUgY29uZm9ybWFuY2UgdmVjdG9y"),
-            ciphertext = base64UrlBytes(
-                "Qjm7Nj2eiPvYGaooqr38rmuSA9awZt2Pvin_CzaZZG0nma6M1z9ITx4vTrjiBaAlakwqodWU2VostKbbVg",
-            ),
+            ciphertext =
+                base64UrlBytes(
+                    "Qjm7Nj2eiPvYGaooqr38rmuSA9awZt2Pvin_CzaZZG0nma6M1z9ITx4vTrjiBaAlakwqodWU2VostKbbVg",
+                ),
         )
         assertRustAeadRoundTrip(
             algorithm = ReallyMeAeadAlgorithm.XCHACHA20_POLY1305,
@@ -350,9 +373,10 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
             nonce = base64UrlBytes("sLGys7S1tre4ubq7vL2-v8DBwsPExcbH"),
             aad = base64UrlBytes("cmVhbGx5bWUtY3J5cHRvLWNoYWNoYS12ZWN0b3ItYWFk"),
             plaintext = base64UrlBytes("UmVhbGx5TWUgQ2hhQ2hhMjAtUG9seTEzMDUgY29uZm9ybWFuY2UgdmVjdG9y"),
-            ciphertext = base64UrlBytes(
-                "PaGz1pCJhIoCzTRgbz_xBf2PIGFhWUpptCP_BgisAl_zRTk565yv62NWfuEFOpomXSETJ68qwZAH1Zjoxg",
-            ),
+            ciphertext =
+                base64UrlBytes(
+                    "PaGz1pCJhIoCzTRgbz_xBf2PIGFhWUpptCP_BgisAl_zRTk565yv62NWfuEFOpomXSETJ68qwZAH1Zjoxg",
+                ),
         )
     }
 
@@ -385,23 +409,24 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
 
     @Test
     fun genericFacadeAesKwKnownAnswersAndTampering() {
-        val vectors = listOf(
-            Triple(
-                ReallyMeKeyWrapAlgorithm.AES_128_KW,
-                "aes128kw.json",
-                "AES-128-KW",
-            ),
-            Triple(
-                ReallyMeKeyWrapAlgorithm.AES_192_KW,
-                "aes192kw.json",
-                "AES-192-KW",
-            ),
-            Triple(
-                ReallyMeKeyWrapAlgorithm.AES_256_KW,
-                "aes256kw.json",
-                "AES-256-KW",
-            ),
-        )
+        val vectors =
+            listOf(
+                Triple(
+                    ReallyMeKeyWrapAlgorithm.AES_128_KW,
+                    "aes128kw.json",
+                    "AES-128-KW",
+                ),
+                Triple(
+                    ReallyMeKeyWrapAlgorithm.AES_192_KW,
+                    "aes192kw.json",
+                    "AES-192-KW",
+                ),
+                Triple(
+                    ReallyMeKeyWrapAlgorithm.AES_256_KW,
+                    "aes256kw.json",
+                    "AES-256-KW",
+                ),
+            )
 
         for ((algorithm, vectorName, expectedAlgorithm) in vectors) {
             val kek = vectorField(vectorName, "kek")
@@ -711,87 +736,4 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
             )
         }
     }
-
-    @Test
-    fun genericFacadeJwaConcatKdfMatchesSharedVector() {
-        val sharedSecret = vectorField("concat_kdf.json", "shared_secret")
-        val algorithmId = vectorField("concat_kdf.json", "algorithm_id")
-        val partyUInfo = vectorField("concat_kdf.json", "party_u_info")
-        val partyVInfo = vectorField("concat_kdf.json", "party_v_info")
-        val outputLength = vectorNumber("concat_kdf.json", "output_len")
-        val derivedKey = vectorField("concat_kdf.json", "derived_key")
-
-        assertContentEquals(
-            derivedKey,
-            ReallyMeJwaConcatKdf.deriveSha256(
-                sharedSecret,
-                algorithmId,
-                partyUInfo,
-                partyVInfo,
-                outputLength,
-            ),
-        )
-        assertContentEquals(
-            derivedKey,
-            ReallyMeCrypto.deriveJwaConcatKdfSha256(
-                ReallyMeKdfAlgorithm.JWA_CONCAT_KDF_SHA256,
-                sharedSecret,
-                algorithmId,
-                partyUInfo,
-                partyVInfo,
-                outputLength,
-            ),
-        )
-    }
-
-    @Test
-    fun genericFacadeJwaConcatKdfRejectsInvalidInputsAndUnsupportedKdf() {
-        val sharedSecret = vectorField("concat_kdf.json", "shared_secret")
-        val algorithmId = vectorField("concat_kdf.json", "algorithm_id")
-        val partyUInfo = vectorField("concat_kdf.json", "party_u_info")
-        val partyVInfo = vectorField("concat_kdf.json", "party_v_info")
-        val outputLength = vectorNumber("concat_kdf.json", "output_len")
-
-        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeCrypto.deriveJwaConcatKdfSha256(
-                ReallyMeKdfAlgorithm.JWA_CONCAT_KDF_SHA256,
-                ByteArray(0),
-                algorithmId,
-                partyUInfo,
-                partyVInfo,
-                outputLength,
-            )
-        }
-        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeCrypto.deriveJwaConcatKdfSha256(
-                ReallyMeKdfAlgorithm.JWA_CONCAT_KDF_SHA256,
-                sharedSecret,
-                ByteArray(0),
-                partyUInfo,
-                partyVInfo,
-                outputLength,
-            )
-        }
-        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeCrypto.deriveJwaConcatKdfSha256(
-                ReallyMeKdfAlgorithm.JWA_CONCAT_KDF_SHA256,
-                sharedSecret,
-                algorithmId,
-                partyUInfo,
-                partyVInfo,
-                0,
-            )
-        }
-        assertFailsWith<ReallyMeCryptoException.UnsupportedAlgorithm> {
-            ReallyMeCrypto.deriveJwaConcatKdfSha256(
-                ReallyMeKdfAlgorithm.HKDF_SHA256,
-                sharedSecret,
-                algorithmId,
-                partyUInfo,
-                partyVInfo,
-                outputLength,
-            )
-        }
-    }
-
 }

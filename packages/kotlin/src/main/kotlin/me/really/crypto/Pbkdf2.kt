@@ -12,6 +12,7 @@ import org.bouncycastle.crypto.params.KeyParameter
 public object ReallyMePbkdf2 {
     public const val MIN_INPUT_LENGTH: Int = 1
     public const val MAX_INPUT_LENGTH: Int = 4096
+
     /** Minimum work factor accepted by public PBKDF2 derivation routes. */
     public const val MIN_ITERATIONS: UInt = 100_000u
 
@@ -23,20 +24,10 @@ public object ReallyMePbkdf2 {
     private const val SHA512_OUTPUT_LENGTH: Int = 64
     private const val MAX_HMAC_EVALUATIONS: Long = 20_000_000L
 
-    public fun deriveHmacSha256(
-        password: ByteArray,
-        salt: ByteArray,
-        iterations: UInt,
-        outputLength: Int,
-    ): ByteArray =
+    public fun deriveHmacSha256(password: ByteArray, salt: ByteArray, iterations: UInt, outputLength: Int): ByteArray =
         derive(ProviderAlgorithm.PBKDF2_HMAC_SHA256, password, salt, iterations, outputLength)
 
-    public fun deriveHmacSha512(
-        password: ByteArray,
-        salt: ByteArray,
-        iterations: UInt,
-        outputLength: Int,
-    ): ByteArray =
+    public fun deriveHmacSha512(password: ByteArray, salt: ByteArray, iterations: UInt, outputLength: Int): ByteArray =
         derive(ProviderAlgorithm.PBKDF2_HMAC_SHA512, password, salt, iterations, outputLength)
 
     private fun derive(
@@ -46,15 +37,17 @@ public object ReallyMePbkdf2 {
         iterations: UInt,
         outputLength: Int,
     ): ByteArray {
-        val digestLength = when (algorithm) {
-            ProviderAlgorithm.PBKDF2_HMAC_SHA256 -> SHA256_OUTPUT_LENGTH
-            ProviderAlgorithm.PBKDF2_HMAC_SHA512 -> SHA512_OUTPUT_LENGTH
-        }
+        val digestLength =
+            when (algorithm) {
+                ProviderAlgorithm.PBKDF2_HMAC_SHA256 -> SHA256_OUTPUT_LENGTH
+                ProviderAlgorithm.PBKDF2_HMAC_SHA512 -> SHA512_OUTPUT_LENGTH
+            }
         val providerIterations = validate(password, salt, iterations, outputLength, digestLength)
-        val generator = when (algorithm) {
-            ProviderAlgorithm.PBKDF2_HMAC_SHA256 -> PKCS5S2ParametersGenerator(SHA256Digest())
-            ProviderAlgorithm.PBKDF2_HMAC_SHA512 -> PKCS5S2ParametersGenerator(SHA512Digest())
-        }
+        val generator =
+            when (algorithm) {
+                ProviderAlgorithm.PBKDF2_HMAC_SHA256 -> PKCS5S2ParametersGenerator(SHA256Digest())
+                ProviderAlgorithm.PBKDF2_HMAC_SHA512 -> PKCS5S2ParametersGenerator(SHA512Digest())
+            }
         generator.init(password, salt, providerIterations)
 
         val bitLength = outputLength.checkedMultiply(Byte.SIZE_BITS)
@@ -85,11 +78,12 @@ public object ReallyMePbkdf2 {
         }
         val providerIterations = checkedIterationCount(iterations)
         val blockCount = ((outputLength - 1) / digestLength) + 1
-        val evaluations = try {
-            Math.multiplyExact(providerIterations.toLong(), blockCount.toLong())
-        } catch (_: ArithmeticException) {
-            throw ReallyMeCryptoException.InvalidInput()
-        }
+        val evaluations =
+            try {
+                Math.multiplyExact(providerIterations.toLong(), blockCount.toLong())
+            } catch (_: ArithmeticException) {
+                throw ReallyMeCryptoException.InvalidInput()
+            }
         if (evaluations > MAX_HMAC_EVALUATIONS) {
             throw ReallyMeCryptoException.InvalidInput()
         }

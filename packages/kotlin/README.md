@@ -172,7 +172,7 @@ val hpkeMessage = ReallyMeCrypto.sealHpke(
 
 ```sh
 cd packages/kotlin
-./gradlew test
+./gradlew check
 ```
 
 Protocol KATs run in an isolated JVM against a conformance-only Rust library.

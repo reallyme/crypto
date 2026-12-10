@@ -17,11 +17,7 @@ internal fun requireCompressedSec1PublicKey(publicKey: ByteArray, compressedLeng
     }
 }
 
-internal fun requireStandardSec1PublicKey(
-    publicKey: ByteArray,
-    compressedLength: Int,
-    uncompressedLength: Int,
-) {
+internal fun requireStandardSec1PublicKey(publicKey: ByteArray, compressedLength: Int, uncompressedLength: Int) {
     // Provider parsers may accept hybrid encodings. A strict shape boundary
     // prevents the same point from acquiring an undocumented key identity.
     when (publicKey.size) {

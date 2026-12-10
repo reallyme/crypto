@@ -9,8 +9,8 @@ import com.google.protobuf.InvalidProtocolBufferException
 import me.really.crypto.ReallyMeAeadAlgorithm
 import me.really.crypto.ReallyMeCryptoException
 import me.really.crypto.ReallyMeHashAlgorithm
-import me.really.crypto.ReallyMeHpkeSuite
 import me.really.crypto.ReallyMeHpkeSealedMessage
+import me.really.crypto.ReallyMeHpkeSuite
 import me.really.crypto.ReallyMeJwk
 import me.really.crypto.ReallyMeJwkAlgorithm
 import me.really.crypto.ReallyMeJwkKey
@@ -18,14 +18,14 @@ import me.really.crypto.ReallyMeKdfAlgorithm
 import me.really.crypto.ReallyMeKemAlgorithm
 import me.really.crypto.ReallyMeKemEncapsulation
 import me.really.crypto.ReallyMeKemKeyPair
-import me.really.crypto.ReallyMeKeyAgreementKeyPair
 import me.really.crypto.ReallyMeKeyAgreementAlgorithm
+import me.really.crypto.ReallyMeKeyAgreementKeyPair
 import me.really.crypto.ReallyMeKeyWrapAlgorithm
 import me.really.crypto.ReallyMeMacAlgorithm
-import me.really.crypto.ReallyMeNativeStatus
 import me.really.crypto.ReallyMeMulticodecKeyAlgorithm
-import me.really.crypto.ReallyMeSignatureKeyPair
+import me.really.crypto.ReallyMeNativeStatus
 import me.really.crypto.ReallyMeSignatureAlgorithm
+import me.really.crypto.ReallyMeSignatureKeyPair
 import me.really.crypto.v1.AeadAlgorithm
 import me.really.crypto.v1.CryptoAlgorithmFamily
 import me.really.crypto.v1.CryptoAlgorithmIdentifier
@@ -35,9 +35,9 @@ import me.really.crypto.v1.CryptoErrorReason
 import me.really.crypto.v1.CryptoHpkeSealedMessage
 import me.really.crypto.v1.CryptoKemEncapsulation
 import me.really.crypto.v1.CryptoKeyPair
+import me.really.crypto.v1.CryptoPrimitiveError
 import me.really.crypto.v1.CryptoProviderCapability
 import me.really.crypto.v1.CryptoProviderCapabilitySet
-import me.really.crypto.v1.CryptoPrimitiveError
 import me.really.crypto.v1.CryptoProviderError
 import me.really.crypto.v1.CryptoProviderSupportStatus
 import me.really.crypto.v1.CryptoVerificationResult
@@ -80,53 +80,65 @@ public interface ReallyMeCryptoProtoErrorAdapters {
 
     public fun wireErrorToProto(value: ReallyMeCryptoWireError): CryptoError =
         when (value.branch) {
-            ReallyMeCryptoWireErrorBranch.PRIMITIVE -> CryptoError.newBuilder()
-                .setPrimitive(CryptoPrimitiveError.newBuilder().setReasonValue(value.reasonCode))
-                .build()
-            ReallyMeCryptoWireErrorBranch.PROVIDER -> CryptoError.newBuilder()
-                .setProvider(CryptoProviderError.newBuilder().setReasonValue(value.reasonCode))
-                .build()
-            ReallyMeCryptoWireErrorBranch.BACKEND -> CryptoError.newBuilder()
-                .setBackend(CryptoBackendError.newBuilder().setReasonValue(value.reasonCode))
-                .build()
+            ReallyMeCryptoWireErrorBranch.PRIMITIVE ->
+                CryptoError
+                    .newBuilder()
+                    .setPrimitive(CryptoPrimitiveError.newBuilder().setReasonValue(value.reasonCode))
+                    .build()
+            ReallyMeCryptoWireErrorBranch.PROVIDER ->
+                CryptoError
+                    .newBuilder()
+                    .setProvider(CryptoProviderError.newBuilder().setReasonValue(value.reasonCode))
+                    .build()
+            ReallyMeCryptoWireErrorBranch.BACKEND ->
+                CryptoError
+                    .newBuilder()
+                    .setBackend(CryptoBackendError.newBuilder().setReasonValue(value.reasonCode))
+                    .build()
         }
 
-    public fun wireErrorToProtoBytes(value: ReallyMeCryptoWireError): ByteArray =
-        wireErrorToProto(value).toByteArray()
+    public fun wireErrorToProtoBytes(value: ReallyMeCryptoWireError): ByteArray = wireErrorToProto(value).toByteArray()
 
     public fun facadeErrorFromWireError(value: ReallyMeCryptoWireError): ReallyMeCryptoException =
         value.knownReason?.let(::fromProto) ?: ReallyMeCryptoException.ProviderFailure()
 
     public fun wireErrorFromNativeStatus(value: ReallyMeNativeStatus): ReallyMeCryptoWireError =
         when (value) {
-            ReallyMeNativeStatus.OK -> ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.BACKEND,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_BACKEND_INVALID_STATE,
-            )
-            ReallyMeNativeStatus.INVALID_INPUT -> ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PRIMITIVE,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PARAMETER,
-            )
-            ReallyMeNativeStatus.AUTHENTICATION_FAILED -> ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PRIMITIVE,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_AUTHENTICATION_FAILED,
-            )
-            ReallyMeNativeStatus.UNSUPPORTED_ALGORITHM -> ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PROVIDER,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_ALGORITHM,
-            )
-            ReallyMeNativeStatus.PROVIDER_UNAVAILABLE -> ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PROVIDER,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNAVAILABLE,
-            )
-            ReallyMeNativeStatus.BACKEND_INTERNAL -> ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.BACKEND,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_BACKEND_INTERNAL,
-            )
-            ReallyMeNativeStatus.INVALID_SIGNATURE -> ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PRIMITIVE,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SIGNATURE,
-            )
+            ReallyMeNativeStatus.OK ->
+                ReallyMeCryptoWireError.unchecked(
+                    ReallyMeCryptoWireErrorBranch.BACKEND,
+                    CryptoErrorReason.CRYPTO_ERROR_REASON_BACKEND_INVALID_STATE,
+                )
+            ReallyMeNativeStatus.INVALID_INPUT ->
+                ReallyMeCryptoWireError.unchecked(
+                    ReallyMeCryptoWireErrorBranch.PRIMITIVE,
+                    CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PARAMETER,
+                )
+            ReallyMeNativeStatus.AUTHENTICATION_FAILED ->
+                ReallyMeCryptoWireError.unchecked(
+                    ReallyMeCryptoWireErrorBranch.PRIMITIVE,
+                    CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_AUTHENTICATION_FAILED,
+                )
+            ReallyMeNativeStatus.UNSUPPORTED_ALGORITHM ->
+                ReallyMeCryptoWireError.unchecked(
+                    ReallyMeCryptoWireErrorBranch.PROVIDER,
+                    CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_ALGORITHM,
+                )
+            ReallyMeNativeStatus.PROVIDER_UNAVAILABLE ->
+                ReallyMeCryptoWireError.unchecked(
+                    ReallyMeCryptoWireErrorBranch.PROVIDER,
+                    CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNAVAILABLE,
+                )
+            ReallyMeNativeStatus.BACKEND_INTERNAL ->
+                ReallyMeCryptoWireError.unchecked(
+                    ReallyMeCryptoWireErrorBranch.BACKEND,
+                    CryptoErrorReason.CRYPTO_ERROR_REASON_BACKEND_INTERNAL,
+                )
+            ReallyMeNativeStatus.INVALID_SIGNATURE ->
+                ReallyMeCryptoWireError.unchecked(
+                    ReallyMeCryptoWireErrorBranch.PRIMITIVE,
+                    CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SIGNATURE,
+                )
         }
 
     public fun fromProto(value: CryptoError): ReallyMeCryptoException =
@@ -137,92 +149,113 @@ public interface ReallyMeCryptoProtoErrorAdapters {
 
     public fun toProto(value: ReallyMeCryptoException): CryptoError =
         when (value) {
-            is ReallyMeCryptoException.InvalidInput -> CryptoError.newBuilder()
-                .setPrimitive(
-                    CryptoPrimitiveError.newBuilder()
-                        .setReason(
-                            CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PARAMETER,
-                        ),
-                )
-                .build()
-            is ReallyMeCryptoException.InvalidSignature -> CryptoError.newBuilder()
-                .setPrimitive(
-                    CryptoPrimitiveError.newBuilder()
-                        .setReason(
-                            CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SIGNATURE,
-                        ),
-                )
-                .build()
-            is ReallyMeCryptoException.AuthenticationFailed -> CryptoError.newBuilder()
-                .setPrimitive(
-                    CryptoPrimitiveError.newBuilder()
-                        .setReason(
-                            CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_AUTHENTICATION_FAILED,
-                        ),
-                )
-                .build()
-            is ReallyMeCryptoException.UnsupportedAlgorithm -> CryptoError.newBuilder()
-                .setProvider(
-                    CryptoProviderError.newBuilder()
-                        .setReason(
-                            CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_ALGORITHM,
-                        ),
-                )
-                .build()
-            is ReallyMeCryptoException.UnsupportedPlatform -> CryptoError.newBuilder()
-                .setProvider(
-                    CryptoProviderError.newBuilder()
-                        .setReason(
-                            CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_BACKEND,
-                        ),
-                )
-                .build()
-            is ReallyMeCryptoException.PlatformKeyAlreadyExists -> CryptoError.newBuilder()
-                .setProvider(
-                    CryptoProviderError.newBuilder()
-                        .setReason(CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_KEY_EXISTS),
-                )
-                .build()
-            is ReallyMeCryptoException.PlatformKeyNotFound -> CryptoError.newBuilder()
-                .setProvider(
-                    CryptoProviderError.newBuilder()
-                        .setReason(CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_KEY_NOT_FOUND),
-                )
-                .build()
-            is ReallyMeCryptoException.PlatformAuthenticationRequired -> CryptoError.newBuilder()
-                .setProvider(
-                    CryptoProviderError.newBuilder()
-                        .setReason(
-                            CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_USER_AUTHENTICATION_REQUIRED,
-                        ),
-                )
-                .build()
-            is ReallyMeCryptoException.HardwareUnavailable -> CryptoError.newBuilder()
-                .setProvider(
-                    CryptoProviderError.newBuilder()
-                        .setReason(
-                            CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_HARDWARE_UNAVAILABLE,
-                        ),
-                )
-                .build()
-            is ReallyMeCryptoException.HardwareRejectedKey -> CryptoError.newBuilder()
-                .setProvider(
-                    CryptoProviderError.newBuilder()
-                        .setReason(
-                            CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_HARDWARE_REJECTED_KEY,
-                        ),
-                )
-                .build()
-            is ReallyMeCryptoException.ProviderFailure -> CryptoError.newBuilder()
-                .setBackend(
-                    CryptoBackendError.newBuilder()
-                        .setReason(CryptoErrorReason.CRYPTO_ERROR_REASON_BACKEND_INTERNAL),
-                )
-                .build()
+            is ReallyMeCryptoException.InvalidInput ->
+                CryptoError
+                    .newBuilder()
+                    .setPrimitive(
+                        CryptoPrimitiveError
+                            .newBuilder()
+                            .setReason(
+                                CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PARAMETER,
+                            ),
+                    ).build()
+            is ReallyMeCryptoException.InvalidSignature ->
+                CryptoError
+                    .newBuilder()
+                    .setPrimitive(
+                        CryptoPrimitiveError
+                            .newBuilder()
+                            .setReason(
+                                CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SIGNATURE,
+                            ),
+                    ).build()
+            is ReallyMeCryptoException.AuthenticationFailed ->
+                CryptoError
+                    .newBuilder()
+                    .setPrimitive(
+                        CryptoPrimitiveError
+                            .newBuilder()
+                            .setReason(
+                                CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_AUTHENTICATION_FAILED,
+                            ),
+                    ).build()
+            is ReallyMeCryptoException.UnsupportedAlgorithm ->
+                CryptoError
+                    .newBuilder()
+                    .setProvider(
+                        CryptoProviderError
+                            .newBuilder()
+                            .setReason(
+                                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_ALGORITHM,
+                            ),
+                    ).build()
+            is ReallyMeCryptoException.UnsupportedPlatform ->
+                CryptoError
+                    .newBuilder()
+                    .setProvider(
+                        CryptoProviderError
+                            .newBuilder()
+                            .setReason(
+                                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_BACKEND,
+                            ),
+                    ).build()
+            is ReallyMeCryptoException.PlatformKeyAlreadyExists ->
+                CryptoError
+                    .newBuilder()
+                    .setProvider(
+                        CryptoProviderError
+                            .newBuilder()
+                            .setReason(CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_KEY_EXISTS),
+                    ).build()
+            is ReallyMeCryptoException.PlatformKeyNotFound ->
+                CryptoError
+                    .newBuilder()
+                    .setProvider(
+                        CryptoProviderError
+                            .newBuilder()
+                            .setReason(CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_KEY_NOT_FOUND),
+                    ).build()
+            is ReallyMeCryptoException.PlatformAuthenticationRequired ->
+                CryptoError
+                    .newBuilder()
+                    .setProvider(
+                        CryptoProviderError
+                            .newBuilder()
+                            .setReason(
+                                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_USER_AUTHENTICATION_REQUIRED,
+                            ),
+                    ).build()
+            is ReallyMeCryptoException.HardwareUnavailable ->
+                CryptoError
+                    .newBuilder()
+                    .setProvider(
+                        CryptoProviderError
+                            .newBuilder()
+                            .setReason(
+                                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_HARDWARE_UNAVAILABLE,
+                            ),
+                    ).build()
+            is ReallyMeCryptoException.HardwareRejectedKey ->
+                CryptoError
+                    .newBuilder()
+                    .setProvider(
+                        CryptoProviderError
+                            .newBuilder()
+                            .setReason(
+                                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_HARDWARE_REJECTED_KEY,
+                            ),
+                    ).build()
+            is ReallyMeCryptoException.ProviderFailure ->
+                CryptoError
+                    .newBuilder()
+                    .setBackend(
+                        CryptoBackendError
+                            .newBuilder()
+                            .setReason(CryptoErrorReason.CRYPTO_ERROR_REASON_BACKEND_INTERNAL),
+                    ).build()
         }
 
-    public fun toProtoBytes(value: ReallyMeCryptoException): ByteArray =
-        toProto(value).toByteArray()
+    public fun toProtoBytes(value: ReallyMeCryptoException): ByteArray = toProto(value).toByteArray()
 
     private fun fromProto(value: CryptoErrorReason): ReallyMeCryptoException =
         when (value) {
@@ -273,20 +306,15 @@ public interface ReallyMeCryptoProtoErrorAdapters {
             -> ReallyMeCryptoException.InvalidInput()
         }
 
-    private fun strictWireError(
-        branch: ReallyMeCryptoWireErrorBranch,
-        reasonCode: Int,
-    ): ReallyMeCryptoWireError {
-        return when (val result = ReallyMeCryptoWireError.tryFromReasonCode(branch, reasonCode)) {
+    private fun strictWireError(branch: ReallyMeCryptoWireErrorBranch, reasonCode: Int): ReallyMeCryptoWireError =
+        when (val result = ReallyMeCryptoWireError.tryFromReasonCode(branch, reasonCode)) {
             is ReallyMeCryptoWireErrorValidationResult.Success -> result.value
             is ReallyMeCryptoWireErrorValidationResult.Failure -> malformedCryptoErrorEnvelope()
         }
-    }
 
     private fun malformedCryptoErrorEnvelope(): ReallyMeCryptoWireError =
         ReallyMeCryptoWireError.unchecked(
             ReallyMeCryptoWireErrorBranch.PRIMITIVE,
             CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_PROTOBUF,
         )
-
 }

@@ -5,48 +5,48 @@
 package me.really.crypto.conformance
 
 import fr.acinq.secp256k1.Secp256k1
-import java.math.BigInteger
-import java.nio.file.Files
-import java.security.GeneralSecurityException
-import java.util.Arrays
-import java.security.MessageDigest
-import java.security.KeyFactory
-import java.security.Signature
-import java.security.spec.MGF1ParameterSpec
-import java.security.spec.PSSParameterSpec
-import java.security.spec.RSAPublicKeySpec
-import javax.crypto.Cipher
-import javax.crypto.Mac
-import javax.crypto.SecretKeyFactory
-import org.bouncycastle.asn1.sec.SECNamedCurves
 import org.bouncycastle.asn1.ASN1Integer
 import org.bouncycastle.asn1.ASN1Sequence
-import org.bouncycastle.crypto.agreement.X25519Agreement
+import org.bouncycastle.asn1.sec.SECNamedCurves
 import org.bouncycastle.crypto.Digest
+import org.bouncycastle.crypto.agreement.X25519Agreement
 import org.bouncycastle.crypto.digests.SHA256Digest
 import org.bouncycastle.crypto.digests.SHA384Digest
-import org.bouncycastle.crypto.digests.SHA512Digest
 import org.bouncycastle.crypto.digests.SHA3Digest
+import org.bouncycastle.crypto.digests.SHA512Digest
 import org.bouncycastle.crypto.digests.SHAKEDigest
+import org.bouncycastle.crypto.generators.HKDFBytesGenerator
 import org.bouncycastle.crypto.kems.MLKEMExtractor
 import org.bouncycastle.crypto.kems.MLKEMGenerator
 import org.bouncycastle.crypto.macs.KMAC
-import org.bouncycastle.crypto.generators.HKDFBytesGenerator
-import org.bouncycastle.crypto.params.HKDFParameters
 import org.bouncycastle.crypto.params.ECDomainParameters
 import org.bouncycastle.crypto.params.ECPublicKeyParameters
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters
-import org.bouncycastle.crypto.params.X25519PrivateKeyParameters
-import org.bouncycastle.crypto.params.X25519PublicKeyParameters
-import org.bouncycastle.crypto.signers.Ed25519Signer
-import org.bouncycastle.crypto.signers.ECDSASigner
+import org.bouncycastle.crypto.params.HKDFParameters
 import org.bouncycastle.crypto.params.MLDSAParameters
 import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters
 import org.bouncycastle.crypto.params.MLKEMParameters
 import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
 import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
+import org.bouncycastle.crypto.params.X25519PrivateKeyParameters
+import org.bouncycastle.crypto.params.X25519PublicKeyParameters
+import org.bouncycastle.crypto.signers.ECDSASigner
+import org.bouncycastle.crypto.signers.Ed25519Signer
 import org.bouncycastle.crypto.signers.MLDSASigner
+import java.math.BigInteger
+import java.nio.file.Files
+import java.security.GeneralSecurityException
+import java.security.KeyFactory
+import java.security.MessageDigest
+import java.security.Signature
+import java.security.spec.MGF1ParameterSpec
+import java.security.spec.PSSParameterSpec
+import java.security.spec.RSAPublicKeySpec
+import java.util.Arrays
+import javax.crypto.Cipher
+import javax.crypto.Mac
+import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.PBEKeySpec
@@ -495,12 +495,13 @@ internal abstract class VectorConformanceTestSupport {
         try {
             assertEquals(alg, vector.requiredString("alg"))
             assertEquals(outputLength, vector.requiredLong("output_len").toInt())
-            val spec = PBEKeySpec(
-                passwordChars,
-                salt,
-                vector.requiredLong("iterations").toInt(),
-                outputLength * 8,
-            )
+            val spec =
+                PBEKeySpec(
+                    passwordChars,
+                    salt,
+                    vector.requiredLong("iterations").toInt(),
+                    outputLength * 8,
+                )
             val computed = SecretKeyFactory.getInstance(algorithm).generateSecret(spec).encoded
             assertTrue(computed.contentEquals(derivedKey))
             computed.fill(0)
@@ -627,45 +628,50 @@ internal abstract class VectorConformanceTestSupport {
             val receiverX25519PublicKey = publicKey.copyOfRange(mlKemPublicKeyLength, publicKey.size)
             val mlKemRandomness = encapsSeed.copyOfRange(0, 32)
             val ephemeralX25519Secret = encapsSeed.copyOfRange(32, 64)
-            val mlKemEncapsulated = MLKEMGenerator.internalGenerateEncapsulated(
-                MLKEMPublicKeyParameters(parameters, mlKemPublicKey),
-                mlKemRandomness,
-            )
+            val mlKemEncapsulated =
+                MLKEMGenerator.internalGenerateEncapsulated(
+                    MLKEMPublicKeyParameters(parameters, mlKemPublicKey),
+                    mlKemRandomness,
+                )
             val ephemeralPrivateKey = X25519PrivateKeyParameters(ephemeralX25519Secret, 0)
             val x25519Ciphertext = ephemeralPrivateKey.generatePublicKey().encoded
             val x25519SharedSecret = ByteArray(32)
-            ephemeralPrivateKey.generateSecret(X25519PublicKeyParameters(receiverX25519PublicKey, 0), x25519SharedSecret, 0)
+            ephemeralPrivateKey
+                .generateSecret(X25519PublicKeyParameters(receiverX25519PublicKey, 0), x25519SharedSecret, 0)
 
             val derivedCiphertext = concat(mlKemEncapsulated.encapsulation, x25519Ciphertext)
-            val derivedSharedSecret = sha3_256(
-                concat(
-                    mlKemEncapsulated.secret,
-                    x25519SharedSecret,
-                    x25519Ciphertext,
-                    receiverX25519PublicKey,
-                    xWingLabel,
-                ),
-            )
+            val derivedSharedSecret =
+                sha3_256(
+                    concat(
+                        mlKemEncapsulated.secret,
+                        x25519SharedSecret,
+                        x25519Ciphertext,
+                        receiverX25519PublicKey,
+                        xWingLabel,
+                    ),
+                )
             assertTrue(derivedCiphertext.contentEquals(ciphertext))
             assertTrue(derivedSharedSecret.contentEquals(expectedSharedSecret))
 
-            val decapsulatedMlKem = MLKEMExtractor(privateKey)
-                .extractSecret(ciphertext.copyOfRange(0, mlKemCiphertextLength))
+            val decapsulatedMlKem =
+                MLKEMExtractor(privateKey)
+                    .extractSecret(ciphertext.copyOfRange(0, mlKemCiphertextLength))
             val decapsulatedX25519 = ByteArray(32)
             x25519PrivateKey.generateSecret(
                 X25519PublicKeyParameters(ciphertext.copyOfRange(mlKemCiphertextLength, ciphertext.size), 0),
                 decapsulatedX25519,
                 0,
             )
-            val decapsulated = sha3_256(
-                concat(
-                    decapsulatedMlKem,
-                    decapsulatedX25519,
-                    ciphertext.copyOfRange(mlKemCiphertextLength, ciphertext.size),
-                    receiverX25519PublicKey,
-                    xWingLabel,
-                ),
-            )
+            val decapsulated =
+                sha3_256(
+                    concat(
+                        decapsulatedMlKem,
+                        decapsulatedX25519,
+                        ciphertext.copyOfRange(mlKemCiphertextLength, ciphertext.size),
+                        receiverX25519PublicKey,
+                        xWingLabel,
+                    ),
+                )
             assertTrue(decapsulated.contentEquals(expectedSharedSecret))
 
             Arrays.fill(expanded, 0)

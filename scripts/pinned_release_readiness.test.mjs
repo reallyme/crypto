@@ -139,7 +139,7 @@ test("explicit upstream verification authenticates downloaded bytes and request 
   const source = `
     import { readFileSync } from "node:fs";
     globalThis.fetch = async (url, options) => {
-      if (url !== "https://raw.githubusercontent.com/reallyme/release-readiness/a7af720ced150139e99c8655d160c89c25ee6fdc/core.mjs" ||
+      if (url !== "https://raw.githubusercontent.com/reallyme/release-readiness/edded9c6625f9fca72dd523fa900989e261f8a5d/core.mjs" ||
           options.redirect !== "error" || options.cache !== "no-store" ||
           !(options.signal instanceof AbortSignal)) {
         process.exit(96);

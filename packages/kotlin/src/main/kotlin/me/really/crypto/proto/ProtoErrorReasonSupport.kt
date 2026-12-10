@@ -4,10 +4,7 @@
 
 package me.really.crypto.proto
 
-internal fun reasonCodeMatchesBranch(
-    branch: ReallyMeCryptoWireErrorBranch,
-    reasonCode: Int,
-): Boolean =
+internal fun reasonCodeMatchesBranch(branch: ReallyMeCryptoWireErrorBranch, reasonCode: Int): Boolean =
     when (branch) {
         ReallyMeCryptoWireErrorBranch.PRIMITIVE -> reasonCode in 100..199
         ReallyMeCryptoWireErrorBranch.PROVIDER -> reasonCode in 200..299

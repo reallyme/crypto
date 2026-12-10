@@ -58,12 +58,7 @@ public object ReallyMeHkdf {
         return output
     }
 
-    private fun validate(
-        inputKeyMaterial: ByteArray,
-        salt: ByteArray,
-        info: ByteArray,
-        outputLength: Int,
-    ) {
+    private fun validate(inputKeyMaterial: ByteArray, salt: ByteArray, info: ByteArray, outputLength: Int) {
         if (inputKeyMaterial.size !in MIN_INPUT_KEY_MATERIAL_LENGTH..MAX_INPUT_LENGTH ||
             salt.size > MAX_INPUT_LENGTH ||
             info.size > MAX_INPUT_LENGTH ||

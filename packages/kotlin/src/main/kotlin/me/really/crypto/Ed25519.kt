@@ -4,11 +4,11 @@
 
 package me.really.crypto
 
-import java.security.SecureRandom
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters
 import org.bouncycastle.crypto.signers.Ed25519Signer
 import org.bouncycastle.math.ec.rfc8032.Ed25519
+import java.security.SecureRandom
 
 /**
  * Ed25519 signatures backed by BouncyCastle.
@@ -30,11 +30,12 @@ public object ReallyMeEd25519 {
         if (publicKey.size != PUBLIC_KEY_LENGTH || publicKey.contentEquals(identityPoint)) {
             throw ReallyMeCryptoException.InvalidInput()
         }
-        val valid = try {
-            Ed25519.validatePublicKeyFull(publicKey, 0)
-        } catch (_: IllegalArgumentException) {
-            false
-        }
+        val valid =
+            try {
+                Ed25519.validatePublicKeyFull(publicKey, 0)
+            } catch (_: IllegalArgumentException) {
+                false
+            }
         if (!valid) {
             throw ReallyMeCryptoException.InvalidInput()
         }
@@ -100,11 +101,12 @@ public object ReallyMeEd25519 {
             throw ReallyMeCryptoException.InvalidInput()
         }
         verifier.update(message, 0, message.size)
-        val valid = try {
-            verifier.verifySignature(signature)
-        } catch (_: IllegalArgumentException) {
-            false
-        }
+        val valid =
+            try {
+                verifier.verifySignature(signature)
+            } catch (_: IllegalArgumentException) {
+                false
+            }
         if (!valid) {
             throw ReallyMeCryptoException.InvalidSignature()
         }

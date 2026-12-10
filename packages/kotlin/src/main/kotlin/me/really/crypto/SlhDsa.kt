@@ -11,7 +11,6 @@ public object ReallyMeSlhDsa {
     public const val SECRET_KEY_LENGTH: Int = 64
     public const val SIGNATURE_LENGTH: Int = 7_856
 
-
     public fun generateKeyPair(algorithm: ReallyMeSignatureAlgorithm): Pair<ByteArray, ByteArray> {
         val sizes = sizes(algorithm)
         return ReallyMeRustProtocols.signatureKeyPair(algorithm, null, sizes.publicKey, sizes.secretKey)
@@ -65,21 +64,28 @@ public object ReallyMeSlhDsa {
 
     private data class Sizes(val seed: Int, val publicKey: Int, val secretKey: Int, val signature: Int)
 
-    private fun sizes(algorithm: ReallyMeSignatureAlgorithm): Sizes = when (algorithm) {
-        ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
-        ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128S -> Sizes(16, 32, 64, 7_856)
-        ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128F,
-        ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128F -> Sizes(16, 32, 64, 17_088)
-        ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192S,
-        ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192S -> Sizes(24, 48, 96, 16_224)
-        ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192F,
-        ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192F -> Sizes(24, 48, 96, 35_664)
-        ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256S,
-        ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256S -> Sizes(32, 64, 128, 29_792)
-        ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256F,
-        ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F -> Sizes(32, 64, 128, 49_856)
-        else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-    }
+    private fun sizes(algorithm: ReallyMeSignatureAlgorithm): Sizes =
+        when (algorithm) {
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128S,
+            -> Sizes(16, 32, 64, 7_856)
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_128F,
+            -> Sizes(16, 32, 64, 17_088)
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192S,
+            -> Sizes(24, 48, 96, 16_224)
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_192F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192F,
+            -> Sizes(24, 48, 96, 35_664)
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256S,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256S,
+            -> Sizes(32, 64, 128, 29_792)
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_256F,
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F,
+            -> Sizes(32, 64, 128, 49_856)
+            else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
+        }
 
     private fun requireLength(bytes: ByteArray, length: Int) {
         if (bytes.size != length) throw ReallyMeCryptoException.InvalidInput()

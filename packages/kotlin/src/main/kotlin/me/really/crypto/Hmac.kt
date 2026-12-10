@@ -44,11 +44,7 @@ public object ReallyMeHmac {
         verifyAndClearExpectedTag(tag, authenticateSha512(key, message))
     }
 
-    private fun authenticate(
-        algorithm: ProviderAlgorithm,
-        key: ByteArray,
-        message: ByteArray,
-    ): ByteArray {
+    private fun authenticate(algorithm: ProviderAlgorithm, key: ByteArray, message: ByteArray): ByteArray {
         validateKey(key)
         return try {
             val mac = Mac.getInstance(algorithm.jceName)

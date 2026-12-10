@@ -9,7 +9,14 @@ buildscript {
 }
 
 plugins {
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.0"
     kotlin("jvm") version "2.5.0"
+}
+
+apply(from = file("../../../../gradle/ktlint-dependencies.gradle.kts"))
+
+ktlint {
+    version.set("2.0.0")
 }
 
 group = "me.really"
@@ -39,8 +46,12 @@ tasks.test {
     useJUnitPlatform()
     systemProperty(
         "reallyme.crypto.vectors.dir",
-        providers.environmentVariable("REALLYME_CRYPTO_VECTORS_DIR").orElse(
-            layout.projectDirectory.dir("../../../../vectors").asFile.absolutePath
-        ).get()
+        providers
+            .environmentVariable("REALLYME_CRYPTO_VECTORS_DIR")
+            .orElse(
+                layout.projectDirectory
+                    .dir("../../../../vectors")
+                    .asFile.absolutePath,
+            ).get(),
     )
 }

@@ -36,10 +36,11 @@ public object ReallyMeHpke {
         return ReallyMeRustProtocols.open(suite, recipientSecretKey, encapsulatedKey, info, aad, ciphertext)
     }
 
-    private fun publicKeyLength(suite: ReallyMeHpkeSuite): Int = when (suite) {
-        ReallyMeHpkeSuite.DHKEM_P256_HKDF_SHA256_HKDF_SHA256_AES_256_GCM -> P256_PUBLIC_KEY_LENGTH
-        ReallyMeHpkeSuite.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305 -> X25519_PUBLIC_KEY_LENGTH
-    }
+    private fun publicKeyLength(suite: ReallyMeHpkeSuite): Int =
+        when (suite) {
+            ReallyMeHpkeSuite.DHKEM_P256_HKDF_SHA256_HKDF_SHA256_AES_256_GCM -> P256_PUBLIC_KEY_LENGTH
+            ReallyMeHpkeSuite.DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305 -> X25519_PUBLIC_KEY_LENGTH
+        }
 
     private fun requireLength(bytes: ByteArray, length: Int) {
         if (bytes.size != length) throw ReallyMeCryptoException.InvalidInput()

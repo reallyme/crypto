@@ -30,8 +30,7 @@ public object ReallyMeP521Ecdh {
             isValid = { ReallyMeRustKeyAgreement.isValidSecret(ALGORITHM, it) },
         ) { secretKey -> deriveKeyPair(secretKey) }
 
-    public fun generateKeyPair(): Pair<ByteArray, ByteArray> =
-        ReallyMeRustKeyAgreement.generateKeyPair(ALGORITHM)
+    public fun generateKeyPair(): Pair<ByteArray, ByteArray> = ReallyMeRustKeyAgreement.generateKeyPair(ALGORITHM)
 
     public fun deriveKeyPair(secretKey: ByteArray): Pair<ByteArray, ByteArray> =
         Pair(derivePublicKey(secretKey), secretKey.copyOf())

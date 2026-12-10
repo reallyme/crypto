@@ -36,6 +36,23 @@ COORDINATE_PART = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._+-]*\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
 
 
+# Gradle records variant names and packaging types that can differ from the Maven filename.
+PUBLISHED_ARTIFACT_NAMES = {
+    ("com.github.ajalt.clikt", "clikt-core-jvm", "5.2.1", "clikt-jvm-5.2.1.jar"):
+        "clikt-core-jvm-5.2.1.jar",
+    ("com.github.ajalt.clikt", "clikt-jvm", "5.2.1", "clikt-mordant-jvm-5.2.1.jar"):
+        "clikt-jvm-5.2.1.jar",
+    ("com.github.ajalt.colormath", "colormath-jvm", "3.7.0", "colormath-jvm.jar"):
+        "colormath-jvm-3.7.0.jar",
+    ("com.github.ajalt.mordant", "mordant-core-jvm", "3.1.1", "mordant-jvm-3.1.1.jar"):
+        "mordant-core-jvm-3.1.1.jar",
+    ("com.github.ajalt.mordant", "mordant-jvm", "3.1.1", "mordant-omnibus-jvm-3.1.1.jar"):
+        "mordant-jvm-3.1.1.jar",
+    ("one.util", "streamex", "0.7.2", "streamex-0.7.2.multi-release-jar"):
+        "streamex-0.7.2.jar",
+}
+
+
 def validated_coordinate_part(value):
     if value is None or ".." in value or COORDINATE_PART.fullmatch(value) is None:
         raise ValueError("invalid Gradle verification coordinate")
@@ -72,7 +89,8 @@ def entries():
 def verify(item):
     """Return the publisher evidence for one locally pinned artifact hash."""
     (group, name, version, artifact), expected = item
-    path = f"{group.replace('.', '/')}/{name}/{version}/{artifact}.sha256"
+    published_name = PUBLISHED_ARTIFACT_NAMES.get((group, name, version, artifact), artifact)
+    path = f"{group.replace('.', '/')}/{name}/{version}/{published_name}.sha256"
     if group.startswith(("androidx.", "com.android.", "com.google.android.")):
         preferred = (REPOSITORIES[1], REPOSITORIES[0], REPOSITORIES[2])
     elif name.endswith(".gradle.plugin"):
@@ -146,7 +164,7 @@ def tooling_records(artifacts):
     coordinates = {
         ":".join((group, name, version))
         for group, name, version, artifact in artifacts
-        if artifact.endswith((".jar", ".aar"))
+        if artifact.endswith((".jar", ".aar", ".multi-release-jar"))
         and not artifact.endswith(("-sources.jar", "-javadoc.jar"))
     }
     if not coordinates:

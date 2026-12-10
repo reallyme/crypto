@@ -40,12 +40,13 @@ public object ReallyMeMlKem {
         return ReallyMeRustProtocols.decapsulate(algorithm, ciphertext, secretKey)
     }
 
-    private fun suite(algorithm: ReallyMeKemAlgorithm): MlKemSuite = when (algorithm) {
-        ReallyMeKemAlgorithm.ML_KEM_512 -> MlKemSuite(800, 768)
-        ReallyMeKemAlgorithm.ML_KEM_768 -> MlKemSuite(1_184, 1_088)
-        ReallyMeKemAlgorithm.ML_KEM_1024 -> MlKemSuite(1_568, 1_568)
-        ReallyMeKemAlgorithm.X_WING_768 -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-    }
+    private fun suite(algorithm: ReallyMeKemAlgorithm): MlKemSuite =
+        when (algorithm) {
+            ReallyMeKemAlgorithm.ML_KEM_512 -> MlKemSuite(800, 768)
+            ReallyMeKemAlgorithm.ML_KEM_768 -> MlKemSuite(1_184, 1_088)
+            ReallyMeKemAlgorithm.ML_KEM_1024 -> MlKemSuite(1_568, 1_568)
+            ReallyMeKemAlgorithm.X_WING_768 -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
+        }
 
     private fun requireLength(bytes: ByteArray, length: Int) {
         if (bytes.size != length) throw ReallyMeCryptoException.InvalidInput()

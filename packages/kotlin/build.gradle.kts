@@ -17,10 +17,30 @@ buildscript {
 }
 
 plugins {
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.0"
     kotlin("jvm") version "2.5.0"
     `java-library`
     `maven-publish`
     signing
+}
+
+apply(from = file("../../gradle/ktlint-dependencies.gradle.kts"))
+
+ktlint {
+    version.set("2.0.0")
+    kotlinScriptAdditionalPaths {
+        include(fileTree("../../gradle") { include("ktlint-dependencies.gradle.kts") })
+    }
+    // The schema generation gate checks these bindings against the generator output.
+    val generatedKotlin = file("../../gen/kotlin").normalize()
+    filter {
+        exclude {
+            it.file
+                .normalize()
+                .toPath()
+                .startsWith(generatedKotlin.toPath())
+        }
+    }
 }
 
 group = "me.really"
@@ -35,25 +55,38 @@ dependencyLocking {
 configurations.configureEach {
     if (name == "kotlinBouncyCastleConfiguration") {
         for (component in listOf("bcpg-jdk18on", "bcpkix-jdk18on", "bcprov-jdk18on", "bcutil-jdk18on")) {
-            project.dependencies.constraints.add(name, "org.bouncycastle:$component:1.87")
+            project.dependencies.constraints
+                .add(name, "org.bouncycastle:$component:1.87")
                 .because("The compiler signing provider needs the current Bouncy Castle security fixes")
         }
     }
 }
 
-val remoteMavenRepositoryUrl = providers.gradleProperty("reallyme.maven.repositoryUrl")
-    .orElse(providers.environmentVariable("REALLYME_MAVEN_REPOSITORY_URL"))
-val remoteMavenUsername = providers.gradleProperty("reallyme.maven.username")
-    .orElse(providers.environmentVariable("REALLYME_MAVEN_USERNAME"))
-val remoteMavenPassword = providers.gradleProperty("reallyme.maven.password")
-    .orElse(providers.environmentVariable("REALLYME_MAVEN_PASSWORD"))
-val signingKey = providers.gradleProperty("signingInMemoryKey")
-    .orElse(providers.environmentVariable("MAVEN_SIGNING_KEY"))
-val signingPassword = providers.gradleProperty("signingInMemoryKeyPassword")
-    .orElse(providers.environmentVariable("MAVEN_SIGNING_PASSWORD"))
-val requireRemoteMavenPublishing = providers.gradleProperty("reallyme.maven.requireRemote")
-    .map { it == "true" }
-    .orElse(false)
+val remoteMavenRepositoryUrl =
+    providers
+        .gradleProperty("reallyme.maven.repositoryUrl")
+        .orElse(providers.environmentVariable("REALLYME_MAVEN_REPOSITORY_URL"))
+val remoteMavenUsername =
+    providers
+        .gradleProperty("reallyme.maven.username")
+        .orElse(providers.environmentVariable("REALLYME_MAVEN_USERNAME"))
+val remoteMavenPassword =
+    providers
+        .gradleProperty("reallyme.maven.password")
+        .orElse(providers.environmentVariable("REALLYME_MAVEN_PASSWORD"))
+val signingKey =
+    providers
+        .gradleProperty("signingInMemoryKey")
+        .orElse(providers.environmentVariable("MAVEN_SIGNING_KEY"))
+val signingPassword =
+    providers
+        .gradleProperty("signingInMemoryKeyPassword")
+        .orElse(providers.environmentVariable("MAVEN_SIGNING_PASSWORD"))
+val requireRemoteMavenPublishing =
+    providers
+        .gradleProperty("reallyme.maven.requireRemote")
+        .map { it == "true" }
+        .orElse(false)
 
 fun nonBlank(value: String?): String? = value?.trim()?.takeIf { it.isNotEmpty() }
 
@@ -66,20 +99,24 @@ val remoteMavenPasswordValue = nonBlank(remoteMavenPassword.orNull)
 val signingKeyValue = nonBlank(signingKey.orNull)
 val signingPasswordValue = nonBlank(signingPassword.orNull)
 val configuredNativeResourcesDir = providers.gradleProperty("reallyme.crypto.nativeResourcesDir")
-val nativeResourcesDir = configuredNativeResourcesDir
-    .map { file(it) }
-    .orElse(layout.buildDirectory.dir("generated/native-resources").map { it.asFile })
-val requireFullNativeResources = providers.gradleProperty("reallyme.crypto.requireFullNativeResources")
-    .map { it == "true" }
-    .orElse(false)
-val requiredNativeResources = listOf(
-    "me/really/crypto/native/linux-x86_64/libcrypto_ffi.so",
-    "me/really/crypto/native/linux-aarch64/libcrypto_ffi.so",
-    "me/really/crypto/native/macos-x86_64/libcrypto_ffi.dylib",
-    "me/really/crypto/native/macos-aarch64/libcrypto_ffi.dylib",
-    "me/really/crypto/native/windows-x86_64/crypto_ffi.dll",
-    "me/really/crypto/native/native-manifest.json",
-)
+val nativeResourcesDir =
+    configuredNativeResourcesDir
+        .map { file(it) }
+        .orElse(layout.buildDirectory.dir("generated/native-resources").map { it.asFile })
+val requireFullNativeResources =
+    providers
+        .gradleProperty("reallyme.crypto.requireFullNativeResources")
+        .map { it == "true" }
+        .orElse(false)
+val requiredNativeResources =
+    listOf(
+        "me/really/crypto/native/linux-x86_64/libcrypto_ffi.so",
+        "me/really/crypto/native/linux-aarch64/libcrypto_ffi.so",
+        "me/really/crypto/native/macos-x86_64/libcrypto_ffi.dylib",
+        "me/really/crypto/native/macos-aarch64/libcrypto_ffi.dylib",
+        "me/really/crypto/native/windows-x86_64/crypto_ffi.dll",
+        "me/really/crypto/native/native-manifest.json",
+    )
 val maxNativeResourceEntries = 64
 
 fun nativeResourcePaths(root: File): Set<String> {
@@ -114,29 +151,33 @@ fun verifyExactNativeResources(root: File, expectedPaths: Set<String>) {
     }
 }
 
-val hostNativePlatform = when {
-    System.getProperty("os.name").contains("Mac", ignoreCase = true) -> "macos"
-    System.getProperty("os.name").contains("Linux", ignoreCase = true) -> "linux"
-    System.getProperty("os.name").contains("Windows", ignoreCase = true) -> "windows"
-    else -> null
-}
-val hostNativeArch = when (System.getProperty("os.arch").lowercase()) {
-    "aarch64", "arm64" -> "aarch64"
-    "amd64", "x86_64" -> "x86_64"
-    else -> null
-}
-val hostNativeLibraryName = when (hostNativePlatform) {
-    "macos" -> "libcrypto_ffi.dylib"
-    "windows" -> "crypto_ffi.dll"
-    "linux" -> "libcrypto_ffi.so"
-    else -> "unsupported-native-library"
-}
+val hostNativePlatform =
+    when {
+        System.getProperty("os.name").contains("Mac", ignoreCase = true) -> "macos"
+        System.getProperty("os.name").contains("Linux", ignoreCase = true) -> "linux"
+        System.getProperty("os.name").contains("Windows", ignoreCase = true) -> "windows"
+        else -> null
+    }
+val hostNativeArch =
+    when (System.getProperty("os.arch").lowercase()) {
+        "aarch64", "arm64" -> "aarch64"
+        "amd64", "x86_64" -> "x86_64"
+        else -> null
+    }
+val hostNativeLibraryName =
+    when (hostNativePlatform) {
+        "macos" -> "libcrypto_ffi.dylib"
+        "windows" -> "crypto_ffi.dll"
+        "linux" -> "libcrypto_ffi.so"
+        else -> "unsupported-native-library"
+    }
 val hostNativeSupported = hostNativePlatform != null && hostNativeArch != null
-val requiredHostNativeResource = if (hostNativeSupported) {
-    "me/really/crypto/native/$hostNativePlatform-$hostNativeArch/$hostNativeLibraryName"
-} else {
-    null
-}
+val requiredHostNativeResource =
+    if (hostNativeSupported) {
+        "me/really/crypto/native/$hostNativePlatform-$hostNativeArch/$hostNativeLibraryName"
+    } else {
+        null
+    }
 
 kotlin {
     jvmToolchain(21)
@@ -165,79 +206,88 @@ sourceSets {
     }
 }
 
-val buildHostNativeLibrary = tasks.register<Exec>("buildHostNativeLibrary") {
-    group = "build"
-    description = "Builds the host Rust JNI library for local JVM tests."
-    onlyIf { !configuredNativeResourcesDir.isPresent && hostNativeSupported }
-    workingDir = layout.projectDirectory.dir("../..").asFile
-    // Match release packaging and prevent ambient codegen flags from silently
-    // disabling the native panic firewall during JVM integration tests.
-    environment("RUSTFLAGS", "")
-    environment("CARGO_ENCODED_RUSTFLAGS", "")
-    commandLine(
-        "cargo",
-        "build",
-        "--locked",
-        "-p",
-        "crypto-ffi",
-        // Match stageHostNativeResource even when the caller sets
-        // CARGO_TARGET_DIR; otherwise tests can load a stale JNI library.
-        "--target-dir",
-        layout.projectDirectory.dir("../../target").asFile.absolutePath,
-        "--profile",
-        "release-ffi",
-    )
-}
-
-val stageHostNativeResource = tasks.register<Copy>("stageHostNativeResource") {
-    group = "build"
-    description = "Stages the host Rust JNI library as a JVM package resource for local tests."
-    onlyIf { !configuredNativeResourcesDir.isPresent && hostNativeSupported }
-    dependsOn(buildHostNativeLibrary)
-    from(layout.projectDirectory.file("../../target/release-ffi/$hostNativeLibraryName"))
-    into(nativeResourcesDir.map {
-        it.resolve("me/really/crypto/native/$hostNativePlatform-$hostNativeArch")
-    })
-}
-
-val writeHostNativeManifest = tasks.register("writeHostNativeManifest") {
-    group = "build"
-    description = "Writes the host native checksum manifest for local JVM tests."
-    onlyIf { !configuredNativeResourcesDir.isPresent && hostNativeSupported }
-    dependsOn(stageHostNativeResource)
-    val manifestFile = nativeResourcesDir.map {
-        it.resolve("me/really/crypto/native/native-manifest.json")
-    }
-    val stagedLibraryFile = nativeResourcesDir.map {
-        it.resolve("me/really/crypto/native/$hostNativePlatform-$hostNativeArch/$hostNativeLibraryName")
-    }
-    inputs.file(stagedLibraryFile)
-    outputs.file(manifestFile)
-    doLast {
-        if (!hostNativeSupported) {
-            throw GradleException("unsupported host platform for ReallyMe crypto JNI resources")
-        }
-        val library = stagedLibraryFile.get()
-        val bytes = library.readBytes()
-        val relativePath = "$hostNativePlatform-$hostNativeArch/$hostNativeLibraryName"
-        manifestFile.get().writeText(
-            """
-            {
-              "schemaVersion": 1,
-              "package": "reallyme-crypto-native",
-              "commitSha": "local-test",
-              "entries": [
-                {
-                  "path": "$relativePath",
-                  "sha256": "${sha256Hex(bytes)}",
-                  "size": ${bytes.size}
-                }
-              ]
-            }
-            """.trimIndent(),
+val buildHostNativeLibrary =
+    tasks.register<Exec>("buildHostNativeLibrary") {
+        group = "build"
+        description = "Builds the host Rust JNI library for local JVM tests."
+        onlyIf { !configuredNativeResourcesDir.isPresent && hostNativeSupported }
+        workingDir = layout.projectDirectory.dir("../..").asFile
+        // Match release packaging and prevent ambient codegen flags from silently
+        // disabling the native panic firewall during JVM integration tests.
+        environment("RUSTFLAGS", "")
+        environment("CARGO_ENCODED_RUSTFLAGS", "")
+        commandLine(
+            "cargo",
+            "build",
+            "--locked",
+            "-p",
+            "crypto-ffi",
+            // Match stageHostNativeResource even when the caller sets
+            // CARGO_TARGET_DIR; otherwise tests can load a stale JNI library.
+            "--target-dir",
+            layout.projectDirectory
+                .dir("../../target")
+                .asFile.absolutePath,
+            "--profile",
+            "release-ffi",
         )
     }
-}
+
+val stageHostNativeResource =
+    tasks.register<Copy>("stageHostNativeResource") {
+        group = "build"
+        description = "Stages the host Rust JNI library as a JVM package resource for local tests."
+        onlyIf { !configuredNativeResourcesDir.isPresent && hostNativeSupported }
+        dependsOn(buildHostNativeLibrary)
+        from(layout.projectDirectory.file("../../target/release-ffi/$hostNativeLibraryName"))
+        into(
+            nativeResourcesDir.map {
+                it.resolve("me/really/crypto/native/$hostNativePlatform-$hostNativeArch")
+            },
+        )
+    }
+
+val writeHostNativeManifest =
+    tasks.register("writeHostNativeManifest") {
+        group = "build"
+        description = "Writes the host native checksum manifest for local JVM tests."
+        onlyIf { !configuredNativeResourcesDir.isPresent && hostNativeSupported }
+        dependsOn(stageHostNativeResource)
+        val manifestFile =
+            nativeResourcesDir.map {
+                it.resolve("me/really/crypto/native/native-manifest.json")
+            }
+        val stagedLibraryFile =
+            nativeResourcesDir.map {
+                it.resolve("me/really/crypto/native/$hostNativePlatform-$hostNativeArch/$hostNativeLibraryName")
+            }
+        inputs.file(stagedLibraryFile)
+        outputs.file(manifestFile)
+        doLast {
+            if (!hostNativeSupported) {
+                throw GradleException("unsupported host platform for ReallyMe crypto JNI resources")
+            }
+            val library = stagedLibraryFile.get()
+            val bytes = library.readBytes()
+            val relativePath = "$hostNativePlatform-$hostNativeArch/$hostNativeLibraryName"
+            manifestFile.get().writeText(
+                """
+                {
+                  "schemaVersion": 1,
+                  "package": "reallyme-crypto-native",
+                  "commitSha": "local-test",
+                  "entries": [
+                    {
+                      "path": "$relativePath",
+                      "sha256": "${sha256Hex(bytes)}",
+                      "size": ${bytes.size}
+                    }
+                  ]
+                }
+                """.trimIndent(),
+            )
+        }
+    }
 
 dependencies {
     // Keep the published runtime aligned with the supported Kotlin 2.4 line.
@@ -283,47 +333,70 @@ dependencies {
 // explicitly configured production debug library used by another test worker.
 val protocolConformanceTarget = layout.projectDirectory.dir("../../target/kotlin-protocol-conformance")
 val protocolConformanceLibrary = protocolConformanceTarget.file("debug/$hostNativeLibraryName")
-val buildProtocolConformanceLibrary = tasks.register<Exec>("buildProtocolConformanceLibrary") {
-    group = "verification"
-    description = "Builds a test-only Rust JNI image for protocol known-answer tests."
-    workingDir = layout.projectDirectory.dir("../..").asFile
-    environment("RUSTFLAGS", "")
-    environment("CARGO_ENCODED_RUSTFLAGS", "")
-    environment("CARGO_BUILD_JOBS", "2")
-    environment("CARGO_INCREMENTAL", "0")
-    environment("CARGO_PROFILE_DEV_DEBUG", "0")
-    commandLine(
-        "cargo", "build", "--locked", "-p", "crypto-ffi", "--features", "test-vectors",
-        "--target-dir", protocolConformanceTarget.asFile.absolutePath,
-    )
-}
+val buildProtocolConformanceLibrary =
+    tasks.register<Exec>("buildProtocolConformanceLibrary") {
+        group = "verification"
+        description = "Builds a test-only Rust JNI image for protocol known-answer tests."
+        workingDir = layout.projectDirectory.dir("../..").asFile
+        environment("RUSTFLAGS", "")
+        environment("CARGO_ENCODED_RUSTFLAGS", "")
+        environment("CARGO_BUILD_JOBS", "2")
+        environment("CARGO_INCREMENTAL", "0")
+        environment("CARGO_PROFILE_DEV_DEBUG", "0")
+        commandLine(
+            "cargo",
+            "build",
+            "--locked",
+            "-p",
+            "crypto-ffi",
+            "--features",
+            "test-vectors",
+            "--target-dir",
+            protocolConformanceTarget.asFile.absolutePath,
+        )
+    }
 val postQuantumProviderTests = "**/ReallyMeCryptoPostQuantumTest.class"
-val testRustProtocols = tasks.register<Test>("testRustProtocols") {
-    description = "Checks Rust protocol and post-quantum known-answer vectors in an isolated JVM."
-    group = "verification"
-    dependsOn(buildProtocolConformanceLibrary)
-    testClassesDirs = sourceSets.test.get().output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
-    include(postQuantumProviderTests)
-    environment("REALLYME_CRYPTO_FFI_LIBRARY_PATH", protocolConformanceLibrary.asFile.absolutePath)
-    useJUnitPlatform()
-}
+val testRustProtocols =
+    tasks.register<Test>("testRustProtocols") {
+        description = "Checks Rust protocol and post-quantum known-answer vectors in an isolated JVM."
+        group = "verification"
+        dependsOn(buildProtocolConformanceLibrary)
+        testClassesDirs =
+            sourceSets.test
+                .get()
+                .output.classesDirs
+        classpath = sourceSets.test.get().runtimeClasspath
+        include(postQuantumProviderTests)
+        environment("REALLYME_CRYPTO_FFI_LIBRARY_PATH", protocolConformanceLibrary.asFile.absolutePath)
+        useJUnitPlatform()
+    }
 
 // JNI activation is process-wide. Run the unconfigured-provider contract in a
 // separate test worker so another test cannot activate its provider first.
 val unconfiguredProviderTests = "**/UnconfiguredRustProviderTest.class"
-val testUnconfiguredRustProvider = tasks.register<Test>("testUnconfiguredRustProvider") {
-    description = "Checks Rust-backed routes before native provider activation."
-    group = "verification"
-    testClassesDirs = sourceSets.test.get().output.classesDirs
-    classpath = sourceSets.test.get().runtimeClasspath
-    include(unconfiguredProviderTests)
-    useJUnitPlatform()
-}
+val testUnconfiguredRustProvider =
+    tasks.register<Test>("testUnconfiguredRustProvider") {
+        description = "Checks Rust-backed routes before native provider activation."
+        group = "verification"
+        testClassesDirs =
+            sourceSets.test
+                .get()
+                .output.classesDirs
+        classpath = sourceSets.test.get().runtimeClasspath
+        include(unconfiguredProviderTests)
+        useJUnitPlatform()
+    }
 
 tasks.test {
     dependsOn(tasks.jar)
-    systemProperty("reallyme.crypto.productionJar", tasks.jar.get().archiveFile.get().asFile.absolutePath)
+    systemProperty(
+        "reallyme.crypto.productionJar",
+        tasks.jar
+            .get()
+            .archiveFile
+            .get()
+            .asFile.absolutePath,
+    )
     dependsOn(testUnconfiguredRustProvider)
     dependsOn(testRustProtocols)
     exclude(postQuantumProviderTests)
@@ -354,42 +427,46 @@ tasks.named<Jar>("sourcesJar") {
     exclude("me/really/crypto/native/**")
 }
 
-val verifyBundledNativeResources = tasks.register("verifyBundledNativeResources") {
-    group = "verification"
-    description = "Verifies that release JVM artifacts include every supported native FFI library."
-    dependsOn(stageHostNativeResource)
-    dependsOn(writeHostNativeManifest)
-    inputs.dir(nativeResourcesDir)
-    doLast {
-        if (!hostNativeSupported && !configuredNativeResourcesDir.isPresent) {
-            throw GradleException("unsupported host platform for ReallyMe crypto JNI resources")
+val verifyBundledNativeResources =
+    tasks.register("verifyBundledNativeResources") {
+        group = "verification"
+        description = "Verifies that release JVM artifacts include every supported native FFI library."
+        dependsOn(stageHostNativeResource)
+        dependsOn(writeHostNativeManifest)
+        inputs.dir(nativeResourcesDir)
+        doLast {
+            if (!hostNativeSupported && !configuredNativeResourcesDir.isPresent) {
+                throw GradleException("unsupported host platform for ReallyMe crypto JNI resources")
+            }
+            val root = nativeResourcesDir.get()
+            verifyExactNativeResources(root, requiredNativeResources.toSet())
         }
-        val root = nativeResourcesDir.get()
-        verifyExactNativeResources(root, requiredNativeResources.toSet())
     }
-}
 
-val verifyHostBundledNativeResource = tasks.register("verifyHostBundledNativeResource") {
-    group = "verification"
-    description = "Verifies that local JVM artifacts include the host Rust JNI library."
-    dependsOn(stageHostNativeResource)
-    dependsOn(writeHostNativeManifest)
-    inputs.dir(nativeResourcesDir)
-    doLast {
-        val hostResource = requiredHostNativeResource
-            ?: throw GradleException("unsupported host platform for ReallyMe crypto JNI resources")
-        val root = nativeResourcesDir.get()
-        val expectedResources = if (requireFullNativeResources.get()) {
-            requiredNativeResources.toSet()
-        } else {
-            setOf(hostResource, "me/really/crypto/native/native-manifest.json")
+val verifyHostBundledNativeResource =
+    tasks.register("verifyHostBundledNativeResource") {
+        group = "verification"
+        description = "Verifies that local JVM artifacts include the host Rust JNI library."
+        dependsOn(stageHostNativeResource)
+        dependsOn(writeHostNativeManifest)
+        inputs.dir(nativeResourcesDir)
+        doLast {
+            val hostResource =
+                requiredHostNativeResource
+                    ?: throw GradleException("unsupported host platform for ReallyMe crypto JNI resources")
+            val root = nativeResourcesDir.get()
+            val expectedResources =
+                if (requireFullNativeResources.get()) {
+                    requiredNativeResources.toSet()
+                } else {
+                    setOf(hostResource, "me/really/crypto/native/native-manifest.json")
+                }
+            verifyExactNativeResources(
+                root,
+                expectedResources,
+            )
         }
-        verifyExactNativeResources(
-            root,
-            expectedResources,
-        )
     }
-}
 
 tasks.withType<PublishToMavenLocal>().configureEach {
     dependsOn(verifyHostBundledNativeResource)
@@ -402,38 +479,40 @@ tasks.withType<PublishToMavenRepository>().configureEach {
     dependsOn(verifyBundledNativeResources)
 }
 
-val verifyRemoteMavenPublishingConfigured = tasks.register("verifyRemoteMavenPublishingConfigured") {
-    group = "verification"
-    description = "Verifies that every requested remote Maven publication is authenticated and signed."
-    // A configured remote URL is itself authorization to create remote publish
-    // tasks. Never let omission of the CI-only requireRemote flag bypass the
-    // signing and credential gate for those tasks.
-    onlyIf { requireRemoteMavenPublishing.get() || remoteMavenRepositoryUrlValue != null }
-    doLast {
-        val missing = buildList {
-            if (remoteMavenRepositoryUrlValue == null) {
-                add("REALLYME_MAVEN_REPOSITORY_URL or -Preallyme.maven.repositoryUrl")
+val verifyRemoteMavenPublishingConfigured =
+    tasks.register("verifyRemoteMavenPublishingConfigured") {
+        group = "verification"
+        description = "Verifies that every requested remote Maven publication is authenticated and signed."
+        // A configured remote URL is itself authorization to create remote publish
+        // tasks. Never let omission of the CI-only requireRemote flag bypass the
+        // signing and credential gate for those tasks.
+        onlyIf { requireRemoteMavenPublishing.get() || remoteMavenRepositoryUrlValue != null }
+        doLast {
+            val missing =
+                buildList {
+                    if (remoteMavenRepositoryUrlValue == null) {
+                        add("REALLYME_MAVEN_REPOSITORY_URL or -Preallyme.maven.repositoryUrl")
+                    }
+                    if (remoteMavenUsernameValue == null) {
+                        add("REALLYME_MAVEN_USERNAME or -Preallyme.maven.username")
+                    }
+                    if (remoteMavenPasswordValue == null) {
+                        add("REALLYME_MAVEN_PASSWORD or -Preallyme.maven.password")
+                    }
+                    if (signingKeyValue == null) {
+                        add("MAVEN_SIGNING_KEY or -PsigningInMemoryKey")
+                    }
+                    if (signingPasswordValue == null) {
+                        add("MAVEN_SIGNING_PASSWORD or -PsigningInMemoryKeyPassword")
+                    }
+                }
+            if (missing.isNotEmpty()) {
+                throw GradleException(
+                    "remote Maven publishing is not configured; missing non-empty ${missing.joinToString(", ")}",
+                )
             }
-            if (remoteMavenUsernameValue == null) {
-                add("REALLYME_MAVEN_USERNAME or -Preallyme.maven.username")
-            }
-            if (remoteMavenPasswordValue == null) {
-                add("REALLYME_MAVEN_PASSWORD or -Preallyme.maven.password")
-            }
-            if (signingKeyValue == null) {
-                add("MAVEN_SIGNING_KEY or -PsigningInMemoryKey")
-            }
-            if (signingPasswordValue == null) {
-                add("MAVEN_SIGNING_PASSWORD or -PsigningInMemoryKeyPassword")
-            }
-        }
-        if (missing.isNotEmpty()) {
-            throw GradleException(
-                "remote Maven publishing is not configured; missing non-empty ${missing.joinToString(", ")}"
-            )
         }
     }
-}
 
 tasks.named("publish") {
     dependsOn(verifyRemoteMavenPublishingConfigured)
@@ -451,7 +530,7 @@ publishing {
             pom {
                 name.set("ReallyMe Crypto")
                 description.set(
-                    "Cross-platform cryptography facade for Kotlin, JVM, and Android."
+                    "Cross-platform cryptography facade for Kotlin, JVM, and Android.",
                 )
                 url.set("https://github.com/reallyme/crypto")
                 licenses {
@@ -485,7 +564,12 @@ publishing {
     repositories {
         maven {
             name = "localRelease"
-            url = layout.buildDirectory.dir("repos/releases").get().asFile.toURI()
+            url =
+                layout.buildDirectory
+                    .dir("repos/releases")
+                    .get()
+                    .asFile
+                    .toURI()
         }
         if (remoteMavenRepositoryUrlValue != null) {
             maven {

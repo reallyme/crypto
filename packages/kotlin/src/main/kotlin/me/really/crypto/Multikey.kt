@@ -30,10 +30,7 @@ public class ReallyMeParsedMultikey(
 }
 
 public object ReallyMeMultikey {
-    public fun encode(
-        algorithm: ReallyMeMulticodecKeyAlgorithm,
-        publicKey: ByteArray,
-    ): String {
+    public fun encode(algorithm: ReallyMeMulticodecKeyAlgorithm, publicKey: ByteArray): String {
         if (algorithm == ReallyMeMulticodecKeyAlgorithm.ED25519_PUBLIC_KEY) {
             ReallyMeEd25519.validatePublicKeyIdentity(publicKey)
         }
@@ -47,14 +44,16 @@ public object ReallyMeMultikey {
     }
 
     public fun parse(multikey: String): ReallyMeParsedMultikey {
-        val parsed = codecOperation {
-            ReallyMeCodec.multikeyParse(multikey)
-        }
-        val algorithm = try {
-            ReallyMeMulticodec.algorithmForCodecName(parsed.codecName)
-        } catch (_: ReallyMeCryptoException.UnsupportedAlgorithm) {
-            throw ReallyMeCryptoException.InvalidInput()
-        }
+        val parsed =
+            codecOperation {
+                ReallyMeCodec.multikeyParse(multikey)
+            }
+        val algorithm =
+            try {
+                ReallyMeMulticodec.algorithmForCodecName(parsed.codecName)
+            } catch (_: ReallyMeCryptoException.UnsupportedAlgorithm) {
+                throw ReallyMeCryptoException.InvalidInput()
+            }
         val publicKey = parsed.publicKey()
         if (algorithm == ReallyMeMulticodecKeyAlgorithm.ED25519_PUBLIC_KEY) {
             ReallyMeEd25519.validatePublicKeyIdentity(publicKey)
@@ -65,14 +64,15 @@ public object ReallyMeMultikey {
         ) {
             throw ReallyMeCryptoException.InvalidInput()
         }
-        val expectedPublicKeyLength = parsed.expectedPublicKeyLength?.let { length ->
-            if (length < 0 || length > Int.MAX_VALUE.toLong()) {
-                throw ReallyMeCryptoException.ProviderFailure()
+        val expectedPublicKeyLength =
+            parsed.expectedPublicKeyLength?.let { length ->
+                if (length < 0 || length > Int.MAX_VALUE.toLong()) {
+                    throw ReallyMeCryptoException.ProviderFailure()
+                }
+                // The explicit range check above makes the SDK-width conversion
+                // deterministic and prevents a future codec value from wrapping.
+                length.toInt()
             }
-            // The explicit range check above makes the SDK-width conversion
-            // deterministic and prevents a future codec value from wrapping.
-            length.toInt()
-        }
 
         return ReallyMeParsedMultikey(
             algorithm = algorithm,
@@ -82,11 +82,12 @@ public object ReallyMeMultikey {
         )
     }
 
-    private inline fun <T> codecOperation(operation: () -> T): T = try {
-        operation()
-    } catch (_: ReallyMeCodecException.InvalidInput) {
-        throw ReallyMeCryptoException.InvalidInput()
-    } catch (_: ReallyMeCodecException.ProviderFailure) {
-        throw ReallyMeCryptoException.ProviderFailure()
-    }
+    private inline fun <T> codecOperation(operation: () -> T): T =
+        try {
+            operation()
+        } catch (_: ReallyMeCodecException.InvalidInput) {
+            throw ReallyMeCryptoException.InvalidInput()
+        } catch (_: ReallyMeCodecException.ProviderFailure) {
+            throw ReallyMeCryptoException.ProviderFailure()
+        }
 }

@@ -4,6 +4,14 @@
 
 package me.really.crypto
 
+import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
+import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
+import me.really.crypto.v1.CryptoErrorReason
+import me.really.crypto.v1.CryptoOperationResponse
+import org.bouncycastle.asn1.ASN1Encodable
+import org.bouncycastle.asn1.DEROctetString
+import org.bouncycastle.asn1.DERSequence
+import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.math.BigInteger
 import java.nio.file.Files
 import java.nio.file.Path
@@ -18,14 +26,6 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
-import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
-import me.really.crypto.v1.CryptoErrorReason
-import me.really.crypto.v1.CryptoOperationResponse
-import org.bouncycastle.asn1.ASN1Encodable
-import org.bouncycastle.asn1.DEROctetString
-import org.bouncycastle.asn1.DERSequence
-import org.junit.jupiter.api.Assumptions.assumeTrue
 
 class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
     @Test
@@ -38,10 +38,11 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
             x25519PeerPublicKey,
             ReallyMeX25519.derivePublicKey(x25519PeerSecretKey),
         )
-        val keyPair = ReallyMeCrypto.deriveKeyAgreementKeyPair(
-            ReallyMeKeyAgreementAlgorithm.X25519,
-            x25519SecretKey,
-        )
+        val keyPair =
+            ReallyMeCrypto.deriveKeyAgreementKeyPair(
+                ReallyMeKeyAgreementAlgorithm.X25519,
+                x25519SecretKey,
+            )
         assertContentEquals(x25519PublicKey, keyPair.publicKey)
         assertContentEquals(x25519SecretKey, keyPair.secretKey)
     }
@@ -82,16 +83,18 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
     fun x25519GenerateKeyPairRoundTrip() {
         val alice = ReallyMeX25519.generateKeyPair()
         val bob = ReallyMeX25519.generateKeyPair()
-        val aliceSecret = ReallyMeCrypto.deriveSharedSecret(
-            ReallyMeKeyAgreementAlgorithm.X25519,
-            bob.first,
-            alice.second,
-        )
-        val bobSecret = ReallyMeCrypto.deriveSharedSecret(
-            ReallyMeKeyAgreementAlgorithm.X25519,
-            alice.first,
-            bob.second,
-        )
+        val aliceSecret =
+            ReallyMeCrypto.deriveSharedSecret(
+                ReallyMeKeyAgreementAlgorithm.X25519,
+                bob.first,
+                alice.second,
+            )
+        val bobSecret =
+            ReallyMeCrypto.deriveSharedSecret(
+                ReallyMeKeyAgreementAlgorithm.X25519,
+                alice.first,
+                bob.second,
+            )
 
         assertEquals(ReallyMeX25519.PUBLIC_KEY_LENGTH, alice.first.size)
         assertEquals(ReallyMeX25519.SECRET_KEY_LENGTH, alice.second.size)
@@ -113,10 +116,11 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
     @Test
     fun p256EcdhKnownAnswer() {
         assertContentEquals(p256EcdhPublicKey, ReallyMeP256Ecdh.derivePublicKey(p256EcdhSecretKey))
-        val keyPair = ReallyMeCrypto.deriveKeyAgreementKeyPair(
-            ReallyMeKeyAgreementAlgorithm.P256_ECDH,
-            p256EcdhSecretKey,
-        )
+        val keyPair =
+            ReallyMeCrypto.deriveKeyAgreementKeyPair(
+                ReallyMeKeyAgreementAlgorithm.P256_ECDH,
+                p256EcdhSecretKey,
+            )
         assertContentEquals(p256EcdhPublicKey, keyPair.publicKey)
         assertContentEquals(p256EcdhSecretKey, keyPair.secretKey)
         assertContentEquals(
@@ -139,7 +143,8 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
             ReallyMeP256Ecdh.derivePublicKey(byteArrayOf(0x01, 0x02))
         }
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeP256Ecdh.deriveSharedSecret(ByteArray(ReallyMeP256Ecdh.COMPRESSED_PUBLIC_KEY_LENGTH), p256EcdhSecretKey)
+            ReallyMeP256Ecdh
+                .deriveSharedSecret(ByteArray(ReallyMeP256Ecdh.COMPRESSED_PUBLIC_KEY_LENGTH), p256EcdhSecretKey)
         }
     }
 
@@ -147,16 +152,18 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
     fun p256EcdhGenerateKeyPairRoundTrip() {
         val alice = ReallyMeP256Ecdh.generateKeyPair()
         val bob = ReallyMeP256Ecdh.generateKeyPair()
-        val aliceSecret = ReallyMeCrypto.deriveSharedSecret(
-            ReallyMeKeyAgreementAlgorithm.P256_ECDH,
-            bob.first,
-            alice.second,
-        )
-        val bobSecret = ReallyMeCrypto.deriveSharedSecret(
-            ReallyMeKeyAgreementAlgorithm.P256_ECDH,
-            alice.first,
-            bob.second,
-        )
+        val aliceSecret =
+            ReallyMeCrypto.deriveSharedSecret(
+                ReallyMeKeyAgreementAlgorithm.P256_ECDH,
+                bob.first,
+                alice.second,
+            )
+        val bobSecret =
+            ReallyMeCrypto.deriveSharedSecret(
+                ReallyMeKeyAgreementAlgorithm.P256_ECDH,
+                alice.first,
+                bob.second,
+            )
 
         assertEquals(ReallyMeP256Ecdh.SHARED_SECRET_LENGTH, aliceSecret.size)
         assertContentEquals(aliceSecret, bobSecret)
@@ -171,10 +178,11 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
         val sharedSecret = vectorField("p384.json", "shared_secret")
 
         assertContentEquals(publicKey, ReallyMeP384Ecdh.derivePublicKey(secretKey))
-        val keyPair = ReallyMeCrypto.deriveKeyAgreementKeyPair(
-            ReallyMeKeyAgreementAlgorithm.P384_ECDH,
-            secretKey,
-        )
+        val keyPair =
+            ReallyMeCrypto.deriveKeyAgreementKeyPair(
+                ReallyMeKeyAgreementAlgorithm.P384_ECDH,
+                secretKey,
+            )
         assertContentEquals(publicKey, keyPair.publicKey)
         assertContentEquals(secretKey, keyPair.secretKey)
         assertContentEquals(
@@ -197,7 +205,11 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
             ReallyMeP384Ecdh.derivePublicKey(byteArrayOf(0x01, 0x02))
         }
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeP384Ecdh.deriveSharedSecret(ByteArray(ReallyMeP384Ecdh.COMPRESSED_PUBLIC_KEY_LENGTH), ByteArray(ReallyMeP384Ecdh.SECRET_KEY_LENGTH))
+            ReallyMeP384Ecdh
+                .deriveSharedSecret(
+                    ByteArray(ReallyMeP384Ecdh.COMPRESSED_PUBLIC_KEY_LENGTH),
+                    ByteArray(ReallyMeP384Ecdh.SECRET_KEY_LENGTH),
+                )
         }
     }
 
@@ -205,16 +217,18 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
     fun p384EcdhGenerateKeyPairRoundTrip() {
         val alice = ReallyMeP384Ecdh.generateKeyPair()
         val bob = ReallyMeP384Ecdh.generateKeyPair()
-        val aliceSecret = ReallyMeCrypto.deriveSharedSecret(
-            ReallyMeKeyAgreementAlgorithm.P384_ECDH,
-            bob.first,
-            alice.second,
-        )
-        val bobSecret = ReallyMeCrypto.deriveSharedSecret(
-            ReallyMeKeyAgreementAlgorithm.P384_ECDH,
-            alice.first,
-            bob.second,
-        )
+        val aliceSecret =
+            ReallyMeCrypto.deriveSharedSecret(
+                ReallyMeKeyAgreementAlgorithm.P384_ECDH,
+                bob.first,
+                alice.second,
+            )
+        val bobSecret =
+            ReallyMeCrypto.deriveSharedSecret(
+                ReallyMeKeyAgreementAlgorithm.P384_ECDH,
+                alice.first,
+                bob.second,
+            )
 
         assertEquals(ReallyMeP384Ecdh.SHARED_SECRET_LENGTH, aliceSecret.size)
         assertContentEquals(aliceSecret, bobSecret)
@@ -229,10 +243,11 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
         val sharedSecret = vectorField("p521.json", "shared_secret")
 
         assertContentEquals(publicKey, ReallyMeP521Ecdh.derivePublicKey(secretKey))
-        val keyPair = ReallyMeCrypto.deriveKeyAgreementKeyPair(
-            ReallyMeKeyAgreementAlgorithm.P521_ECDH,
-            secretKey,
-        )
+        val keyPair =
+            ReallyMeCrypto.deriveKeyAgreementKeyPair(
+                ReallyMeKeyAgreementAlgorithm.P521_ECDH,
+                secretKey,
+            )
         assertContentEquals(publicKey, keyPair.publicKey)
         assertContentEquals(secretKey, keyPair.secretKey)
         assertContentEquals(
@@ -255,7 +270,11 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
             ReallyMeP521Ecdh.derivePublicKey(byteArrayOf(0x01, 0x02))
         }
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeP521Ecdh.deriveSharedSecret(ByteArray(ReallyMeP521Ecdh.COMPRESSED_PUBLIC_KEY_LENGTH), ByteArray(ReallyMeP521Ecdh.SECRET_KEY_LENGTH))
+            ReallyMeP521Ecdh
+                .deriveSharedSecret(
+                    ByteArray(ReallyMeP521Ecdh.COMPRESSED_PUBLIC_KEY_LENGTH),
+                    ByteArray(ReallyMeP521Ecdh.SECRET_KEY_LENGTH),
+                )
         }
     }
 
@@ -263,16 +282,18 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
     fun p521EcdhGenerateKeyPairRoundTrip() {
         val alice = ReallyMeP521Ecdh.generateKeyPair()
         val bob = ReallyMeP521Ecdh.generateKeyPair()
-        val aliceSecret = ReallyMeCrypto.deriveSharedSecret(
-            ReallyMeKeyAgreementAlgorithm.P521_ECDH,
-            bob.first,
-            alice.second,
-        )
-        val bobSecret = ReallyMeCrypto.deriveSharedSecret(
-            ReallyMeKeyAgreementAlgorithm.P521_ECDH,
-            alice.first,
-            bob.second,
-        )
+        val aliceSecret =
+            ReallyMeCrypto.deriveSharedSecret(
+                ReallyMeKeyAgreementAlgorithm.P521_ECDH,
+                bob.first,
+                alice.second,
+            )
+        val bobSecret =
+            ReallyMeCrypto.deriveSharedSecret(
+                ReallyMeKeyAgreementAlgorithm.P521_ECDH,
+                alice.first,
+                bob.second,
+            )
 
         assertEquals(ReallyMeP521Ecdh.SHARED_SECRET_LENGTH, aliceSecret.size)
         assertContentEquals(aliceSecret, bobSecret)
@@ -292,10 +313,11 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
         )
         assertContentEquals(
             vectorPublicKey,
-            ReallyMeCrypto.deriveKeyPair(
-                ReallyMeSignatureAlgorithm.ECDSA_SECP256K1_SHA256,
-                vectorSecretKey,
-            ).publicKey,
+            ReallyMeCrypto
+                .deriveKeyPair(
+                    ReallyMeSignatureAlgorithm.ECDSA_SECP256K1_SHA256,
+                    vectorSecretKey,
+                ).publicKey,
         )
     }
 
@@ -324,11 +346,12 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
     @Test
     fun genericFacadeSecp256k1KnownAnswer() {
         val message = "reallyme secp256k1 contract".toByteArray()
-        val signature = ReallyMeCrypto.sign(
-            ReallyMeSignatureAlgorithm.ECDSA_SECP256K1_SHA256,
-            message,
-            vectorSecretKey,
-        )
+        val signature =
+            ReallyMeCrypto.sign(
+                ReallyMeSignatureAlgorithm.ECDSA_SECP256K1_SHA256,
+                message,
+                vectorSecretKey,
+            )
 
         assertContentEquals(
             bytes(
@@ -347,10 +370,11 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
 
     @Test
     fun secp256k1SignatureIsLowS() {
-        val halfOrder = BigInteger(
-            "7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0",
-            16,
-        )
+        val halfOrder =
+            BigInteger(
+                "7fffffffffffffffffffffffffffffff5d576e7357a4501ddfe92f46681b20a0",
+                16,
+            )
         val signature = ReallyMeSecp256k1.sign("low-s check".toByteArray(), vectorSecretKey)
         val s = BigInteger(1, signature.copyOfRange(32, 64))
         assertTrue(s <= halfOrder, "signature s component must be low-S normalized")
@@ -407,23 +431,25 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
 
     @Test
     fun secp256k1RejectsHighSMalleatedTwin() {
-        val curveOrder = BigInteger(
-            "fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
-            16,
-        )
+        val curveOrder =
+            BigInteger(
+                "fffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141",
+                16,
+            )
         val message = "malleability check".toByteArray()
         val signature = ReallyMeSecp256k1.sign(message, vectorSecretKey)
         ReallyMeSecp256k1.verify(signature, message, vectorPublicKey)
 
         // (r, n - s) verifies under raw ECDSA but must be rejected (BIP 0062).
         val s = BigInteger(1, signature.copyOfRange(32, 64))
-        val highS = curveOrder.subtract(s).toByteArray().let { raw ->
-            val out = ByteArray(32)
-            val start = if (raw.size > 32) raw.size - 32 else 0
-            val length = raw.size - start
-            System.arraycopy(raw, start, out, 32 - length, length)
-            out
-        }
+        val highS =
+            curveOrder.subtract(s).toByteArray().let { raw ->
+                val out = ByteArray(32)
+                val start = if (raw.size > 32) raw.size - 32 else 0
+                val length = raw.size - start
+                System.arraycopy(raw, start, out, 32 - length, length)
+                out
+            }
         val malleated = signature.copyOfRange(0, 32) + highS
         assertFailsWith<ReallyMeCryptoException.InvalidSignature> {
             ReallyMeSecp256k1.verify(malleated, message, vectorPublicKey)
@@ -452,10 +478,11 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
         assertContentEquals(publicKey, ReallyMeBip340Schnorr.derivePublicKey(secretKey))
         assertContentEquals(
             publicKey,
-            ReallyMeCrypto.deriveKeyPair(
-                ReallyMeSignatureAlgorithm.BIP340_SCHNORR_SECP256K1_SHA256,
-                secretKey,
-            ).publicKey,
+            ReallyMeCrypto
+                .deriveKeyPair(
+                    ReallyMeSignatureAlgorithm.BIP340_SCHNORR_SECP256K1_SHA256,
+                    secretKey,
+                ).publicKey,
         )
         assertContentEquals(signature, ReallyMeBip340Schnorr.sign(message, secretKey, auxRand))
         assertContentEquals(signature, ReallyMeCrypto.signBip340Schnorr(message, secretKey, auxRand))
@@ -502,5 +529,4 @@ class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
             ReallyMeBip340Schnorr.verify(signature.copyOf(signature.size - 1), message, publicKey)
         }
     }
-
 }

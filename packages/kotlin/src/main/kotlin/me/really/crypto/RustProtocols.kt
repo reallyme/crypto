@@ -30,22 +30,24 @@ internal object ReallyMeRustProtocols {
         secret: ByteArray?,
         publicLength: Int,
         secretLength: Int,
-    ): Pair<ByteArray, ByteArray> = decodePair(
-        invoke { signatureKeyPairNative(ReallyMeCryptoProtoAdapters.toProto(algorithm).number, secret) },
-        publicLength,
-        secretLength,
-    )
+    ): Pair<ByteArray, ByteArray> =
+        decodePair(
+            invoke { signatureKeyPairNative(ReallyMeCryptoProtoAdapters.toProto(algorithm).number, secret) },
+            publicLength,
+            secretLength,
+        )
 
     internal fun kemKeyPair(
         algorithm: ReallyMeKemAlgorithm,
         secret: ByteArray?,
         publicLength: Int,
         secretLength: Int,
-    ): Pair<ByteArray, ByteArray> = decodePair(
-        invoke { kemKeyPairNative(ReallyMeCryptoProtoAdapters.toProto(algorithm).number, secret) },
-        publicLength,
-        secretLength,
-    )
+    ): Pair<ByteArray, ByteArray> =
+        decodePair(
+            invoke { kemKeyPairNative(ReallyMeCryptoProtoAdapters.toProto(algorithm).number, secret) },
+            publicLength,
+            secretLength,
+        )
 
     internal fun sign(algorithm: ReallyMeSignatureAlgorithm, secret: ByteArray, message: ByteArray): ByteArray =
         invoke { signNative(ReallyMeCryptoProtoAdapters.toProto(algorithm).number, secret, message) }
@@ -56,7 +58,10 @@ internal object ReallyMeRustProtocols {
         message: ByteArray,
         signature: ByteArray,
     ) {
-        val output = invoke { verifyNative(ReallyMeCryptoProtoAdapters.toProto(algorithm).number, publicKey, message, signature) }
+        val output =
+            invoke {
+                verifyNative(ReallyMeCryptoProtoAdapters.toProto(algorithm).number, publicKey, message, signature)
+            }
         try {
             if (output.isNotEmpty()) throw ReallyMeCryptoException.ProviderFailure()
         } finally {
@@ -90,7 +95,8 @@ internal object ReallyMeRustProtocols {
     ): ReallyMeHpkeSealedMessage {
         val ids = ReallyMeCryptoProtoAdapters.toProto(suite)
         val ciphertextLength = checkedLength(plaintext.size, HPKE_TAG_LENGTH)
-        val encoded = invoke { hpkeSealNative(ids.kemValue, ids.kdfValue, ids.aeadValue, publicKey, info, aad, plaintext) }
+        val encoded =
+            invoke { hpkeSealNative(ids.kemValue, ids.kdfValue, ids.aeadValue, publicKey, info, aad, plaintext) }
         val (encapsulated, ciphertext) = decodePair(encoded, encapsulatedLength, ciphertextLength)
         return ReallyMeHpkeSealedMessage(encapsulatedKey = encapsulated, ciphertext = ciphertext)
     }
@@ -104,7 +110,10 @@ internal object ReallyMeRustProtocols {
         ciphertext: ByteArray,
     ): ByteArray {
         val ids = ReallyMeCryptoProtoAdapters.toProto(suite)
-        val output = invoke { hpkeOpenNative(ids.kemValue, ids.kdfValue, ids.aeadValue, secret, encapsulated, info, aad, ciphertext) }
+        val output =
+            invoke {
+                hpkeOpenNative(ids.kemValue, ids.kdfValue, ids.aeadValue, secret, encapsulated, info, aad, ciphertext)
+            }
         return requireOutputLength(output, Math.subtractExact(ciphertext.size, HPKE_TAG_LENGTH))
     }
 
@@ -135,21 +144,25 @@ internal object ReallyMeRustProtocols {
         }
     }
 
-    private fun checkedLength(first: Int, second: Int): Int = try {
-        Math.addExact(first, second)
-    } catch (_: ArithmeticException) {
-        throw ReallyMeCryptoException.ProviderFailure()
-    }
+    private fun checkedLength(first: Int, second: Int): Int =
+        try {
+            Math.addExact(first, second)
+        } catch (_: ArithmeticException) {
+            throw ReallyMeCryptoException.ProviderFailure()
+        }
 
     private const val SHARED_SECRET_LENGTH: Int = 32
     private const val HPKE_TAG_LENGTH: Int = 16
 
     @JvmStatic
     private external fun signatureKeyPairNative(algorithm: Int, secret: ByteArray?): ByteArray?
+
     @JvmStatic
     private external fun kemKeyPairNative(algorithm: Int, secret: ByteArray?): ByteArray?
+
     @JvmStatic
     private external fun signNative(algorithm: Int, secret: ByteArray, message: ByteArray): ByteArray?
+
     @JvmStatic
     private external fun verifyNative(
         algorithm: Int,
@@ -157,10 +170,13 @@ internal object ReallyMeRustProtocols {
         message: ByteArray,
         signature: ByteArray,
     ): ByteArray?
+
     @JvmStatic
     private external fun encapsulateNative(algorithm: Int, publicKey: ByteArray): ByteArray?
+
     @JvmStatic
     private external fun decapsulateNative(algorithm: Int, ciphertext: ByteArray, secret: ByteArray): ByteArray?
+
     @JvmStatic
     private external fun hpkeSealNative(
         kem: Int,
@@ -171,6 +187,7 @@ internal object ReallyMeRustProtocols {
         aad: ByteArray,
         plaintext: ByteArray,
     ): ByteArray?
+
     @JvmStatic
     private external fun hpkeOpenNative(
         kem: Int,

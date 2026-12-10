@@ -84,11 +84,12 @@ public object ReallyMeBip340Schnorr {
         } catch (_: Secp256k1Exception) {
             throw ReallyMeCryptoException.InvalidInput()
         }
-        val valid = try {
-            secp.verifySchnorr(signature, message32, publicKey)
-        } catch (_: Secp256k1Exception) {
-            throw ReallyMeCryptoException.InvalidSignature()
-        }
+        val valid =
+            try {
+                secp.verifySchnorr(signature, message32, publicKey)
+            } catch (_: Secp256k1Exception) {
+                throw ReallyMeCryptoException.InvalidSignature()
+            }
         if (!valid) {
             throw ReallyMeCryptoException.InvalidSignature()
         }

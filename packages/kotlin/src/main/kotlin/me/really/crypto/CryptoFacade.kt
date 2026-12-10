@@ -48,19 +48,11 @@ public object ReallyMeCrypto {
     ): ByteArray = ReallyMeCryptoSymmetricFacade.open(algorithm, key, nonce, aad, ciphertextWithTag)
 
     @JvmStatic
-    public fun authenticate(
-        algorithm: ReallyMeMacAlgorithm,
-        key: ByteArray,
-        message: ByteArray,
-    ): ByteArray = ReallyMeCryptoSymmetricFacade.authenticate(algorithm, key, message)
+    public fun authenticate(algorithm: ReallyMeMacAlgorithm, key: ByteArray, message: ByteArray): ByteArray =
+        ReallyMeCryptoSymmetricFacade.authenticate(algorithm, key, message)
 
     @JvmStatic
-    public fun verifyMac(
-        algorithm: ReallyMeMacAlgorithm,
-        tag: ByteArray,
-        key: ByteArray,
-        message: ByteArray,
-    ) {
+    public fun verifyMac(algorithm: ReallyMeMacAlgorithm, tag: ByteArray, key: ByteArray, message: ByteArray) {
         ReallyMeCryptoSymmetricFacade.verifyMac(algorithm, tag, key, message)
     }
 
@@ -71,8 +63,7 @@ public object ReallyMeCrypto {
         salt: ByteArray,
         iterations: UInt,
         outputLength: Int,
-    ): ByteArray =
-        ReallyMeCryptoSymmetricFacade.deriveKey(algorithm, password, salt, iterations, outputLength)
+    ): ByteArray = ReallyMeCryptoSymmetricFacade.deriveKey(algorithm, password, salt, iterations, outputLength)
 
     @JvmStatic
     public fun deriveArgon2id(kdfVersion: UInt, secret: ByteArray, salt: ByteArray): ByteArray =
@@ -129,11 +120,8 @@ public object ReallyMeCrypto {
         )
 
     @JvmStatic
-    public fun wrapKey(
-        algorithm: ReallyMeKeyWrapAlgorithm,
-        wrappingKey: ByteArray,
-        keyToWrap: ByteArray,
-    ): ByteArray = ReallyMeCryptoSymmetricFacade.wrapKey(algorithm, wrappingKey, keyToWrap)
+    public fun wrapKey(algorithm: ReallyMeKeyWrapAlgorithm, wrappingKey: ByteArray, keyToWrap: ByteArray): ByteArray =
+        ReallyMeCryptoSymmetricFacade.wrapKey(algorithm, wrappingKey, keyToWrap)
 
     @JvmStatic
     public fun unwrapKey(
@@ -187,7 +175,8 @@ public object ReallyMeCrypto {
             ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192S,
             ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192F,
             ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256S,
-            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F -> {
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F,
+            -> {
                 val (publicKey, secretKey) = ReallyMeSlhDsa.generateKeyPair(algorithm)
                 ReallyMeSignatureKeyPair(publicKey = publicKey, secretKey = secretKey)
             }
@@ -204,10 +193,7 @@ public object ReallyMeCrypto {
     }
 
     @JvmStatic
-    public fun deriveKeyPair(
-        algorithm: ReallyMeSignatureAlgorithm,
-        secretKey: ByteArray,
-    ): ReallyMeSignatureKeyPair =
+    public fun deriveKeyPair(algorithm: ReallyMeSignatureAlgorithm, secretKey: ByteArray): ReallyMeSignatureKeyPair =
         when (algorithm) {
             ReallyMeSignatureAlgorithm.ED25519 -> {
                 val (publicKey, returnedSecretKey) = ReallyMeEd25519.deriveKeyPair(secretKey)
@@ -244,11 +230,7 @@ public object ReallyMeCrypto {
         }
 
     @JvmStatic
-    public fun sign(
-        algorithm: ReallyMeSignatureAlgorithm,
-        message: ByteArray,
-        secretKey: ByteArray,
-    ): ByteArray =
+    public fun sign(algorithm: ReallyMeSignatureAlgorithm, message: ByteArray, secretKey: ByteArray): ByteArray =
         when (algorithm) {
             ReallyMeSignatureAlgorithm.ED25519 ->
                 ReallyMeEd25519.sign(message, secretKey)
@@ -275,17 +257,14 @@ public object ReallyMeCrypto {
             ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192S,
             ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192F,
             ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256S,
-            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F ->
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F,
+            ->
                 ReallyMeSlhDsa.sign(algorithm, message, secretKey)
             else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
         }
 
     @JvmStatic
-    public fun signBip340Schnorr(
-        message32: ByteArray,
-        secretKey: ByteArray,
-        auxRand32: ByteArray,
-    ): ByteArray =
+    public fun signBip340Schnorr(message32: ByteArray, secretKey: ByteArray, auxRand32: ByteArray): ByteArray =
         ReallyMeBip340Schnorr.sign(message32, secretKey, auxRand32)
 
     @JvmStatic
@@ -323,7 +302,8 @@ public object ReallyMeCrypto {
             ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192S,
             ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_192F,
             ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256S,
-            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F ->
+            ReallyMeSignatureAlgorithm.SLH_DSA_SHAKE_256F,
+            ->
                 ReallyMeSlhDsa.verify(algorithm, signature, message, publicKey)
             else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
         }
@@ -398,10 +378,7 @@ public object ReallyMeCrypto {
         }
 
     @JvmStatic
-    public fun deriveKemKeyPair(
-        algorithm: ReallyMeKemAlgorithm,
-        secretKey: ByteArray,
-    ): ReallyMeKemKeyPair =
+    public fun deriveKemKeyPair(algorithm: ReallyMeKemAlgorithm, secretKey: ByteArray): ReallyMeKemKeyPair =
         when (algorithm) {
             ReallyMeKemAlgorithm.ML_KEM_512,
             ReallyMeKemAlgorithm.ML_KEM_768,
@@ -417,10 +394,7 @@ public object ReallyMeCrypto {
         }
 
     @JvmStatic
-    public fun encapsulate(
-        algorithm: ReallyMeKemAlgorithm,
-        publicKey: ByteArray,
-    ): ReallyMeKemEncapsulation =
+    public fun encapsulate(algorithm: ReallyMeKemAlgorithm, publicKey: ByteArray): ReallyMeKemEncapsulation =
         when (algorithm) {
             ReallyMeKemAlgorithm.ML_KEM_512,
             ReallyMeKemAlgorithm.ML_KEM_768,
@@ -430,11 +404,7 @@ public object ReallyMeCrypto {
         }
 
     @JvmStatic
-    public fun decapsulate(
-        algorithm: ReallyMeKemAlgorithm,
-        ciphertext: ByteArray,
-        secretKey: ByteArray,
-    ): ByteArray =
+    public fun decapsulate(algorithm: ReallyMeKemAlgorithm, ciphertext: ByteArray, secretKey: ByteArray): ByteArray =
         when (algorithm) {
             ReallyMeKemAlgorithm.ML_KEM_512,
             ReallyMeKemAlgorithm.ML_KEM_768,

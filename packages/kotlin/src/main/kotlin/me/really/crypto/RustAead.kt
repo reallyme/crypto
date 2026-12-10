@@ -19,12 +19,7 @@ public object ReallyMeRustAead {
     public const val TAG_LENGTH: Int = 16
     public const val MAX_INPUT_LENGTH: Int = 1_048_576
 
-    public fun sealAes256GcmSiv(
-        key: ByteArray,
-        nonce: ByteArray,
-        aad: ByteArray,
-        plaintext: ByteArray,
-    ): ByteArray {
+    public fun sealAes256GcmSiv(key: ByteArray, nonce: ByteArray, aad: ByteArray, plaintext: ByteArray): ByteArray {
         validateSealInput(key, nonce, AES_GCM_SIV_NONCE_LENGTH, aad, plaintext)
         return sealWithRust { aes256GcmSivSealNative(key, nonce, aad, plaintext) }
     }

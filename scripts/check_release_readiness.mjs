@@ -35,7 +35,7 @@ try {
   console.error("release readiness check failed: shared runner core does not match the reviewed bytes");
   process.exit(1);
 }
-const { createReleaseReadinessContext } = readinessCore;
+const { createReleaseReadinessContext, scrubCommentsForAssertion } = readinessCore;
 
 // The checker parses Cargo's registry output. Rust setup actions export
 // CARGO_TERM_COLOR=always, which otherwise inserts ANSI escapes into crate names
@@ -187,7 +187,7 @@ const swiftCodecRequirement = `.upToNextMinor(from: "${codecMinimumVersion}")`;
 const mavenCodecRequirement = `[${codecMinimumVersion},${codecNextMinorVersion})`;
 const cargoSemverChecksVersion = "0.52.0";
 const buffaVersion = "0.1.3";
-const releaseReadinessCommit = "a7af720ced150139e99c8655d160c89c25ee6fdc";
+const releaseReadinessCommit = "edded9c6625f9fca72dd523fa900989e261f8a5d";
 const releaseReadinessCommand = "node scripts/run_pinned_release_readiness.mjs";
 const gradleWrapperValidationAction =
   "gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c";
@@ -1462,7 +1462,11 @@ for (const curve of ["P256", "P384", "P521"]) {
   assertContains(`packages/kotlin/src/main/kotlin/me/really/crypto/${curve}Ecdsa.kt`, "requireStandardSec1PublicKey(publicKey,");
 }
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/CanonicalEcdsaDer.kt", "catch (_: RuntimeException)");
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/AesKw.kt", "val cipher = try");
+const aesKwSourcePath = "packages/kotlin/src/main/kotlin/me/really/crypto/AesKw.kt";
+const aesKwSource = scrubCommentsForAssertion(aesKwSourcePath, readText(aesKwSourcePath));
+if (!/\bval\s+cipher\s*=\s*try\s*\{/u.test(aesKwSource)) {
+  fail(`${aesKwSourcePath} must guard AES key unwrap cipher initialization`);
+}
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/AesKw.kt", "throw ReallyMeCryptoException.ProviderFailure()");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/AesKw.kt", "throw ReallyMeCryptoException.AuthenticationFailed()");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/MemoryHygiene.kt", "ReallyMeCryptoMemory");
@@ -2416,7 +2420,7 @@ const primaryOperationBoundaryPolicy = {
 const repositoryPolicy = {
   generatedFreshnessMode,
   vendoredCore: {
-    version: "0.9.17",
+    version: "0.9.18",
     scriptPath: "scripts/check_release_readiness.mjs",
     corePath: "scripts/release-readiness/core.mjs",
   },
@@ -2523,6 +2527,13 @@ const repositoryPolicy = {
   kotlinSource: (checkerMode !== undefined && sdkSourceMode === undefined) ? undefined : {
     roots: ["."],
     generatedPrefixes: ["gen/kotlin"],
+    houseStyle: {
+      gradleBuildFiles: [
+        "packages/kotlin/build.gradle.kts",
+        "packages/kotlin-android/build.gradle.kts",
+        "crates/conformance/platform/kotlin/build.gradle.kts",
+      ],
+    },
     configuration: {
       files: [
         {
@@ -2706,7 +2717,7 @@ const repositoryPolicy = {
         path: "scripts/run_pinned_release_readiness.mjs",
         required: [
           `const RELEASE_READINESS_COMMIT = "${releaseReadinessCommit}";`,
-          'const RELEASE_READINESS_CORE_SHA256 =\n  "3fd1374dd3ab480aa74825b32bba2a0541ec7692c366a4c201e7039a52e20fe4";',
+          'const RELEASE_READINESS_CORE_SHA256 =\n  "37109f53b6420bc5fc88319c165254bf85e88364485a6557a356e10c0c74aafc";',
           "const LOCAL_CHECKER_SHA256 =",
           "const LOCAL_CHECKER_DEPENDENCIES =",
           "scripts/crypto_operation_route_readiness.mjs",
