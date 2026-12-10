@@ -38,6 +38,7 @@ PLATFORM_LEAVES = frozenset(("malloc", "calloc", "realloc", "free", "memcpy", "m
                             "__CxxFrameHandler3", "__gnu_unwind_frame",
                             "sysctlbyname", "dispatch_semaphore_create", "dispatch_release",
                             "dispatch_semaphore_wait", "dispatch_semaphore_signal"))
+ANDROID_CPU_PROPERTY_LOOKUP = "__system_property_get"
 SYMBOL = r"[-\w.$]+"
 NATIVE_CALL_HEADROOM_BYTES = 32
 
@@ -360,11 +361,16 @@ def inspect_depth(ir: str, assembly: str, target: str, budgets: dict[str, int], 
                 "STACK_DYNAMIC_ALLOCATION_UNBOUNDED")
         active_body = active_paths.body(name)
         active_direct = direct_calls(active_body)
+        # On Android arm64 cpufeatures reads the public ro.arch property into
+        # a fixed Bionic property buffer to screen Exynos 9810 capability bits.
+        android_cpu_property_lookup = (target == "aarch64-linux-android"
+                                       and ANDROID_CPU_PROPERTY_LOOKUP in active_direct)
         # External calls must be known platform services or compiler intrinsics.
         for child in edges[name] - functions.keys():
             if child in direct_calls(functions[name][1]) and child not in active_direct:
                 continue
             require(child.startswith("llvm.") or child in PLATFORM_LEAVES
+                    or (android_cpu_property_lookup and child == ANDROID_CPU_PROPERTY_LOOKUP)
                     or origin(child) in {"getrandom", "wasm_bindgen", "__rustc"},
                     "STACK_EXTERNAL_BACKEND_UNREVIEWED")
         require(not assembly.strip() or name in bodies, "STACK_MACHINE_BODY_MISSING")
@@ -455,6 +461,7 @@ def inspect_depth(ir: str, assembly: str, target: str, budgets: dict[str, int], 
                 helper_depth = max(helper_depth, NATIVE_CALL_HEADROOM_BYTES)
                 continue
             require(child in PLATFORM_LEAVES or child.startswith("_Unwind_")
+                    or (android_cpu_property_lookup and child == ANDROID_CPU_PROPERTY_LOOKUP)
                     or child == "__gnu_unwind_frame"
                     or re.fullmatch(r"__aeabi_mem(?:cpy|move|set|clr)(?:4|8)?", child) is not None
                     or origin(child) in {"getrandom", "wasm_bindgen", "__rustc"},

@@ -335,6 +335,21 @@ Lprobe:
         with self.assertRaisesRegex(StackCheckError, "STACK_EXTERNAL_BACKEND_UNREVIEWED"):
             inspect_depth(ir, "", "x86_64-unknown-linux-gnu", {"root": 1024}, elf_sizes=elf_frames(root=8))
 
+    def test_android_cpu_property_lookup_requires_a_reviewed_ir_call(self) -> None:
+        ir = ('@arch = private constant [8 x i8] c"ro.arch\\00"\n'
+              + function("root", "%buffer = alloca [92 x i8]\n"
+                         "call i32 @__system_property_get(ptr @arch, ptr %buffer)\nret void"))
+        assembly = "root:\n bl __system_property_get\n ret\n"
+        frames = elf_frames(root=112)
+        inspect_depth(ir, assembly, "aarch64-linux-android", {"root": 1024}, elf_sizes=frames)
+        for target in ("aarch64-unknown-linux-gnu", "x86_64-linux-android"):
+            with self.subTest(target=target):
+                with self.assertRaisesRegex(StackCheckError, "STACK_EXTERNAL_BACKEND_UNREVIEWED"):
+                    inspect_depth(ir, "", target, {"root": 1024}, elf_sizes=frames)
+        with self.assertRaisesRegex(StackCheckError, "STACK_MACHINE_HELPER_UNREVIEWED"):
+            inspect_depth(function("root", "ret void"), assembly, "aarch64-linux-android",
+                          {"root": 1024}, elf_sizes=frames)
+
     def test_reachable_function_pointer_target_is_included(self) -> None:
         ir = ("@active = constant ptr @child\n" + function("child", "ret void")
               + function("root", "%callback = load ptr, ptr @active\ncall void %callback()\nret void"))
