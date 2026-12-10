@@ -107,7 +107,7 @@ ml-dsa-conformance = { package = "ml-dsa", version = "0.1.2" }
 ml-kem-conformance = { package = "ml-kem", version = "0.3.7", features = ["zeroize"] }
 p256-conformance = { package = "p256", version = "0.14.0", features = ["ecdh", "ecdsa"] }
 p384-conformance = { package = "p384", version = "0.14.0", features = ["ecdsa"] }
-p521-conformance = { package = "p521", version = "0.14.0", features = ["ecdsa"] }
+p521-conformance = { package = "p521", version = "0.14.1", features = ["ecdsa"] }
 x25519-dalek-conformance = { package = "x25519-dalek", version = "3.0.0", features = ["static_secrets"] }
 
 crypto-aes-kw = { package = "reallyme-crypto-aes-kw", version = "^0.5.5", path = "../aes-kw", default-features = false }

@@ -66,18 +66,21 @@ jobs:
       fail-on-vuln: true
       scan-args: |-
         --lockfile=./Cargo.lock
+        --lockfile=./Package.resolved
         --lockfile=./packages/ts/package-lock.json
         --lockfile=./packages/kotlin/runtime/gradle.lockfile
         --lockfile=./packages/kotlin-android/runtime/gradle.lockfile
 
   scan-build-tooling:
-    name: Gate Gradle build tooling advisories
+    name: Gate build tooling and conformance advisories
     uses: ./.github/workflows/osv-lockfile-scan.yml
     with:
       report-name: build-tooling-OSV-report
       fail-on-vuln: true
       gradle-tooling-inventory: true
       scan-args: |-
+        --lockfile=./crates/conformance/package-lock.json
+        --lockfile=./crates/conformance/platform/swift/Package.resolved
         --lockfile=./packages/kotlin/gradle.lockfile
         --lockfile=./packages/kotlin-android/gradle.lockfile
         --lockfile=./crates/conformance/platform/kotlin/gradle.lockfile

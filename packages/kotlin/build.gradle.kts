@@ -248,10 +248,10 @@ dependencies {
         version { strictly("[2.15.0,3.0.0)") }
     }
     api("com.google.protobuf:protobuf-javalite") {
-        version { strictly("[4.36.2,5.0.0)") }
+        version { strictly("[4.37.0,5.0.0)") }
     }
     api("com.google.protobuf:protobuf-kotlin-lite") {
-        version { strictly("[4.36.2,5.0.0)") }
+        version { strictly("[4.37.0,5.0.0)") }
     }
     // Same pinned BouncyCastle the Kotlin conformance lane proves vectors
     // against; the SDK and the oracle must not drift apart.

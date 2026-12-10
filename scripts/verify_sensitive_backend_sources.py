@@ -19,7 +19,7 @@ REGISTRY = 'registry+https://github.com/rust-lang/crates.io-index'
 REVIEWED_PACKAGES = {
     'p256': ('0.14.0', 'd2c9239b2dbc807adbbe147e8cf72ea7450c3a0aabe62cb8e75ff4ec22e1f72a'),
     'p384': ('0.14.0', 'd17b851e6b3e378ab4ecb07fa2ed23f4d15f075735f8fec9fa1e7bdce5f8301f'),
-    'p521': ('0.14.0', '4ad64cc32c2dc466317c12ee5853e61f159f9eab1fe7efade0395dc2e7b43449'),
+    'p521': ('0.14.1', '8e6634cd83c1e13e476d1ffefb06c9c070ec60c3f556cd6f5191fe495759dc08'),
     'primefield': ('0.14.0', 'c555a6e4eb7d4e158fcb028c835c3b8642206ddc279b5c6b202ef9a8bdb592f4'),
     'primeorder': ('0.14.0', '5c9f42978c78a00e3d68f69fc03e57a234debae69da4020a4fb588fcdcd07b06'),
 }

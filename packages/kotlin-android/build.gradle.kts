@@ -59,8 +59,8 @@ configurations.configureEach {
     if (name == "androidLintTool" || name == "unified-test-platform-gradle-work-action") {
         for (coordinate in listOf(
             "com.google.guava:guava:33.8.0-jre",
-            "com.google.protobuf:protobuf-java:4.36.2",
-            "com.google.protobuf:protobuf-kotlin:4.36.2",
+            "com.google.protobuf:protobuf-java:4.37.0",
+            "com.google.protobuf:protobuf-kotlin:4.37.0",
         )) {
             project.dependencies.constraints.add(name, coordinate)
                 .because("AGP tool dependencies must include the patched deserialization and parser implementations")
@@ -370,10 +370,10 @@ dependencies {
         version { strictly("[2.15.0,3.0.0)") }
     }
     api("com.google.protobuf:protobuf-javalite") {
-        version { strictly("[4.36.2,5.0.0)") }
+        version { strictly("[4.37.0,5.0.0)") }
     }
     api("com.google.protobuf:protobuf-kotlin-lite") {
-        version { strictly("[4.36.2,5.0.0)") }
+        version { strictly("[4.37.0,5.0.0)") }
     }
     implementation("org.bouncycastle:bcprov-jdk18on:1.87")
     implementation("fr.acinq.secp256k1:secp256k1-kmp") {
