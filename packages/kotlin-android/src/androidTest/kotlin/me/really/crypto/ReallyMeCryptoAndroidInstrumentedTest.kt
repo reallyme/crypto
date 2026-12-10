@@ -22,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayInputStream
 import java.security.KeyPairGenerator
+import java.security.SecureRandom
 import java.security.cert.CertificateFactory
 import java.security.cert.X509Certificate
 import java.security.spec.ECGenParameterSpec
@@ -246,6 +247,9 @@ class ReallyMeCryptoAndroidInstrumentedTest {
         assertTypedFailure<ReallyMeCryptoException.PlatformKeyNotFound> {
             ReallyMeAndroidPlatformKeys.getPublicKey(keyPair.privateKeyHandle)
         }
+        assertTypedFailure<ReallyMeCryptoException.PlatformKeyNotFound> {
+            ReallyMeAndroidPlatformKeys.attest(keyPair.privateKeyHandle)
+        }
         ReallyMeAndroidPlatformKeys.deleteKey(keyPair.privateKeyHandle)
     }
 
@@ -371,6 +375,49 @@ class ReallyMeCryptoAndroidInstrumentedTest {
             ReallyMeAndroidPlatformKeys.deleteKey(keyPair.privateKeyHandle)
             attestationChallenge.fill(0)
             applicationTag.fill(0)
+        }
+    }
+
+    @Test
+    fun androidAttestationRejectsMalformedHandles() {
+        if (Build.VERSION.SDK_INT < 31) {
+            assertTypedFailure<ReallyMeCryptoException.UnsupportedPlatform> {
+                ReallyMeAndroidPlatformKeys.attest(byteArrayOf())
+            }
+            return
+        }
+
+        // A correctly sized handle with an invalid header must fail before Keystore lookup.
+        for (size in listOf(0, HANDLE_LENGTH - 1, HANDLE_LENGTH, HANDLE_LENGTH + 1)) {
+            assertTypedFailure<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeAndroidPlatformKeys.attest(ByteArray(size))
+            }
+        }
+    }
+
+    @Test
+    fun androidAttestationReportsMissingKeyForWellFormedHandle() {
+        assumeTrue(Build.VERSION.SDK_INT >= 31)
+
+        // Encode a fresh reference without provisioning a key so the lookup runs
+        // even when the device cannot generate hardware-backed keys.
+        val digest = ByteArray(DIGEST_LENGTH).also(SecureRandom()::nextBytes)
+        val handle =
+            try {
+                encodeHandle(
+                    digest = digest,
+                    purpose = ReallyMeAndroidPlatformKeyPurpose.SIGNING,
+                    actualSecurityLevel = ReallyMeAndroidPlatformKeySecurityLevel.TRUSTED_ENVIRONMENT,
+                )
+            } finally {
+                digest.fill(0)
+            }
+        try {
+            assertTypedFailure<ReallyMeCryptoException.PlatformKeyNotFound> {
+                ReallyMeAndroidPlatformKeys.attest(handle)
+            }
+        } finally {
+            handle.fill(0)
         }
     }
 
