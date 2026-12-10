@@ -1844,7 +1844,9 @@ assertContains(".github/workflows/codeql.yml", "javascript-typescript");
 assertContains(".github/workflows/codeql.yml", "java-kotlin");
 assertContains(".github/workflows/codeql.yml", "language: actions");
 assertContains(".github/workflows/codeql.yml", "language: rust");
-assertNotContains(".github/workflows/codeql.yml", "language: swift");
+assertContains(".github/workflows/codeql.yml", "language: swift");
+assertContains(".github/workflows/codeql.yml", "swift package --manifest-cache none resolve --force-resolved-versions");
+assertContains(".github/workflows/codeql.yml", "swift build --arch arm64");
 for (const workflow of [
   ".github/workflows/kotlin-android-package-preflight.yml",
   ".github/workflows/swift-package-preflight.yml",
