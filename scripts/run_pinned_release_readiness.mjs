@@ -26,7 +26,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/native_buffa_readiness.mjs", "6b9dd449a37eb9c01650ac63c38c7e46e9b08f3f9b10bd1e5d73b02512d5b45b"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "fd27cad7c07236135cf1203a9cc54ec7b7951aeef75a80c893466ee0540ba508"],
-  ["scripts/workflow_gate_policy.mjs", "e0b040d9d259a5fc728bcd97141a03889ea2251d5be3a33cda41b15ec0f23f11"],
+  ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],
   ["scripts/release-readiness/tooling-compatibility.mjs", "d85475e125c45bdf95dd048f87c6695172a59a4045f4df07e3dd3e1d35394a51"],
   ["scripts/verify_release_attestation.mjs", "a1b6977f3ebe60c96680b6de5c3ad52a7ea3f946a5d779bb1256ca661649797e"],
 ];
