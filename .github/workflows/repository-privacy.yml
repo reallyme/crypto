@@ -42,6 +42,14 @@ jobs:
             exit 1
           fi
           git fetch --no-tags --no-recurse-submodules origin "$CANDIDATE_SHA"
+          # A newly pushed feature branch has no previous tip. Its trusted
+          # baseline is the default branch, so check the candidate tree and
+          # every commit unique to the branch.
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/* &&
+                "$GITHUB_REF" != refs/heads/main && "$BASE_SHA" == 0000000000000000000000000000000000000000 ]]; then
+            git fetch --no-tags --no-recurse-submodules origin refs/heads/main
+            BASE_SHA="$(git rev-parse --verify 'FETCH_HEAD^{commit}')"
+          fi
           if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]]; then
             git fetch --no-tags --no-recurse-submodules origin "$BASE_SHA"
             python3 -B scripts/check_repository_privacy.py --commit "$CANDIDATE_SHA" --base "$BASE_SHA"
