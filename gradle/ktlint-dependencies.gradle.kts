@@ -3,8 +3,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 configurations.matching { it.name == "ktlint" || it.name == "ktlintRuleset" }.configureEach {
-    // Keep the isolated lint tool on a patched OpenTelemetry release.
+    // Keep the isolated lint tool on patched Guava and OpenTelemetry releases.
     resolutionStrategy.force(
+        "com.google.guava:guava:33.8.0-jre",
         "io.opentelemetry:opentelemetry-api:1.68.0",
         "io.opentelemetry:opentelemetry-context:1.68.0",
     )
