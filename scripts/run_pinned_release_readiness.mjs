@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "edded9c6625f9fca72dd523fa900989e261f8a5d";
 const RELEASE_READINESS_CORE_SHA256 =
   "37109f53b6420bc5fc88319c165254bf85e88364485a6557a356e10c0c74aafc";
 const LOCAL_CHECKER_SHA256 =
-  "dc43dc7897510cff245b9ceb262346a844091b94790117b8d1c328ea4953a6b9";
+  "dc9fc775f6314b6f25db3ba342a388c4031b6bddd52bcd869a2709ef095429b5";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [

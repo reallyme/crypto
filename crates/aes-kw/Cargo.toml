@@ -18,11 +18,11 @@ name = "crypto_aes_kw"
 
 [features]
 default = []
-native = []
-wasm = []
+native = ["dep:aes-kw"]
+wasm = ["dep:aes-kw"]
 
 [dependencies]
-aes-kw = { workspace = true, default-features = false, features = ["zeroize"] }
+aes-kw = { workspace = true, default-features = false, features = ["zeroize"], optional = true }
 crypto-core = { package = "reallyme-crypto-core", version = "^0.5.6", path = "../crypto/core" }
 zeroize = { workspace = true, features = ["derive"] }
 

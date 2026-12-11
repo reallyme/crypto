@@ -21,19 +21,23 @@ name = "crypto_ml_kem_512"
 default = [ ]
 
 native = [
+    "dep:crypto-core",
     "dep:getrandom",
     "dep:ml-kem",
+    "dep:zeroize",
 ]
 
 # Platform backends
 wasm = [
+    "dep:crypto-core",
     "dep:getrandom",
     "dep:ml-kem",
+    "dep:zeroize",
 ]
 
 [dependencies]
-crypto-core = { package = "reallyme-crypto-core", version = "^0.5.6", path = "../crypto/core" }
-zeroize = { workspace = true }
+crypto-core = { package = "reallyme-crypto-core", version = "^0.5.6", path = "../crypto/core", optional = true }
+zeroize = { workspace = true, optional = true }
 getrandom = { workspace = true, features = ["wasm_js"], optional = true }
 
 # -----------------------------

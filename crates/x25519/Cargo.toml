@@ -23,19 +23,23 @@ default = []
 # Native Rust backend
 # -----------------------------
 native = [
+    "dep:crypto-core",
     "dep:getrandom",
     "dep:x25519-dalek",
+    "dep:zeroize",
 ]
 
 wasm = [
+    "dep:crypto-core",
     "dep:getrandom",
     "dep:x25519-dalek",
+    "dep:zeroize",
 ]
 
 
 [dependencies]
-crypto-core = { package = "reallyme-crypto-core", version = "^0.5.6", path = "../crypto/core" }
-zeroize = { workspace = true }
+crypto-core = { package = "reallyme-crypto-core", version = "^0.5.6", path = "../crypto/core", optional = true }
+zeroize = { workspace = true, optional = true }
 
 # -----------------------------
 # Native-only crypto deps

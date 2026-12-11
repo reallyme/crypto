@@ -576,7 +576,7 @@ for (const primitivePolicy of [
   ...["44", "65", "87"].map((parameterSet) => ({
     crateRoot: `crates/ml-dsa-${parameterSet}`,
     manifestNeedles: [
-      'wasm = [\n    "dep:getrandom",\n    "dep:ml-dsa",\n]',
+      'wasm = [\n    "dep:crypto-core",\n    "dep:getrandom",\n    "dep:ml-dsa",\n    "dep:zeroize",\n]',
     ],
     sourceNeedle: '#[cfg(any(feature = "native", feature = "wasm"))]',
     testPath: `crates/ml-dsa-${parameterSet}/tests/ml-dsa-${parameterSet}_tests.rs`,
@@ -585,7 +585,7 @@ for (const primitivePolicy of [
   ...["512", "768", "1024"].map((parameterSet) => ({
     crateRoot: `crates/ml-kem-${parameterSet}`,
     manifestNeedles: [
-      'wasm = [\n    "dep:getrandom",\n    "dep:ml-kem",\n]',
+      'wasm = [\n    "dep:crypto-core",\n    "dep:getrandom",\n    "dep:ml-kem",\n    "dep:zeroize",\n]',
     ],
     sourceNeedle: '#[cfg(any(feature = "native", feature = "wasm"))]',
     testPath: `crates/ml-kem-${parameterSet}/tests/ml_kem_${parameterSet}_tests.rs`,
@@ -610,7 +610,7 @@ for (const primitivePolicy of [
   },
   {
     crateRoot: "crates/x25519",
-    manifestNeedles: ['wasm = [\n    "dep:getrandom",\n    "dep:x25519-dalek",\n]'],
+    manifestNeedles: ['wasm = [\n    "dep:crypto-core",\n    "dep:getrandom",\n    "dep:x25519-dalek",\n    "dep:zeroize",\n]'],
   },
 ]) {
   const srcEntries = readdirSync(`${primitivePolicy.crateRoot}/src`);

@@ -20,15 +20,15 @@ name = "crypto_pbkdf2"
 # Metadata conversion does not select an execution backend.
 proto = ["dep:crypto-proto", "dep:buffa"]
 default = []
-native = []
-wasm = []
+native = ["dep:pbkdf2", "dep:sha2"]
+wasm = ["dep:pbkdf2", "dep:sha2"]
 
 [dependencies]
 buffa = { workspace = true, optional = true }
 crypto-proto = { package = "reallyme-crypto-proto", version = "^0.5.6", path = "../proto", optional = true, default-features = false, features = ["generated"] }
 crypto-core = { package = "reallyme-crypto-core", version = "^0.5.6", path = "../crypto/core" }
-pbkdf2 = { workspace = true }
-sha2 = { workspace = true }
+pbkdf2 = { workspace = true, optional = true }
+sha2 = { workspace = true, optional = true }
 zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]

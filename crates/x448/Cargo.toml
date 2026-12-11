@@ -20,7 +20,7 @@ name = "crypto_x448"
 # Generated identity/contract conversion does not select a crypto backend.
 proto = ["dep:crypto-proto", "dep:buffa"]
 default = []
-native = ["dep:getrandom", "dep:x448"]
+native = ["dep:getrandom", "dep:subtle", "dep:x448"]
 wasm = ["native"]
 
 [dependencies]
@@ -28,7 +28,7 @@ crypto-proto = { package = "reallyme-crypto-proto", version = "^0.5.6", path = "
 buffa = { workspace = true, optional = true }
 crypto-core = { package = "reallyme-crypto-core", version = "^0.5.6", path = "../crypto/core" }
 getrandom = { workspace = true, optional = true, features = ["wasm_js"] }
-subtle = { workspace = true }
+subtle = { workspace = true, optional = true }
 x448 = { workspace = true, features = ["static_secrets"], optional = true }
 zeroize = { workspace = true }
 
