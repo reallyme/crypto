@@ -59,7 +59,7 @@ ktlint {
 }
 
 group = "me.really"
-version = "0.5.6"
+version = "0.5.7"
 
 dependencyLocking {
     lockAllConfigurations()

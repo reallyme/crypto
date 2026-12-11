@@ -1,5 +1,12 @@
 # Release Notes
 
+## 0.5.7
+
+- Adds read-only P-256 capability queries for Swift Secure Enclave and Android
+  Keystore. The result describes the operations implemented by the SDK and the
+  capabilities reported by each hardware provider.
+- Loads backend-only Rust dependencies through their corresponding Cargo features.
+
 ## 0.5.6
 
 - Requires Codec 0.4.9 or a compatible patch release in Rust, Swift,
