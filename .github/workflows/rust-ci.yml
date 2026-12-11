@@ -672,7 +672,7 @@ jobs:
         run: python3 scripts/check_sensitive_stack.py --target '${{ matrix.target }}' --profile '${{ matrix.profile }}'
 
   sensitive-stack-runtime:
-    name: native stack erasure (${{ matrix.runner }}, ${{ matrix.profile }})
+    name: native stack erasure (${{ matrix.runner }}, ${{ matrix.profiles }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     strategy:
@@ -680,25 +680,22 @@ jobs:
       matrix:
         include:
           - runner: ubuntu-24.04
-            profile: consumer
+            profiles: consumer
           - runner: ubuntu-24.04
-            profile: consumer-overflow
+            profiles: consumer-overflow
+          # Both checks inspect the same native runner architecture.
           - runner: macos-15
-            profile: consumer
+            profiles: consumer release-ffi
           - runner: macos-15-intel
-            profile: consumer-overflow
+            profiles: consumer-overflow release-ffi
           - runner: ubuntu-24.04-arm
-            profile: consumer
+            profiles: consumer
           - runner: ubuntu-24.04
-            profile: release
+            profiles: release
           - runner: ubuntu-24.04
-            profile: release-ffi
-          - runner: macos-15-intel
-            profile: release-ffi
-          - runner: macos-15
-            profile: release-ffi
+            profiles: release-ffi
           - runner: ubuntu-24.04-arm
-            profile: release-ffi
+            profiles: release-ffi
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -714,7 +711,16 @@ jobs:
         run: cargo fetch --locked
 
       - name: Check native retired-stack erasure
-        run: python3 scripts/check_sensitive_stack_runtime.py --kind native --profile '${{ matrix.profile }}'
+        shell: bash
+        env:
+          STACK_PROFILES: ${{ matrix.profiles }}
+        run: |
+          read -r -a profiles <<< "$STACK_PROFILES"
+          test "${#profiles[@]}" -gt 0
+          for profile in "${profiles[@]}"; do
+            printf 'Checking native stack erasure with %s\n' "$profile"
+            python3 scripts/check_sensitive_stack_runtime.py --kind native --profile "$profile"
+          done
 
   verified:
     name: Record verified candidate

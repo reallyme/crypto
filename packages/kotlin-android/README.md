@@ -13,7 +13,7 @@ dependencies {
 ```
 
 The package reuses the Kotlin facade sources from `packages/kotlin`,
-requires `me.really:codec-android:[0.4.8,0.5.0)` and Kotlin stdlib 2.4.21, and bundles
+requires `me.really:codec-android:[0.4.9,0.5.0)` and Kotlin stdlib 2.4.21, and bundles
 `libcrypto_ffi.so` for the standard Android ABIs:
 
 - `arm64-v8a`

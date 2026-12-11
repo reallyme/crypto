@@ -4,6 +4,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
@@ -40,6 +41,33 @@ test("release evidence includes dependency security for every package lane", () 
       "codeql.yml",
       preflight,
     ]);
+  }
+});
+
+test("release attestation matches the current dependency-security jobs and requires every one", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/dependency-security.yml", import.meta.url), "utf8");
+  const scanner = readFileSync(new URL("../.github/workflows/osv-lockfile-scan.yml", import.meta.url), "utf8");
+  assert.match(scanner, /^  osv-scan:$/mu);
+  const declarations = [...workflow.matchAll(
+    /^  (verify-runtime-lockfiles|verify-gradle-publisher-provenance|scan|scan-build-tooling):\n    name: ([^\n]+)$/gmu,
+  )];
+  assert.equal(declarations.length, 4);
+  const jobs = declarations.map(([, id, name]) => ({
+    name: id === "scan" || id === "scan-build-tooling" ? name + " / osv-scan" : name,
+    status: "completed",
+    conclusion: "success",
+  }));
+  assert.doesNotThrow(() => requireSuccessfulJobs(jobs, "dependency-security.yml"));
+  for (const requiredJob of jobs) {
+    assert.throws(
+      () => requireSuccessfulJobs(jobs.filter((job) => job !== requiredJob), "dependency-security.yml"),
+      { code: "missing-dependency-security.yml-job" },
+    );
+    assert.throws(
+      () => requireSuccessfulJobs(jobs.map((job) => job === requiredJob
+        ? { ...job, conclusion: "failure" } : job), "dependency-security.yml"),
+      { code: "required-dependency-security.yml-job-not-successful" },
+    );
   }
 });
 

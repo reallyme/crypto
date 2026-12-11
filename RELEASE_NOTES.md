@@ -1,5 +1,11 @@
 # Release Notes
 
+## 0.5.6
+
+- Requires Codec 0.4.9 or a compatible patch release in Rust, Swift,
+  Kotlin, Android and TypeScript.
+- Updates the Rust Keccak implementation to 0.2.3.
+
 ## 0.5.5
 
 - Updates RustCrypto ML-DSA to 0.1.3 to address a timing side channel in
