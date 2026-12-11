@@ -18,7 +18,7 @@
 import Foundation
 import PackageDescription
 
-let ffiArtifactChecksum = "0000000000000000000000000000000000000000000000000000000000000000"
+let ffiArtifactChecksum = "0a4eff9fc169febff22d92b457a68cb3e795756e043b0d9e48ff1bf1ea6fd168"
 let ffiArtifactVersion = "0.5.7"
 let ffiArtifactLocalPathOverride = ""
 let unboundFfiArtifactChecksum = String(repeating: "0", count: 64)
