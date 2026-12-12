@@ -41,6 +41,33 @@ extension ReallyMeCryptoTests {
     }
   }
 
+  func testP256SecureEnclaveDeletionRejectsInvalidHandles() throws {
+    let tag = Array("me.really.crypto.tests.p256.delete.invalid".utf8)
+    let signingHandle = try ReallyMeP256SecureEnclaveEcdsa.encodePrivateKeyHandle(tag: tag)
+    let agreementHandle = try ReallyMeP256SecureEnclaveEcdh.encodePrivateKeyHandle(tag: tag)
+
+    for invalidHandle in [[], agreementHandle] {
+      XCTAssertThrowsError(
+        try ReallyMeCrypto.deleteSecureEnclaveSigningKey(
+          .ecdsaP256Sha256,
+          privateKeyHandle: invalidHandle
+        )
+      ) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+      }
+    }
+    for invalidHandle in [[], signingHandle] {
+      XCTAssertThrowsError(
+        try ReallyMeCrypto.deleteSecureEnclaveKeyAgreementKey(
+          .p256Ecdh,
+          privateKeyHandle: invalidHandle
+        )
+      ) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+      }
+    }
+  }
+
   func testP256SecureEnclaveVerifierAcceptsDerSignatureVector() throws {
     try ReallyMeP256SecureEnclaveEcdsa.verify(
       signature: ReallyMeCryptoRustCAbiTests.p256EcdsaSignatureDer,

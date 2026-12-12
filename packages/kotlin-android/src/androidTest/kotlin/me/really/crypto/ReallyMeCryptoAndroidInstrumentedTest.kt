@@ -379,6 +379,23 @@ class ReallyMeCryptoAndroidInstrumentedTest {
     }
 
     @Test
+    fun androidDeletionRejectsMalformedHandlesOrUnsupportedPlatform() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            assertTypedFailure<ReallyMeCryptoException.UnsupportedPlatform> {
+                ReallyMeAndroidPlatformKeys.deleteKey(byteArrayOf())
+            }
+            return
+        }
+
+        // The correctly sized case still has an invalid header and must fail before alias lookup.
+        for (size in listOf(0, HANDLE_LENGTH - 1, HANDLE_LENGTH, HANDLE_LENGTH + 1)) {
+            assertTypedFailure<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeAndroidPlatformKeys.deleteKey(ByteArray(size))
+            }
+        }
+    }
+
+    @Test
     fun androidAttestationRejectsMalformedHandles() {
         if (Build.VERSION.SDK_INT < 31) {
             assertTypedFailure<ReallyMeCryptoException.UnsupportedPlatform> {
