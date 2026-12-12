@@ -224,6 +224,7 @@ class ReallyMeCryptoAndroidInstrumentedTest {
             assertFalse(attestation.toString().contains("certificateChain=[["))
             assertAttestationEvidence(
                 attestation = attestation,
+                expectedPublicKey = keyPair.publicKey,
                 expectedChallenge = attestationChallenge,
                 expectedSecurityLevel = keyPair.actualSecurityLevel,
             )
@@ -368,6 +369,7 @@ class ReallyMeCryptoAndroidInstrumentedTest {
             ReallyMeAndroidPlatformKeys.verify(signature, message, keyPair.publicKey)
             assertAttestationEvidence(
                 attestation = ReallyMeAndroidPlatformKeys.attest(keyPair.privateKeyHandle),
+                expectedPublicKey = keyPair.publicKey,
                 expectedChallenge = attestationChallenge,
                 expectedSecurityLevel = ReallyMeAndroidPlatformKeySecurityLevel.STRONGBOX,
             )
@@ -506,19 +508,28 @@ class ReallyMeCryptoAndroidInstrumentedTest {
 
     private fun assertAttestationEvidence(
         attestation: ReallyMeAndroidPlatformKeyAttestation,
+        expectedPublicKey: ByteArray,
         expectedChallenge: ByteArray,
         expectedSecurityLevel: ReallyMeAndroidPlatformKeySecurityLevel,
     ) {
         val factory = CertificateFactory.getInstance("X.509")
         val certificates =
             attestation.certificateChain.map { encoded ->
-                factory.generateCertificate(ByteArrayInputStream(encoded)) as X509Certificate
+                val certificate = factory.generateCertificate(ByteArrayInputStream(encoded)) as X509Certificate
+                assertArrayEquals("certificate DER changed on X.509 readback", encoded, certificate.encoded)
+                certificate
             }
         for (index in 0 until certificates.lastIndex) {
             certificates[index].verify(certificates[index + 1].publicKey)
         }
 
-        val extension = certificates.first().getExtensionValue(KEY_ATTESTATION_EXTENSION_OID)
+        val leaf = certificates.first()
+        assertArrayEquals(
+            "attestation leaf public key differs from the requested key",
+            expectedPublicKey,
+            compressedPublicKey(leaf.publicKey),
+        )
+        val extension = leaf.getExtensionValue(KEY_ATTESTATION_EXTENSION_OID)
         assertTrue("leaf certificate must carry Android key attestation", extension != null)
         if (extension == null) {
             return
