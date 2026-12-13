@@ -51242,12 +51242,27 @@ pub struct CryptoPlatformKeyGetPublicKeyResult {
     )]
     #[serde(default)]
     pub public_key: crate::SecretBytes,
+    /// When available, the DER SubjectPublicKeyInfo read from the same platform
+    /// key entry as public_key. Android P-256 uses named secp256r1 parameters
+    /// and an uncompressed point. Consumers requiring this representation must
+    /// reject an empty value. This lookup alone does not verify attestation.
+    ///
+    /// Field 3: `public_key_spki_der`
+    #[serde(
+        rename = "publicKeySpkiDer",
+        alias = "public_key_spki_der",
+        with = "::buffa::json_helpers::bytes_policy",
+        skip_serializing_if = "::buffa::json_helpers::skip_if::is_empty_bytes"
+    )]
+    #[serde(default)]
+    pub public_key_spki_der: crate::SecretBytes,
 }
 impl ::core::fmt::Debug for CryptoPlatformKeyGetPublicKeyResult {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("CryptoPlatformKeyGetPublicKeyResult")
             .field("private_key_handle", &::core::format_args!("[REDACTED]"))
             .field("public_key", &::core::format_args!("[REDACTED]"))
+            .field("public_key_spki_der", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -51286,6 +51301,17 @@ impl CryptoPlatformKeyGetPublicKeyResult {
         self.public_key = value.into();
         self
     }
+    #[must_use = "with_* setters return `self` by value; assign or chain the result"]
+    #[inline]
+    ///Sets [`Self::public_key_spki_der`] to `value`, consuming and returning `self`.
+    pub fn with_public_key_spki_der(
+        mut self,
+        value: impl ::core::convert::Into<crate::SecretBytes>,
+    ) -> Self {
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.public_key_spki_der);
+        self.public_key_spki_der = value.into();
+        self
+    }
 }
 const _: fn() = || {
     fn __requires_wipe_owner<
@@ -51293,11 +51319,13 @@ const _: fn() = || {
     >() {}
     __requires_wipe_owner::<CryptoPlatformPrivateKeyHandle>();
     __requires_wipe_owner::<crate::SecretBytes>();
+    __requires_wipe_owner::<crate::SecretBytes>();
 };
 impl ::buffa::sensitive::Zeroize for CryptoPlatformKeyGetPublicKeyResult {
     fn zeroize(&mut self) {
         ::buffa::sensitive::Zeroize::zeroize(&mut self.private_key_handle);
         ::buffa::sensitive::Zeroize::zeroize(&mut self.public_key);
+        ::buffa::sensitive::Zeroize::zeroize(&mut self.public_key_spki_der);
     }
 }
 impl ::buffa::sensitive::ZeroizeOnDrop for CryptoPlatformKeyGetPublicKeyResult {}
@@ -51337,6 +51365,12 @@ impl ::buffa::Message for CryptoPlatformKeyGetPublicKeyResult {
         if !self.public_key.is_empty() {
             size += 1u64 + ::buffa::types::bytes_encoded_len(&self.public_key) as u64;
         }
+        if !self.public_key_spki_der.is_empty() {
+            size
+                += 1u64
+                    + ::buffa::types::bytes_encoded_len(&self.public_key_spki_der)
+                        as u64;
+        }
         ::buffa::saturate_size(size)
     }
     fn write_to(
@@ -51356,6 +51390,9 @@ impl ::buffa::Message for CryptoPlatformKeyGetPublicKeyResult {
         }
         if !self.public_key.is_empty() {
             ::buffa::types::put_shared_bytes_field(2u32, &self.public_key, buf);
+        }
+        if !self.public_key_spki_der.is_empty() {
+            ::buffa::types::put_shared_bytes_field(3u32, &self.public_key_spki_der, buf);
         }
     }
     fn merge_field(
@@ -51387,6 +51424,16 @@ impl ::buffa::Message for CryptoPlatformKeyGetPublicKeyResult {
                 )?;
                 self.public_key = ::buffa::types::decode_bytes_to_ctx(buf, ctx)?;
             }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                self.public_key_spki_der = ::buffa::types::decode_bytes_to_ctx(
+                    buf,
+                    ctx,
+                )?;
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, buf, ctx)?;
             }
@@ -51397,6 +51444,7 @@ impl ::buffa::Message for CryptoPlatformKeyGetPublicKeyResult {
         ::buffa::sensitive::Zeroize::zeroize(self);
         self.private_key_handle = ::buffa::MessageField::none();
         self.public_key = ::core::default::Default::default();
+        self.public_key_spki_der = ::core::default::Default::default();
     }
 }
 impl<'de> ::serde::Deserialize<'de> for CryptoPlatformKeyGetPublicKeyResult {
@@ -51445,6 +51493,7 @@ impl<'de> ::serde::Deserialize<'de> for CryptoPlatformKeyGetPublicKeyResult {
                 let mut __r = <CryptoPlatformKeyGetPublicKeyResult as ::core::default::Default>::default();
                 let mut __f_private_key_handle = false;
                 let mut __f_public_key = false;
+                let mut __f_public_key_spki_der = false;
                 #[allow(clippy::never_loop)]
                 while let ::core::option::Option::Some(key) = map
                     .next_key::<::buffa::alloc::string::String>()?
@@ -51507,6 +51556,36 @@ impl<'de> ::serde::Deserialize<'de> for CryptoPlatformKeyGetPublicKeyResult {
                             };
                             ::buffa::sensitive::Zeroize::zeroize(&mut __r.public_key);
                             __r.public_key = value;
+                        }
+                        "publicKeySpkiDer" | "public_key_spki_der" => {
+                            if __f_public_key_spki_der {
+                                return ::core::result::Result::Err(
+                                    <__A::Error as ::serde::de::Error>::duplicate_field(
+                                        "public_key_spki_der",
+                                    ),
+                                );
+                            }
+                            __f_public_key_spki_der = true;
+                            let value = {
+                                struct _S;
+                                impl<'de> ::serde::de::DeserializeSeed<'de> for _S {
+                                    type Value = crate::SecretBytes;
+                                    fn deserialize<__D: ::serde::Deserializer<'de>>(
+                                        self,
+                                        d: __D,
+                                    ) -> ::core::result::Result<
+                                        crate::SecretBytes,
+                                        __D::Error,
+                                    > {
+                                        ::buffa::json_helpers::bytes_policy::deserialize(d)
+                                    }
+                                }
+                                map.next_value_seed(_S)?
+                            };
+                            ::buffa::sensitive::Zeroize::zeroize(
+                                &mut __r.public_key_spki_der,
+                            );
+                            __r.public_key_spki_der = value;
                         }
                         __unknown => {
                             return ::core::result::Result::Err(

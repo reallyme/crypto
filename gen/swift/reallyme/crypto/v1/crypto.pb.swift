@@ -5678,6 +5678,12 @@ public nonisolated struct ReallyMeProtoCryptoPlatformKeyGetPublicKeyResult: Send
 
   public var publicKey: Data = Data()
 
+  /// When available, the DER SubjectPublicKeyInfo read from the same platform
+  /// key entry as public_key. Android P-256 uses named secp256r1 parameters
+  /// and an uncompressed point. Consumers requiring this representation must
+  /// reject an empty value. This lookup alone does not verify attestation.
+  public var publicKeySpkiDer: Data = Data()
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -14824,7 +14830,7 @@ nonisolated extension ReallyMeProtoCryptoPlatformKeyGetPublicKeyRequest: SwiftPr
 
 nonisolated extension ReallyMeProtoCryptoPlatformKeyGetPublicKeyResult: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CryptoPlatformKeyGetPublicKeyResult"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}private_key_handle\0\u{3}public_key\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}private_key_handle\0\u{3}public_key\0\u{3}public_key_spki_der\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -14834,6 +14840,7 @@ nonisolated extension ReallyMeProtoCryptoPlatformKeyGetPublicKeyResult: SwiftPro
       switch fieldNumber {
       case 1: try { try decoder.decodeSingularMessageField(value: &self._privateKeyHandle) }()
       case 2: try { try decoder.decodeSingularBytesField(value: &self.publicKey) }()
+      case 3: try { try decoder.decodeSingularBytesField(value: &self.publicKeySpkiDer) }()
       default: break
       }
     }
@@ -14850,12 +14857,16 @@ nonisolated extension ReallyMeProtoCryptoPlatformKeyGetPublicKeyResult: SwiftPro
     if !self.publicKey.isEmpty {
       try visitor.visitSingularBytesField(value: self.publicKey, fieldNumber: 2)
     }
+    if !self.publicKeySpkiDer.isEmpty {
+      try visitor.visitSingularBytesField(value: self.publicKeySpkiDer, fieldNumber: 3)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: ReallyMeProtoCryptoPlatformKeyGetPublicKeyResult, rhs: ReallyMeProtoCryptoPlatformKeyGetPublicKeyResult) -> Bool {
     if lhs._privateKeyHandle != rhs._privateKeyHandle {return false}
     if lhs.publicKey != rhs.publicKey {return false}
+    if lhs.publicKeySpkiDer != rhs.publicKeySpkiDer {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

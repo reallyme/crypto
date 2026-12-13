@@ -13,6 +13,8 @@ import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
 import me.really.crypto.v1.CryptoPlatformKeyCapabilitiesResult
+import me.really.crypto.v1.CryptoPlatformKeyGetPublicKeyRequest
+import me.really.crypto.v1.CryptoPlatformKeyGetPublicKeyResult
 import org.bouncycastle.asn1.sec.SECNamedCurves
 import java.math.BigInteger
 import java.security.AlgorithmParameters
@@ -94,6 +96,23 @@ public object ReallyMeAndroidPlatformKeys {
                 resolved.actualSecurityLevel,
             )
             compressedPublicKey(entry.certificate.publicKey)
+        }
+    }
+
+    /**
+     * Resolves a retained Android handle and its original compressed P-256 key.
+     * The SPKI comes from this entry independently of any submitted evidence.
+     * A lookup does not establish the validity or freshness of an attestation.
+     */
+    @Synchronized
+    public fun getPublicKey(request: CryptoPlatformKeyGetPublicKeyRequest): CryptoPlatformKeyGetPublicKeyResult {
+        requirePlatformKeyApi()
+        val handle = request.privateKeyHandle
+        val resolved = resolvePublicKeyHandle(handle)
+        return withMappedPlatformErrors {
+            val entry = privateKeyEntry(resolved.alias)
+            validatePrivateKey(entry.privateKey, resolved.purpose, resolved.actualSecurityLevel)
+            platformPublicKeyResult(handle, entry.certificate.publicKey)
         }
     }
 
@@ -230,21 +249,21 @@ public object ReallyMeAndroidPlatformKeys {
      * attestation challenge. Callers must validate the chain, challenge, root,
      * revocation state, and authorization extension in their trust domain.
      */
+    @Synchronized
     public fun attest(privateKeyHandle: ByteArray): ReallyMeAndroidPlatformKeyAttestation {
         requirePlatformKeyApi()
         val resolved = resolveHandle(privateKeyHandle)
         return withMappedPlatformErrors {
-            val store = loadKeyStore()
-            val entry = privateKeyEntry(store, resolved.alias)
+            val entry = privateKeyEntry(resolved.alias)
             val actualSecurityLevel =
                 inspectPrivateKey(
                     entry.privateKey,
                     resolved.purpose,
                     resolved.actualSecurityLevel,
                 )
+            // A second alias lookup could observe a replacement key.
             val chain =
-                store
-                    .getCertificateChain(resolved.alias)
+                entry.certificateChain
                     ?.map { certificate -> certificate.encoded }
                     ?.takeIf { certificates -> certificates.isNotEmpty() }
                     ?: throw ReallyMeCryptoException.ProviderFailure()

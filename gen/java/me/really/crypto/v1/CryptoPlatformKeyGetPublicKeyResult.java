@@ -22,6 +22,7 @@ public  final class CryptoPlatformKeyGetPublicKeyResult extends
 
   private CryptoPlatformKeyGetPublicKeyResult() {
     publicKey_ = com.google.protobuf.ByteString.EMPTY;
+    publicKeySpkiDer_ = com.google.protobuf.ByteString.EMPTY;
   }
   private int bitField0_;
   public static final int PRIVATE_KEY_HANDLE_FIELD_NUMBER = 1;
@@ -96,6 +97,54 @@ public  final class CryptoPlatformKeyGetPublicKeyResult extends
   private void clearPublicKey() {
 
     publicKey_ = getDefaultInstance().getPublicKey();
+  }
+
+  public static final int PUBLIC_KEY_SPKI_DER_FIELD_NUMBER = 3;
+  private com.google.protobuf.ByteString publicKeySpkiDer_;
+  /**
+   * <pre>
+   * When available, the DER SubjectPublicKeyInfo read from the same platform
+   * key entry as public_key. Android P-256 uses named secp256r1 parameters
+   * and an uncompressed point. Consumers requiring this representation must
+   * reject an empty value. This lookup alone does not verify attestation.
+   * </pre>
+   *
+   * <code>bytes public_key_spki_der = 3 [json_name = "publicKeySpkiDer"];</code>
+   * @return The publicKeySpkiDer.
+   */
+  @java.lang.Override
+  public com.google.protobuf.ByteString getPublicKeySpkiDer() {
+    return publicKeySpkiDer_;
+  }
+  /**
+   * <pre>
+   * When available, the DER SubjectPublicKeyInfo read from the same platform
+   * key entry as public_key. Android P-256 uses named secp256r1 parameters
+   * and an uncompressed point. Consumers requiring this representation must
+   * reject an empty value. This lookup alone does not verify attestation.
+   * </pre>
+   *
+   * <code>bytes public_key_spki_der = 3 [json_name = "publicKeySpkiDer"];</code>
+   * @param value The publicKeySpkiDer to set.
+   */
+  private void setPublicKeySpkiDer(com.google.protobuf.ByteString value) {
+    java.util.Objects.requireNonNull(value);
+
+    publicKeySpkiDer_ = value;
+  }
+  /**
+   * <pre>
+   * When available, the DER SubjectPublicKeyInfo read from the same platform
+   * key entry as public_key. Android P-256 uses named secp256r1 parameters
+   * and an uncompressed point. Consumers requiring this representation must
+   * reject an empty value. This lookup alone does not verify attestation.
+   * </pre>
+   *
+   * <code>bytes public_key_spki_der = 3 [json_name = "publicKeySpkiDer"];</code>
+   */
+  private void clearPublicKeySpkiDer() {
+
+    publicKeySpkiDer_ = getDefaultInstance().getPublicKeySpkiDer();
   }
 
   public static me.really.crypto.v1.CryptoPlatformKeyGetPublicKeyResult parseFrom(
@@ -270,6 +319,55 @@ public  final class CryptoPlatformKeyGetPublicKeyResult extends
       return this;
     }
 
+    /**
+     * <pre>
+     * When available, the DER SubjectPublicKeyInfo read from the same platform
+     * key entry as public_key. Android P-256 uses named secp256r1 parameters
+     * and an uncompressed point. Consumers requiring this representation must
+     * reject an empty value. This lookup alone does not verify attestation.
+     * </pre>
+     *
+     * <code>bytes public_key_spki_der = 3 [json_name = "publicKeySpkiDer"];</code>
+     * @return The publicKeySpkiDer.
+     */
+    @java.lang.Override
+    public com.google.protobuf.ByteString getPublicKeySpkiDer() {
+      return instance.getPublicKeySpkiDer();
+    }
+    /**
+     * <pre>
+     * When available, the DER SubjectPublicKeyInfo read from the same platform
+     * key entry as public_key. Android P-256 uses named secp256r1 parameters
+     * and an uncompressed point. Consumers requiring this representation must
+     * reject an empty value. This lookup alone does not verify attestation.
+     * </pre>
+     *
+     * <code>bytes public_key_spki_der = 3 [json_name = "publicKeySpkiDer"];</code>
+     * @param value The publicKeySpkiDer to set.
+     * @return This builder for chaining.
+     */
+    public Builder setPublicKeySpkiDer(com.google.protobuf.ByteString value) {
+      copyOnWrite();
+      instance.setPublicKeySpkiDer(value);
+      return this;
+    }
+    /**
+     * <pre>
+     * When available, the DER SubjectPublicKeyInfo read from the same platform
+     * key entry as public_key. Android P-256 uses named secp256r1 parameters
+     * and an uncompressed point. Consumers requiring this representation must
+     * reject an empty value. This lookup alone does not verify attestation.
+     * </pre>
+     *
+     * <code>bytes public_key_spki_der = 3 [json_name = "publicKeySpkiDer"];</code>
+     * @return This builder for chaining.
+     */
+    public Builder clearPublicKeySpkiDer() {
+      copyOnWrite();
+      instance.clearPublicKeySpkiDer();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:reallyme.crypto.v1.CryptoPlatformKeyGetPublicKeyResult)
   }
   @java.lang.Override
@@ -289,10 +387,11 @@ public  final class CryptoPlatformKeyGetPublicKeyResult extends
             "bitField0_",
             "privateKeyHandle_",
             "publicKey_",
+            "publicKeySpkiDer_",
           };
           java.lang.String info =
-              "\u0000\u0002\u0000\u0001\u0001\u0002\u0002\u0000\u0000\u0000\u0001\u1009\u0000\u0002" +
-              "\n";
+              "\u0000\u0003\u0000\u0001\u0001\u0003\u0003\u0000\u0000\u0000\u0001\u1009\u0000\u0002" +
+              "\n\u0003\n";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

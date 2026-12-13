@@ -27511,12 +27511,20 @@ pub struct CryptoPlatformKeyGetPublicKeyResultView<'a> {
     >,
     /// Field 2: `public_key`
     pub public_key: &'a [u8],
+    /// When available, the DER SubjectPublicKeyInfo read from the same platform
+    /// key entry as public_key. Android P-256 uses named secp256r1 parameters
+    /// and an uncompressed point. Consumers requiring this representation must
+    /// reject an empty value. This lookup alone does not verify attestation.
+    ///
+    /// Field 3: `public_key_spki_der`
+    pub public_key_spki_der: &'a [u8],
 }
 impl<'a> ::core::fmt::Debug for CryptoPlatformKeyGetPublicKeyResultView<'a> {
     fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         f.debug_struct("CryptoPlatformKeyGetPublicKeyResultView")
             .field("private_key_handle", &::core::format_args!("[REDACTED]"))
             .field("public_key", &::core::format_args!("[REDACTED]"))
+            .field("public_key_spki_der", &::core::format_args!("[REDACTED]"))
             .finish()
     }
 }
@@ -27596,6 +27604,13 @@ impl<'a> ::buffa::MessageView<'a> for CryptoPlatformKeyGetPublicKeyResultView<'a
                 )?;
                 view.public_key = ::buffa::types::borrow_bytes(&mut cur)?;
             }
+            3u32 => {
+                ::buffa::encoding::check_wire_type(
+                    tag,
+                    ::buffa::encoding::WireType::LengthDelimited,
+                )?;
+                view.public_key_spki_der = ::buffa::types::borrow_bytes(&mut cur)?;
+            }
             _ => {
                 ::buffa::encoding::skip_unknown_field(tag, &mut cur, ctx)?;
             }
@@ -27636,6 +27651,9 @@ impl<'a> ::buffa::MessageView<'a> for CryptoPlatformKeyGetPublicKeyResultView<'a
             None => ::buffa::MessageField::none(),
         };
         __owned.public_key = ::core::convert::Into::into((self.public_key).to_vec());
+        __owned.public_key_spki_der = ::core::convert::Into::into(
+            (self.public_key_spki_der).to_vec(),
+        );
         ::core::result::Result::Ok(__owned)
     }
 }
@@ -27655,6 +27673,12 @@ impl<'a> ::buffa::ViewEncode<'a> for CryptoPlatformKeyGetPublicKeyResultView<'a>
         }
         if !self.public_key.is_empty() {
             size += 1u64 + ::buffa::types::bytes_encoded_len(&self.public_key) as u64;
+        }
+        if !self.public_key_spki_der.is_empty() {
+            size
+                += 1u64
+                    + ::buffa::types::bytes_encoded_len(&self.public_key_spki_der)
+                        as u64;
         }
         ::buffa::saturate_size(size)
     }
@@ -27676,6 +27700,9 @@ impl<'a> ::buffa::ViewEncode<'a> for CryptoPlatformKeyGetPublicKeyResultView<'a>
         }
         if !self.public_key.is_empty() {
             ::buffa::types::put_shared_bytes_field(2u32, &self.public_key, buf);
+        }
+        if !self.public_key_spki_der.is_empty() {
+            ::buffa::types::put_shared_bytes_field(3u32, &self.public_key_spki_der, buf);
         }
     }
 }

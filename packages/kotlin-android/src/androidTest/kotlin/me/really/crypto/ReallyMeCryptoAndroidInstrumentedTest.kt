@@ -9,6 +9,17 @@ import android.os.Build
 import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.protobuf.ByteString
+import me.really.crypto.v1.CryptoAlgorithmIdentifier
+import me.really.crypto.v1.CryptoPlatformKeyGetPublicKeyRequest
+import me.really.crypto.v1.CryptoPlatformKeyGetPublicKeyResult
+import me.really.crypto.v1.CryptoPlatformPrivateKeyHandle
+import me.really.crypto.v1.PlatformKeyProvider.PLATFORM_KEY_PROVIDER_ANDROID_KEYSTORE
+import me.really.crypto.v1.PlatformKeyPurpose.PLATFORM_KEY_PURPOSE_KEY_AGREEMENT
+import me.really.crypto.v1.PlatformKeyPurpose.PLATFORM_KEY_PURPOSE_SIGNING
+import me.really.crypto.v1.PlatformKeySecurityLevel.PLATFORM_KEY_SECURITY_LEVEL_STRONGBOX
+import me.really.crypto.v1.PlatformKeySecurityLevel.PLATFORM_KEY_SECURITY_LEVEL_TRUSTED_EXECUTION_ENVIRONMENT
+import me.really.crypto.v1.SignatureAlgorithm.SIGNATURE_ALGORITHM_ECDSA_P256_SHA256
 import org.bouncycastle.asn1.ASN1Enumerated
 import org.bouncycastle.asn1.ASN1OctetString
 import org.bouncycastle.asn1.ASN1Sequence
@@ -224,7 +235,7 @@ class ReallyMeCryptoAndroidInstrumentedTest {
             assertFalse(attestation.toString().contains("certificateChain=[["))
             assertAttestationEvidence(
                 attestation = attestation,
-                expectedPublicKey = keyPair.publicKey,
+                keyPair = keyPair,
                 expectedChallenge = attestationChallenge,
                 expectedSecurityLevel = keyPair.actualSecurityLevel,
             )
@@ -369,7 +380,7 @@ class ReallyMeCryptoAndroidInstrumentedTest {
             ReallyMeAndroidPlatformKeys.verify(signature, message, keyPair.publicKey)
             assertAttestationEvidence(
                 attestation = ReallyMeAndroidPlatformKeys.attest(keyPair.privateKeyHandle),
-                expectedPublicKey = keyPair.publicKey,
+                keyPair = keyPair,
                 expectedChallenge = attestationChallenge,
                 expectedSecurityLevel = ReallyMeAndroidPlatformKeySecurityLevel.STRONGBOX,
             )
@@ -508,7 +519,7 @@ class ReallyMeCryptoAndroidInstrumentedTest {
 
     private fun assertAttestationEvidence(
         attestation: ReallyMeAndroidPlatformKeyAttestation,
-        expectedPublicKey: ByteArray,
+        keyPair: ReallyMeAndroidPlatformKeyPair,
         expectedChallenge: ByteArray,
         expectedSecurityLevel: ReallyMeAndroidPlatformKeySecurityLevel,
     ) {
@@ -526,9 +537,10 @@ class ReallyMeCryptoAndroidInstrumentedTest {
         val leaf = certificates.first()
         assertArrayEquals(
             "attestation leaf public key differs from the requested key",
-            expectedPublicKey,
+            keyPair.publicKey,
             compressedPublicKey(leaf.publicKey),
         )
+        assertCustodyLookup(keyPair, leaf)
         val extension = leaf.getExtensionValue(KEY_ATTESTATION_EXTENSION_OID)
         assertTrue("leaf certificate must carry Android key attestation", extension != null)
         if (extension == null) {
@@ -543,6 +555,59 @@ class ReallyMeCryptoAndroidInstrumentedTest {
             assertEquals(attestationSecurityLevelCode(expectedSecurityLevel), securityLevel)
         } finally {
             challenge.fill(0)
+        }
+    }
+
+    private fun assertCustodyLookup(keyPair: ReallyMeAndroidPlatformKeyPair, leaf: X509Certificate) {
+        val level =
+            when (keyPair.actualSecurityLevel) {
+                ReallyMeAndroidPlatformKeySecurityLevel.TRUSTED_ENVIRONMENT ->
+                    PLATFORM_KEY_SECURITY_LEVEL_TRUSTED_EXECUTION_ENVIRONMENT
+                ReallyMeAndroidPlatformKeySecurityLevel.STRONGBOX -> PLATFORM_KEY_SECURITY_LEVEL_STRONGBOX
+            }
+        val requested =
+            if (keyPair.requestedSecurityLevel == ReallyMeAndroidPlatformKeySecurityLevel.STRONGBOX) {
+                PLATFORM_KEY_SECURITY_LEVEL_STRONGBOX
+            } else {
+                PLATFORM_KEY_SECURITY_LEVEL_TRUSTED_EXECUTION_ENVIRONMENT
+            }
+        val algorithm = CryptoAlgorithmIdentifier.newBuilder().setSignature(SIGNATURE_ALGORITHM_ECDSA_P256_SHA256)
+        val handle =
+            CryptoPlatformPrivateKeyHandle
+                .newBuilder()
+                .setProvider(PLATFORM_KEY_PROVIDER_ANDROID_KEYSTORE)
+                .setPurpose(PLATFORM_KEY_PURPOSE_SIGNING)
+                .setAlgorithm(algorithm)
+                .setRequestedSecurityLevel(requested)
+                .setActualSecurityLevel(level)
+                .setOpaqueHandle(ByteString.copyFrom(keyPair.privateKeyHandle))
+                .setPublicKey(ByteString.copyFrom(keyPair.publicKey))
+                .build()
+        val request = CryptoPlatformKeyGetPublicKeyRequest.newBuilder().setPrivateKeyHandle(handle).build()
+        val decoded = CryptoPlatformKeyGetPublicKeyRequest.parseFrom(request.toByteArray())
+        val lookup = ReallyMeAndroidPlatformKeys.getPublicKey(decoded)
+        val result = CryptoPlatformKeyGetPublicKeyResult.parseFrom(lookup.toByteArray())
+        assertEquals(handle, result.privateKeyHandle)
+        assertArrayEquals(keyPair.publicKey, result.publicKey.toByteArray())
+        assertArrayEquals(leaf.publicKey.encoded, result.publicKeySpkiDer.toByteArray())
+
+        val opposite = keyPair.publicKey
+        opposite[0] = (opposite[0].toInt() xor 1).toByte()
+        assertTypedFailure<ReallyMeCryptoException.HardwareRejectedKey> {
+            val other = handle.toBuilder().setPublicKey(ByteString.copyFrom(opposite))
+            ReallyMeAndroidPlatformKeys.getPublicKey(request.toBuilder().setPrivateKeyHandle(other).build())
+        }
+        for (invalid in listOf(
+            handle.toBuilder().clearProvider(),
+            handle.toBuilder().clearAlgorithm(),
+            handle.toBuilder().setPurpose(PLATFORM_KEY_PURPOSE_KEY_AGREEMENT),
+            handle.toBuilder().clearActualSecurityLevel(),
+            handle.toBuilder().clearRequestedSecurityLevel(),
+            handle.toBuilder().clearOpaqueHandle(),
+        )) {
+            assertTypedFailure<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeAndroidPlatformKeys.getPublicKey(request.toBuilder().setPrivateKeyHandle(invalid).build())
+            }
         }
     }
 

@@ -26,4 +26,17 @@ public interface CryptoPlatformKeyGetPublicKeyResultOrBuilder extends
    * @return The publicKey.
    */
   com.google.protobuf.ByteString getPublicKey();
+
+  /**
+   * <pre>
+   * When available, the DER SubjectPublicKeyInfo read from the same platform
+   * key entry as public_key. Android P-256 uses named secp256r1 parameters
+   * and an uncompressed point. Consumers requiring this representation must
+   * reject an empty value. This lookup alone does not verify attestation.
+   * </pre>
+   *
+   * <code>bytes public_key_spki_der = 3 [json_name = "publicKeySpkiDer"];</code>
+   * @return The publicKeySpkiDer.
+   */
+  com.google.protobuf.ByteString getPublicKeySpkiDer();
 }
