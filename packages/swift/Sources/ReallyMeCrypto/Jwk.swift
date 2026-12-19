@@ -13,7 +13,6 @@ import SwiftProtobuf
 /// operations such as base64url and JCS are delegated to `reallyme-codec` so the
 /// package lanes do not drift from the Rust codec implementation.
 public enum ReallyMeJwk {
-  private static let maxJwkJsonBytes = 1_048_576
   public static func toJwk(
     algorithm: ReallyMeJwkAlgorithm,
     publicKey: [UInt8]
@@ -261,7 +260,7 @@ public enum ReallyMeJwk {
   private static func canonicalJsonObject(_ data: Data) throws(ReallyMeCryptoError) -> [String:
     Google_Protobuf_Value]
   {
-    guard data.count <= maxJwkJsonBytes, let json = String(data: data, encoding: .utf8) else {
+    guard data.count <= JwkLimits.maxJsonInputBytes, let json = String(data: data, encoding: .utf8) else {
       throw ReallyMeCryptoError.invalidInput
     }
     let canonical: String

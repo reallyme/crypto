@@ -165,4 +165,5 @@ package enum JwkLimits {
   package static let maxKeys = 1024
   package static let maxMembers = 16
   package static let maxCanonicalJcsBytes = 8192
+  package static let maxJsonInputBytes = 1048576
 }

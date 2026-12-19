@@ -22,7 +22,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
   ["scripts/generate_protobuf.mjs", "4a54025344f1347853e5cb9b23883b12d62a308156d54f0d2a68084cbeff44b2"],
   ["scripts/generate_facade_views.mjs", "309e934b30b697b4396c8dba81214fb2d3617c3ecde0abb0660d30d0e10699df"],
-  ["scripts/generate_jwk_views.mjs", "1b7203133b1eda12c10e00c9d13c924d3bef8046504db7b768970c966152e5dd"],
+  ["scripts/generate_jwk_views.mjs", "0e88500ed50dc7faf287b184404d258dadd2dd1a5195b527367f38a6c1665ed7"],
   ["scripts/generate_request_views.mjs", "7c4a4ffb1b45b47efc7af591926101599cd448251140f7af110e665d355e674c"],
   ["scripts/generate_key_wrap_views.mjs", "de69302676ee252464f44a9d9c4262d6e195b1e7e8016eb3ed4c7b0be067deec"],
   ["packages/ts/scripts/protoc-gen-crypto-views.mjs", "bce454e5013b0271c6985a901f83c6a31ac684ed94362b143eff22a60b19c1ab"],

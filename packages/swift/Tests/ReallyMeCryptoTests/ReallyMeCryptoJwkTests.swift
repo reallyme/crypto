@@ -7,6 +7,17 @@ import ReallyMeCrypto
 import XCTest
 
 final class ReallyMeCryptoJwkTests: XCTestCase {
+  func testJwksUtf8InputLimitPrecedesCanonicalization() throws {
+    try installReallyMeCodecProviderForTest()
+    var document = Data(#"{"keys":[],"x-note":"é水🔑"}"#.utf8)
+    document.append(Data(repeating: 0x20, count: 1_048_576 - document.count))
+    XCTAssertTrue(try ReallyMeJwk.fromJwksJson(document).isEmpty)
+    document.append(0x20)
+    XCTAssertThrowsError(try ReallyMeJwk.fromJwksJson(document)) { error in
+      XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+    }
+  }
+
   func testJwksConstructionLimit() throws {
     let key = ReallyMeJwkDocument(
       algorithm: .p256, kty: "EC", alg: "ES256", keyUse: "sig", crv: "P-256",

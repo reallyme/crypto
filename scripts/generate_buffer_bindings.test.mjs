@@ -497,7 +497,7 @@ test("raw X25519 projections require their own selector and never import a compr
 });
 
 test("Rust and SDK JWK readers reject missing admission limits", () => {
-  for (const field of ["maxKeys", "maxMembers", "maxCanonicalJcsBytes"]) {
+  for (const field of ["maxKeys", "maxMembers", "maxCanonicalJcsBytes", "maxJsonInputBytes"]) {
     const changed = structuredClone(document);
     const registry = changed.file.find(file => file.name.endsWith("/jwk.proto"));
     delete registry.options["[reallyme.crypto.sdk.v1.jwk_limits]"][field];

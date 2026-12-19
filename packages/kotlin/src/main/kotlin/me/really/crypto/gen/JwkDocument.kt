@@ -187,4 +187,5 @@ internal object JwkLimits {
     const val MAX_KEYS: Int = 1024
     const val MAX_MEMBERS: Int = 16
     const val MAX_CANONICAL_JCS_BYTES: Int = 8192
+    const val MAX_JSON_INPUT_BYTES: Int = 1048576
 }

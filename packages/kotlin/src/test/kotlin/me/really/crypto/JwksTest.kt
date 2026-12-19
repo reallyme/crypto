@@ -10,6 +10,19 @@ import kotlin.test.assertFailsWith
 
 class JwksTest {
     @Test
+    fun textLimitCountsUtf8BytesBeforeCanonicalization() {
+        val document = """{"keys":[],"x-note":"é水🔑"}"""
+        val exact = document + " ".repeat(1_048_576 - document.encodeToByteArray().size)
+        assertEquals(emptyList(), ReallyMeJwk.fromJwksJson(exact))
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> { ReallyMeJwk.fromJwksJson(exact + " ") }
+        for (surrogate in listOf('\uD800', '\uDC00')) {
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeJwk.fromJwksJson(document.replace("é", surrogate.toString()))
+            }
+        }
+    }
+
+    @Test
     fun canonicalEncodingRejectsContradictoryProfileAndCoordinates() {
         val key = ReallyMeJwkDocument(ReallyMeJwkAlgorithm.ED25519, "OKP", "EdDSA", "sig", "Ed25519", "x", null, null)
         for (invalid in listOf(key.copy(alg = "ES256"), key.copy(y = "unexpected"))) {

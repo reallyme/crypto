@@ -17,8 +17,6 @@ import org.bouncycastle.asn1.sec.SECNamedCurves
  * package lanes do not drift from the Rust codec implementation.
  */
 public object ReallyMeJwk {
-    private const val MAX_JWK_JSON_CHARACTERS: Int = 1_048_576
-
     public fun toJwk(algorithm: ReallyMeJwkAlgorithm, publicKey: ByteArray): ReallyMeJwkDocument {
         val spec = algorithm.spec
         if (publicKey.size != spec.publicKeyLength) {
@@ -182,7 +180,23 @@ public object ReallyMeJwk {
     }
 
     private fun canonicalInput(json: String): String {
-        if (json.length > MAX_JWK_JSON_CHARACTERS) throw ReallyMeCryptoException.InvalidInput()
+        // Count UTF-8 bytes without allocating a second, potentially oversized
+        // copy. Reject unpaired UTF-16 surrogates before a codec can replace them.
+        var remaining = JwkLimits.MAX_JSON_INPUT_BYTES
+        if (json.length > remaining) throw ReallyMeCryptoException.InvalidInput()
+        var offset = 0
+        while (offset < json.length) {
+            val scalar = json.codePointAt(offset)
+            remaining -= when {
+                scalar <= 0x7f -> 1
+                scalar <= 0x7ff -> 2
+                scalar in 0xd800..0xdfff -> throw ReallyMeCryptoException.InvalidInput()
+                scalar <= 0xffff -> 3
+                else -> 4
+            }
+            if (remaining < 0) throw ReallyMeCryptoException.InvalidInput()
+            offset += Character.charCount(scalar)
+        }
         return codecOperation { ReallyMeCodec.canonicalizeJson(json) }
     }
 

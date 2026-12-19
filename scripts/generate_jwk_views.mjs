@@ -19,10 +19,11 @@ function jwkLimits(metadata) {
   const count = limits?.maxKeys;
   const bytes = limits?.maxCanonicalJcsBytes;
   const members = limits?.maxMembers;
-  if (![count, bytes, members].every(n => Number.isSafeInteger(n) && n > 0 && n <= 0x7fff_ffff)) {
+  const input = limits?.maxJsonInputBytes;
+  if (input < bytes || ![count, bytes, members, input].every(n => Number.isSafeInteger(n) && n > 0 && n <= 0x7fff_ffff)) {
     throw new TypeError("invalid SDK JWK limits");
   }
-  return { count, bytes, members };
+  return { count, bytes, members, input };
 }
 
 function privateMembers(metadata, fields) {
@@ -273,7 +274,7 @@ function publicKeyReaders(readers) {
 // is local context and must never become an additional signed JSON member.
 export function jwkSdkViews(document, header, metadata = sdkDescriptor()) {
   const profiles = jwkProfiles(document, metadata);
-  const { count, bytes, members } = jwkLimits(metadata);
+  const { count, bytes, members, input } = jwkLimits(metadata);
   const sources = profileSources(profiles);
   const definitions = new Map(document.file.filter(file => file.package === "reallyme.crypto.v1")
     .flatMap(file => file.messageType ?? []).map(message => [message.name, message.field]));
@@ -349,9 +350,9 @@ export function jwkSdkViews(document, header, metadata = sdkDescriptor()) {
     ": ReadonlyArray<ReallyMeJwk> }> {\n  return { " + set[0].jsonName + ": [...keys] };\n}");
   ts.push("export type ReallyMeJwk = " + variants.join(" | ") + ";");
   swift += "\npackage enum JwkLimits {\n  package static let maxKeys = " + count + "\n  package static let maxMembers = " + members +
-    "\n  package static let maxCanonicalJcsBytes = " + bytes + "\n}\n";
+    "\n  package static let maxCanonicalJcsBytes = " + bytes + "\n  package static let maxJsonInputBytes = " + input + "\n}\n";
   kotlin += "\ninternal object JwkLimits {\n    const val MAX_KEYS: Int = " + count + "\n    const val MAX_MEMBERS: Int = " + members +
-    "\n    const val MAX_CANONICAL_JCS_BYTES: Int = " + bytes + "\n}\n";
+    "\n    const val MAX_CANONICAL_JCS_BYTES: Int = " + bytes + "\n    const val MAX_JSON_INPUT_BYTES: Int = " + input + "\n}\n";
   return new Map([
     ...jwkIdentifiers(document, profiles, notice),
     ["packages/swift/Sources/ReallyMeCrypto/JwkDocument.swift", swift],
