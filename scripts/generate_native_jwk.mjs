@@ -164,3 +164,58 @@ public object ReallyMeJwk {
     ["packages/kotlin/src/main/kotlin/me/really/crypto/JwkOperations.kt", kotlin],
   ];
 }
+
+export function swiftJwkAdapters(records) {
+  const [keys] = records.get("JsonWebKeySet");
+  const set = keys.kind + "Set";
+  const sdk = "ReallyMeJwkKey";
+  const prefix = "ReallyMeCryptoProto.ReallyMeProto";
+  const [algorithm, publicKey, canonical] = records.get(keys.kind).map(field => field.key);
+  const lines = [
+    "  public static func fromProto(_ value: " + prefix + keys.kind + ")",
+    "    throws(ReallyMeCryptoError) -> " + sdk, "  {",
+    "    guard value.hasAlgorithm, value." + canonical + ".count <= JwkLimits.maxCanonicalJcsBytes else {",
+    "      throw ReallyMeCryptoError.invalidInput", "    }",
+    "    let algorithm = try jwkAlgorithm(fromProto: value." + algorithm + ")",
+    "    // Reject an invalid width before copying untrusted protobuf storage.",
+    "    guard value." + publicKey + ".count == algorithm.publicKeyLength else { throw ReallyMeCryptoError.invalidInput }",
+    "    let publicKey = Array(value." + publicKey + ")",
+    "    let jwk = try ReallyMeJwk.toJwk(algorithm: algorithm, publicKey: publicKey)",
+    "    if !value." + canonical + ".isEmpty {",
+    "      guard value." + canonical + " == Data(try ReallyMeJwk.toJcs(jwk).utf8) else {",
+    "        throw ReallyMeCryptoError.invalidInput", "      }", "    }",
+    "    return " + sdk + "(algorithm: algorithm, publicKey: publicKey, jwk: jwk)", "  }", "",
+    "  public static func toProto(_ value: " + sdk + ")",
+    "    throws(ReallyMeCryptoError) -> " + prefix + keys.kind, "  {",
+    "    let derived = try ReallyMeJwk.toJwk(algorithm: value.algorithm, publicKey: value.publicKey)",
+    "    guard derived == value.jwk else { throw ReallyMeCryptoError.invalidInput }",
+    "    var key = " + prefix + keys.kind + "()",
+    "    key." + algorithm + " = jwkAlgorithmToProto(value.algorithm)",
+    "    key." + publicKey + " = Data(value.publicKey)",
+    "    key." + canonical + " = Data(try ReallyMeJwk.toJcs(derived).utf8)",
+    "    guard key." + canonical + ".count <= JwkLimits.maxCanonicalJcsBytes else { throw ReallyMeCryptoError.invalidInput }",
+    "    return key", "  }", "",
+    "  public static func fromProto(", "    _ value: " + prefix + set,
+    "  ) throws(ReallyMeCryptoError) -> [" + sdk + "] {",
+    "    guard value." + keys.key + ".count <= JwkLimits.maxKeys else { throw ReallyMeCryptoError.invalidInput }",
+    "    var result: [" + sdk + "] = []", "    result.reserveCapacity(value." + keys.key + ".count)",
+    "    for key in value." + keys.key + " {", "      result.append(try fromProto(key))", "    }",
+    "    return result", "  }", "",
+    "  public static func toProto(", "    _ values: [" + sdk + "]",
+    "  ) throws(ReallyMeCryptoError) -> " + prefix + set + " {",
+    "    guard values.count <= JwkLimits.maxKeys else { throw ReallyMeCryptoError.invalidInput }",
+    "    var result = " + prefix + set + "()", "    var keys: [" + prefix + keys.kind + "] = []",
+    "    keys.reserveCapacity(values.count)", "    for value in values {", "      keys.append(try toProto(value))",
+    "    }", "    result." + keys.key + " = keys", "    return result", "  }", "",
+  ];
+  for (const [wire, type, name] of [[keys.kind, sdk, ""], [set, "[" + sdk + "]", set]]) {
+    lines.push("  public static func fromProto" + wire + "Bytes(_ bytes: [UInt8])",
+      "    throws(ReallyMeCryptoError) -> " + type, "  {",
+      "    let value: " + prefix + wire + " = try decoded(bytes)",
+      "    return try fromProto(value)", "  }", "",
+      "  public static func toProto" + name + "Bytes(_ value: " + type + ")",
+      "    throws(ReallyMeCryptoError) -> [UInt8]", "  {",
+      "    try serialized(toProto(value))", "  }", "");
+  }
+  return lines;
+}

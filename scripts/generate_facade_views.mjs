@@ -5,7 +5,8 @@
 import { profileVersions } from "./generate_argon_views.mjs";
 import { wireLimits } from "./generate_wire_limits.mjs";
 import { values } from "./generate_algorithm_views.mjs";
-import { jwkValueAdapters, kotlinBoundaryAdapters, kotlinKeyAdapters, kotlinValueAdapter, selectorChecks, statusAdapters, swiftEnvelopeAdapters, swiftJwkAdapters, swiftValueAdapter, valueAdapters } from "./generate_value_adapters.mjs";
+import { swiftJwkAdapters } from "./generate_native_jwk.mjs";
+import { jwkValueAdapters, kotlinBoundaryAdapters, kotlinKeyAdapters, kotlinValueAdapter, selectorChecks, statusAdapters, swiftEnvelopeAdapters, swiftValueAdapter, valueAdapters } from "./generate_value_adapters.mjs";
 
 // The SDK preserves presence, argument order and ownership. A new wire member
 // must receive an explicit projection decision before appearing in a client.

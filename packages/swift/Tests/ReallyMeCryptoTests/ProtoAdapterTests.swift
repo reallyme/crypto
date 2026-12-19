@@ -355,6 +355,19 @@ extension ReallyMeCryptoTests {
     let jwk = try ReallyMeJwk.toJwk(algorithm: .ed25519, publicKey: publicKey)
     let key = ReallyMeJwkKey(algorithm: .ed25519, publicKey: publicKey, jwk: jwk)
 
+    var wire = try ReallyMeCryptoProtoAdapters.toProto(key)
+    for length in [publicKey.count - 1, publicKey.count + 1, 65536] {
+      wire.publicKey = Data(repeating: 0, count: length)
+      XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.fromProto(wire)) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+      }
+    }
+    wire.publicKey = Data(publicKey)
+    wire.canonicalJcs = Data([0])
+    XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.fromProto(wire))
+    wire.canonicalJcs = Data()
+    XCTAssertEqual(try ReallyMeCryptoProtoAdapters.fromProto(wire).publicKey, publicKey)
+
     let other = try Self.base64UrlBytes("11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo")
     let mismatch = ReallyMeJwkKey(algorithm: .ed25519, publicKey: other, jwk: jwk)
     XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.toProto(mismatch))

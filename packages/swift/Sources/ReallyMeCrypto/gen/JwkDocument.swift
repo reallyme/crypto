@@ -72,6 +72,8 @@ public enum ReallyMeJwkAlgorithm: String, Sendable {
   case slhDsaSha2_128s = "SLH-DSA-SHA2-128s"
   case xWing768 = "X-Wing-768"
 
+  package var publicKeyLength: Int { spec.publicKeyLength }
+
   var spec: ReallyMeJwkSpec {
     switch self {
     case .ed25519:

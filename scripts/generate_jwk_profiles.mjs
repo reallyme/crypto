@@ -60,7 +60,7 @@ export function profileSources(profiles) {
     kotlin.push('    ' + id + '("' + name + '"),');
     ts.push('  | "' + name + '"');
   }
-  swift.push("", "  var spec: ReallyMeJwkSpec {", "    switch self {");
+  swift.push("", "  package var publicKeyLength: Int { spec.publicKeyLength }", "", "  var spec: ReallyMeJwkSpec {", "    switch self {");
   kotlin.push("}", "", "internal val ReallyMeJwkAlgorithm.spec: ReallyMeJwkSpec",
     "    get() =", "        when (this) {");
   ts[ts.length - 1] += ";";

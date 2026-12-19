@@ -436,37 +436,6 @@ export function kotlinBoundaryAdapters(records, statuses) {
   return [...lines.slice(0, -1), "}", ""].join("\n");
 }
 
-export function swiftJwkAdapters(records) {
-  const [keys] = records.get("JsonWebKeySet");
-  const set = keys.kind + "Set";
-  const sdk = "ReallyMeJwkKey";
-  const prefix = "ReallyMeCryptoProto.ReallyMeProto";
-  const lines = [
-    "  public static func fromProto(", "    _ value: " + prefix + set,
-    "  ) throws(ReallyMeCryptoError) -> [" + sdk + "] {",
-    "    guard value." + keys.key + ".count <= JwkLimits.maxKeys else { throw ReallyMeCryptoError.invalidInput }",
-    "    var result: [" + sdk + "] = []", "    result.reserveCapacity(value." + keys.key + ".count)",
-    "    for key in value." + keys.key + " {", "      result.append(try fromProto(key))", "    }",
-    "    return result", "  }", "",
-    "  public static func toProto(", "    _ values: [" + sdk + "]",
-    "  ) throws(ReallyMeCryptoError) -> " + prefix + set + " {",
-    "    guard values.count <= JwkLimits.maxKeys else { throw ReallyMeCryptoError.invalidInput }",
-    "    var result = " + prefix + set + "()", "    var keys: [" + prefix + keys.kind + "] = []",
-    "    keys.reserveCapacity(values.count)", "    for value in values {", "      keys.append(try toProto(value))",
-    "    }", "    result." + keys.key + " = keys", "    return result", "  }", "",
-  ];
-  for (const [wire, type, name] of [[keys.kind, sdk, ""], [set, "[" + sdk + "]", set]]) {
-    lines.push("  public static func fromProto" + wire + "Bytes(_ bytes: [UInt8])",
-      "    throws(ReallyMeCryptoError) -> " + type, "  {",
-      "    let value: " + prefix + wire + " = try decoded(bytes)",
-      "    return try fromProto(value)", "  }", "",
-      "  public static func toProto" + name + "Bytes(_ value: " + type + ")",
-      "    throws(ReallyMeCryptoError) -> [UInt8]", "  {",
-      "    try serialized(toProto(value))", "  }", "");
-  }
-  return lines;
-}
-
 export function swiftEnvelopeAdapters(records, statuses) {
   const [algorithm, status, error] = records.get("CryptoVerificationResult");
   const [[verification]] = nativeEnvelopes(records);
