@@ -8,7 +8,10 @@
 extension ReallyMeP256SecureEnclaveEcdhKeyReference {
   public static let minimumApplicationTagLength = 1
   public static let maximumApplicationTagLength = 512
-  static let reservedStoragePrefix: [UInt8] = [109, 101, 46, 114, 101, 97, 108, 108, 121, 46, 99, 114, 121, 112, 116, 111, 46, 115, 101, 99, 117, 114, 101, 45, 101, 110, 99, 108, 97, 118, 101, 46]
+  static let reservedStoragePrefix: [UInt8] = [
+    109, 101, 46, 114, 101, 97, 108, 108, 121, 46, 99, 114, 121, 112, 116, 111, 46, 115, 101, 99,
+    117, 114, 101, 45, 101, 110, 99, 108, 97, 118, 101, 46,
+  ]
 }
 
 extension ReallyMeP256SecureEnclaveEcdh {
@@ -17,7 +20,8 @@ extension ReallyMeP256SecureEnclaveEcdh {
   public static let maxTagLength = 256
   public static let compressedPublicKeyLength = CurveWidths.p256EcdhCompressedPublicKeyLength
   public static let sharedSecretLength = CurveWidths.p256EcdhSharedSecretLength
-  static let storageTagPrefix = ReallyMeP256SecureEnclaveEcdhKeyReference.reservedStoragePrefix
+  static let storageTagPrefix =
+    ReallyMeP256SecureEnclaveEcdhKeyReference.reservedStoragePrefix
     + [101, 99, 100, 104, 46, 118, 49, 58]
 }
 
@@ -27,6 +31,7 @@ extension ReallyMeP256SecureEnclaveEcdsa {
   public static let maxTagLength = 256
   public static let compressedPublicKeyLength = CurveWidths.p256EcdsaCompressedPublicKeyLength
   public static let signatureDerMaxLength = CurveWidths.p256EcdsaDerSignatureMaxLength
-  static let storageTagPrefix = ReallyMeP256SecureEnclaveEcdhKeyReference.reservedStoragePrefix
+  static let storageTagPrefix =
+    ReallyMeP256SecureEnclaveEcdhKeyReference.reservedStoragePrefix
     + [115, 105, 103, 110, 105, 110, 103, 46, 118, 49, 58]
 }

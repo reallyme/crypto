@@ -337,15 +337,13 @@ extension ReallyMeCryptoProtoAdapters {
   public static func fromProto(
     _ value: ReallyMeCryptoProto.ReallyMeProtoHpkeSuiteIdentifier
   ) throws(ReallyMeCryptoError) -> ReallyMeHpkeSuite {
-    if
-      value.kem == .dhkemP256HkdfSha256,
+    if value.kem == .dhkemP256HkdfSha256,
       value.kdf == .hkdfSha256,
       value.aead == .aes256Gcm
     {
       return .dhkemP256HkdfSha256HkdfSha256Aes256Gcm
     }
-    if
-      value.kem == .dhkemX25519HkdfSha256,
+    if value.kem == .dhkemX25519HkdfSha256,
       value.kdf == .hkdfSha256,
       value.aead == .chacha20Poly1305
     {

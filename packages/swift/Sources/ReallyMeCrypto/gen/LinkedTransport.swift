@@ -84,14 +84,17 @@ typealias RsaVerifyPssFunctionAddress =
     Int
   ) -> Int32
 
-typealias ReallyMeCryptoOperationResponseFunction = RustCAbiBinding<ReallyMeCryptoOperationResponseFunctionAddress>
-typealias OperationResponseCallback = @Sendable (
+typealias ReallyMeCryptoOperationResponseFunction = RustCAbiBinding<
+  ReallyMeCryptoOperationResponseFunctionAddress
+>
+typealias OperationResponseCallback =
+  @Sendable (
     UnsafePointer<UInt8>?,
     Int,
     UnsafeMutablePointer<UInt8>?,
     Int,
     UnsafeMutablePointer<Int>?
-) -> Int32
+  ) -> Int32
 typealias ReallyMeCryptoOperationResponseFunctionAddress =
   @convention(c) (
     UnsafePointer<UInt8>?,
@@ -117,11 +120,19 @@ extension ReallyMeRustCAbiLibrary {
   func loadRsaVerifyPss() throws(ReallyMeCryptoError) -> RsaVerifyPssFunction {
     try loadFunction("rm_crypto_rsa_verify_pss", as: RsaVerifyPssFunctionAddress.self)
   }
-  func loadProcessOperationResponse() throws(ReallyMeCryptoError) -> ReallyMeCryptoOperationResponseFunction {
-    try loadFunction("rm_crypto_process_operation_response", as: ReallyMeCryptoOperationResponseFunctionAddress.self)
+  func loadProcessOperationResponse() throws(ReallyMeCryptoError)
+    -> ReallyMeCryptoOperationResponseFunction
+  {
+    try loadFunction(
+      "rm_crypto_process_operation_response",
+      as: ReallyMeCryptoOperationResponseFunctionAddress.self)
   }
-  func loadProcessOperationResponseJson() throws(ReallyMeCryptoError) -> ReallyMeCryptoOperationResponseFunction {
-    try loadFunction("rm_crypto_process_operation_response_json", as: ReallyMeCryptoOperationResponseFunctionAddress.self)
+  func loadProcessOperationResponseJson() throws(ReallyMeCryptoError)
+    -> ReallyMeCryptoOperationResponseFunction
+  {
+    try loadFunction(
+      "rm_crypto_process_operation_response_json",
+      as: ReallyMeCryptoOperationResponseFunctionAddress.self)
   }
 }
 

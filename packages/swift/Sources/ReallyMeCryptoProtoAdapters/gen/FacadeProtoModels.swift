@@ -49,7 +49,9 @@ extension ReallyMeCryptoProtoAdapters {
   static let maxProtoMessageBytes = 1048576
   static let errorEnvelopeDecodeLimit = 1024
 
-  static func reasonCodeMatchesBranch(branch: ReallyMeCryptoWireErrorBranch, reasonCode: Int) -> Bool {
+  static func reasonCodeMatchesBranch(
+    branch: ReallyMeCryptoWireErrorBranch, reasonCode: Int
+  ) -> Bool {
     switch branch {
     case .primitive: return (100...199).contains(reasonCode)
     case .provider: return (200...299).contains(reasonCode)

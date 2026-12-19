@@ -21,8 +21,10 @@ public struct ReallyMeRustCAbiArgon2id: Sendable {
     throws(ReallyMeCryptoError) -> [UInt8]
   {
     guard
-      (PrimitiveWidths.argon2idSecretMinLength...PrimitiveWidths.argon2idSecretMaxLength).contains(secret.count),
-      (PrimitiveWidths.argon2idSaltMinLength...PrimitiveWidths.argon2idSaltMaxLength).contains(salt.count)
+      (PrimitiveWidths.argon2idSecretMinLength...PrimitiveWidths.argon2idSecretMaxLength).contains(
+        secret.count),
+      (PrimitiveWidths.argon2idSaltMinLength...PrimitiveWidths.argon2idSaltMaxLength).contains(
+        salt.count)
     else {
       throw ReallyMeCryptoError.invalidInput
     }

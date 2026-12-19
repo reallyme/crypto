@@ -167,17 +167,37 @@ export function swiftBufferBindings(bindings, registry) {
     aliases.set(type, signature);
     registry.push({symbol, name, type: type + "Address", parameters: slots.flat()});
     const method = "load" + name.replaceAll("Keypair", "KeyPair");
-    loaders.push("  func " + method + "() throws(ReallyMeCryptoError) -> " + type + " {",
-      '    try loadFunction("' + symbol + '", as: ' + type + 'Address.self)', "  }");
+    const sig = "  func " + method + "() throws(ReallyMeCryptoError) -> " + type + " {";
+    const call = '    try loadFunction("' + symbol + '", as: ' + type + 'Address.self)';
+    loaders.push(
+      ...(sig.length > 100
+        ? ["  func " + method + "() throws(ReallyMeCryptoError)", "    -> " + type, "  {"]
+        : [sig]),
+      ...(call.length > 100
+        ? ['    try loadFunction(', '      "' + symbol + '",', "      as: " + type + "Address.self)"]
+        : [call]),
+      "  }",
+    );
     linked.push('  @_silgen_name("' + symbol + '")', "  func rmCrypto" + name + "Linked(",
       slots.map(slot => "    _: " + slot.join(", _: ")).join(",\n"), "  ) -> Int32");
   }
-  const declarations = [...aliases].flatMap(([type, signature]) => [
-    "typealias " + type + " = RustCAbiBinding<" + type + "Address>",
-    ...(type === "ReallyMeCryptoOperationResponseFunction"
-      ? ["typealias OperationResponseCallback = @Sendable (", "    " + signature, ") -> Int32"] : []),
-    "typealias " + type + "Address =", "  @convention(c) (", "    " + signature, "  ) -> Int32", "",
-  ]);
+  const declarations = [...aliases].flatMap(([type, signature]) => {
+    const bindingAlias = "typealias " + type + " = RustCAbiBinding<" + type + "Address>";
+    return [
+      ...(bindingAlias.length > 100
+        ? ["typealias " + type + " = RustCAbiBinding<", "  " + type + "Address", ">"]
+        : [bindingAlias]),
+      ...(type === "ReallyMeCryptoOperationResponseFunction"
+        ? [
+          "typealias OperationResponseCallback =",
+          "  @Sendable (",
+          "    " + signature,
+          "  ) -> Int32",
+        ]
+        : []),
+      "typealias " + type + "Address =", "  @convention(c) (", "    " + signature, "  ) -> Int32", "",
+    ];
+  });
   return [...header, "", ...declarations, "extension ReallyMeRustCAbiLibrary {", ...loaders, "}", "",
     "#if REALLYME_CRYPTO_LINKED_FFI", ...linked, "#endif", ""].join("\n");
 }
@@ -191,11 +211,30 @@ function swiftOwnedCalls(registry) {
     if (shapes.has(signature)) continue;
     shapes.add(signature);
     const names = parameters.map((_, index) => "arg" + index);
+    const invoke = "      address(" + names.join(", ") + ")";
+    const wrappedInvoke = [];
+    if (invoke.length > 100) {
+      wrappedInvoke.push("      address(");
+      let row = "        ";
+      names.forEach((arg, idx) => {
+        const piece = arg + (idx + 1 < names.length ? "," : ")");
+        if (row.length > 8 && row.length + 1 + piece.length > 100) {
+          wrappedInvoke.push(row);
+          row = "        " + piece;
+        } else {
+          row += (row.length > 8 ? " " : "") + piece;
+        }
+      });
+      wrappedInvoke.push(row);
+    } else {
+      wrappedInvoke.push(invoke);
+    }
     calls.push("extension RustCAbiBinding where Function == " + type + " {",
       "  func callAsFunction(",
       parameters.map((parameter, index) => "    _ " + names[index] + ": " + parameter).join(",\n"),
       "  ) -> Int32 {", "    withExtendedLifetime(library) {",
-      "      address(" + names.join(", ") + ")", "    }", "  }", "}", "");
+      ...wrappedInvoke,
+      "    }", "  }", "}", "");
   }
   return [
     "// A dynamic library may be unloaded as soon as its last reference dies.",
@@ -216,8 +255,15 @@ export function swiftSymbolRegistry(registry) {
     symbols.add(symbol);
     names.add(key);
     cases.push("  case " + key + ' = "' + symbol + '"');
-    types.push("    case ." + key + ": return " + type + ".self");
-    functions.push("      case ." + key + ":", "        return rmCrypto" + name + "Linked as " + type);
+    const typeCase = "    case ." + key + ": return " + type + ".self";
+    types.push(...(typeCase.length > 100
+      ? ["    case ." + key + ":", "      return " + type + ".self"]
+      : [typeCase]));
+    const fnReturn = "        return rmCrypto" + name + "Linked as " + type;
+    functions.push("      case ." + key + ":",
+      ...(fnReturn.length > 100
+        ? ["        return rmCrypto" + name + "Linked", "          as " + type]
+        : [fnReturn]));
   }
   if (!cases.length) throw new TypeError("empty Swift symbol registry");
   return [...header, "", ...swiftOwnedCalls(registry), "enum LinkedRustCAbiSymbol: String, CaseIterable {", ...cases, "",

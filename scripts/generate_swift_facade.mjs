@@ -73,7 +73,10 @@ function staticSignature(document, key, name, declarations, output, args, librar
       lines.push("      let pair = try ReallyMeSecp256k1." + call,
         "      return ReallyMeSignatureKeyPair(publicKey: pair.publicKey, secretKey: pair.secretKey)");
     } else {
-      lines.push("      return try ReallyMeSecp256k1." + call);
+      const line = "      return try ReallyMeSecp256k1." + call;
+      lines.push(...(line.length > 100
+        ? ["      return try ReallyMeSecp256k1." + name + "(", "        " + labels.join(", ") + ")"]
+        : [line]));
     }
   }
   return [...lines, "    }", "  }", ""];
@@ -204,8 +207,10 @@ export function swiftFacade(document) {
         if (inputs.length !== 1 || inputs[0] !== "secretKey: [UInt8]") throw new TypeError("unexpected BIP-340 seed");
         lines.push("  public static func " + method + "(", "    " + inputs[0] + ",",
           "    rustCAbiLibrary: ReallyMeRustCAbiLibrary", "  ) throws(ReallyMeCryptoError) -> [UInt8] {",
-          "    try ReallyMeRustCAbiBip340Schnorr(library: rustCAbiLibrary).derivePublicKey(" + args[1] + ")",
-          "  }", "", "  public func " + method + "(" + inputs[0] + ") throws(ReallyMeCryptoError) -> [UInt8] {",
+          "    try ReallyMeRustCAbiBip340Schnorr(library: rustCAbiLibrary)",
+          "      .derivePublicKey(" + args[1] + ")",
+          "  }", "", "  public func " + method + "(", "    " + inputs[0],
+          "  ) throws(ReallyMeCryptoError) -> [UInt8] {",
           ...invoke("rust", method, args.slice(1)).map(line => "    " + line), "  }", "");
       }
     }
@@ -217,10 +222,13 @@ export function swiftFacade(document) {
     }
   }
   for (const [method, input] of responseTransports(document)) {
+    const sig = "  public func " + method + "(_ " + input + ": [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {";
     lines.push(input === "request" ? "  /// Execute a binary CryptoOperationRequest." :
       "  /// Execute a permitted non-secret ProtoJSON request. Secret-bearing selectors fail before value decoding.",
       "  /// Returns a binary CryptoOperationResponse containing the generated result or error.",
-      "  public func " + method + "(_ " + input + ": [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {",
+      ...(sig.length > 100
+        ? ["  public func " + method + "(", "    _ " + input + ": [UInt8]", "  ) throws(ReallyMeCryptoError) -> [UInt8] {"]
+        : [sig]),
       "    let library = try requireRustCAbiLibrary()",
       "    return try ReallyMeRustCAbiOperationResponseProcessor(library: library)",
       "      ." + method + "(" + input + ")", "  }", "");
@@ -249,7 +257,24 @@ export function swiftSecp256k1(document, views) {
     const call = args.map(name => name + ": " + name).join(", ");
     lines.push("");
     if (method === "decompressPublicKey") lines.push("  /// Return the uncompressed SEC1 representation of a validated point.");
-    lines.push("  public static func " + method + "(" + parameters + ") throws(ReallyMeCryptoError)" + result + " {");
+    const sig = "  public static func " + method + "(" + parameters + ") throws(ReallyMeCryptoError)" + result + " {";
+    if (sig.length > 100) {
+      if (args.length === 0) {
+        lines.push("  public static func " + method + "() throws(ReallyMeCryptoError)", "   " + result, "  {");
+      } else {
+        const ret = result ? "  ) throws(ReallyMeCryptoError)" + result + " {" : "  ) throws(ReallyMeCryptoError) {";
+        if (ret.length > 100) {
+          lines.push("  public static func " + method + "(",
+            args.map(name => "    " + name + ": [UInt8]").join(",\n"),
+            "  ) throws(ReallyMeCryptoError)", "   " + result, "  {");
+        } else {
+          lines.push("  public static func " + method + "(",
+            args.map(name => "    " + name + ": [UInt8]").join(",\n"), ret);
+        }
+      }
+    } else {
+      lines.push(sig);
+    }
     if (method === "deriveKeyPair") {
       lines.push("    (publicKey: try derivePublicKey(secretKey: secretKey), secretKey: secretKey)");
     } else lines.push("    try Secp256k1Provider." + method + "(" + call + ")");

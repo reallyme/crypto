@@ -91,7 +91,10 @@ public struct ReallyMeRustCAbiBip340Schnorr: Sendable {
     try ReallyMeRustCAbiStatus.throwIfError(status)
   }
 
-  public func deriveKeyPair(secretKey: [UInt8]) throws(ReallyMeCryptoError) -> ReallyMeSignatureKeyPair {
-    ReallyMeSignatureKeyPair(publicKey: try derivePublicKey(secretKey: secretKey), secretKey: secretKey)
+  public func deriveKeyPair(
+    secretKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> ReallyMeSignatureKeyPair {
+    ReallyMeSignatureKeyPair(
+      publicKey: try derivePublicKey(secretKey: secretKey), secretKey: secretKey)
   }
 }

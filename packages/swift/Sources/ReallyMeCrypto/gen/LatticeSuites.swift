@@ -116,9 +116,12 @@ public struct ReallyMeRustCAbiMlDsa: Sendable {
     }
   }
 
-  public func verify(_ algorithm: ReallyMeSignatureAlgorithm, signature: [UInt8], message: [UInt8], publicKey: [UInt8])
-    throws(ReallyMeCryptoError)
-  {
+  public func verify(
+    _ algorithm: ReallyMeSignatureAlgorithm,
+    signature: [UInt8],
+    message: [UInt8],
+    publicKey: [UInt8]
+  ) throws(ReallyMeCryptoError) {
     let suite = try rustSuite(for: algorithm)
     let buffers = RustSignatureBuffers(
       publicKeyLength: suite.publicKeyLength, secretKeyLength: suite.secretKeyLength,
@@ -324,9 +327,11 @@ public struct ReallyMeRustCAbiMlKem: Sendable {
     return try suite.encapsulate(publicKey: publicKey)
   }
 
-  public func decapsulate(_ algorithm: ReallyMeKemAlgorithm, ciphertext: [UInt8], secretKey: [UInt8])
-    throws(ReallyMeCryptoError) -> [UInt8]
-  {
+  public func decapsulate(
+    _ algorithm: ReallyMeKemAlgorithm,
+    ciphertext: [UInt8],
+    secretKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
     let suite = try rustSuite(for: algorithm)
     return try suite.decapsulate(ciphertext: ciphertext, secretKey: secretKey)
   }
@@ -390,9 +395,11 @@ public struct ReallyMeRustCAbiXWing: Sendable {
     return try suite.encapsulate(publicKey: publicKey)
   }
 
-  public func decapsulate(_ algorithm: ReallyMeKemAlgorithm, ciphertext: [UInt8], secretKey: [UInt8])
-    throws(ReallyMeCryptoError) -> [UInt8]
-  {
+  public func decapsulate(
+    _ algorithm: ReallyMeKemAlgorithm,
+    ciphertext: [UInt8],
+    secretKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
     let suite = try rustSuite(for: algorithm)
     return try suite.decapsulate(ciphertext: ciphertext, secretKey: secretKey)
   }

@@ -417,12 +417,17 @@ export function facadeViews(document, metadata, header) {
   const [text] = records.get("CryptoPublicKeyToMultikeyResult");
   const selector = multikey(true)[0][1];
   const swiftMultikey = `public enum ReallyMeMultikey {
-  public static func encode(_ ${algorithm.key}: ${selector}, ${key.key}: [UInt8]) throws(ReallyMeCryptoError) -> String {
+  public static func encode(
+    _ ${algorithm.key}: ${selector},
+    ${key.key}: [UInt8]
+  ) throws(ReallyMeCryptoError) -> String {
     try MultikeyProvider.validate(${algorithm.key}, ${key.key})
     return try MultikeyProvider.encode(${algorithm.key}, publicKey: ${key.key})
   }
 
-  public static func parse(_ ${text.key}: String) throws(ReallyMeCryptoError) -> ReallyMeParsedMultikey {
+  public static func parse(
+    _ ${text.key}: String
+  ) throws(ReallyMeCryptoError) -> ReallyMeParsedMultikey {
     let parsed = try MultikeyProvider.parse(${text.key})
     try MultikeyProvider.validate(parsed.${algorithm.key}, parsed.${key.key})
     return parsed

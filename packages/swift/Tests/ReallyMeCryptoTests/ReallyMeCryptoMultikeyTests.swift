@@ -14,7 +14,9 @@ extension ReallyMeCryptoTests {
     XCTAssertEqual(algorithms.count, 14)
     for algorithm in algorithms {
       if let width = ReallyMeMulticodec.expectedPublicKeyLength(for: algorithm) {
-        XCTAssertThrowsError(try ReallyMeMultikey.encode(algorithm, publicKey: [UInt8](repeating: 0, count: width + 1))) {
+        XCTAssertThrowsError(
+          try ReallyMeMultikey.encode(algorithm, publicKey: [UInt8](repeating: 0, count: width + 1))
+        ) {
           XCTAssertEqual($0 as? ReallyMeCryptoError, .invalidInput)
         }
       }

@@ -58,7 +58,9 @@ export function nativeAdapters(document, groups, codecs) {
           return kind + "." + values(document, kind).get(part.id);
         };
         if (decode) {
-          swift.push("    if", parts.map(part => "      value." + part.field + " == ." + swiftProto(part.id)).join(",\n"),
+          const conditions = parts.map(part => "value." + part.field + " == ." + swiftProto(part.id));
+          swift.push("    if " + conditions[0] + (conditions.length > 1 ? "," : ""),
+            ...conditions.slice(1).map((c, i) => "      " + c + (i + 1 < conditions.length - 1 ? "," : "")),
             "    {", "      return ." + member, "    }");
           kt.push("            " + parts.map(p => "value." + p.field + " == " + reference(p)).join(" &&\n                ") + " ->",
             "                " + kotlin);

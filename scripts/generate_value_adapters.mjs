@@ -96,11 +96,15 @@ export function swiftValueAdapter({name, message, selector, payload, fields, wir
     return "      " + field + ": try " + id + "(\n        fromIdentifier: value." + algorithm.key +
       ", isPresent: value.hasAlgorithm)";
   });
-  return [
-    "  public static func " + fn + "ToProto(", args, "  ) -> " + type + " {", ...encode, "  }", "",
-    "  public static func " + fn + "ToProtoBytes(", args, "  ) throws(ReallyMeCryptoError) -> [UInt8] {",
-    ...fields.map(f => "    guard " + payload + "." + f.key + ".count <= maxProtoMessageBytes else { throw .invalidInput }"),
-    "    return try serialized(" + fn + "ToProto(" + key + ": " + key + ", " + payload + ": " + payload + "))", "  }", "",
+    const serializeLine = "    return try serialized(" + fn + "ToProto(" + key + ": " + key + ", " + payload + ": " + payload + "))";
+    return [
+      "  public static func " + fn + "ToProto(", args, "  ) -> " + type + " {", ...encode, "  }", "",
+      "  public static func " + fn + "ToProtoBytes(", args, "  ) throws(ReallyMeCryptoError) -> [UInt8] {",
+      ...fields.map(f => "    guard " + payload + "." + f.key + ".count <= maxProtoMessageBytes else { throw .invalidInput }"),
+      ...(serializeLine.length > 100
+        ? ["    return try serialized(", "      " + fn + "ToProto(" + key + ": " + key + ", " + payload + ": " + payload + "))"]
+        : [serializeLine]),
+      "  }", "",
     "  public static func " + fn + "(", "    fromProto value: " + type,
     "  ) throws(ReallyMeCryptoError) -> " + result + " {",
     ...fields.map(f => "    guard value." + f.key + ".count <= maxProtoMessageBytes else { throw .invalidInput }"),
@@ -466,8 +470,11 @@ export function swiftEnvelopeAdapters(records, statuses) {
       "    return try checkedVerification(value)", "  }", "");
   }
   for (const [wire, check, name] of nativeEnvelopes(records)) {
-    lines.push("  public static func " + name + "ToProtoBytes(_ value: " + prefix + wire + ")",
-      "    throws(ReallyMeCryptoError) -> [UInt8]", "  {",
+    const toBytesHeader = "  public static func " + name + "ToProtoBytes(_ value: " + prefix + wire + ")";
+    lines.push(
+      ...(toBytesHeader.length > 100
+        ? ["  public static func " + name + "ToProtoBytes(", "    _ value: " + prefix + wire, "  ) throws(ReallyMeCryptoError) -> [UInt8] {"]
+        : [toBytesHeader, "    throws(ReallyMeCryptoError) -> [UInt8]", "  {"]),
       "    try serialized(" + check + "(value))", "  }", "",
       "  public static func " + name + "(fromProtoBytes bytes: [UInt8])",
       "    throws(ReallyMeCryptoError) -> " + prefix + wire, "  {",

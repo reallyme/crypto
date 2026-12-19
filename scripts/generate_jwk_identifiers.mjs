@@ -27,7 +27,9 @@ export function jwkIdentifiers(document, profiles, notice) {
   }
   const swift = ["import ReallyMeCrypto", "import ReallyMeCryptoProto", "",
     "extension ReallyMeCryptoProtoAdapters {",
-    "  static func jwkAlgorithmToProto(_ key: ReallyMeJwkAlgorithm) -> ReallyMeProtoCryptoAlgorithmIdentifier {",
+    "  static func jwkAlgorithmToProto(",
+    "    _ key: ReallyMeJwkAlgorithm",
+    "  ) -> ReallyMeProtoCryptoAlgorithmIdentifier {",
     "    var result = ReallyMeProtoCryptoAlgorithmIdentifier()", "    switch key {"];
   const kotlin = ["package me.really.crypto.proto", "", "import me.really.crypto.ReallyMeCryptoException",
     "import me.really.crypto.ReallyMeJwkAlgorithm", "import me.really.crypto.v1.CryptoAlgorithmIdentifier",
@@ -52,7 +54,9 @@ export function jwkIdentifiers(document, profiles, notice) {
     }
   }
   swift.push("    }", "    return result", "  }", "",
-    "  static func jwkAlgorithm(fromProto value: ReallyMeProtoCryptoAlgorithmIdentifier) throws(ReallyMeCryptoError) -> ReallyMeJwkAlgorithm {",
+    "  static func jwkAlgorithm(",
+    "    fromProto value: ReallyMeProtoCryptoAlgorithmIdentifier",
+    "  ) throws(ReallyMeCryptoError) -> ReallyMeJwkAlgorithm {",
     "    switch value.algorithm {");
   kotlin.push("    }", "", "internal fun jwkAlgorithmFromProto(value: CryptoAlgorithmIdentifier): ReallyMeJwkAlgorithm =",
     "    when (value.algorithmCase) {");

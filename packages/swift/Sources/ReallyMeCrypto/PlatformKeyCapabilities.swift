@@ -21,7 +21,8 @@ extension ReallyMeCrypto {
     ]
     // General enclave presence does not prove support for a parameter set.
     let pqAvailability: ReallyMeProtoPlatformKeyAvailability
-    if #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) {
+    if #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)
+    {
       pqAvailability = secureEnclaveAvailable ? .unknown : .unavailable
     } else {
       pqAvailability = .unavailable

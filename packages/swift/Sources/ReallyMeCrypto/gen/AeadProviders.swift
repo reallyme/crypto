@@ -17,7 +17,9 @@ public enum ReallyMeChaCha20Poly1305 {
     aad: [UInt8],
     plaintext: [UInt8]
   ) throws(ReallyMeCryptoError) -> [UInt8] {
-    guard key.count == keyLength, nonce.count == nonceLength else { throw ReallyMeCryptoError.invalidInput }
+    guard key.count == keyLength, nonce.count == nonceLength else {
+      throw ReallyMeCryptoError.invalidInput
+    }
     return try sealValidated(key: key, nonce: nonce, aad: aad, plaintext: plaintext)
   }
 
@@ -27,7 +29,9 @@ public enum ReallyMeChaCha20Poly1305 {
     aad: [UInt8],
     ciphertextWithTag: [UInt8]
   ) throws(ReallyMeCryptoError) -> [UInt8] {
-    guard key.count == keyLength, nonce.count == nonceLength else { throw ReallyMeCryptoError.invalidInput }
+    guard key.count == keyLength, nonce.count == nonceLength else {
+      throw ReallyMeCryptoError.invalidInput
+    }
     return try openValidated(key: key, nonce: nonce, aad: aad, ciphertextWithTag: ciphertextWithTag)
   }
 }

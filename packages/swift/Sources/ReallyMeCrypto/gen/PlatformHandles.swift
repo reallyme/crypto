@@ -250,7 +250,9 @@ public enum ReallyMeP256SecureEnclaveEcdh {
   }
 
   /// Check for an existing key without returning or using its private material.
-  public static func keyExists(reference: ReallyMeP256SecureEnclaveEcdhKeyReference) throws(ReallyMeCryptoError) -> Bool {
+  public static func keyExists(
+    reference: ReallyMeP256SecureEnclaveEcdhKeyReference
+  ) throws(ReallyMeCryptoError) -> Bool {
     try performKeyExists(reference: reference.tag)
   }
 

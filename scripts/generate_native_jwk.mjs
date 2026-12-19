@@ -20,9 +20,14 @@ export function nativeJwkOperations(document, notice, entries) {
   const args = bytes => names.map((name, index) => name + ": " + (index ? bytes : "ReallyMeJwkAlgorithm")).join(", ");
   const swiftCall = names.map(name => name + ": " + name).join(", ");
   const assign = members.map(([key]) => "      case JwkNames." + key + ": fields." + key + " = text").join("\n");
-  const allowed = members.map(([key]) =>
-    "    if fields.has" + key[0].toUpperCase() + key.slice(1) +
-    " && !allowed.contains(JwkNames." + key + ") { throw ReallyMeCryptoError.invalidInput }").join("\n");
+  const allowed = members.map(([key]) => {
+    const line = "    if fields.has" + key[0].toUpperCase() + key.slice(1) +
+      " && !allowed.contains(JwkNames." + key + ") { throw ReallyMeCryptoError.invalidInput }";
+    return line.length > 100
+      ? "    if fields.has" + key[0].toUpperCase() + key.slice(1) +
+        " && !allowed.contains(JwkNames." + key + ") {\n      throw ReallyMeCryptoError.invalidInput\n    }"
+      : line;
+  }).join("\n");
   const typescript = notice + `import { ReallyMeCryptoError } from "../errors.js";
 import { jwkProvider } from "../jwk.js";
 import { checkedList } from "../validateList.js";
@@ -88,7 +93,9 @@ import SwiftProtobuf
 
 /// Public JWK conversion. JSON and typed documents share the same key admission checks.
 public enum ReallyMeJwk {
-  public static func toJwk(${args("[UInt8]")}) throws(ReallyMeCryptoError) -> ReallyMeJwkDocument {
+  public static func toJwk(
+    ${args("[UInt8]").replace(", ", ",\n    ")}
+  ) throws(ReallyMeCryptoError) -> ReallyMeJwkDocument {
     try JwkProvider.toJwk(${swiftCall})
   }
 
@@ -96,7 +103,9 @@ public enum ReallyMeJwk {
     try JwkProvider.toJcs(jwk)
   }
 
-  public static func publicKeyBytes(from jwk: ReallyMeJwkDocument) throws(ReallyMeCryptoError) -> [UInt8] {
+  public static func publicKeyBytes(
+    from jwk: ReallyMeJwkDocument
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
     try JwkProvider.read(JwkProvider.checkedFields(jwk)).publicKey
   }
 
@@ -119,14 +128,18 @@ public enum ReallyMeJwk {
     return result
   }
 
-  private static func decode(_ object: [String: Google_Protobuf_Value]) throws(ReallyMeCryptoError) -> ReallyMeJwkKey {
+  private static func decode(
+    _ object: [String: Google_Protobuf_Value]
+  ) throws(ReallyMeCryptoError) -> ReallyMeJwkKey {
     guard object.count <= JwkLimits.maxMembers,
       JwkNames.privateMembers.isDisjoint(with: object.keys)
     else { throw ReallyMeCryptoError.invalidInput }
     var fields = ReallyMeProtoPublicJwkJsonFields()
     for (name, value) in object {
       if name.utf8.starts(with: JwkNames.extensionPrefix.utf8) { continue }
-      if case .nullValue = value.kind, name == JwkNames.alg || name == JwkNames.usage || name == JwkNames.kid {
+      if case .nullValue = value.kind,
+        name == JwkNames.alg || name == JwkNames.usage || name == JwkNames.kid
+      {
         continue
       }
       guard case .stringValue(let text) = value.kind else { throw ReallyMeCryptoError.invalidInput }
@@ -138,7 +151,10 @@ ${assign}
     return try JwkProvider.read(fields)
   }
 
-  static func checkMembers(_ fields: ReallyMeProtoPublicJwkJsonFields, allowed: Set<String>) throws(ReallyMeCryptoError) {
+  static func checkMembers(
+    _ fields: ReallyMeProtoPublicJwkJsonFields,
+    allowed: Set<String>
+  ) throws(ReallyMeCryptoError) {
 ${allowed}
   }
 }
@@ -182,7 +198,9 @@ export function swiftJwkAdapters(records) {
     "      throw ReallyMeCryptoError.invalidInput", "    }",
     "    let algorithm = try jwkAlgorithm(fromProto: value." + algorithm + ")",
     "    // Reject an invalid width before copying untrusted protobuf storage.",
-    "    guard value." + publicKey + ".count == algorithm.publicKeyLength else { throw ReallyMeCryptoError.invalidInput }",
+    "    guard value." + publicKey + ".count == algorithm.publicKeyLength else {",
+    "      throw ReallyMeCryptoError.invalidInput",
+    "    }",
     "    let publicKey = Array(value." + publicKey + ")",
     "    let jwk = try ReallyMeJwk.toJwk(algorithm: algorithm, publicKey: publicKey)",
     "    if !value." + canonical + ".isEmpty {",
@@ -197,7 +215,9 @@ export function swiftJwkAdapters(records) {
     "    key." + algorithm + " = jwkAlgorithmToProto(value.algorithm)",
     "    key." + publicKey + " = Data(value.publicKey)",
     "    key." + canonical + " = Data(try ReallyMeJwk.toJcs(derived).utf8)",
-    "    guard key." + canonical + ".count <= JwkLimits.maxCanonicalJcsBytes else { throw ReallyMeCryptoError.invalidInput }",
+    "    guard key." + canonical + ".count <= JwkLimits.maxCanonicalJcsBytes else {",
+    "      throw ReallyMeCryptoError.invalidInput",
+    "    }",
     "    return key", "  }", "",
     "  public static func fromProto(", "    _ value: " + prefix + set,
     "  ) throws(ReallyMeCryptoError) -> [" + sdk + "] {",

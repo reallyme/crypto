@@ -104,7 +104,8 @@ public enum ReallyMeKeyWrapAlgorithm: String, CaseIterable, Sendable {
 /// Hpke Suite identifiers for the package facade.
 public enum ReallyMeHpkeSuite: String, CaseIterable, Sendable {
   case dhkemP256HkdfSha256HkdfSha256Aes256Gcm = "DHKEM-P256-HKDF-SHA256-HKDF-SHA256-AES-256-GCM"
-  case dhkemX25519HkdfSha256HkdfSha256ChaCha20Poly1305 = "DHKEM-X25519-HKDF-SHA256-HKDF-SHA256-CHACHA20-POLY1305"
+  case dhkemX25519HkdfSha256HkdfSha256ChaCha20Poly1305 =
+    "DHKEM-X25519-HKDF-SHA256-HKDF-SHA256-CHACHA20-POLY1305"
 }
 
 public enum ReallyMeRsaPublicKeyDerEncoding: UInt32, Sendable {

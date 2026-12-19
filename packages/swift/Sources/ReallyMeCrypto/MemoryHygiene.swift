@@ -8,7 +8,9 @@ import Foundation
 extension ReallyMeCryptoMemory {
   // CryptoKit returns an owned Data value. Clear its accessible storage
   // once the caller's output has been copied, including on a size mismatch.
-  static func takePlaintext(_ bytes: inout Data, expectedCount: Int) throws(ReallyMeCryptoError) -> [UInt8] {
+  static func takePlaintext(_ bytes: inout Data, expectedCount: Int) throws(ReallyMeCryptoError)
+    -> [UInt8]
+  {
     defer { bytes.withUnsafeMutableBytes(clearBuffer) }
     guard bytes.count == expectedCount else { throw ReallyMeCryptoError.providerFailure }
     return Array(bytes)

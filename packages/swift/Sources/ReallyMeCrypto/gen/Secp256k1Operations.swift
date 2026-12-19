@@ -11,11 +11,15 @@ public enum ReallyMeSecp256k1 {
   public static let compressedPublicKeyLength = CurveWidths.secp256k1CompressedPublicKeyLength
   public static let signatureLength = CurveWidths.secp256k1SignatureLength
 
-  public static func generateKeyPair() throws(ReallyMeCryptoError) -> (publicKey: [UInt8], secretKey: [UInt8]) {
+  public static func generateKeyPair() throws(ReallyMeCryptoError)
+    -> (publicKey: [UInt8], secretKey: [UInt8])
+  {
     try Secp256k1Provider.generateKeyPair()
   }
 
-  public static func deriveKeyPair(secretKey: [UInt8]) throws(ReallyMeCryptoError) -> (publicKey: [UInt8], secretKey: [UInt8]) {
+  public static func deriveKeyPair(
+    secretKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> (publicKey: [UInt8], secretKey: [UInt8]) {
     (publicKey: try derivePublicKey(secretKey: secretKey), secretKey: secretKey)
   }
 
@@ -23,16 +27,25 @@ public enum ReallyMeSecp256k1 {
     try Secp256k1Provider.derivePublicKey(secretKey: secretKey)
   }
 
-  public static func sign(message: [UInt8], secretKey: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
+  public static func sign(
+    message: [UInt8],
+    secretKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
     try Secp256k1Provider.sign(message: message, secretKey: secretKey)
   }
 
-  public static func verify(signature: [UInt8], message: [UInt8], publicKey: [UInt8]) throws(ReallyMeCryptoError) {
+  public static func verify(
+    signature: [UInt8],
+    message: [UInt8],
+    publicKey: [UInt8]
+  ) throws(ReallyMeCryptoError) {
     try Secp256k1Provider.verify(signature: signature, message: message, publicKey: publicKey)
   }
 
   /// Return the uncompressed SEC1 representation of a validated point.
-  public static func decompressPublicKey(publicKey: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
+  public static func decompressPublicKey(
+    publicKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
     try Secp256k1Provider.decompressPublicKey(publicKey: publicKey)
   }
 }

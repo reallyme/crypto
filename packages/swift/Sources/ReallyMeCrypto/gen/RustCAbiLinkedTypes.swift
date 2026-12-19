@@ -51,7 +51,9 @@ extension RustCAbiBinding where Function == HpkeSealBaseFunctionAddress {
     _ arg14: UnsafeMutablePointer<Int>?
   ) -> Int32 {
     withExtendedLifetime(library) {
-      address(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14)
+      address(
+        arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13,
+        arg14)
     }
   }
 }
@@ -74,7 +76,8 @@ extension RustCAbiBinding where Function == HpkeOpenBaseFunctionAddress {
     _ arg13: UnsafeMutablePointer<Int>?
   ) -> Int32 {
     withExtendedLifetime(library) {
-      address(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13)
+      address(
+        arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13)
     }
   }
 }
@@ -471,17 +474,20 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
     case .bip340SchnorrSign: return Bip340SchnorrSignFunctionAddress.self
     case .bip340SchnorrVerify: return Bip340SchnorrVerifyFunctionAddress.self
     case .p256GenerateKeypair: return PrimeSignatureGenerateKeyPairFunctionAddress.self
-    case .p256GenerateKeypairFromSecretKey: return PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress.self
+    case .p256GenerateKeypairFromSecretKey:
+      return PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress.self
     case .p256SignDerPrehash: return PrimeSignatureSignDerPrehashFunctionAddress.self
     case .p256VerifyDerPrehash: return PrimeSignatureVerifyDerPrehashFunctionAddress.self
     case .p256NormalizeEcdsaDerLowS: return P256NormalizeEcdsaDerLowSFunctionAddress.self
     case .p256NormalizeEcdsaJoseLowS: return P256NormalizeEcdsaJoseLowSFunctionAddress.self
     case .p384GenerateKeypair: return PrimeSignatureGenerateKeyPairFunctionAddress.self
-    case .p384GenerateKeypairFromSecretKey: return PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress.self
+    case .p384GenerateKeypairFromSecretKey:
+      return PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress.self
     case .p384SignDerPrehash: return PrimeSignatureSignDerPrehashFunctionAddress.self
     case .p384VerifyDerPrehash: return PrimeSignatureVerifyDerPrehashFunctionAddress.self
     case .p521GenerateKeypair: return PrimeSignatureGenerateKeyPairFunctionAddress.self
-    case .p521GenerateKeypairFromSecretKey: return PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress.self
+    case .p521GenerateKeypairFromSecretKey:
+      return PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress.self
     case .p521SignDerPrehash: return PrimeSignatureSignDerPrehashFunctionAddress.self
     case .p521VerifyDerPrehash: return PrimeSignatureVerifyDerPrehashFunctionAddress.self
     case .ed25519GenerateKeypair: return Ed25519GenerateKeyPairFunctionAddress.self
@@ -522,13 +528,16 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
       case .rsaVerifyPss:
         return rmCryptoRsaVerifyPssLinked as RsaVerifyPssFunctionAddress
       case .processOperationResponse:
-        return rmCryptoProcessOperationResponseLinked as ReallyMeCryptoOperationResponseFunctionAddress
+        return rmCryptoProcessOperationResponseLinked
+          as ReallyMeCryptoOperationResponseFunctionAddress
       case .processOperationResponseJson:
-        return rmCryptoProcessOperationResponseJsonLinked as ReallyMeCryptoOperationResponseFunctionAddress
+        return rmCryptoProcessOperationResponseJsonLinked
+          as ReallyMeCryptoOperationResponseFunctionAddress
       case .mlKem512GenerateKeypair:
         return rmCryptoMlKem512GenerateKeypairLinked as MlKemGenerateKeyPairFunctionAddress
       case .mlKem512GenerateKeypairFromSeed:
-        return rmCryptoMlKem512GenerateKeypairFromSeedLinked as MlKemGenerateKeyPairFromSeedFunctionAddress
+        return rmCryptoMlKem512GenerateKeypairFromSeedLinked
+          as MlKemGenerateKeyPairFromSeedFunctionAddress
       case .mlKem512Encapsulate:
         return rmCryptoMlKem512EncapsulateLinked as MlKemEncapsulateFunctionAddress
       case .mlKem512Decapsulate:
@@ -536,7 +545,8 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
       case .mlKem768GenerateKeypair:
         return rmCryptoMlKem768GenerateKeypairLinked as MlKemGenerateKeyPairFunctionAddress
       case .mlKem768GenerateKeypairFromSeed:
-        return rmCryptoMlKem768GenerateKeypairFromSeedLinked as MlKemGenerateKeyPairFromSeedFunctionAddress
+        return rmCryptoMlKem768GenerateKeypairFromSeedLinked
+          as MlKemGenerateKeyPairFromSeedFunctionAddress
       case .mlKem768Encapsulate:
         return rmCryptoMlKem768EncapsulateLinked as MlKemEncapsulateFunctionAddress
       case .mlKem768Decapsulate:
@@ -544,7 +554,8 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
       case .mlKem1024GenerateKeypair:
         return rmCryptoMlKem1024GenerateKeypairLinked as MlKemGenerateKeyPairFunctionAddress
       case .mlKem1024GenerateKeypairFromSeed:
-        return rmCryptoMlKem1024GenerateKeypairFromSeedLinked as MlKemGenerateKeyPairFromSeedFunctionAddress
+        return rmCryptoMlKem1024GenerateKeypairFromSeedLinked
+          as MlKemGenerateKeyPairFromSeedFunctionAddress
       case .mlKem1024Encapsulate:
         return rmCryptoMlKem1024EncapsulateLinked as MlKemEncapsulateFunctionAddress
       case .mlKem1024Decapsulate:
@@ -552,7 +563,8 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
       case .xWing768GenerateKeypair:
         return rmCryptoXWing768GenerateKeypairLinked as XWingGenerateKeyPairFunctionAddress
       case .xWing768GenerateKeypairDerand:
-        return rmCryptoXWing768GenerateKeypairDerandLinked as XWingGenerateKeyPairDerandFunctionAddress
+        return rmCryptoXWing768GenerateKeypairDerandLinked
+          as XWingGenerateKeyPairDerandFunctionAddress
       case .xWing768Encapsulate:
         return rmCryptoXWing768EncapsulateLinked as XWingEncapsulateFunctionAddress
       case .xWing768Decapsulate:
@@ -560,7 +572,8 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
       case .mlDsa44GenerateKeypair:
         return rmCryptoMlDsa44GenerateKeypairLinked as MlDsaGenerateKeyPairFunctionAddress
       case .mlDsa44GenerateKeypairFromSeed:
-        return rmCryptoMlDsa44GenerateKeypairFromSeedLinked as MlDsaGenerateKeyPairFromSeedFunctionAddress
+        return rmCryptoMlDsa44GenerateKeypairFromSeedLinked
+          as MlDsaGenerateKeyPairFromSeedFunctionAddress
       case .mlDsa44Sign:
         return rmCryptoMlDsa44SignLinked as MlDsaSignFunctionAddress
       case .mlDsa44Verify:
@@ -568,7 +581,8 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
       case .mlDsa65GenerateKeypair:
         return rmCryptoMlDsa65GenerateKeypairLinked as MlDsaGenerateKeyPairFunctionAddress
       case .mlDsa65GenerateKeypairFromSeed:
-        return rmCryptoMlDsa65GenerateKeypairFromSeedLinked as MlDsaGenerateKeyPairFromSeedFunctionAddress
+        return rmCryptoMlDsa65GenerateKeypairFromSeedLinked
+          as MlDsaGenerateKeyPairFromSeedFunctionAddress
       case .mlDsa65Sign:
         return rmCryptoMlDsa65SignLinked as MlDsaSignFunctionAddress
       case .mlDsa65Verify:
@@ -576,7 +590,8 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
       case .mlDsa87GenerateKeypair:
         return rmCryptoMlDsa87GenerateKeypairLinked as MlDsaGenerateKeyPairFunctionAddress
       case .mlDsa87GenerateKeypairFromSeed:
-        return rmCryptoMlDsa87GenerateKeypairFromSeedLinked as MlDsaGenerateKeyPairFromSeedFunctionAddress
+        return rmCryptoMlDsa87GenerateKeypairFromSeedLinked
+          as MlDsaGenerateKeyPairFromSeedFunctionAddress
       case .mlDsa87Sign:
         return rmCryptoMlDsa87SignLinked as MlDsaSignFunctionAddress
       case .mlDsa87Verify:
@@ -584,7 +599,8 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
       case .kmac256Derive:
         return rmCryptoKmac256DeriveLinked as Kmac256DeriveFunctionAddress
       case .bip340SchnorrDerivePublicKey:
-        return rmCryptoBip340SchnorrDerivePublicKeyLinked as Bip340SchnorrDerivePublicKeyFunctionAddress
+        return rmCryptoBip340SchnorrDerivePublicKeyLinked
+          as Bip340SchnorrDerivePublicKeyFunctionAddress
       case .bip340SchnorrSign:
         return rmCryptoBip340SchnorrSignLinked as Bip340SchnorrSignFunctionAddress
       case .bip340SchnorrVerify:
@@ -592,7 +608,8 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
       case .p256GenerateKeypair:
         return rmCryptoP256GenerateKeypairLinked as PrimeSignatureGenerateKeyPairFunctionAddress
       case .p256GenerateKeypairFromSecretKey:
-        return rmCryptoP256GenerateKeypairFromSecretKeyLinked as PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress
+        return rmCryptoP256GenerateKeypairFromSecretKeyLinked
+          as PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress
       case .p256SignDerPrehash:
         return rmCryptoP256SignDerPrehashLinked as PrimeSignatureSignDerPrehashFunctionAddress
       case .p256VerifyDerPrehash:
@@ -604,7 +621,8 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
       case .p384GenerateKeypair:
         return rmCryptoP384GenerateKeypairLinked as PrimeSignatureGenerateKeyPairFunctionAddress
       case .p384GenerateKeypairFromSecretKey:
-        return rmCryptoP384GenerateKeypairFromSecretKeyLinked as PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress
+        return rmCryptoP384GenerateKeypairFromSecretKeyLinked
+          as PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress
       case .p384SignDerPrehash:
         return rmCryptoP384SignDerPrehashLinked as PrimeSignatureSignDerPrehashFunctionAddress
       case .p384VerifyDerPrehash:
@@ -612,7 +630,8 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
       case .p521GenerateKeypair:
         return rmCryptoP521GenerateKeypairLinked as PrimeSignatureGenerateKeyPairFunctionAddress
       case .p521GenerateKeypairFromSecretKey:
-        return rmCryptoP521GenerateKeypairFromSecretKeyLinked as PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress
+        return rmCryptoP521GenerateKeypairFromSecretKeyLinked
+          as PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress
       case .p521SignDerPrehash:
         return rmCryptoP521SignDerPrehashLinked as PrimeSignatureSignDerPrehashFunctionAddress
       case .p521VerifyDerPrehash:
@@ -620,7 +639,8 @@ enum LinkedRustCAbiSymbol: String, CaseIterable {
       case .ed25519GenerateKeypair:
         return rmCryptoEd25519GenerateKeypairLinked as Ed25519GenerateKeyPairFunctionAddress
       case .ed25519GenerateKeypairFromSeed:
-        return rmCryptoEd25519GenerateKeypairFromSeedLinked as Ed25519GenerateKeyPairFromSeedFunctionAddress
+        return rmCryptoEd25519GenerateKeypairFromSeedLinked
+          as Ed25519GenerateKeyPairFromSeedFunctionAddress
       case .ed25519Sign:
         return rmCryptoEd25519SignLinked as Ed25519SignFunctionAddress
       case .ed25519Verify:

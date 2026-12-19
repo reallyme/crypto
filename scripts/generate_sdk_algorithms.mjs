@@ -202,7 +202,10 @@ export function algorithmSources(document, metadata, lane) {
     ts.push("", "export const " + constant + " = [");
     for (const {id, text} of entries) {
       const variant = swiftCase(id);
-      sw.push("  case " + variant + ' = "' + text + '"');
+      const caseLine = "  case " + variant + ' = "' + text + '"';
+      sw.push(...(caseLine.length > 100
+        ? ["  case " + variant + " =", '    "' + text + '"']
+        : [caseLine]));
       const key = id.replace("KMAC_256", "KMAC256");
       if (type === "HpkeSuite") kt.push("    " + key + "(", '        "' + text + '",', "    ),");
       else kt.push("    " + key + '("' + text + '"),');

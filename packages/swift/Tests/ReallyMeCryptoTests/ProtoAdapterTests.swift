@@ -11,7 +11,8 @@ extension ReallyMeCryptoTests {
   func testProtoKeyPairBudgetIncludesWireFraming() throws {
     let maximum = 1_048_576
     func encode(_ count: Int) throws -> [UInt8] {
-      let key = ReallyMeSignatureKeyPair(publicKey: [1], secretKey: Array(repeating: 7, count: count))
+      let key = ReallyMeSignatureKeyPair(
+        publicKey: [1], secretKey: Array(repeating: 7, count: count))
       return try ReallyMeCryptoProtoAdapters.signatureKeyPairToProtoBytes(
         algorithm: .ed25519, keyPair: key)
     }
@@ -371,7 +372,8 @@ extension ReallyMeCryptoTests {
     let other = try Self.base64UrlBytes("11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo")
     let mismatch = ReallyMeJwkKey(algorithm: .ed25519, publicKey: other, jwk: jwk)
     XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.toProto(mismatch))
-    XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.toProto(Array(repeating: key, count: 1025)))
+    XCTAssertThrowsError(
+      try ReallyMeCryptoProtoAdapters.toProto(Array(repeating: key, count: 1025)))
     var oversized = ReallyMeCryptoProto.ReallyMeProtoJsonWebKeySet()
     oversized.keys = Array(repeating: try ReallyMeCryptoProtoAdapters.toProto(key), count: 1025)
     XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.fromProto(oversized))
@@ -511,7 +513,8 @@ extension ReallyMeCryptoTests {
       var set = ReallyMeCryptoProto.ReallyMeProtoCryptoProviderCapabilitySet()
       set.capabilities = [valid, invalid]
       XCTAssertThrowsError(
-        try ReallyMeCryptoProtoAdapters.providerCapabilitySet(fromProtoBytes: set.serializedBytes()))
+        try ReallyMeCryptoProtoAdapters.providerCapabilitySet(fromProtoBytes: set.serializedBytes())
+      )
       XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.providerCapabilitySetToProtoBytes(set))
     }
   }

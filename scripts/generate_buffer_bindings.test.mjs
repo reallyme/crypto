@@ -154,7 +154,7 @@ test("Swift linked and dynamic providers share each symbol and calling conventio
   for (const file of ["LinkedTransport.swift", "LinkedKeyWrap.swift", "LinkedBuffers.swift"]) {
     const source = files.get(file);
     assert.equal(readFileSync(new URL("packages/swift/Sources/ReallyMeCrypto/gen/" + file, cwd), "utf8"), source);
-    const loaders = [...source.matchAll(/try loadFunction\("(\w+)", as: (\w+)\.self\)/gu)];
+    const loaders = [...source.matchAll(/try loadFunction\(\s*"(\w+)",\s*as:\s*(\w+)\.self\)/gu)];
     for (const [, symbol, type] of loaders) {
       assert.ok(!names.has(symbol));
       names.add(symbol);
@@ -163,10 +163,10 @@ test("Swift linked and dynamic providers share each symbol and calling conventio
       const key = linked.slice("rmCrypto".length, -"Linked".length);
       const variant = key[0].toLowerCase() + key.slice(1);
       assert.ok(registry.includes('case ' + variant + ' = "' + symbol + '"'));
-      assert.ok(registry.includes("case ." + variant + ": return " + type + ".self"));
-      assert.ok(registry.includes("case ." + variant + ":\n        return " + linked + " as " + type));
+      assert.match(registry, new RegExp("case \\." + variant + ":\\s+return " + type + "\\.self", "u"));
+      assert.match(registry, new RegExp("case \\." + variant + ":\\s+return " + linked + "\\s+as " + type, "u"));
       assert.ok(type.endsWith("Address"));
-      assert.ok(source.includes("typealias " + type.slice(0, -"Address".length) + " = RustCAbiBinding<" + type + ">"));
+      assert.match(source, new RegExp("typealias " + type.slice(0, -"Address".length) + " = RustCAbiBinding<\\s*" + type + "\\s*>", "u"));
       const params = source.split("typealias " + type + " =\n  @convention(c) (")[1].split(") -> Int32")[0];
       assert.equal(argumentsList.replaceAll("_: ", ""), params);
     }

@@ -20,18 +20,24 @@ final class PlatformKeyCapabilitiesTests: XCTestCase {
       XCTAssertEqual(
         provider.hardwareAvailability, secureEnclaveAvailable ? .available : .unavailable)
       XCTAssertEqual(
-        provider.operations.map(\.operation), [
+        provider.operations.map(\.operation),
+        [
           .p256Signing, .p256KeyAgreement, .p256Attestation, .mlDsa65Signing, .mlDsa87Signing,
           .mlKem768Decapsulation, .mlKem1024Decapsulation,
         ])
-      XCTAssertEqual(provider.operations.map(\.compiled), [true, true, false, true, true, true, true])
+      XCTAssertEqual(
+        provider.operations.map(\.compiled), [true, true, false, true, true, true, true])
       var pq: ReallyMeProtoPlatformKeyAvailability = .unavailable
-      if #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) {
+      if #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0,
+      *) {
         if secureEnclaveAvailable { pq = .unknown }
       }
       XCTAssertEqual(
         provider.operations.map(\.availability),
-        [provider.hardwareAvailability, provider.hardwareAvailability, .unavailable, pq, pq, pq, pq])
+        [
+          provider.hardwareAvailability, provider.hardwareAvailability, .unavailable, pq, pq, pq,
+          pq,
+        ])
     }
   }
 

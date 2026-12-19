@@ -18,8 +18,15 @@ export function swiftSeedOperations(methods, shapes, algorithm, wing = false) {
     const params = args.map(arg => arg + ": [UInt8]");
     if (algorithm) params.unshift("_ algorithm: " + algorithm);
     const result = results[field];
-    lines.push("", "  public func " + field + "(" + params.join(", ") + ")",
-      "    throws(ReallyMeCryptoError)" + (result ? " -> " + result : ""), "  {");
+    const headerLine = "  public func " + field + "(" + params.join(", ") + ")";
+    if (headerLine.length > 100) {
+      lines.push("", "  public func " + field + "(",
+        params.map(p => "    " + p).join(",\n"),
+        "  ) throws(ReallyMeCryptoError)" + (result ? " -> " + result : "") + " {");
+    } else {
+      lines.push("", headerLine,
+        "    throws(ReallyMeCryptoError)" + (result ? " -> " + result : ""), "  {");
+    }
     if (algorithm) lines.push("    let suite = try rustSuite(for: algorithm)");
     if (signature && result !== pair) {
       lines.push(...signatureCall(field, args, inputs.toReversed(), false));

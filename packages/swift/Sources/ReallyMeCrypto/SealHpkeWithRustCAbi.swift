@@ -89,7 +89,8 @@ enum RustHpkeBuffer {
       throw ReallyMeCryptoError.invalidInput
     }
 
-    let plaintextLengthLimit = ciphertext.count.subtractingReportingOverflow(HpkeParameters.tagLength)
+    let plaintextLengthLimit = ciphertext.count.subtractingReportingOverflow(
+      HpkeParameters.tagLength)
     guard plaintextLengthLimit.overflow == false else {
       throw ReallyMeCryptoError.invalidInput
     }

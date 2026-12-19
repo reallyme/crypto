@@ -205,7 +205,9 @@ export function swiftAead(document, views) {
     const signature = fields => [...fields.map((field, i) => "    " + field + (i + 1 < fields.length ? "," : "")),
       "  ) throws(ReallyMeCryptoError) -> [UInt8] {"];
     chacha.push("", "  public static func " + method + "(", ...signature(params),
-      "    guard key.count == keyLength, nonce.count == nonceLength else { throw ReallyMeCryptoError.invalidInput }",
+      "    guard key.count == keyLength, nonce.count == nonceLength else {",
+      "      throw ReallyMeCryptoError.invalidInput",
+      "    }",
       "    return try " + method + "Validated(" + args.join(", ") + ")", "  }");
     for (const {name, selector, linked, keyWidth, nonceWidth} of profiles) {
       if (!linked) continue;

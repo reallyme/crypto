@@ -6,12 +6,17 @@
 // source: reallyme/crypto/v1/crypto.proto
 
 public enum ReallyMeMultikey {
-  public static func encode(_ algorithm: ReallyMeMulticodecKeyAlgorithm, publicKey: [UInt8]) throws(ReallyMeCryptoError) -> String {
+  public static func encode(
+    _ algorithm: ReallyMeMulticodecKeyAlgorithm,
+    publicKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> String {
     try MultikeyProvider.validate(algorithm, publicKey)
     return try MultikeyProvider.encode(algorithm, publicKey: publicKey)
   }
 
-  public static func parse(_ multikey: String) throws(ReallyMeCryptoError) -> ReallyMeParsedMultikey {
+  public static func parse(
+    _ multikey: String
+  ) throws(ReallyMeCryptoError) -> ReallyMeParsedMultikey {
     let parsed = try MultikeyProvider.parse(multikey)
     try MultikeyProvider.validate(parsed.algorithm, parsed.publicKey)
     return parsed

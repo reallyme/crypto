@@ -20,7 +20,8 @@ final class CryptoKitPlaintextTests: XCTestCase {
   func testCryptoKitPlaintextMismatchClearsRejectedOutput() {
     for size in [8, 1024] {
       var bytes = Data(repeating: 0xa5, count: size)
-      XCTAssertThrowsError(try ReallyMeCryptoMemory.takePlaintext(&bytes, expectedCount: size - 1)) {
+      XCTAssertThrowsError(try ReallyMeCryptoMemory.takePlaintext(&bytes, expectedCount: size - 1))
+      {
         XCTAssertEqual($0 as? ReallyMeCryptoError, .providerFailure)
       }
       XCTAssertEqual(bytes, Data(count: size))

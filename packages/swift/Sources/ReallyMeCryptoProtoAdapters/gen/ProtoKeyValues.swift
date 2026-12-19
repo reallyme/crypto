@@ -144,7 +144,8 @@ extension ReallyMeCryptoProtoAdapters {
   ) throws(ReallyMeCryptoError) -> [UInt8] {
     guard encapsulation.sharedSecret.count <= maxProtoMessageBytes else { throw .invalidInput }
     guard encapsulation.ciphertext.count <= maxProtoMessageBytes else { throw .invalidInput }
-    return try serialized(kemEncapsulationToProto(algorithm: algorithm, encapsulation: encapsulation))
+    return try serialized(
+      kemEncapsulationToProto(algorithm: algorithm, encapsulation: encapsulation))
   }
 
   public static func kemEncapsulation(
@@ -215,7 +216,9 @@ extension ReallyMeCryptoProtoAdapters {
     }
     let algorithm = try jwkAlgorithm(fromProto: value.algorithm)
     // Reject an invalid width before copying untrusted protobuf storage.
-    guard value.publicKey.count == algorithm.publicKeyLength else { throw ReallyMeCryptoError.invalidInput }
+    guard value.publicKey.count == algorithm.publicKeyLength else {
+      throw ReallyMeCryptoError.invalidInput
+    }
     let publicKey = Array(value.publicKey)
     let jwk = try ReallyMeJwk.toJwk(algorithm: algorithm, publicKey: publicKey)
     if !value.canonicalJcs.isEmpty {
@@ -235,7 +238,9 @@ extension ReallyMeCryptoProtoAdapters {
     key.algorithm = jwkAlgorithmToProto(value.algorithm)
     key.publicKey = Data(value.publicKey)
     key.canonicalJcs = Data(try ReallyMeJwk.toJcs(derived).utf8)
-    guard key.canonicalJcs.count <= JwkLimits.maxCanonicalJcsBytes else { throw ReallyMeCryptoError.invalidInput }
+    guard key.canonicalJcs.count <= JwkLimits.maxCanonicalJcsBytes else {
+      throw ReallyMeCryptoError.invalidInput
+    }
     return key
   }
 
@@ -324,9 +329,9 @@ extension ReallyMeCryptoProtoAdapters {
     try checkedVerification(decoded(bytes))
   }
 
-  public static func providerCapabilitySetToProtoBytes(_ value: ReallyMeProtoCryptoProviderCapabilitySet)
-    throws(ReallyMeCryptoError) -> [UInt8]
-  {
+  public static func providerCapabilitySetToProtoBytes(
+    _ value: ReallyMeProtoCryptoProviderCapabilitySet
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
     try serialized(checkedCapabilities(value))
   }
 

@@ -119,7 +119,9 @@ export function swiftPlatformHandles(document, options) {
         "    try " + (creation ? "performGenerateKey" : implementation) + "(",
         forwarded.join(",\n"), "    )", "  }", "");
       if (lookup) methods.push("  /// Check for an existing key without returning or using its private material.",
-        "  public static func keyExists(" + reference + ") throws(ReallyMeCryptoError) -> Bool {",
+        "  public static func keyExists(",
+        "    " + reference,
+        "  ) throws(ReallyMeCryptoError) -> Bool {",
         "    try performKeyExists(reference: reference.tag)", "  }", "");
     }
     lines.push("  public static func " + name + "(",

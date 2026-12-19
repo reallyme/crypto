@@ -99,10 +99,22 @@ export function secureEnclaveHandles(metadata) {
   const maximum = read("SE_APPLICATION_TAG_MAX_LEN");
   const referenceMax = read("SE_REFERENCE_TAG_MAX_LEN");
   if (referenceMax < minimum) throw new TypeError("invalid Secure Enclave reference range");
+  const wrappedNamespace = [];
+  let row = "    ";
+  for (const byte of namespace) {
+    const piece = byte + ",";
+    if (row.length > 4 && row.length + 1 + piece.length > 100) {
+      wrappedNamespace.push(row);
+      row = "    " + piece;
+    } else {
+      row += (row.length > 4 ? " " : "") + piece;
+    }
+  }
+  if (row.length > 4) wrappedNamespace.push(row);
   const lines = [...header, "", "extension ReallyMeP256SecureEnclaveEcdhKeyReference {",
     "  public static let minimumApplicationTagLength = " + minimum,
     "  public static let maximumApplicationTagLength = " + referenceMax,
-    "  static let reservedStoragePrefix: [UInt8] = [" + namespace.join(", ") + "]", "}", ""];
+    "  static let reservedStoragePrefix: [UInt8] = [", ...wrappedNamespace, "  ]", "}", ""];
   for (const [operation, handle, suffix, output] of [
     ["Ecdh", agreement, agreementSuffix, "sharedSecretLength = CurveWidths.p256EcdhSharedSecretLength"],
     ["Ecdsa", signing, signingSuffix, "signatureDerMaxLength = CurveWidths.p256EcdsaDerSignatureMaxLength"],
@@ -112,7 +124,8 @@ export function secureEnclaveHandles(metadata) {
       "  public static let minTagLength = " + minimum, "  public static let maxTagLength = " + maximum,
       "  public static let compressedPublicKeyLength = CurveWidths.p256" + operation + "CompressedPublicKeyLength",
       "  public static let " + output,
-      "  static let storageTagPrefix = ReallyMeP256SecureEnclaveEcdhKeyReference.reservedStoragePrefix",
+      "  static let storageTagPrefix =",
+      "    ReallyMeP256SecureEnclaveEcdhKeyReference.reservedStoragePrefix",
       "    + [" + suffix.join(", ") + "]", "}", "");
   }
   return lines.join("\n");

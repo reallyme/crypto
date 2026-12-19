@@ -481,10 +481,13 @@ extension ReallyMeCrypto {
     secretKey: [UInt8],
     rustCAbiLibrary: ReallyMeRustCAbiLibrary
   ) throws(ReallyMeCryptoError) -> [UInt8] {
-    try ReallyMeRustCAbiBip340Schnorr(library: rustCAbiLibrary).derivePublicKey(secretKey: secretKey)
+    try ReallyMeRustCAbiBip340Schnorr(library: rustCAbiLibrary)
+      .derivePublicKey(secretKey: secretKey)
   }
 
-  public func deriveBip340SchnorrPublicKey(secretKey: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
+  public func deriveBip340SchnorrPublicKey(
+    secretKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
     return try Self.deriveBip340SchnorrPublicKey(
       secretKey: secretKey,
       rustCAbiLibrary: requireRustCAbiLibrary()
@@ -805,7 +808,8 @@ extension ReallyMeCrypto {
       .slhDsaShake256f:
       throw ReallyMeCryptoError.unsupportedAlgorithm
     case .ecdsaSecp256k1Sha256:
-      return try ReallyMeSecp256k1.verify(signature: signature, message: message, publicKey: publicKey)
+      return try ReallyMeSecp256k1.verify(
+        signature: signature, message: message, publicKey: publicKey)
     }
   }
 
@@ -1228,7 +1232,9 @@ extension ReallyMeCrypto {
 
   /// Execute a permitted non-secret ProtoJSON request. Secret-bearing selectors fail before value decoding.
   /// Returns a binary CryptoOperationResponse containing the generated result or error.
-  public func processOperationResponseJson(_ requestJson: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
+  public func processOperationResponseJson(
+    _ requestJson: [UInt8]
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
     let library = try requireRustCAbiLibrary()
     return try ReallyMeRustCAbiOperationResponseProcessor(library: library)
       .processOperationResponseJson(requestJson)

@@ -8,7 +8,8 @@ struct ReallyMeRustCAbiOperationResponseProcessor {
 
   init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {
     processOperationResponseFunction = try library.loadProcessOperationResponse().callAsFunction
-    processOperationResponseJsonFunction = try library.loadProcessOperationResponseJson().callAsFunction
+    processOperationResponseJsonFunction = try library.loadProcessOperationResponseJson()
+      .callAsFunction
   }
 
   init(

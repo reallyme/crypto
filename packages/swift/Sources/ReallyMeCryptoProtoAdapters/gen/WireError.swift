@@ -36,18 +36,27 @@ public struct ReallyMeCryptoWireError: Equatable, Sendable {
     return ReallyMeCryptoWireError(branch: branch, reason: reason)
   }
 
-  private init(branch: ReallyMeCryptoWireErrorBranch, reason: ReallyMeCryptoProto.ReallyMeProtoCryptoErrorReason) {
+  private init(
+    branch: ReallyMeCryptoWireErrorBranch,
+    reason: ReallyMeCryptoProto.ReallyMeProtoCryptoErrorReason
+  ) {
     self.branch = branch
     self.reason = reason
   }
 
-  static let primitiveInvalidParameter = Self(branch: .primitive, reason: .primitiveInvalidParameter)
-  static let primitiveInvalidSignature = Self(branch: .primitive, reason: .primitiveInvalidSignature)
-  static let primitiveAuthenticationFailed = Self(branch: .primitive, reason: .primitiveAuthenticationFailed)
-  static let providerUnsupportedAlgorithm = Self(branch: .provider, reason: .providerUnsupportedAlgorithm)
+  static let primitiveInvalidParameter = Self(
+    branch: .primitive, reason: .primitiveInvalidParameter)
+  static let primitiveInvalidSignature = Self(
+    branch: .primitive, reason: .primitiveInvalidSignature)
+  static let primitiveAuthenticationFailed = Self(
+    branch: .primitive, reason: .primitiveAuthenticationFailed)
+  static let providerUnsupportedAlgorithm = Self(
+    branch: .provider, reason: .providerUnsupportedAlgorithm)
   static let backendInternal = Self(branch: .backend, reason: .backendInternal)
-  static let providerUnsupportedBackend = Self(branch: .provider, reason: .providerUnsupportedBackend)
-  static let primitiveMalformedProtobuf = Self(branch: .primitive, reason: .primitiveMalformedProtobuf)
+  static let providerUnsupportedBackend = Self(
+    branch: .provider, reason: .providerUnsupportedBackend)
+  static let primitiveMalformedProtobuf = Self(
+    branch: .primitive, reason: .primitiveMalformedProtobuf)
 }
 
 public enum ReallyMeCryptoProtoAdapters {}

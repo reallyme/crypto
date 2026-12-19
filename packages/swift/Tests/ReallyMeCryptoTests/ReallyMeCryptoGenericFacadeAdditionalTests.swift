@@ -11,11 +11,15 @@ extension ReallyMeCryptoTests {
     for algorithm: ReallyMeAeadAlgorithm in [.chacha20Poly1305, .aes256Gcm] {
       let key = [UInt8](repeating: 1, count: 32)
       let nonce = [UInt8](repeating: 2, count: 12)
-      let sealed = try ReallyMeCrypto.seal(algorithm, key: key, nonce: nonce, aad: [], plaintext: [])
+      let sealed = try ReallyMeCrypto.seal(
+        algorithm, key: key, nonce: nonce, aad: [], plaintext: [])
       XCTAssertEqual(sealed.count, 16)
-      XCTAssertEqual(try ReallyMeCrypto.open(algorithm, key: key, nonce: nonce, aad: [], ciphertextWithTag: sealed), [])
+      XCTAssertEqual(
+        try ReallyMeCrypto.open(
+          algorithm, key: key, nonce: nonce, aad: [], ciphertextWithTag: sealed), [])
       XCTAssertThrowsError(
-        try ReallyMeCrypto.open(algorithm, key: key, nonce: nonce, aad: [], ciphertextWithTag: Array(sealed.dropLast()))
+        try ReallyMeCrypto.open(
+          algorithm, key: key, nonce: nonce, aad: [], ciphertextWithTag: Array(sealed.dropLast()))
       ) { XCTAssertEqual($0 as? ReallyMeCryptoError, .invalidInput) }
     }
   }

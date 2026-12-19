@@ -345,8 +345,8 @@ test("platform handles reject drift in secret output policy and authentication p
   assert.throws(() => swiftPlatformHandles(descriptor, changed), /incompatible platform handle policy/u);
   assert.throws(() => androidPlatformHandles(descriptor, changed), /incompatible platform handle policy/u);
   const android = androidPlatformHandles(descriptor, options);
-  assert.match(android, /generateKeyPair\(ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT,/u);
-  assert.match(android, /generateKeyPair\(ReallyMeAndroidPlatformKeyPurpose.SIGNING,/u);
+  assert.match(android, /createPlatformKeyPair\(ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT,/u);
+  assert.match(android, /createPlatformKeyPair\(ReallyMeAndroidPlatformKeyPurpose.SIGNING,/u);
   const drift = structuredClone(descriptor);
   const sign = drift.file.flatMap(file => file.messageType ?? []).find(item => item.name === "CryptoPlatformSignatureSignRequest");
   sign.field.find(field => field.name === "authentication_prompt").type = "TYPE_BYTES";

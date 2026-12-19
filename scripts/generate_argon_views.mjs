@@ -236,7 +236,7 @@ export function swiftArgon(document) {
   const params = inputs.map(input => input + ": [UInt8]").join(", ");
   const checks = inputs.map(input => {
     const prefix = "PrimitiveWidths.argon2id" + input[0].toUpperCase() + input.slice(1);
-    return "      (" + prefix + "MinLength..." + prefix + "MaxLength).contains(" + input + ".count)";
+    return "      (" + prefix + "MinLength..." + prefix + "MaxLength).contains(\n        " + input + ".count)";
   }).join(",\n");
   return header.join("\n") + "\n\n" + `/// Argon2id key derivation backed by the ReallyMe Rust C ABI.
 ///

@@ -14,7 +14,10 @@ function distinct(reasons) {
 export function swiftWireOwner(canonical) {
   const members = distinct(canonical).map(({branch, alias}) => {
     const symbol = alias[0].toLowerCase() + alias.slice(1);
-    return "  static let " + symbol + " = Self(branch: ." + branch.name + ", reason: ." + symbol + ")";
+    const line = "  static let " + symbol + " = Self(branch: ." + branch.name + ", reason: ." + symbol + ")";
+    return line.length > 100
+      ? "  static let " + symbol + " = Self(\n    branch: ." + branch.name + ", reason: ." + symbol + ")"
+      : line;
   }).join("\n");
   return header.join("\n") + "\n\n" + `import ReallyMeCryptoProto
 
@@ -47,7 +50,10 @@ public struct ReallyMeCryptoWireError: Equatable, Sendable {
     return ReallyMeCryptoWireError(branch: branch, reason: reason)
   }
 
-  private init(branch: ReallyMeCryptoWireErrorBranch, reason: ReallyMeCryptoProto.ReallyMeProtoCryptoErrorReason) {
+  private init(
+    branch: ReallyMeCryptoWireErrorBranch,
+    reason: ReallyMeCryptoProto.ReallyMeProtoCryptoErrorReason
+  ) {
     self.branch = branch
     self.reason = reason
   }

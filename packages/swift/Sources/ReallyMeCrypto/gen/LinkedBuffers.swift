@@ -12,7 +12,9 @@ typealias MlKemGenerateKeyPairFunctionAddress =
     UnsafeMutablePointer<UInt8>?, Int
   ) -> Int32
 
-typealias MlKemGenerateKeyPairFromSeedFunction = RustCAbiBinding<MlKemGenerateKeyPairFromSeedFunctionAddress>
+typealias MlKemGenerateKeyPairFromSeedFunction = RustCAbiBinding<
+  MlKemGenerateKeyPairFromSeedFunctionAddress
+>
 typealias MlKemGenerateKeyPairFromSeedFunctionAddress =
   @convention(c) (
     UnsafePointer<UInt8>?, Int,
@@ -43,7 +45,9 @@ typealias XWingGenerateKeyPairFunctionAddress =
     UnsafeMutablePointer<UInt8>?, Int
   ) -> Int32
 
-typealias XWingGenerateKeyPairDerandFunction = RustCAbiBinding<XWingGenerateKeyPairDerandFunctionAddress>
+typealias XWingGenerateKeyPairDerandFunction = RustCAbiBinding<
+  XWingGenerateKeyPairDerandFunctionAddress
+>
 typealias XWingGenerateKeyPairDerandFunctionAddress =
   @convention(c) (
     UnsafePointer<UInt8>?, Int,
@@ -73,7 +77,9 @@ typealias MlDsaGenerateKeyPairFunctionAddress =
     UnsafeMutablePointer<UInt8>?, Int
   ) -> Int32
 
-typealias MlDsaGenerateKeyPairFromSeedFunction = RustCAbiBinding<MlDsaGenerateKeyPairFromSeedFunctionAddress>
+typealias MlDsaGenerateKeyPairFromSeedFunction = RustCAbiBinding<
+  MlDsaGenerateKeyPairFromSeedFunctionAddress
+>
 typealias MlDsaGenerateKeyPairFromSeedFunctionAddress =
   @convention(c) (
     UnsafePointer<UInt8>?, Int,
@@ -106,7 +112,9 @@ typealias Kmac256DeriveFunctionAddress =
     UnsafeMutablePointer<UInt8>?, Int
   ) -> Int32
 
-typealias Bip340SchnorrDerivePublicKeyFunction = RustCAbiBinding<Bip340SchnorrDerivePublicKeyFunctionAddress>
+typealias Bip340SchnorrDerivePublicKeyFunction = RustCAbiBinding<
+  Bip340SchnorrDerivePublicKeyFunctionAddress
+>
 typealias Bip340SchnorrDerivePublicKeyFunctionAddress =
   @convention(c) (
     UnsafePointer<UInt8>?, Int,
@@ -130,14 +138,18 @@ typealias Bip340SchnorrVerifyFunctionAddress =
     UnsafePointer<UInt8>?, Int
   ) -> Int32
 
-typealias PrimeSignatureGenerateKeyPairFunction = RustCAbiBinding<PrimeSignatureGenerateKeyPairFunctionAddress>
+typealias PrimeSignatureGenerateKeyPairFunction = RustCAbiBinding<
+  PrimeSignatureGenerateKeyPairFunctionAddress
+>
 typealias PrimeSignatureGenerateKeyPairFunctionAddress =
   @convention(c) (
     UnsafeMutablePointer<UInt8>?, Int,
     UnsafeMutablePointer<UInt8>?, Int
   ) -> Int32
 
-typealias PrimeSignatureGenerateKeyPairFromSecretKeyFunction = RustCAbiBinding<PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress>
+typealias PrimeSignatureGenerateKeyPairFromSecretKeyFunction = RustCAbiBinding<
+  PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress
+>
 typealias PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress =
   @convention(c) (
     UnsafePointer<UInt8>?, Int,
@@ -145,7 +157,9 @@ typealias PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress =
     UnsafeMutablePointer<UInt8>?, Int
   ) -> Int32
 
-typealias PrimeSignatureSignDerPrehashFunction = RustCAbiBinding<PrimeSignatureSignDerPrehashFunctionAddress>
+typealias PrimeSignatureSignDerPrehashFunction = RustCAbiBinding<
+  PrimeSignatureSignDerPrehashFunctionAddress
+>
 typealias PrimeSignatureSignDerPrehashFunctionAddress =
   @convention(c) (
     UnsafePointer<UInt8>?, Int,
@@ -154,7 +168,9 @@ typealias PrimeSignatureSignDerPrehashFunctionAddress =
     UnsafeMutablePointer<UInt>?
   ) -> Int32
 
-typealias PrimeSignatureVerifyDerPrehashFunction = RustCAbiBinding<PrimeSignatureVerifyDerPrehashFunctionAddress>
+typealias PrimeSignatureVerifyDerPrehashFunction = RustCAbiBinding<
+  PrimeSignatureVerifyDerPrehashFunctionAddress
+>
 typealias PrimeSignatureVerifyDerPrehashFunctionAddress =
   @convention(c) (
     UnsafePointer<UInt8>?, Int,
@@ -162,7 +178,9 @@ typealias PrimeSignatureVerifyDerPrehashFunctionAddress =
     UnsafePointer<UInt8>?, Int
   ) -> Int32
 
-typealias P256NormalizeEcdsaDerLowSFunction = RustCAbiBinding<P256NormalizeEcdsaDerLowSFunctionAddress>
+typealias P256NormalizeEcdsaDerLowSFunction = RustCAbiBinding<
+  P256NormalizeEcdsaDerLowSFunctionAddress
+>
 typealias P256NormalizeEcdsaDerLowSFunctionAddress =
   @convention(c) (
     UnsafePointer<UInt8>?, Int,
@@ -170,7 +188,9 @@ typealias P256NormalizeEcdsaDerLowSFunctionAddress =
     UnsafeMutablePointer<UInt>?
   ) -> Int32
 
-typealias P256NormalizeEcdsaJoseLowSFunction = RustCAbiBinding<P256NormalizeEcdsaJoseLowSFunctionAddress>
+typealias P256NormalizeEcdsaJoseLowSFunction = RustCAbiBinding<
+  P256NormalizeEcdsaJoseLowSFunctionAddress
+>
 typealias P256NormalizeEcdsaJoseLowSFunctionAddress =
   @convention(c) (
     UnsafePointer<UInt8>?, Int,
@@ -184,7 +204,9 @@ typealias Ed25519GenerateKeyPairFunctionAddress =
     UnsafeMutablePointer<UInt8>?, Int
   ) -> Int32
 
-typealias Ed25519GenerateKeyPairFromSeedFunction = RustCAbiBinding<Ed25519GenerateKeyPairFromSeedFunctionAddress>
+typealias Ed25519GenerateKeyPairFromSeedFunction = RustCAbiBinding<
+  Ed25519GenerateKeyPairFromSeedFunctionAddress
+>
 typealias Ed25519GenerateKeyPairFromSeedFunctionAddress =
   @convention(c) (
     UnsafePointer<UInt8>?, Int,
@@ -226,7 +248,9 @@ typealias RustCAbiAeadFunctionAddress =
     UnsafeMutablePointer<Int>?
   ) -> Int32
 
-typealias SlhDsaSuiteGenerateKeyPairFunction = RustCAbiBinding<SlhDsaSuiteGenerateKeyPairFunctionAddress>
+typealias SlhDsaSuiteGenerateKeyPairFunction = RustCAbiBinding<
+  SlhDsaSuiteGenerateKeyPairFunctionAddress
+>
 typealias SlhDsaSuiteGenerateKeyPairFunctionAddress =
   @convention(c) (
     Int32,
@@ -234,7 +258,9 @@ typealias SlhDsaSuiteGenerateKeyPairFunctionAddress =
     UnsafeMutablePointer<UInt8>?, Int
   ) -> Int32
 
-typealias SlhDsaSuiteDeriveKeyPairFunction = RustCAbiBinding<SlhDsaSuiteDeriveKeyPairFunctionAddress>
+typealias SlhDsaSuiteDeriveKeyPairFunction = RustCAbiBinding<
+  SlhDsaSuiteDeriveKeyPairFunctionAddress
+>
 typealias SlhDsaSuiteDeriveKeyPairFunctionAddress =
   @convention(c) (
     Int32,
@@ -265,10 +291,16 @@ typealias SlhDsaSuiteVerifyFunctionAddress =
 
 extension ReallyMeRustCAbiLibrary {
   func loadMlKem512GenerateKeyPair() throws(ReallyMeCryptoError) -> MlKemGenerateKeyPairFunction {
-    try loadFunction("rm_crypto_ml_kem_512_generate_keypair", as: MlKemGenerateKeyPairFunctionAddress.self)
+    try loadFunction(
+      "rm_crypto_ml_kem_512_generate_keypair",
+      as: MlKemGenerateKeyPairFunctionAddress.self)
   }
-  func loadMlKem512GenerateKeyPairFromSeed() throws(ReallyMeCryptoError) -> MlKemGenerateKeyPairFromSeedFunction {
-    try loadFunction("rm_crypto_ml_kem_512_generate_keypair_from_seed", as: MlKemGenerateKeyPairFromSeedFunctionAddress.self)
+  func loadMlKem512GenerateKeyPairFromSeed() throws(ReallyMeCryptoError)
+    -> MlKemGenerateKeyPairFromSeedFunction
+  {
+    try loadFunction(
+      "rm_crypto_ml_kem_512_generate_keypair_from_seed",
+      as: MlKemGenerateKeyPairFromSeedFunctionAddress.self)
   }
   func loadMlKem512Encapsulate() throws(ReallyMeCryptoError) -> MlKemEncapsulateFunction {
     try loadFunction("rm_crypto_ml_kem_512_encapsulate", as: MlKemEncapsulateFunctionAddress.self)
@@ -277,10 +309,16 @@ extension ReallyMeRustCAbiLibrary {
     try loadFunction("rm_crypto_ml_kem_512_decapsulate", as: MlKemDecapsulateFunctionAddress.self)
   }
   func loadMlKem768GenerateKeyPair() throws(ReallyMeCryptoError) -> MlKemGenerateKeyPairFunction {
-    try loadFunction("rm_crypto_ml_kem_768_generate_keypair", as: MlKemGenerateKeyPairFunctionAddress.self)
+    try loadFunction(
+      "rm_crypto_ml_kem_768_generate_keypair",
+      as: MlKemGenerateKeyPairFunctionAddress.self)
   }
-  func loadMlKem768GenerateKeyPairFromSeed() throws(ReallyMeCryptoError) -> MlKemGenerateKeyPairFromSeedFunction {
-    try loadFunction("rm_crypto_ml_kem_768_generate_keypair_from_seed", as: MlKemGenerateKeyPairFromSeedFunctionAddress.self)
+  func loadMlKem768GenerateKeyPairFromSeed() throws(ReallyMeCryptoError)
+    -> MlKemGenerateKeyPairFromSeedFunction
+  {
+    try loadFunction(
+      "rm_crypto_ml_kem_768_generate_keypair_from_seed",
+      as: MlKemGenerateKeyPairFromSeedFunctionAddress.self)
   }
   func loadMlKem768Encapsulate() throws(ReallyMeCryptoError) -> MlKemEncapsulateFunction {
     try loadFunction("rm_crypto_ml_kem_768_encapsulate", as: MlKemEncapsulateFunctionAddress.self)
@@ -289,10 +327,16 @@ extension ReallyMeRustCAbiLibrary {
     try loadFunction("rm_crypto_ml_kem_768_decapsulate", as: MlKemDecapsulateFunctionAddress.self)
   }
   func loadMlKem1024GenerateKeyPair() throws(ReallyMeCryptoError) -> MlKemGenerateKeyPairFunction {
-    try loadFunction("rm_crypto_ml_kem_1024_generate_keypair", as: MlKemGenerateKeyPairFunctionAddress.self)
+    try loadFunction(
+      "rm_crypto_ml_kem_1024_generate_keypair",
+      as: MlKemGenerateKeyPairFunctionAddress.self)
   }
-  func loadMlKem1024GenerateKeyPairFromSeed() throws(ReallyMeCryptoError) -> MlKemGenerateKeyPairFromSeedFunction {
-    try loadFunction("rm_crypto_ml_kem_1024_generate_keypair_from_seed", as: MlKemGenerateKeyPairFromSeedFunctionAddress.self)
+  func loadMlKem1024GenerateKeyPairFromSeed() throws(ReallyMeCryptoError)
+    -> MlKemGenerateKeyPairFromSeedFunction
+  {
+    try loadFunction(
+      "rm_crypto_ml_kem_1024_generate_keypair_from_seed",
+      as: MlKemGenerateKeyPairFromSeedFunctionAddress.self)
   }
   func loadMlKem1024Encapsulate() throws(ReallyMeCryptoError) -> MlKemEncapsulateFunction {
     try loadFunction("rm_crypto_ml_kem_1024_encapsulate", as: MlKemEncapsulateFunctionAddress.self)
@@ -301,10 +345,16 @@ extension ReallyMeRustCAbiLibrary {
     try loadFunction("rm_crypto_ml_kem_1024_decapsulate", as: MlKemDecapsulateFunctionAddress.self)
   }
   func loadXWing768GenerateKeyPair() throws(ReallyMeCryptoError) -> XWingGenerateKeyPairFunction {
-    try loadFunction("rm_crypto_x_wing_768_generate_keypair", as: XWingGenerateKeyPairFunctionAddress.self)
+    try loadFunction(
+      "rm_crypto_x_wing_768_generate_keypair",
+      as: XWingGenerateKeyPairFunctionAddress.self)
   }
-  func loadXWing768GenerateKeyPairDerand() throws(ReallyMeCryptoError) -> XWingGenerateKeyPairDerandFunction {
-    try loadFunction("rm_crypto_x_wing_768_generate_keypair_derand", as: XWingGenerateKeyPairDerandFunctionAddress.self)
+  func loadXWing768GenerateKeyPairDerand() throws(ReallyMeCryptoError)
+    -> XWingGenerateKeyPairDerandFunction
+  {
+    try loadFunction(
+      "rm_crypto_x_wing_768_generate_keypair_derand",
+      as: XWingGenerateKeyPairDerandFunctionAddress.self)
   }
   func loadXWing768Encapsulate() throws(ReallyMeCryptoError) -> XWingEncapsulateFunction {
     try loadFunction("rm_crypto_x_wing_768_encapsulate", as: XWingEncapsulateFunctionAddress.self)
@@ -313,10 +363,16 @@ extension ReallyMeRustCAbiLibrary {
     try loadFunction("rm_crypto_x_wing_768_decapsulate", as: XWingDecapsulateFunctionAddress.self)
   }
   func loadMlDsa44GenerateKeyPair() throws(ReallyMeCryptoError) -> MlDsaGenerateKeyPairFunction {
-    try loadFunction("rm_crypto_ml_dsa_44_generate_keypair", as: MlDsaGenerateKeyPairFunctionAddress.self)
+    try loadFunction(
+      "rm_crypto_ml_dsa_44_generate_keypair",
+      as: MlDsaGenerateKeyPairFunctionAddress.self)
   }
-  func loadMlDsa44GenerateKeyPairFromSeed() throws(ReallyMeCryptoError) -> MlDsaGenerateKeyPairFromSeedFunction {
-    try loadFunction("rm_crypto_ml_dsa_44_generate_keypair_from_seed", as: MlDsaGenerateKeyPairFromSeedFunctionAddress.self)
+  func loadMlDsa44GenerateKeyPairFromSeed() throws(ReallyMeCryptoError)
+    -> MlDsaGenerateKeyPairFromSeedFunction
+  {
+    try loadFunction(
+      "rm_crypto_ml_dsa_44_generate_keypair_from_seed",
+      as: MlDsaGenerateKeyPairFromSeedFunctionAddress.self)
   }
   func loadMlDsa44Sign() throws(ReallyMeCryptoError) -> MlDsaSignFunction {
     try loadFunction("rm_crypto_ml_dsa_44_sign", as: MlDsaSignFunctionAddress.self)
@@ -325,10 +381,16 @@ extension ReallyMeRustCAbiLibrary {
     try loadFunction("rm_crypto_ml_dsa_44_verify", as: MlDsaVerifyFunctionAddress.self)
   }
   func loadMlDsa65GenerateKeyPair() throws(ReallyMeCryptoError) -> MlDsaGenerateKeyPairFunction {
-    try loadFunction("rm_crypto_ml_dsa_65_generate_keypair", as: MlDsaGenerateKeyPairFunctionAddress.self)
+    try loadFunction(
+      "rm_crypto_ml_dsa_65_generate_keypair",
+      as: MlDsaGenerateKeyPairFunctionAddress.self)
   }
-  func loadMlDsa65GenerateKeyPairFromSeed() throws(ReallyMeCryptoError) -> MlDsaGenerateKeyPairFromSeedFunction {
-    try loadFunction("rm_crypto_ml_dsa_65_generate_keypair_from_seed", as: MlDsaGenerateKeyPairFromSeedFunctionAddress.self)
+  func loadMlDsa65GenerateKeyPairFromSeed() throws(ReallyMeCryptoError)
+    -> MlDsaGenerateKeyPairFromSeedFunction
+  {
+    try loadFunction(
+      "rm_crypto_ml_dsa_65_generate_keypair_from_seed",
+      as: MlDsaGenerateKeyPairFromSeedFunctionAddress.self)
   }
   func loadMlDsa65Sign() throws(ReallyMeCryptoError) -> MlDsaSignFunction {
     try loadFunction("rm_crypto_ml_dsa_65_sign", as: MlDsaSignFunctionAddress.self)
@@ -337,10 +399,16 @@ extension ReallyMeRustCAbiLibrary {
     try loadFunction("rm_crypto_ml_dsa_65_verify", as: MlDsaVerifyFunctionAddress.self)
   }
   func loadMlDsa87GenerateKeyPair() throws(ReallyMeCryptoError) -> MlDsaGenerateKeyPairFunction {
-    try loadFunction("rm_crypto_ml_dsa_87_generate_keypair", as: MlDsaGenerateKeyPairFunctionAddress.self)
+    try loadFunction(
+      "rm_crypto_ml_dsa_87_generate_keypair",
+      as: MlDsaGenerateKeyPairFunctionAddress.self)
   }
-  func loadMlDsa87GenerateKeyPairFromSeed() throws(ReallyMeCryptoError) -> MlDsaGenerateKeyPairFromSeedFunction {
-    try loadFunction("rm_crypto_ml_dsa_87_generate_keypair_from_seed", as: MlDsaGenerateKeyPairFromSeedFunctionAddress.self)
+  func loadMlDsa87GenerateKeyPairFromSeed() throws(ReallyMeCryptoError)
+    -> MlDsaGenerateKeyPairFromSeedFunction
+  {
+    try loadFunction(
+      "rm_crypto_ml_dsa_87_generate_keypair_from_seed",
+      as: MlDsaGenerateKeyPairFromSeedFunctionAddress.self)
   }
   func loadMlDsa87Sign() throws(ReallyMeCryptoError) -> MlDsaSignFunction {
     try loadFunction("rm_crypto_ml_dsa_87_sign", as: MlDsaSignFunctionAddress.self)
@@ -351,8 +419,12 @@ extension ReallyMeRustCAbiLibrary {
   func loadKmac256Derive() throws(ReallyMeCryptoError) -> Kmac256DeriveFunction {
     try loadFunction("rm_crypto_kmac256_derive", as: Kmac256DeriveFunctionAddress.self)
   }
-  func loadBip340SchnorrDerivePublicKey() throws(ReallyMeCryptoError) -> Bip340SchnorrDerivePublicKeyFunction {
-    try loadFunction("rm_crypto_bip340_schnorr_derive_public_key", as: Bip340SchnorrDerivePublicKeyFunctionAddress.self)
+  func loadBip340SchnorrDerivePublicKey() throws(ReallyMeCryptoError)
+    -> Bip340SchnorrDerivePublicKeyFunction
+  {
+    try loadFunction(
+      "rm_crypto_bip340_schnorr_derive_public_key",
+      as: Bip340SchnorrDerivePublicKeyFunctionAddress.self)
   }
   func loadBip340SchnorrSign() throws(ReallyMeCryptoError) -> Bip340SchnorrSignFunction {
     try loadFunction("rm_crypto_bip340_schnorr_sign", as: Bip340SchnorrSignFunctionAddress.self)
@@ -360,53 +432,115 @@ extension ReallyMeRustCAbiLibrary {
   func loadBip340SchnorrVerify() throws(ReallyMeCryptoError) -> Bip340SchnorrVerifyFunction {
     try loadFunction("rm_crypto_bip340_schnorr_verify", as: Bip340SchnorrVerifyFunctionAddress.self)
   }
-  func loadP256GenerateKeyPair() throws(ReallyMeCryptoError) -> PrimeSignatureGenerateKeyPairFunction {
-    try loadFunction("rm_crypto_p256_generate_keypair", as: PrimeSignatureGenerateKeyPairFunctionAddress.self)
+  func loadP256GenerateKeyPair() throws(ReallyMeCryptoError)
+    -> PrimeSignatureGenerateKeyPairFunction
+  {
+    try loadFunction(
+      "rm_crypto_p256_generate_keypair",
+      as: PrimeSignatureGenerateKeyPairFunctionAddress.self)
   }
-  func loadP256GenerateKeyPairFromSecretKey() throws(ReallyMeCryptoError) -> PrimeSignatureGenerateKeyPairFromSecretKeyFunction {
-    try loadFunction("rm_crypto_p256_generate_keypair_from_secret_key", as: PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress.self)
+  func loadP256GenerateKeyPairFromSecretKey() throws(ReallyMeCryptoError)
+    -> PrimeSignatureGenerateKeyPairFromSecretKeyFunction
+  {
+    try loadFunction(
+      "rm_crypto_p256_generate_keypair_from_secret_key",
+      as: PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress.self)
   }
-  func loadP256SignDerPrehash() throws(ReallyMeCryptoError) -> PrimeSignatureSignDerPrehashFunction {
-    try loadFunction("rm_crypto_p256_sign_der_prehash", as: PrimeSignatureSignDerPrehashFunctionAddress.self)
+  func loadP256SignDerPrehash() throws(ReallyMeCryptoError)
+    -> PrimeSignatureSignDerPrehashFunction
+  {
+    try loadFunction(
+      "rm_crypto_p256_sign_der_prehash",
+      as: PrimeSignatureSignDerPrehashFunctionAddress.self)
   }
-  func loadP256VerifyDerPrehash() throws(ReallyMeCryptoError) -> PrimeSignatureVerifyDerPrehashFunction {
-    try loadFunction("rm_crypto_p256_verify_der_prehash", as: PrimeSignatureVerifyDerPrehashFunctionAddress.self)
+  func loadP256VerifyDerPrehash() throws(ReallyMeCryptoError)
+    -> PrimeSignatureVerifyDerPrehashFunction
+  {
+    try loadFunction(
+      "rm_crypto_p256_verify_der_prehash",
+      as: PrimeSignatureVerifyDerPrehashFunctionAddress.self)
   }
-  func loadP256NormalizeEcdsaDerLowS() throws(ReallyMeCryptoError) -> P256NormalizeEcdsaDerLowSFunction {
-    try loadFunction("rm_crypto_p256_normalize_ecdsa_der_low_s", as: P256NormalizeEcdsaDerLowSFunctionAddress.self)
+  func loadP256NormalizeEcdsaDerLowS() throws(ReallyMeCryptoError)
+    -> P256NormalizeEcdsaDerLowSFunction
+  {
+    try loadFunction(
+      "rm_crypto_p256_normalize_ecdsa_der_low_s",
+      as: P256NormalizeEcdsaDerLowSFunctionAddress.self)
   }
-  func loadP256NormalizeEcdsaJoseLowS() throws(ReallyMeCryptoError) -> P256NormalizeEcdsaJoseLowSFunction {
-    try loadFunction("rm_crypto_p256_normalize_ecdsa_jose_low_s", as: P256NormalizeEcdsaJoseLowSFunctionAddress.self)
+  func loadP256NormalizeEcdsaJoseLowS() throws(ReallyMeCryptoError)
+    -> P256NormalizeEcdsaJoseLowSFunction
+  {
+    try loadFunction(
+      "rm_crypto_p256_normalize_ecdsa_jose_low_s",
+      as: P256NormalizeEcdsaJoseLowSFunctionAddress.self)
   }
-  func loadP384GenerateKeyPair() throws(ReallyMeCryptoError) -> PrimeSignatureGenerateKeyPairFunction {
-    try loadFunction("rm_crypto_p384_generate_keypair", as: PrimeSignatureGenerateKeyPairFunctionAddress.self)
+  func loadP384GenerateKeyPair() throws(ReallyMeCryptoError)
+    -> PrimeSignatureGenerateKeyPairFunction
+  {
+    try loadFunction(
+      "rm_crypto_p384_generate_keypair",
+      as: PrimeSignatureGenerateKeyPairFunctionAddress.self)
   }
-  func loadP384GenerateKeyPairFromSecretKey() throws(ReallyMeCryptoError) -> PrimeSignatureGenerateKeyPairFromSecretKeyFunction {
-    try loadFunction("rm_crypto_p384_generate_keypair_from_secret_key", as: PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress.self)
+  func loadP384GenerateKeyPairFromSecretKey() throws(ReallyMeCryptoError)
+    -> PrimeSignatureGenerateKeyPairFromSecretKeyFunction
+  {
+    try loadFunction(
+      "rm_crypto_p384_generate_keypair_from_secret_key",
+      as: PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress.self)
   }
-  func loadP384SignDerPrehash() throws(ReallyMeCryptoError) -> PrimeSignatureSignDerPrehashFunction {
-    try loadFunction("rm_crypto_p384_sign_der_prehash", as: PrimeSignatureSignDerPrehashFunctionAddress.self)
+  func loadP384SignDerPrehash() throws(ReallyMeCryptoError)
+    -> PrimeSignatureSignDerPrehashFunction
+  {
+    try loadFunction(
+      "rm_crypto_p384_sign_der_prehash",
+      as: PrimeSignatureSignDerPrehashFunctionAddress.self)
   }
-  func loadP384VerifyDerPrehash() throws(ReallyMeCryptoError) -> PrimeSignatureVerifyDerPrehashFunction {
-    try loadFunction("rm_crypto_p384_verify_der_prehash", as: PrimeSignatureVerifyDerPrehashFunctionAddress.self)
+  func loadP384VerifyDerPrehash() throws(ReallyMeCryptoError)
+    -> PrimeSignatureVerifyDerPrehashFunction
+  {
+    try loadFunction(
+      "rm_crypto_p384_verify_der_prehash",
+      as: PrimeSignatureVerifyDerPrehashFunctionAddress.self)
   }
-  func loadP521GenerateKeyPair() throws(ReallyMeCryptoError) -> PrimeSignatureGenerateKeyPairFunction {
-    try loadFunction("rm_crypto_p521_generate_keypair", as: PrimeSignatureGenerateKeyPairFunctionAddress.self)
+  func loadP521GenerateKeyPair() throws(ReallyMeCryptoError)
+    -> PrimeSignatureGenerateKeyPairFunction
+  {
+    try loadFunction(
+      "rm_crypto_p521_generate_keypair",
+      as: PrimeSignatureGenerateKeyPairFunctionAddress.self)
   }
-  func loadP521GenerateKeyPairFromSecretKey() throws(ReallyMeCryptoError) -> PrimeSignatureGenerateKeyPairFromSecretKeyFunction {
-    try loadFunction("rm_crypto_p521_generate_keypair_from_secret_key", as: PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress.self)
+  func loadP521GenerateKeyPairFromSecretKey() throws(ReallyMeCryptoError)
+    -> PrimeSignatureGenerateKeyPairFromSecretKeyFunction
+  {
+    try loadFunction(
+      "rm_crypto_p521_generate_keypair_from_secret_key",
+      as: PrimeSignatureGenerateKeyPairFromSecretKeyFunctionAddress.self)
   }
-  func loadP521SignDerPrehash() throws(ReallyMeCryptoError) -> PrimeSignatureSignDerPrehashFunction {
-    try loadFunction("rm_crypto_p521_sign_der_prehash", as: PrimeSignatureSignDerPrehashFunctionAddress.self)
+  func loadP521SignDerPrehash() throws(ReallyMeCryptoError)
+    -> PrimeSignatureSignDerPrehashFunction
+  {
+    try loadFunction(
+      "rm_crypto_p521_sign_der_prehash",
+      as: PrimeSignatureSignDerPrehashFunctionAddress.self)
   }
-  func loadP521VerifyDerPrehash() throws(ReallyMeCryptoError) -> PrimeSignatureVerifyDerPrehashFunction {
-    try loadFunction("rm_crypto_p521_verify_der_prehash", as: PrimeSignatureVerifyDerPrehashFunctionAddress.self)
+  func loadP521VerifyDerPrehash() throws(ReallyMeCryptoError)
+    -> PrimeSignatureVerifyDerPrehashFunction
+  {
+    try loadFunction(
+      "rm_crypto_p521_verify_der_prehash",
+      as: PrimeSignatureVerifyDerPrehashFunctionAddress.self)
   }
   func loadEd25519GenerateKeyPair() throws(ReallyMeCryptoError) -> Ed25519GenerateKeyPairFunction {
-    try loadFunction("rm_crypto_ed25519_generate_keypair", as: Ed25519GenerateKeyPairFunctionAddress.self)
+    try loadFunction(
+      "rm_crypto_ed25519_generate_keypair",
+      as: Ed25519GenerateKeyPairFunctionAddress.self)
   }
-  func loadEd25519GenerateKeyPairFromSeed() throws(ReallyMeCryptoError) -> Ed25519GenerateKeyPairFromSeedFunction {
-    try loadFunction("rm_crypto_ed25519_generate_keypair_from_seed", as: Ed25519GenerateKeyPairFromSeedFunctionAddress.self)
+  func loadEd25519GenerateKeyPairFromSeed() throws(ReallyMeCryptoError)
+    -> Ed25519GenerateKeyPairFromSeedFunction
+  {
+    try loadFunction(
+      "rm_crypto_ed25519_generate_keypair_from_seed",
+      as: Ed25519GenerateKeyPairFromSeedFunctionAddress.self)
   }
   func loadEd25519Sign() throws(ReallyMeCryptoError) -> Ed25519SignFunction {
     try loadFunction("rm_crypto_ed25519_sign", as: Ed25519SignFunctionAddress.self)
@@ -415,7 +549,9 @@ extension ReallyMeRustCAbiLibrary {
     try loadFunction("rm_crypto_ed25519_verify", as: Ed25519VerifyFunctionAddress.self)
   }
   func loadEd25519DecodePublicKey() throws(ReallyMeCryptoError) -> Ed25519DecodePublicKeyFunction {
-    try loadFunction("rm_crypto_ed25519_decode_public_key", as: Ed25519DecodePublicKeyFunctionAddress.self)
+    try loadFunction(
+      "rm_crypto_ed25519_decode_public_key",
+      as: Ed25519DecodePublicKeyFunctionAddress.self)
   }
   func loadAes192GcmEncrypt() throws(ReallyMeCryptoError) -> RustCAbiAeadFunction {
     try loadFunction("rm_crypto_aes192_gcm_encrypt", as: RustCAbiAeadFunctionAddress.self)
@@ -435,11 +571,19 @@ extension ReallyMeRustCAbiLibrary {
   func loadXChaCha20Poly1305Decrypt() throws(ReallyMeCryptoError) -> RustCAbiAeadFunction {
     try loadFunction("rm_crypto_xchacha20_poly1305_decrypt", as: RustCAbiAeadFunctionAddress.self)
   }
-  func loadSlhDsaSuiteGenerateKeyPair() throws(ReallyMeCryptoError) -> SlhDsaSuiteGenerateKeyPairFunction {
-    try loadFunction("rm_crypto_slh_dsa_generate_keypair", as: SlhDsaSuiteGenerateKeyPairFunctionAddress.self)
+  func loadSlhDsaSuiteGenerateKeyPair() throws(ReallyMeCryptoError)
+    -> SlhDsaSuiteGenerateKeyPairFunction
+  {
+    try loadFunction(
+      "rm_crypto_slh_dsa_generate_keypair",
+      as: SlhDsaSuiteGenerateKeyPairFunctionAddress.self)
   }
-  func loadSlhDsaSuiteDeriveKeyPair() throws(ReallyMeCryptoError) -> SlhDsaSuiteDeriveKeyPairFunction {
-    try loadFunction("rm_crypto_slh_dsa_derive_keypair", as: SlhDsaSuiteDeriveKeyPairFunctionAddress.self)
+  func loadSlhDsaSuiteDeriveKeyPair() throws(ReallyMeCryptoError)
+    -> SlhDsaSuiteDeriveKeyPairFunction
+  {
+    try loadFunction(
+      "rm_crypto_slh_dsa_derive_keypair",
+      as: SlhDsaSuiteDeriveKeyPairFunctionAddress.self)
   }
   func loadSlhDsaSuiteSign() throws(ReallyMeCryptoError) -> SlhDsaSuiteSignFunction {
     try loadFunction("rm_crypto_slh_dsa_sign", as: SlhDsaSuiteSignFunctionAddress.self)

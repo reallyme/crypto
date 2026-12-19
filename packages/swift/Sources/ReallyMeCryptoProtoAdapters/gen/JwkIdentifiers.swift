@@ -9,7 +9,9 @@ import ReallyMeCrypto
 import ReallyMeCryptoProto
 
 extension ReallyMeCryptoProtoAdapters {
-  static func jwkAlgorithmToProto(_ key: ReallyMeJwkAlgorithm) -> ReallyMeProtoCryptoAlgorithmIdentifier {
+  static func jwkAlgorithmToProto(
+    _ key: ReallyMeJwkAlgorithm
+  ) -> ReallyMeProtoCryptoAlgorithmIdentifier {
     var result = ReallyMeProtoCryptoAlgorithmIdentifier()
     switch key {
     case .ed25519: result.signature = .ed25519
@@ -28,7 +30,9 @@ extension ReallyMeCryptoProtoAdapters {
     return result
   }
 
-  static func jwkAlgorithm(fromProto value: ReallyMeProtoCryptoAlgorithmIdentifier) throws(ReallyMeCryptoError) -> ReallyMeJwkAlgorithm {
+  static func jwkAlgorithm(
+    fromProto value: ReallyMeProtoCryptoAlgorithmIdentifier
+  ) throws(ReallyMeCryptoError) -> ReallyMeJwkAlgorithm {
     switch value.algorithm {
     case .signature(.ed25519): return .ed25519
     case .signature(.ecdsaP256Sha256): return .p256

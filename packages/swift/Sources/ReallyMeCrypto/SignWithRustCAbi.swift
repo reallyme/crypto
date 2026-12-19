@@ -12,7 +12,9 @@ struct RustSignatureBuffers {
   func sign(
     message: [UInt8],
     secretKey: [UInt8],
-    write: (UnsafeBufferPointer<UInt8>, UnsafeBufferPointer<UInt8>, UnsafeMutableBufferPointer<UInt8>) -> Int32
+    write: (
+      UnsafeBufferPointer<UInt8>, UnsafeBufferPointer<UInt8>, UnsafeMutableBufferPointer<UInt8>
+    ) -> Int32
   ) throws(ReallyMeCryptoError) -> [UInt8] {
     guard secretKey.count == secretKeyLength else {
       throw ReallyMeCryptoError.invalidInput
@@ -38,7 +40,8 @@ struct RustSignatureBuffers {
     signature: [UInt8],
     message: [UInt8],
     publicKey: [UInt8],
-    check: (UnsafeBufferPointer<UInt8>, UnsafeBufferPointer<UInt8>, UnsafeBufferPointer<UInt8>) -> Int32
+    check: (UnsafeBufferPointer<UInt8>, UnsafeBufferPointer<UInt8>, UnsafeBufferPointer<UInt8>) ->
+      Int32
   ) throws(ReallyMeCryptoError) {
     guard publicKey.count == publicKeyLength, signature.count == signatureLength else {
       throw ReallyMeCryptoError.invalidInput

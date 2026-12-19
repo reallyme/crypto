@@ -71,7 +71,9 @@ enum JwkProvider {
     }
   }
 
-  static func checkedFields(_ jwk: ReallyMeJwkDocument) throws(ReallyMeCryptoError) -> ReallyMeProtoPublicJwkJsonFields {
+  static func checkedFields(_ jwk: ReallyMeJwkDocument) throws(ReallyMeCryptoError)
+    -> ReallyMeProtoPublicJwkJsonFields
+  {
     let spec = jwk.algorithm.spec
     let members = try JwkNames.members(for: jwk.kty)
     guard jwk.kty == spec.kty, jwk.crv == spec.crv, jwk.alg == spec.alg, jwk.keyUse == spec.keyUse,
@@ -84,7 +86,9 @@ enum JwkProvider {
     return jwk.jsonFields
   }
 
-  static func read(_ fields: ReallyMeProtoPublicJwkJsonFields) throws(ReallyMeCryptoError) -> ReallyMeJwkKey {
+  static func read(_ fields: ReallyMeProtoPublicJwkJsonFields) throws(ReallyMeCryptoError)
+    -> ReallyMeJwkKey
+  {
     guard fields.hasKty, fields.kty == "AKP" ? fields.hasAlg : fields.hasCrv else {
       throw .invalidInput
     }
@@ -176,7 +180,8 @@ enum JwkProvider {
   static func canonicalJsonObject(_ data: Data) throws(ReallyMeCryptoError) -> [String:
     Google_Protobuf_Value]
   {
-    guard data.count <= JwkLimits.maxJsonInputBytes, let json = String(data: data, encoding: .utf8) else {
+    guard data.count <= JwkLimits.maxJsonInputBytes, let json = String(data: data, encoding: .utf8)
+    else {
       throw ReallyMeCryptoError.invalidInput
     }
     let canonical: String
@@ -202,7 +207,8 @@ enum JwkProvider {
     }
   }
 
-  private static func codecBase64urlDecode(_ encoded: String, spec: ReallyMeJwkSpec) throws(ReallyMeCryptoError) -> [UInt8]
+  private static func codecBase64urlDecode(_ encoded: String, spec: ReallyMeJwkSpec)
+    throws(ReallyMeCryptoError) -> [UInt8]
   {
     guard encoded.utf8.count == spec.encodedMemberLength else { throw .invalidInput }
     do {

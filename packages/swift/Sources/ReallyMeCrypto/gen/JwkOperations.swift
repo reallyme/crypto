@@ -11,7 +11,10 @@ import SwiftProtobuf
 
 /// Public JWK conversion. JSON and typed documents share the same key admission checks.
 public enum ReallyMeJwk {
-  public static func toJwk(algorithm: ReallyMeJwkAlgorithm, publicKey: [UInt8]) throws(ReallyMeCryptoError) -> ReallyMeJwkDocument {
+  public static func toJwk(
+    algorithm: ReallyMeJwkAlgorithm,
+    publicKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> ReallyMeJwkDocument {
     try JwkProvider.toJwk(algorithm: algorithm, publicKey: publicKey)
   }
 
@@ -19,7 +22,9 @@ public enum ReallyMeJwk {
     try JwkProvider.toJcs(jwk)
   }
 
-  public static func publicKeyBytes(from jwk: ReallyMeJwkDocument) throws(ReallyMeCryptoError) -> [UInt8] {
+  public static func publicKeyBytes(
+    from jwk: ReallyMeJwkDocument
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
     try JwkProvider.read(JwkProvider.checkedFields(jwk)).publicKey
   }
 
@@ -42,14 +47,18 @@ public enum ReallyMeJwk {
     return result
   }
 
-  private static func decode(_ object: [String: Google_Protobuf_Value]) throws(ReallyMeCryptoError) -> ReallyMeJwkKey {
+  private static func decode(
+    _ object: [String: Google_Protobuf_Value]
+  ) throws(ReallyMeCryptoError) -> ReallyMeJwkKey {
     guard object.count <= JwkLimits.maxMembers,
       JwkNames.privateMembers.isDisjoint(with: object.keys)
     else { throw ReallyMeCryptoError.invalidInput }
     var fields = ReallyMeProtoPublicJwkJsonFields()
     for (name, value) in object {
       if name.utf8.starts(with: JwkNames.extensionPrefix.utf8) { continue }
-      if case .nullValue = value.kind, name == JwkNames.alg || name == JwkNames.usage || name == JwkNames.kid {
+      if case .nullValue = value.kind,
+        name == JwkNames.alg || name == JwkNames.usage || name == JwkNames.kid
+      {
         continue
       }
       guard case .stringValue(let text) = value.kind else { throw ReallyMeCryptoError.invalidInput }
@@ -68,14 +77,21 @@ public enum ReallyMeJwk {
     return try JwkProvider.read(fields)
   }
 
-  static func checkMembers(_ fields: ReallyMeProtoPublicJwkJsonFields, allowed: Set<String>) throws(ReallyMeCryptoError) {
+  static func checkMembers(
+    _ fields: ReallyMeProtoPublicJwkJsonFields,
+    allowed: Set<String>
+  ) throws(ReallyMeCryptoError) {
     if fields.hasKty && !allowed.contains(JwkNames.kty) { throw ReallyMeCryptoError.invalidInput }
     if fields.hasCrv && !allowed.contains(JwkNames.crv) { throw ReallyMeCryptoError.invalidInput }
     if fields.hasX && !allowed.contains(JwkNames.x) { throw ReallyMeCryptoError.invalidInput }
     if fields.hasY && !allowed.contains(JwkNames.y) { throw ReallyMeCryptoError.invalidInput }
     if fields.hasAlg && !allowed.contains(JwkNames.alg) { throw ReallyMeCryptoError.invalidInput }
-    if fields.hasUsage && !allowed.contains(JwkNames.usage) { throw ReallyMeCryptoError.invalidInput }
+    if fields.hasUsage && !allowed.contains(JwkNames.usage) {
+      throw ReallyMeCryptoError.invalidInput
+    }
     if fields.hasKid && !allowed.contains(JwkNames.kid) { throw ReallyMeCryptoError.invalidInput }
-    if fields.hasPublicKey && !allowed.contains(JwkNames.publicKey) { throw ReallyMeCryptoError.invalidInput }
+    if fields.hasPublicKey && !allowed.contains(JwkNames.publicKey) {
+      throw ReallyMeCryptoError.invalidInput
+    }
   }
 }

@@ -123,8 +123,11 @@ export function swiftBip340(views) {
     if (output) lines.push("    return " + name(output));
     lines.push("  }");
   }
-  lines.push("", "  public func deriveKeyPair(secretKey: [UInt8]) throws(ReallyMeCryptoError) -> ReallyMeSignatureKeyPair {",
-    "    ReallyMeSignatureKeyPair(publicKey: try derivePublicKey(secretKey: secretKey), secretKey: secretKey)",
+  lines.push("", "  public func deriveKeyPair(",
+    "    secretKey: [UInt8]",
+    "  ) throws(ReallyMeCryptoError) -> ReallyMeSignatureKeyPair {",
+    "    ReallyMeSignatureKeyPair(",
+    "      publicKey: try derivePublicKey(secretKey: secretKey), secretKey: secretKey)",
     "  }", "}", "");
   return lines.join("\n");
 }
