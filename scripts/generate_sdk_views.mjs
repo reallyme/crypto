@@ -5,7 +5,7 @@
 import { swiftSymbolRegistry, transportBindings } from "./generate_transport_bindings.mjs";
 import { bundledWasmBindings, wasmDeclarations, wasmProviderBindings } from "./generate_wasm_declarations.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
-import { swiftCase } from "./generate_native_adapters.mjs";
+import { managedCleanup, swiftCase } from "./generate_native_adapters.mjs";
 import { label } from "./generate_algorithm_views.mjs";
 import { sdkOperations } from "./generate_sdk_operations.mjs";
 import { byteReader, kotlinStatus, pbkdf2Limits, primitiveWidths, swiftStatus } from "./generate_sdk_widths.mjs";
@@ -48,6 +48,10 @@ export function sdkViews(document, lane) {
     files.set(catalog, source);
   }
   const options = metadata.file.find(file => file.name === "reallyme/crypto/sdk/v1/selectors.proto").options;
+  if (["swift", "kotlin", "typescript"].includes(lane)) {
+    const [name, source] = managedCleanup(options, lane);
+    files.set(name, source);
+  }
   if (lane === "kotlin") {
     files.set("Argon2id.kt", kotlinArgon(document));
     files.set("PostQuantum.kt", kotlinPostQuantum(document));

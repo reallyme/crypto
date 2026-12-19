@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "45e84301caf634342c2229408b808c905ef54037a58ca61bea45d5430ce5b5cc";
+  "c94b4b8ffd17da7b4740afa22cd4431fe712bb74994f07370dfcfce9d658bef0";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -33,7 +33,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_hpke_constants.mjs", "4f49b5d7a4f3009a9a66f7c6c796b43636383b5f1e45aaa9f711bc3a54232aee"],
   ["scripts/generate_argon_views.mjs", "073a36a6d5535afbe318e3ba66b82128d8b9df29f72d1911f3186367f960df3a"],
   ["scripts/generate_concat_views.mjs", "3a8f925d0fe77e3a0cc5964a29f555488587f93eac5d01e5ad794d88d5a7cd3c"],
-  ["scripts/generate_sdk_views.mjs", "4147f2a3982a3b28a3b608173e41f9b47c5709b5955ee5d671f2975f0b4d2bdb"],
+  ["scripts/generate_sdk_views.mjs", "702cee5f2d439867eba19016e28c0034fec70ec7ef296eddd9a7baddbe906a88"],
   ["scripts/generate_vector_views.mjs", "d4a0fbdeb14d2d8b9e2a14556adc0463056cb0c2bd5fec0eeabd9b8f79e10376"],
   ["scripts/redact_sdk_proto_debug.mjs", "f94f96df2d58f333d9a0a52808d2a8fd25d154c161fc20b7ae1ff9f843a60691"],
   ["scripts/generate_compare_views.mjs", "6bd922152f670865dc5b5bef1f0a5bc7c1764b134134f40acd97b4cdc43d2ec5"],
@@ -44,8 +44,8 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_jwk_profiles.mjs", "571eb23f437649bc18aee439bdc805be8da7d383c676eb6321be30684aeafb2d"],
   ["scripts/generate_sdk_algorithms.mjs", "2cde69d93f3c30c7764b781566bf6054bfee6e03f8201b1e631936b0f15821d7"],
   ["scripts/generate_wasm_declarations.mjs", "11d8495069c98ecc97ae4f66d9f1b3857db92aeddb4fc03b6ec1132f51b6210c"],
-  ["scripts/generate_value_adapters.mjs", "3fe4653eb5451a45c18f7c34677d70c1c7dcd22067f88151856d6c8df15b6fdf"],
-  ["scripts/generate_native_adapters.mjs", "712c4dc10f4d2d933f128be19ecb4488e3b347cdeed320900fc3728b1b3efab1"],
+  ["scripts/generate_value_adapters.mjs", "f078c31c6737915f23274273dc5b945ea836b5dec44ffdaaf352e1d8a275cab5"],
+  ["scripts/generate_native_adapters.mjs", "0f67bfe77fda4a2ac30b570b7021112d7cd6762835edd4cc31a791b2ad87ad6f"],
   ["scripts/generate_policy_enums.mjs", "292f00a48f58676a05343eaf678eb036683e4066abba7f74dcdfbf65f9f1fe7a"],
   ["scripts/generate_jni_bindings.mjs", "df6c0636e4eb585a3d481ba798c6fba9b0610fad1cc99ede1bff192b7123fd9a"],
   ["scripts/generate_kotlin_facade.mjs", "089ed386b88ce42658f5431d8f67babac15f362bc9345c1e5afcdb1c674d2065"],

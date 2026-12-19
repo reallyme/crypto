@@ -279,6 +279,18 @@ test("AEAD rejects unknown selectors before resolving a provider", () => {
   assert.equal(resolutions, 0);
 });
 
+test("cleanup retains the original fill intrinsic after module initialization", () => {
+  const secret = new Uint8Array([1, 2, 3]);
+  const fill = Uint8Array.prototype.fill;
+  try {
+    Uint8Array.prototype.fill = function () { return this; };
+    bestEffortClear(secret.subarray(1));
+  } finally {
+    Uint8Array.prototype.fill = fill;
+  }
+  assert.deepEqual([...secret], [1, 0, 0]);
+});
+
 test("caller cleanup ignores forged methods and clears only the supplied view", () => {
   const original = bytes(6).fill(7);
   const secret = original.subarray(1, 5);

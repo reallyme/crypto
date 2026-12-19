@@ -5,18 +5,7 @@
 import Darwin
 import Foundation
 
-/// Managed-runtime memory hygiene helpers.
-public enum ReallyMeCryptoMemory {
-  /// Overwrite a caller-owned Swift byte array in place on a best-effort basis.
-  ///
-  /// Swift arrays can be copied by ARC, optimizer, framework, or provider
-  /// boundaries. This helper clears the supplied storage view; it does not
-  /// guarantee removal of historical copies or values already handed to
-  /// CryptoKit, Security, protobuf, or Rust FFI.
-  public static func bestEffortClear(_ bytes: inout [UInt8]) {
-    bytes.withUnsafeMutableBytes(clearBuffer)
-  }
-
+extension ReallyMeCryptoMemory {
   // CryptoKit returns an owned Data value. Clear its accessible storage
   // once the caller's output has been copied, including on a size mismatch.
   static func takePlaintext(_ bytes: inout Data, expectedCount: Int) throws(ReallyMeCryptoError) -> [UInt8] {
@@ -25,7 +14,7 @@ public enum ReallyMeCryptoMemory {
     return Array(bytes)
   }
 
-  private static func clearBuffer(_ buffer: UnsafeMutableRawBufferPointer) {
+  static func clearBuffer(_ buffer: UnsafeMutableRawBufferPointer) {
     guard let baseAddress = buffer.baseAddress else {
       return
     }

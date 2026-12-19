@@ -9,6 +9,9 @@ import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./gen/wireLimits.js";
 // ask a provider to copy or allocate an attacker-controlled unbounded buffer.
 export const MAX_CRYPTO_INPUT_LENGTH = MAX_CRYPTO_PROTO_MESSAGE_BYTES;
 
+// Keep cleanup independent of later replacement of the prototype method.
+const fillBytes = Uint8Array.prototype.fill;
+
 // The intrinsic getter reads the typed-array element kind from internal slots.
 // instanceof rejects legitimate arrays from other realms, while an object's
 // constructor name or own toStringTag can be spoofed.
@@ -39,7 +42,7 @@ export const bestEffortClear = (value: Uint8Array): void => {
     throw new ReallyMeCryptoError("invalid-input");
   }
   try {
-    Uint8Array.prototype.fill.call(value, 0);
+    fillBytes.call(value, 0);
   } catch {
     throw new ReallyMeCryptoError("invalid-input");
   }

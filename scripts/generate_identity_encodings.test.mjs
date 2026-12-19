@@ -27,6 +27,7 @@ import { sdkErrorViews } from "./generate_sdk_errors.mjs";
 import { sha2Providers } from "./generate_typescript_facade.mjs";
 import { rustStatus, swiftStatus } from "./generate_sdk_widths.mjs";
 import { bundledWasmBindings } from "./generate_wasm_declarations.mjs";
+import { managedCleanup } from "./generate_native_adapters.mjs";
 import { providerCatalog } from "./generate_sdk_views.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
@@ -585,5 +586,17 @@ test("Apple ECDH local references cannot acquire signing or arbitrary existence 
     rows.find(row => row.operation === "PLATFORM_KEY_OPERATION_" + operation).appleEcdhReference =
       "APPLE_ECDH_REFERENCE_BINDING_" + (operation === "DELETE" ? "LOOKUP_AND_EXISTENCE" : "DIRECT");
     assert.throws(() => swiftPlatformHandles(descriptor, changed), /Apple ECDH reference policy/u);
+  }
+});
+
+test("managed cleanup rejects changed ownership, retention, export and erasure obligations", () => {
+  const options = descriptor.file.find(file => file.name.endsWith("/selectors.proto")).options;
+  const key = "[reallyme.crypto.sdk.v1.managed_cleanup]";
+  for (const field of ["owner", "sensitivity", "retention", "export", "zeroization", "destruction"]) {
+    const drift = structuredClone(options);
+    delete drift[key][field];
+    for (const lane of ["kotlin", "swift", "typescript"]) {
+      assert.throws(() => managedCleanup(drift, lane), /invalid managed cleanup policy/u);
+    }
   }
 });

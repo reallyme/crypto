@@ -935,7 +935,11 @@ assertContains(
 );
 assertContains(
   "packages/ts/src/validateBytes.ts",
-  "Uint8Array.prototype.fill.call(value, 0)",
+  "const fillBytes = Uint8Array.prototype.fill;",
+);
+assertContains(
+  "packages/ts/src/validateBytes.ts",
+  "fillBytes.call(value, 0)",
 );
 for (const family of ["ML_KEM", "X_WING"]) {
   assertContains("packages/ts/src/gen/latticeSuites.ts", `sharedSecretLength: ${family}_SHARED_SECRET_LENGTH`);
@@ -1515,7 +1519,7 @@ if (!/\bval\s+cipher\s*=\s*try\s*\{/u.test(aesKwSource)) {
 }
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/AesKw.kt", "throw ReallyMeCryptoException.ProviderFailure()");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/AesKw.kt", "throw ReallyMeCryptoException.AuthenticationFailed()");
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/MemoryHygiene.kt", "ReallyMeCryptoMemory");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/ManagedCleanup.kt", "ReallyMeCryptoMemory");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/JwaConcatKdf.kt", "derived.fill(0)");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/JwaConcatKdf.kt", "otherInfo.fill(0)");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/Pbkdf2.kt", "derived.fill(0)");

@@ -7,7 +7,7 @@ import { selectMacDigest } from "./gen/sha2Providers.js";
 import type { ReallyMeMacAlgorithm } from "./gen/algorithms.js";
 import { hmac } from "@noble/hashes/hmac.js";
 import { ReallyMeCryptoError } from "./errors.js";
-import { ensureByteArray, ensureByteArrayInRange, ensureBytes } from "./validateBytes.js";
+import { bestEffortClear, ensureByteArray, ensureByteArrayInRange, ensureBytes } from "./validateBytes.js";
 
 function authenticate(algorithm: ReallyMeMacAlgorithm, key: Uint8Array, message: Uint8Array): Uint8Array {
   const hash = selectMacDigest(algorithm);
@@ -28,7 +28,7 @@ function verifyMac(algorithm: ReallyMeMacAlgorithm, tag: Uint8Array, key: Uint8A
     ensureByteArray(message);
     verifyAndClearExpectedTag(supplied, hmac(hash, key, message));
   } finally {
-    supplied.fill(0);
+    bestEffortClear(supplied);
   }
 }
 
@@ -63,6 +63,6 @@ function verifyAndClearExpectedTag(tag: Uint8Array, expectedTag: Uint8Array): vo
   } finally {
     // Noble returns a new typed array. Clear it immediately so verification
     // does not retain key-derived authentication material until a GC cycle.
-    expectedTag.fill(0);
+    bestEffortClear(expectedTag);
   }
 }

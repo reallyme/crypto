@@ -7,7 +7,7 @@
 
 import { create, fromBinary, toBinary, type DescMessage, type MessageShape } from "@bufbuild/protobuf";
 import { ReallyMeCryptoError } from "../errors.js";
-import { ensureByteArrayAtMost, MAX_CRYPTO_INPUT_LENGTH } from "../validateBytes.js";
+import { bestEffortClear, ensureByteArrayAtMost, MAX_CRYPTO_INPUT_LENGTH } from "../validateBytes.js";
 import type {
   ReallyMeSignatureAlgorithm,
   ReallyMeKeyAgreementAlgorithm,
@@ -49,7 +49,7 @@ function encodeValue<D extends DescMessage>(schema: D, value: MessageShape<D>): 
   const bytes = toBinary(schema, value);
   if (bytes.length > MAX_CRYPTO_INPUT_LENGTH) {
     // Only the serializer's new output is ours to clear. The message borrows caller buffers.
-    bytes.fill(0);
+    bestEffortClear(bytes);
     throw new ReallyMeCryptoError("invalid-input");
   }
   return bytes;

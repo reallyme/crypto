@@ -88,3 +88,33 @@ export function nativeAdapters(document, groups, codecs) {
       "", ...kt, "}", ""].join("\n"),
   };
 }
+
+// A managed view can be overwritten in place. Never promise erasure of
+// historical copies or turn a borrowed cleanup into an owned byte result.
+export function managedCleanup(options, lane) {
+  const policy = options["[reallyme.crypto.sdk.v1.managed_cleanup]"];
+  if (policy?.owner !== "BUFFER_OWNER_CALLER" || policy.sensitivity !== "SECRET_SENSITIVITY_SECRET" ||
+      policy.retention !== "RETENTION_POLICY_BORROWED_FOR_CALL" || policy.export !== "EXPORT_POLICY_NON_EXPORTABLE" ||
+      policy.zeroization !== "ZEROIZATION_POLICY_MANAGED_RUNTIME_BEST_EFFORT" ||
+      policy.destruction !== "DESTRUCTION_POLICY_MANAGED_RUNTIME_BEST_EFFORT") {
+    throw new TypeError("invalid managed cleanup policy");
+  }
+  const lines = [...header, "// policy: reallyme/crypto/sdk/v1/selectors.proto", ""];
+  const summary = "Overwrite caller-owned bytes in place. Copies retained by runtimes or providers may survive.";
+  if (lane === "swift") {
+    lines.push("public enum ReallyMeCryptoMemory {", "  /// " + summary,
+      "  public static func bestEffortClear(_ bytes: inout [UInt8]) {",
+      "    bytes.withUnsafeMutableBytes(clearBuffer)", "  }", "}", "");
+    return ["ManagedCleanup.swift", lines.join("\n")];
+  }
+  if (lane === "kotlin") {
+    lines.push("package me.really.crypto", "", "public object ReallyMeCryptoMemory {",
+      "    /** " + summary + " */", "    @JvmStatic", "    public fun bestEffortClear(bytes: ByteArray) {",
+      "        bytes.fill(0)", "    }", "}", "");
+    return ["ManagedCleanup.kt", lines.join("\n")];
+  }
+  if (lane !== "typescript") throw new TypeError("unsupported cleanup lane");
+  lines.push('import { bestEffortClear as clearView } from "../validateBytes.js";', "",
+    "/** " + summary + " */", "export const bestEffortClear: (value: Uint8Array) => void = clearView;", "");
+  return ["managedCleanup.ts", lines.join("\n")];
+}

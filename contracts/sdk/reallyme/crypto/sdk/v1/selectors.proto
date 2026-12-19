@@ -11,6 +11,17 @@ import "reallyme/crypto/v1/crypto.proto";
 import "reallyme/crypto/v1/platform_key_capabilities.proto";
 import "reallyme/crypto/v1/policy.proto";
 
+// The helper borrows the caller's mutable view only for the overwrite.
+// No key crosses a serialization boundary and no copy is returned.
+option (managed_cleanup) = {
+  owner: BUFFER_OWNER_CALLER
+  sensitivity: SECRET_SENSITIVITY_SECRET
+  retention: RETENTION_POLICY_BORROWED_FOR_CALL
+  zeroization: ZEROIZATION_POLICY_MANAGED_RUNTIME_BEST_EFFORT
+  export: EXPORT_POLICY_NON_EXPORTABLE
+  destruction: DESTRUCTION_POLICY_MANAGED_RUNTIME_BEST_EFFORT
+};
+
 // An algorithm's registration does not authorize every use of it. These
 // subsets describe native identities, independently of backend availability.
 option (hkdf_hash) = HASH_ALGORITHM_SHA2_256;
@@ -194,6 +205,7 @@ option (platform_key_contract) = {
 
 extend google.protobuf.FileOptions {
   repeated PlatformKeyContract platform_key_contract = 51018;
+  optional reallyme.crypto.v1.MaterialPolicy managed_cleanup = 51021;
   repeated reallyme.crypto.v1.PlatformKeyCapabilityOperation secure_enclave_pq = 51015;
   repeated AndroidHardwareProfile android_hardware_profile = 51016;
   repeated reallyme.crypto.v1.HashAlgorithm hkdf_hash = 51005;
