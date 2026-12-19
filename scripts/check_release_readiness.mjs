@@ -1951,8 +1951,9 @@ assertContains(
   "crates/pbkdf2/src/constants.rs",
   "crypto_core::contract_constants::pbkdf2::PBKDF2_MAX_ITERATIONS",
 );
+assertContains("crates/pbkdf2/src/types.rs", 'include!("gen/iterations.rs");');
 assertContains(
-  "crates/pbkdf2/src/types.rs",
+  "crates/pbkdf2/src/gen/iterations.rs",
   "PBKDF2_MODERN_MIN_ITERATIONS..=PBKDF2_MAX_ITERATIONS",
 );
 assertContains(
