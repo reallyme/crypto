@@ -269,10 +269,6 @@ extension ReallyMeP256SecureEnclaveEcdh {
     return keys
   }
 
-  private static func privateKeyExists(tag: [UInt8]) throws(ReallyMeCryptoError) -> Bool {
-    try !existingPrivateKeys(applicationTag: handleCodec.storageTag(for: tag)).isEmpty
-  }
-
   private static func deleteKeyRef(_ key: SecKey) throws(ReallyMeCryptoError) {
     let query: [String: Any] = [
       kSecClass as String: kSecClassKey,
