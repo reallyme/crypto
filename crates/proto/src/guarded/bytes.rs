@@ -15,7 +15,7 @@ use crate::error_types::CryptoError;
 // Both policies use the same audited storage operations. Their distinct Rust
 // types make the private-key export refusal part of generator configuration.
 macro_rules! byte_owner {
-    ($name:ident, $export:literal, $doc:literal) => {
+    ($name:ident, $doc:literal) => {
         #[doc = $doc]
         #[derive(Default)]
         pub struct $name(pub(super) Zeroizing<Vec<u8>>);
@@ -179,29 +179,14 @@ macro_rules! byte_owner {
                 super::read_payload(payload).map(Self)
             }
         }
-        impl buffa::json_helpers::ProtoBytesJson for $name {
-            fn serialize_json<S: serde::Serializer>(
-                value: &[u8],
-                serializer: S,
-            ) -> Result<S::Ok, S::Error> {
-                super::json::serialize_bytes(value, serializer, $export)
-            }
-            fn deserialize_json<'de, D: serde::Deserializer<'de>>(
-                deserializer: D,
-            ) -> Result<Self, D::Error> {
-                crate::deserialize_sensitive::deserialize_bytes(deserializer).map(Self)
-            }
-        }
     };
 }
 
 byte_owner!(
     SecretBytes,
-    true,
     "Wipe-owning protobuf bytes with explicit guarded JSON encoding."
 );
 byte_owner!(
     PrivateBytes,
-    false,
     "Wipe-owning private-key bytes whose native JSON policy refuses export."
 );
