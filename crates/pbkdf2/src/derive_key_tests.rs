@@ -19,20 +19,19 @@ fn work_factor_accepts_exact_limit_and_rejects_next_evaluation() {
 }
 
 #[test]
-fn first_byte_of_a_third_block_is_charged_before_provider_dispatch() {
+fn first_byte_of_a_third_block_is_charged_before_provider_dispatch() -> Result<(), CryptoError> {
     use super::{
         derive_with, Pbkdf2Iterations, Pbkdf2Password, Pbkdf2Prf, Pbkdf2Request, Pbkdf2Salt,
     };
 
     for (prf, width) in [(Pbkdf2Prf::HmacSha256, 32), (Pbkdf2Prf::HmacSha512, 64)] {
-        let password = Pbkdf2Password::from_slice(b"password", prf).unwrap();
-        let salt = Pbkdf2Salt::from_slice(b"salt", prf).unwrap();
+        let password = Pbkdf2Password::from_slice(b"password", prf)?;
+        let salt = Pbkdf2Salt::from_slice(b"salt", prf)?;
         let mut request = Pbkdf2Request {
             prf,
             password: &password,
             salt: &salt,
-            iterations: Pbkdf2Iterations::from_u32_modern(crate::PBKDF2_MAX_ITERATIONS, prf)
-                .unwrap(),
+            iterations: Pbkdf2Iterations::from_u32_modern(crate::PBKDF2_MAX_ITERATIONS, prf)?,
             output_len: 2 * width,
         };
         // Exercise the exact budget without performing millions of hashes.
@@ -52,4 +51,5 @@ fn first_byte_of_a_third_block_is_charged_before_provider_dispatch() {
         }
         assert_eq!(calls, 1);
     }
+    Ok(())
 }
