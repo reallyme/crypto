@@ -115,6 +115,7 @@ p256 = { version = "^0.14.0", default-features = false }
 p384 = "^0.14.0"
 p521 = "^0.14.1"
 k256 = "^0.14.0"
+der-core = { package = "der", version = "^0.8.3", default-features = false }
 ecdsa = "^0.17.1"
 elliptic-curve = { version = "^0.14.3", features = ["arithmetic", "ecdh"] }
 primefield = "^0.14.0"

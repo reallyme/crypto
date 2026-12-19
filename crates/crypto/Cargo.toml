@@ -286,7 +286,7 @@ jwk-multikey = ["dep:envelopes-jwk-multikey", "jwk"]
 
 [dev-dependencies]
 # Feature unification must never relax the signature boundary to BER.
-der-core = { package = "der", version = "=0.8.3", default-features = false, features = ["ber"] }
+der-core = { workspace = true, features = ["ber"] }
 hex = { workspace = true }
 wasm-bindgen-test = { workspace = true }
 base64 = { workspace = true }
