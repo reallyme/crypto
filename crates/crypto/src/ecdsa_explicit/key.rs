@@ -17,68 +17,54 @@ const GENERATION_ATTEMPTS: usize =
     crypto_core::contract_constants::ecdsa_explicit::GENERATION_ATTEMPTS;
 const P521_HIGH_BYTE_MASK: u8 = 0x01;
 
-/// Validated, clearing ECDSA/ECDH private scalar, with its public key bound at
-/// import. This owner deliberately offers no raw private-key export.
-/// Import, signing and agreement reserve 192 KiB for retired-stack clearing;
-/// caller stacks also need headroom for live frames and backend work.
-pub struct EcdsaKey {
-    curve: EcdsaCurve,
-    private: SecretSlice<u8>,
-    public: Vec<u8>,
-}
+use crate::key_storage::secret_copy;
+include!("../gen/ecdsa_key.rs");
 
 impl EcdsaKey {
-    /// Import a fixed-width big-endian private scalar. The borrowed source
-    /// remains the caller's cleanup responsibility.
-    pub fn import(curve: EcdsaCurve, scalar: &[u8]) -> Result<Self, CryptoError> {
-        crypto_core::with_sensitive_large_stack(|| {
-            if scalar.len() != curve.scalar_len()? {
-                return Err(CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY);
-            }
-            macro_rules! public_key {
-                ($backend:ident) => {{
-                    let key = $backend::SecretKey::from_slice(scalar)
-                        .map_err(|_| CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
-                    key.public_key().to_sec1_point(false).as_bytes().to_vec()
-                }};
-            }
-            let public = match curve {
-                EcdsaCurve::P256 => public_key!(p256),
-                EcdsaCurve::P384 => public_key!(p384),
-                EcdsaCurve::P521 => public_key!(p521),
-                #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
-                curve => super::brainpool::public_from_private(curve, scalar)?,
-                #[cfg(all(
-                    feature = "brainpool",
-                    not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
-                ))]
-                curve => super::portable_brainpool::public_from_private(curve, scalar)?,
-                #[cfg(not(any(
-                    feature = "brainpool",
-                    all(feature = "brainpool-openssl", not(target_arch = "wasm32"))
-                )))]
-                _ => return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
-            };
-            Ok(Self {
-                curve,
-                private: secret_copy(scalar)?,
-                public,
-            })
-        })
+    fn require_live(&self) -> Result<(), CryptoError> {
+        if self.destroyed {
+            return Err(CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY);
+        }
+        Ok(())
     }
 
-    /// Generate a uniformly sampled nonzero scalar with OS entropy. The
-    /// bounded rejection loop fails closed if the entropy provider is faulty.
-    pub fn generate(curve: EcdsaCurve) -> Result<Self, CryptoError> {
-        Self::generate_with_rng(curve, &mut SystemKeyRng)
+    fn derive_public(curve: EcdsaCurve, scalar: &[u8]) -> Result<Vec<u8>, CryptoError> {
+        macro_rules! public_key {
+            ($backend:ident) => {{
+                let key = $backend::SecretKey::from_slice(scalar)
+                    .map_err(|_| CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+                let point = key.public_key().to_sec1_point(false);
+                let mut public = Vec::new();
+                public
+                    .try_reserve_exact(point.as_bytes().len())
+                    .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
+                public.extend_from_slice(point.as_bytes());
+                public
+            }};
+        }
+        let public = match curve {
+            EcdsaCurve::P256 => public_key!(p256),
+            EcdsaCurve::P384 => public_key!(p384),
+            EcdsaCurve::P521 => public_key!(p521),
+            #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
+            curve => super::brainpool::public_from_private(curve, scalar)?,
+            #[cfg(all(
+                feature = "brainpool",
+                not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
+            ))]
+            curve => super::portable_brainpool::public_from_private(curve, scalar)?,
+            #[cfg(not(any(
+                feature = "brainpool",
+                all(feature = "brainpool-openssl", not(target_arch = "wasm32"))
+            )))]
+            _ => return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        };
+        Ok(public)
     }
 
     /// Generate with an injected cryptographic entropy source. Partially
     /// filled or rejected candidate scalars remain in clearing storage.
-    pub fn generate_with_rng(
-        curve: EcdsaCurve,
-        rng: &mut impl KeyRng,
-    ) -> Result<Self, CryptoError> {
+    fn sample(curve: EcdsaCurve, rng: &mut impl KeyRng) -> Result<Self, CryptoError> {
         let length = curve.scalar_len()?;
         let mut scalar = Zeroizing::new([0; MAX_SCALAR_LEN]);
         for _ in 0..GENERATION_ATTEMPTS {
@@ -97,20 +83,10 @@ impl EcdsaKey {
         Err(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     }
 
-    /// Curve associated with this key.
-    pub fn curve(&self) -> EcdsaCurve {
-        self.curve
-    }
-
-    /// Uncompressed SEC1 public key (65/81/97/129/133 bytes for supported curves).
-    pub fn public_key(&self) -> &[u8] {
-        &self.public
-    }
-
     /// ECDSA with explicit hashing and output representation. Portable NIST
     /// signing uses RFC 6979; the optional Brainpool provider uses randomized
     /// ECDSA and maps provider/entropy failures to `BACKEND_INTERNAL`.
-    pub fn sign(
+    fn sign_input(
         &self,
         input: EcdsaInput<'_>,
         encoding: EcdsaEncoding,
@@ -163,6 +139,7 @@ impl EcdsaKey {
     // generic scalar callback would allow adapters to export private material.
     #[cfg(feature = "operation-response")]
     pub(crate) fn sign_p256_low_s(&self, input: EcdsaInput<'_>) -> Result<Vec<u8>, CryptoError> {
+        self.require_live()?;
         if self.curve != EcdsaCurve::P256 {
             return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
         }
@@ -203,6 +180,7 @@ impl EcdsaKey {
         [u8; crypto_core::contract_constants::p256::P256_PUBLIC_KEY_COMPRESSED_LEN],
         CryptoError,
     > {
+        self.require_live()?;
         if self.curve != EcdsaCurve::P256 {
             return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
         }
@@ -214,7 +192,7 @@ impl EcdsaKey {
 
     /// Raw ECDH x-coordinate, fixed-width big-endian with leading zeros kept.
     /// No KDF, transcript processing or protocol labels are applied here.
-    pub fn agree(&self, peer_sec1: &[u8]) -> Result<SecretSlice<u8>, CryptoError> {
+    fn agree_sec1(&self, peer_sec1: &[u8]) -> Result<SecretSlice<u8>, CryptoError> {
         crypto_core::with_sensitive_large_stack(|| {
             macro_rules! agree_curve {
                 ($backend:ident) => {{
@@ -255,25 +233,9 @@ impl EcdsaKey {
 
 impl Zeroize for EcdsaKey {
     fn zeroize(&mut self) {
+        self.destroyed = true;
         self.private.zeroize();
     }
 }
 
 impl ZeroizeOnDrop for EcdsaKey {}
-
-pub(super) fn secret_copy(bytes: &[u8]) -> Result<SecretSlice<u8>, CryptoError> {
-    use secrecy::ExposeSecretMut;
-    let mut storage = Zeroizing::new(Vec::new());
-    storage
-        .try_reserve_exact(bytes.len())
-        .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
-    storage.resize(bytes.len(), 0);
-    if storage.capacity() != bytes.len() {
-        return Err(CryptoError::BACKEND_INTERNAL);
-    }
-    // Allocate and box while the buffer still contains zeros, then install the
-    // secrecy owner before copying any private or shared-secret material.
-    let mut owner = SecretSlice::from(core::mem::take(&mut *storage));
-    owner.expose_secret_mut().copy_from_slice(bytes);
-    Ok(owner)
-}

@@ -4,6 +4,7 @@
 
 import { format, header, origin } from "./generate_rust_views.mjs";
 import { message } from "./generate_argon_views.mjs";
+import { signingOwner } from "./generate_signing_owners.mjs";
 import { contract } from "./generate_dispatch_proofs.mjs";
 import { responseTransports, sdkOperations } from "./generate_sdk_operations.mjs";
 
@@ -309,6 +310,7 @@ export function nativeSignatures(document, metadata) {
       lines.push("const _: fn(" + args + ") -> Result<" + result + ", CryptoError> = self::" + snake(method.name) + ";");
     }
     lines.push(...keyDescriptors(document, service, owner));
+    signingOwner(document, service, owner, outputs);
     outputs.set(snake(service.name.slice(0, -7)) + "_contract.rs", format(lines));
   }
   if (keys.size) throw new TypeError("missing native provider");

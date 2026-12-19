@@ -27,23 +27,8 @@ impl TryFrom<&CryptoEd448KeyImportRequest> for Ed448Key {
         Self::import(&request.seed)
     }
 }
-/// Check the exact native operation without inferring support from enum presence.
-pub fn require_support(request: &CryptoEd448SupportRequest) -> Result<(), CryptoError> {
-    super::require_support(Ed448Operation::try_from(request.operation)?)
-}
-/// Generate a protected owner; no seed bytes are emitted by this contract.
-pub fn generate(_: &CryptoNativeKeyGenerateRequest) -> Result<Ed448Key, CryptoError> {
-    super::require_support(Ed448Operation::SoftwareKeyGeneration)?;
-    Ed448Key::generate()
-}
-/// Preserve existing injected-entropy behavior and cleanup on partial failure.
-pub fn generate_with_rng(
-    _: &CryptoNativeKeyGenerateRequest,
-    rng: &mut impl crate::key_random::KeyRng,
-) -> Result<Ed448Key, CryptoError> {
-    super::require_support(Ed448Operation::SoftwareKeyGeneration)?;
-    Ed448Key::generate_with_rng(rng)
-}
+include!("../gen/ed448_signing.rs");
+
 fn public_output(bytes: &[u8]) -> Result<CryptoEd448PublicKey, CryptoError> {
     let mut output = CryptoEd448PublicKey::default();
     copy_bytes(&mut output.public_key, bytes)?;
@@ -66,24 +51,6 @@ fn opaque_public_output(
 ) -> Result<CryptoEd448PublicKey, CryptoError> {
     super::require_support(Ed448Operation::OpaqueSign)?;
     public_output(provider.public_key())
-}
-
-/// Ordinary Ed448 signs exact bytes, including a valid empty message.
-pub fn sign(
-    key: &Ed448Key,
-    request: &CryptoEd448OrdinarySignRequest,
-) -> Result<CryptoNativeSignatureResult, CryptoError> {
-    signature_result(Zeroizing::new(key.sign(&request.message)?))
-}
-/// Use the existing opaque path; it checks exact message and key association.
-pub fn sign_opaque(
-    provider: &impl OpaqueEd448Signer,
-    request: &CryptoEd448OrdinarySignRequest,
-) -> Result<CryptoNativeSignatureResult, CryptoError> {
-    signature_result(Zeroizing::new(super::sign_with_provider(
-        provider,
-        &request.message,
-    )?))
 }
 
 fn signature_result(

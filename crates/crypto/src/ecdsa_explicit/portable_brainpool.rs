@@ -8,7 +8,8 @@ use ecdsa::signature::hazmat::{PrehashSigner, PrehashVerifier};
 use elliptic_curve::sec1::ToSec1Point;
 use secrecy::SecretSlice;
 
-use super::{key::secret_copy, CryptoError, EcdsaCurve, EcdsaEncoding};
+use super::{CryptoError, EcdsaCurve, EcdsaEncoding};
+use crate::key_storage::secret_copy;
 
 // Each branch resolves a concrete, independently checked RFC 5639 parameter
 // set. All operations below use the same existing arithmetic/signature engines.

@@ -89,30 +89,8 @@ fn public_output(curve: EcdsaCurve, bytes: &[u8]) -> Result<CryptoEcdsaPublicKey
     Ok(output)
 }
 
-/// Generate a native non-exporting owner; only its public descriptor is serializable.
-pub fn generate(request: &CryptoEcdsaKeyGenerateRequest) -> Result<EcdsaKey, CryptoError> {
-    EcdsaKey::generate(EcdsaCurve::try_from(
-        request
-            .curve
-            .as_option()
-            .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
-    )?)
-}
-/// Generate with the existing injected cryptographic entropy boundary.
-pub fn generate_with_rng(
-    request: &CryptoEcdsaKeyGenerateRequest,
-    rng: &mut impl crate::key_random::KeyRng,
-) -> Result<EcdsaKey, CryptoError> {
-    EcdsaKey::generate_with_rng(
-        EcdsaCurve::try_from(
-            request
-                .curve
-                .as_option()
-                .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
-        )?,
-        rng,
-    )
-}
+include!("../gen/ecdsa_signing.rs");
+
 /// Borrow public bytes from the explicitly supplied owner without private export.
 pub fn public_key(
     key: &EcdsaKey,
@@ -135,26 +113,6 @@ fn opaque_public_output(
     public_output(curve, public)
 }
 
-/// Sign exact input with a borrowed protected software owner.
-pub fn sign(
-    key: &EcdsaKey,
-    request: &CryptoEcdsaSignRequest,
-) -> Result<CryptoNativeSignatureResult, CryptoError> {
-    let (input, encoding) = parameters(request.input.as_option(), request.options.as_option())?;
-    Ok(CryptoNativeSignatureResult {
-        signature: key.sign(input, encoding)?.into(),
-    })
-}
-/// Sign through the native provider path, which verifies exact bytes/key association.
-pub fn sign_opaque(
-    provider: &impl OpaqueEcdsaSigner,
-    request: &CryptoEcdsaSignRequest,
-) -> Result<CryptoNativeSignatureResult, CryptoError> {
-    let (input, encoding) = parameters(request.input.as_option(), request.options.as_option())?;
-    Ok(CryptoNativeSignatureResult {
-        signature: super::sign_with_provider(provider, input, encoding)?.into(),
-    })
-}
 /// Verify without guessing a hash, representation or message/prehash boundary.
 pub fn verify(
     request: &CryptoEcdsaVerifyRequest,

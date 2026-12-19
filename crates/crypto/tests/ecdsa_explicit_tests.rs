@@ -615,6 +615,11 @@ fn clearing_owners_fail_closed_after_explicit_destruction() {
     clearing::<secrecy::SecretSlice<u8>>();
     let mut key = EcdsaKey::generate(EcdsaCurve::P256).unwrap();
     key.zeroize();
+    // A retired owner must fail before peer parsing, even on malformed input.
+    assert_eq!(
+        key.agree(&[]).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)
+    );
     assert!(matches!(
         key.sign(
             EcdsaInput::Message {

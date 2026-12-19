@@ -15,6 +15,7 @@ import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { ecdsaDomains } from "./generate_domain_views.mjs";
 import { identityProviders } from "./generate_prime_agreement.mjs";
 import { latticeSuites, slhWidths } from "./generate_lattice_widths.mjs";
+import { nativeSignatures } from "./generate_transport_bindings.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
@@ -248,5 +249,20 @@ test("X448 material rejects independent drift of each RFC 7748 width", () => {
     const module = modules.find(item => item.nativeModule === "x448");
     module.constants.find(item => item.nativeName === width).unsignedValue = "55";
     assert.throws(() => x448Bindings(descriptor, changed), /inconsistent RFC 7748 width/u);
+  }
+});
+
+test("signing owners require the exact import, generation and borrowed signing contracts", () => {
+  for (const [family, input] of [["Ecdsa", "scalar"], ["Ed448", "seed"]]) {
+    const altered = structuredClone(descriptor);
+    const record = altered.file.flatMap(file => file.messageType ?? [])
+      .find(type => type.name === "Crypto" + family + "KeyImportRequest");
+    record.field.find(field => field.name === input).type = "TYPE_STRING";
+    assert.throws(() => nativeSignatures(altered, descriptor), /incompatible native message/u);
+    const metadata = structuredClone(descriptor);
+    const service = metadata.file.flatMap(file => file.service ?? [])
+      .find(type => type.name === family + "Service");
+    service.method.find(method => method.name === "Sign").inputType = ".reallyme.crypto.v1.CryptoNativeKeyGenerateRequest";
+    assert.throws(() => nativeSignatures(descriptor, metadata), /unexpected signing owner/u);
   }
 });

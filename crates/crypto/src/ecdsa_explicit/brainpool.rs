@@ -18,7 +18,8 @@ use openssl::{
 use secrecy::SecretSlice;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-use super::{key::secret_copy, CryptoError, EcdsaCurve, EcdsaEncoding};
+use super::{CryptoError, EcdsaCurve, EcdsaEncoding};
+use crate::key_storage::secret_copy;
 
 const COMPRESSED_EVEN_POINT_PREFIX: u8 = 0x02;
 const COMPRESSED_ODD_POINT_PREFIX: u8 = 0x03;

@@ -31,6 +31,8 @@ pub mod ed448;
 pub mod key_identifier;
 #[cfg(any(feature = "ecdsa-explicit", feature = "ed448"))]
 pub mod key_random;
+#[cfg(any(feature = "ecdsa-explicit", feature = "ed448"))]
+mod key_storage;
 #[cfg(all(
     any(feature = "brainpool-openssl", feature = "ed448-openssl"),
     not(target_arch = "wasm32")
