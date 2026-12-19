@@ -15,7 +15,7 @@ import { hpkeBackends } from "./generate_hpke_backends.mjs";
 import { hpkeProofs } from "./generate_hpke_proofs.mjs";
 import { formatSignatures, identityEncodings } from "./generate_identity_encodings.mjs";
 import { ecdsaDomains } from "./generate_domain_views.mjs";
-import { identityProviders } from "./generate_prime_agreement.mjs";
+import { identityProviders, primeSignatureBindings } from "./generate_prime_agreement.mjs";
 import { latticeSuites, slhWidths } from "./generate_lattice_widths.mjs";
 import { androidPlatformHandles, swiftPlatformHandles } from "./generate_platform_handles.mjs";
 import { signingOwner } from "./generate_signing_owners.mjs";
@@ -371,4 +371,17 @@ test("Swift RSA and HPKE bind the complete provider set and C buffer order", () 
   const inputs = rsa.fields.filter(([, kind]) => kind === "input");
   [inputs[1][0], inputs[2][0]] = [inputs[2][0], inputs[1][0]];
   assert.throws(() => swiftAsymmetricProviders(descriptor, providers), /RSA input order/u);
+});
+
+test("P-256 normalization rejects new encodings and changed output ownership in every SDK", () => {
+  for (const lane of ["swift", "kotlin", "typescript"]) {
+    const changed = structuredClone(descriptor);
+    const encodings = changed.file.flatMap(file => file.enumType ?? []).find(type => type.name === "EcdsaEncoding").value;
+    encodings.push({name: "ECDSA_ENCODING_FUTURE", number: 120});
+    assert.throws(() => primeSignatureBindings(changed, lane), /unreviewed P-256/u);
+    encodings.pop();
+    const result = changed.file.flatMap(file => file.messageType ?? []).find(type => type.name === "CryptoNativeSignatureResult");
+    result.field[0].type = "TYPE_STRING";
+    assert.throws(() => primeSignatureBindings(changed, lane), TypeError);
+  }
 });

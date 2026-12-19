@@ -169,9 +169,23 @@ public object ReallyMe${curve}Ecdh {
 
 // All three providers share the operation shape. Pair each message hash
 // with its RFC 6979 digest directly from the reviewed signature selector.
+// JOSE is the P-256 fixed-width representation. A new wire encoding needs a
+// reviewed normalization implementation before any SDK can advertise it.
+function normalizationFormats(document) {
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  message(files, "CryptoP256SignatureNormalizeRequest", "encoding:EcdsaEncoding signature:BYTES");
+  message(files, "CryptoNativeSignatureResult", "signature:BYTES");
+  const encodings = values(document, "EcdsaEncoding");
+  if (encodings.size !== 2 || !encodings.has("DER") || !encodings.has("FIXED_WIDTH")) {
+    throw new TypeError("unreviewed P-256 normalization encoding");
+  }
+  return [...encodings.keys()].map(key => key === "DER" ? "Der" : "Jose");
+}
+
 export function primeSignatureBindings(document, lane) {
+  const formats = normalizationFormats(document);
   const {signature, normalize} = bufferProjections(document);
-  if (lane === "typescript") return typescriptSignature(document, signature, normalize);
+  if (lane === "typescript") return typescriptSignature(document, signature, normalize, formats);
   const files = new Map();
   const pair = "Pair<ByteArray, ByteArray>";
   const method = (name, view, result) => {
@@ -183,7 +197,7 @@ export function primeSignatureBindings(document, lane) {
   };
   for (const [curve, hash] of primeSignatureProfiles(document)) {
     if (lane === "swift") {
-      files.set(curve + "Ecdsa.swift", swiftSignature(curve, hash, signature, normalize));
+      files.set(curve + "Ecdsa.swift", swiftSignature(curve, hash, signature, normalize, formats));
       continue;
     }
     const widths = ["SECRET_KEY_LENGTH", "COMPRESSED_PUBLIC_KEY_LENGTH", "UNCOMPRESSED_PUBLIC_KEY_LENGTH"];
@@ -212,7 +226,7 @@ export function primeSignatureBindings(document, lane) {
       ...method("sign", signature.sign, "ByteArray"), "",
       ...method("verify", signature.verify)];
     if (curve === "P256") {
-      for (const encoding of ["Der", "Jose"]) {
+      for (const encoding of formats) {
         lines.push("", "    /** Normalize a canonical " + encoding.toUpperCase() + " signature without verifying authenticity. */",
           ...method("normalize" + encoding + "SignatureLowS", normalize, "ByteArray"));
       }
@@ -223,7 +237,7 @@ export function primeSignatureBindings(document, lane) {
 }
 
 
-function swiftSignature(curve, hash, signature, normalize) {
+function swiftSignature(curve, hash, signature, normalize, formats) {
   const width = "CurveWidths." + curve.toLowerCase() + "Ecdsa";
   const load = "try library.load" + curve;
   const lines = [...header, "", "/// Deterministic DER signatures over SHA-" + hash.slice(3) + " through the Rust C ABI.",
@@ -259,8 +273,19 @@ function swiftSignature(curve, hash, signature, normalize) {
   bind("sign", signature.sign, "[UInt8]");
   bind("verify", signature.verify);
   if (curve === "P256") {
-    bind("normalizeDerSignatureLowS", normalize, "[UInt8]", true);
-    bind("normalizeJoseSignatureLowS", normalize, "[UInt8]", true);
+    for (const format of formats) bind("normalize" + format + "SignatureLowS", normalize, "[UInt8]", true);
+    const [input] = normalize.inputs;
+    lines.push("}", "", "/// Canonicalize platform or HSM signatures before use.",
+      "/// This does not authenticate the signature. Verify it against the original message.",
+      "public enum ReallyMeP256EcdsaSignature {");
+    for (const format of formats) {
+      const description = format === "Der" ? "canonical DER" : "fixed-width JOSE `r || s`";
+      lines.push("  /// Return the low-S representation of a " + description + " signature.",
+        "  public static func normalize" + format + "LowS(_ " + input + ": [UInt8])",
+        "    throws(ReallyMeCryptoError) -> [UInt8]", "  {",
+        "    try SwiftP256SignatureNormalization.normalize" + format + "LowS(" + input + ")", "  }", "");
+    }
+    lines.pop();
   }
   return [...lines, "}", ""].join("\n");
 }
@@ -272,7 +297,7 @@ function projectMethods(provider, names) {
   return names.map(name => "  " + name + ": " + provider + "." + name + ",");
 }
 
-function typescriptSignature(document, signature, normalize) {
+function typescriptSignature(document, signature, normalize, formats) {
   const profiles = primeSignatureProfiles(document);
   const imports = column => profiles.map(pair => pair[column].toLowerCase()).join(", ");
   const sizes = ["SECRET_KEY", "COMPRESSED_PUBLIC_KEY", "UNCOMPRESSED_PUBLIC_KEY", "DER_SIGNATURE_MAX"];
@@ -293,7 +318,7 @@ function typescriptSignature(document, signature, normalize) {
     "  sign: (" + parameters(signature.sign) + ") => Uint8Array;",
     "  verify: (" + parameters(signature.verify) + ") => void;", "}>;", "",
     "type P256Normalization = Readonly<{",
-    ...["Der", "Jose"].map(format => "  normalize" + format + "SignatureLowS: (" + parameters(normalize) + ") => Uint8Array;"),
+    ...formats.map(format => "  normalize" + format + "SignatureLowS: (" + parameters(normalize) + ") => Uint8Array;"),
     "}>;"];
   for (const [curve, digest] of profiles) {
     const prefix = curve + "_ECDSA_";
@@ -308,7 +333,7 @@ function typescriptSignature(document, signature, normalize) {
       "/** DER signatures with SHA-" + digest.slice(3) + " applied exactly once. */",
       "export const ReallyMe" + curve + "Ecdsa: PrimeSignature" + (normalizeP256 ? " & P256Normalization" : "") + " = {",
       ...projectMethods(provider, ["generateKeyPair", "deriveKeyPair", "derivePublicKey", "sign", "verify"]));
-    if (normalizeP256) lines.push(...projectMethods("p256Normalization", ["normalizeDerSignatureLowS", "normalizeJoseSignatureLowS"]));
+    if (normalizeP256) lines.push(...projectMethods("p256Normalization", formats.map(format => "normalize" + format + "SignatureLowS")));
     lines.push("};");
   }
   return new Map([["primeSignature.ts", lines.join("\n") + "\n"]]);

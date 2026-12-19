@@ -65,3 +65,21 @@ public struct ReallyMeRustCAbiP256Ecdsa: Sendable {
     try normalization.normalizeJoseSignatureLowS(signature)
   }
 }
+
+/// Canonicalize platform or HSM signatures before use.
+/// This does not authenticate the signature. Verify it against the original message.
+public enum ReallyMeP256EcdsaSignature {
+  /// Return the low-S representation of a canonical DER signature.
+  public static func normalizeDerLowS(_ signature: [UInt8])
+    throws(ReallyMeCryptoError) -> [UInt8]
+  {
+    try SwiftP256SignatureNormalization.normalizeDerLowS(signature)
+  }
+
+  /// Return the low-S representation of a fixed-width JOSE `r || s` signature.
+  public static func normalizeJoseLowS(_ signature: [UInt8])
+    throws(ReallyMeCryptoError) -> [UInt8]
+  {
+    try SwiftP256SignatureNormalization.normalizeJoseLowS(signature)
+  }
+}

@@ -19,14 +19,8 @@ private let p256HalfCurveOrder: [UInt8] = [
   0x79, 0xdc, 0xe5, 0x61, 0x7e, 0x31, 0x92, 0xa8,
 ]
 
-/// Canonical representation policy for DER-encoded P-256 ECDSA signatures.
-public enum ReallyMeP256EcdsaSignature {
-  /// Returns the canonical low-S form of a canonical DER signature.
-  ///
-  /// Use this for signatures returned by an HSM, Secure Enclave, or platform
-  /// keystore. The transform does not authenticate the signature; callers must
-  /// still verify it against the exact message that was signed.
-  public static func normalizeDerLowS(_ signature: [UInt8]) throws(ReallyMeCryptoError)
+enum SwiftP256SignatureNormalization {
+  static func normalizeDerLowS(_ signature: [UInt8]) throws(ReallyMeCryptoError)
     -> [UInt8]
   {
     let (r, s) = try decodeCanonicalDer(signature)
@@ -39,7 +33,7 @@ public enum ReallyMeP256EcdsaSignature {
 
   /// Returns the canonical low-S form of an exact 64-byte JOSE `r || s`
   /// signature without transcoding through DER.
-  public static func normalizeJoseLowS(_ signature: [UInt8]) throws(ReallyMeCryptoError)
+  static func normalizeJoseLowS(_ signature: [UInt8]) throws(ReallyMeCryptoError)
     -> [UInt8]
   {
     guard signature.count == p256ScalarLength * 2 else {
