@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { message } from "./generate_argon_views.mjs";
 import { format, header } from "./generate_rust_views.mjs";
 
 export function hkdfMaterial(document) {
@@ -100,4 +101,32 @@ function inputOwners(fields) {
     output.push("}");
   }
   return format(output);
+}
+
+// One selector determines the backend and its RFC 5869 block size. Never
+// accept a new hash just because the digest crate happens to implement it.
+export function hkdfProvider(document, suites) {
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  message(files, "CryptoHkdfNativeDeriveRequest", "inputs:CryptoHkdfDeriveInputs output_length:UINT32");
+  message(files, "CryptoHkdfNativeDeriveResult", "suite:CryptoHkdfSuiteIdentifier derived_key:BYTES");
+  const lines = [...header], arms = [];
+  for (const {suffix, variant} of suites) {
+    if (!/^(?:SHA2_(?:256|384|512)|SHA3_256)$/u.test(suffix)) throw new TypeError("unsupported HKDF selector");
+    const optional = suffix === "SHA3_256";
+    const module = suffix.endsWith("_256") ? suffix.toLowerCase() : "sha2";
+    const width = "crypto_core::contract_constants::" + module + "::" + suffix + "_DIGEST_LENGTH";
+    const digest = variant.replace(/^Sha2_/u, "Sha");
+    const provider = suffix === "SHA2_512" ? "crate::sha512::derive_into" : "expand_" + suffix.toLowerCase();
+    if (optional) {
+      lines.push('#[cfg(feature = "sha3")]');
+      arms.push('#[cfg(not(feature = "sha3"))]', "HkdfSuite::" + variant + " => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),",
+        '#[cfg(feature = "sha3")]');
+    }
+    lines.push("const _: [(); " + width + "] = [(); core::mem::size_of::<sha2::digest::Output<" + digest + ">>()];");
+    arms.push("HkdfSuite::" + variant + " => derive_checked(request, " + width + ", " + provider + "),");
+  }
+  lines.push("/// Derive exactly N bytes using the selected HKDF suite and its RFC 5869 limit.",
+    "pub fn derive<const N: usize>(request: &DeriveRequest<'_>) -> Result<HkdfOutput<N>, CryptoError> {",
+    "validate_request::<N>(request)?;", "match request.suite {", ...arms, "} }");
+  return format(lines);
 }

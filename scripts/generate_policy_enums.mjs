@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { hkdfProvider } from "./generate_hkdf_views.mjs";
 import { contract } from "./generate_dispatch_proofs.mjs";
 import { suiteFields } from "./generate_hpke_constants.mjs";
 import { format, header } from "./generate_rust_views.mjs";
@@ -187,9 +188,11 @@ export function primitiveSelectors(document, metadata, target) {
         "fn from(value: " + name + ") -> Self {", "Self { " + item.field + ": " + wire + "::from(value).into() }", "}", "}");
     }
     render(option, item);
+    return item.variants;
   }
   if (target === "hkdf") {
-    selected("hkdf_hash", "HkdfSuite", "HashAlgorithm", "Hash function backing an HKDF operation.", "CryptoHkdfSuiteIdentifier");
+    const suites = selected("hkdf_hash", "HkdfSuite", "HashAlgorithm", "Hash function backing an HKDF operation.", "CryptoHkdfSuiteIdentifier");
+    output.set("provider.rs", hkdfProvider(document, suites));
     render("domain_key_purpose", projection(document, "DomainKeyPurpose", {
       hash: true, wire: "HkdfDomainKeyPurpose", proto: "ProtoPurpose",
       error: "CryptoError", rejection: "CryptoError::PRIMITIVE_INVALID_PARAMETER",

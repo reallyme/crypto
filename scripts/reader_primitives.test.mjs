@@ -97,7 +97,7 @@ test("legacy key identifiers hash the subjectPublicKey value alone", () => {
 test("SHA-2 leaves retain protected state through output serialization", () => {
   for (const crate of ["sha2-256", "sha2"]) {
     const source = (file) => readFileSync(new URL(`../crates/${crate}/src/${file}.rs`, import.meta.url), "utf8");
-    const leaf = source("digest");
+    const leaf = source("gen/digest");
     const implementation = source("hash_message");
     assert.doesNotMatch(leaf + implementation, /\.finalize(?:_into)?\s*\(/, "fixed-output wrappers must not stage an unguarded finalized array");
     assert.match(leaf, /crate::hash_message::hash\(/);
@@ -114,7 +114,11 @@ test("HKDF expansion writes through its clearing output owner", () => {
   for (const file of ["derive", "sha384"]) {
     const source = readFileSync(new URL(`../crates/hkdf/src/${file}.rs`, import.meta.url), "utf8");
     assert.match(source, /let mut output = HkdfOutput::from_array\(\[0u8; N\]\)/);
-    assert.match(source, /\.expand\([^;]*output\.as_mut_bytes\(\)\)/s);
+    if (file === "derive") {
+      assert.match(source, /expand\(request, output\.as_mut_bytes\(\)\)\?;/u);
+    } else {
+      assert.match(source, /\.expand\([^;]*output\.as_mut_bytes\(\)\)/s);
+    }
     assert.doesNotMatch(source, /let mut (?:output|bytes) = \[0u8;/);
     assert.doesNotMatch(source, /Ok\(HkdfOutput::from_array\(output\)\)/);
   }

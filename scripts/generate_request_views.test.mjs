@@ -469,10 +469,13 @@ test("Secure Enclave prefixes use raw protocol bytes and cannot overlap", () => 
 test("primitive selector subsets preserve sparse IDs and reject unregistered values", () => {
   const hkdf = primitiveSelectors(document, metadata, "hkdf");
   assert.match(hkdf.get("hkdf_hash.rs"), /Sha3_256 = 210,/u);
+  const provider = hkdf.get("provider.rs");
+  assert.match(provider, /SHA2_512_DIGEST_LENGTH,\s+crate::sha512::derive_into/u);
+  assert.match(provider, /SHA3_256_DIGEST_LENGTH,\s+expand_sha3_256/u);
   assert.match(hkdf.get("domain_key_purpose.rs"), /ManifestCommitmentKey = 400,/u);
   assert.doesNotMatch(primitiveSelectors(document, metadata, "crypto").get("operations/ecdsa_hash.rs"), /Sha3_256/u);
   assert.doesNotMatch(primitiveSelectors(document, metadata, "pbkdf2").get("pbkdf2_prf.rs"), /HmacSha384/u);
-  for (const invalid of ["HASH_ALGORITHM_UNSPECIFIED", "HASH_ALGORITHM_UNKNOWN", "HASH_ALGORITHM_SHA2_256"]) {
+  for (const invalid of ["HASH_ALGORITHM_UNSPECIFIED", "HASH_ALGORITHM_UNKNOWN", "HASH_ALGORITHM_SHA3_384", "HASH_ALGORITHM_SHA2_256"]) {
     const changed = structuredClone(metadata);
     const file = changed.file.find(entry => entry.name.endsWith("/selectors.proto"));
     file.options["[reallyme.crypto.sdk.v1.hkdf_hash]"].push(invalid);

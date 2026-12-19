@@ -19,15 +19,6 @@ pub(super) fn derive_into(
     request: &DeriveRequest<'_>,
     output: &mut [u8],
 ) -> Result<(), CryptoError> {
-    // RFC 5869 encodes the block number in one octet. Check the full
-    // length before extracting a key or writing any derived material.
-    let maximum = SHA2_512_DIGEST_LENGTH
-        .checked_mul(usize::from(u8::MAX))
-        .ok_or(CryptoError::BACKEND_INTERNAL)?;
-    if output.len() > maximum {
-        return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
-    }
-
     // Explicit owners wipe the HKDF intermediates. The stack boundary also
     // clears the RustCrypto HMAC backend's retired frames for key padding
     // and inner digests, which the backend does not expose to the caller.

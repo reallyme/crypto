@@ -6,7 +6,7 @@ use crypto_core::CryptoError;
 use hkdf::Hkdf;
 #[cfg(feature = "sha3")]
 use hkdf::SimpleHkdf;
-use sha2::{Sha256, Sha384};
+use sha2::{Sha256, Sha384, Sha512};
 #[cfg(feature = "sha3")]
 use sha3::Sha3_256;
 
@@ -15,15 +15,12 @@ use crate::policy::{DomainKeyPurpose, DomainTag, HkdfSuite};
 
 include!("gen/derive_requests.rs");
 
-/// Run HKDF-Extract and HKDF-Expand for `request`, producing `N` bytes of output.
-///
-/// Errors if the input keying material is empty, or `N` is zero or exceeds
-/// RFC 5869's limit of 255 times the selected hash output length.
-///
-pub fn derive<const N: usize>(request: &DeriveRequest<'_>) -> Result<HkdfOutput<N>, CryptoError> {
+include!("gen/provider.rs");
+
+fn validate_request<const N: usize>(request: &DeriveRequest<'_>) -> Result<(), CryptoError> {
     request.ikm.validate()?;
     if request.ikm.as_bytes().is_empty() {
-        return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
     }
 
     request.info.validate()?;
@@ -31,54 +28,47 @@ pub fn derive<const N: usize>(request: &DeriveRequest<'_>) -> Result<HkdfOutput<
         salt.validate()?;
     }
     if N < crypto_core::contract_constants::hkdf::HKDF_MIN_OUTPUT_LENGTH {
-        return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH);
+        return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
     }
 
-    // Install the clearing owner before expansion can write key material. A
-    // backend error then drops the same owner as a successful derivation.
-    // Expand's InvalidLength is the RFC 5869 output bound, a caller error
-    // rather than an internal backend failure.
+    Ok(())
+}
+
+fn derive_checked<const N: usize>(
+    request: &DeriveRequest<'_>,
+    block_length: usize,
+    expand: impl FnOnce(&DeriveRequest<'_>, &mut [u8]) -> Result<(), CryptoError>,
+) -> Result<HkdfOutput<N>, CryptoError> {
+    // The counter is one octet. Reject impossible lengths before extracting
+    // any key material, including on backends that only check at expansion.
+    let maximum = block_length
+        .checked_mul(usize::from(u8::MAX))
+        .ok_or(CryptoError::BACKEND_INTERNAL)?;
+    if N > maximum {
+        return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
+    }
     let mut output = HkdfOutput::from_array([0u8; N]);
-
-    match request.suite {
-        HkdfSuite::Sha2_256 => {
-            let hkdf =
-                Hkdf::<Sha256>::new(request.salt.map(HkdfSalt::as_bytes), request.ikm.as_bytes());
-            hkdf.expand(request.info.as_bytes(), output.as_mut_bytes())
-                .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH)?;
-        }
-        HkdfSuite::Sha2_384 => {
-            let hkdf =
-                Hkdf::<Sha384>::new(request.salt.map(HkdfSalt::as_bytes), request.ikm.as_bytes());
-            hkdf.expand(request.info.as_bytes(), output.as_mut_bytes())
-                .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH)?;
-        }
-        HkdfSuite::Sha2_512 => {
-            crate::sha512::derive_into(request, output.as_mut_bytes())?;
-        }
-        HkdfSuite::Sha3_256 => {
-            #[cfg(feature = "sha3")]
-            {
-                // The generic RustCrypto HKDF implementation supports SHA3-256
-                // directly. Keeping this path aligned with the SHA-2 suites
-                // removes a parallel HMAC implementation and inherits the
-                // workspace's zeroizing digest-state feature policy.
-                let hkdf = SimpleHkdf::<Sha3_256>::new(
-                    request.salt.map(HkdfSalt::as_bytes),
-                    request.ikm.as_bytes(),
-                );
-                hkdf.expand(request.info.as_bytes(), output.as_mut_bytes())
-                    .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH)?;
-            }
-
-            #[cfg(not(feature = "sha3"))]
-            {
-                return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
-            }
-        }
-    }
-
+    expand(request, output.as_mut_bytes())?;
     Ok(output)
+}
+
+fn expand_sha2_256(request: &DeriveRequest<'_>, output: &mut [u8]) -> Result<(), CryptoError> {
+    Hkdf::<Sha256>::new(request.salt.map(HkdfSalt::as_bytes), request.ikm.as_bytes())
+        .expand(request.info.as_bytes(), output)
+        .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)
+}
+
+fn expand_sha2_384(request: &DeriveRequest<'_>, output: &mut [u8]) -> Result<(), CryptoError> {
+    Hkdf::<Sha384>::new(request.salt.map(HkdfSalt::as_bytes), request.ikm.as_bytes())
+        .expand(request.info.as_bytes(), output)
+        .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)
+}
+
+#[cfg(feature = "sha3")]
+fn expand_sha3_256(request: &DeriveRequest<'_>, output: &mut [u8]) -> Result<(), CryptoError> {
+    SimpleHkdf::<Sha3_256>::new(request.salt.map(HkdfSalt::as_bytes), request.ikm.as_bytes())
+        .expand(request.info.as_bytes(), output)
+        .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)
 }
 
 /// Derive a 32-byte domain-separated key using SHA3-256 HKDF.
@@ -106,7 +96,7 @@ pub fn derive_domain_key_32(
         .checked_add(purpose.as_bytes().len())
         .and_then(|value| value.checked_add(SEPARATOR.len()))
         .and_then(|value| value.checked_add(domain_tag.as_bytes().len()))
-        .ok_or(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH)?;
+        .ok_or(CryptoError::PRIMITIVE_INVALID_LENGTH)?;
 
     let mut info = Vec::new();
     info.try_reserve_exact(capacity)
@@ -124,3 +114,7 @@ pub fn derive_domain_key_32(
         info: &hkdf_info,
     })
 }
+
+#[cfg(test)]
+#[path = "derive_tests.rs"]
+mod tests;
