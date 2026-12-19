@@ -345,7 +345,13 @@ function nativeLoaders(values, key, lane) {
     throw new TypeError("invalid native library sources");
   }
   const swift = lane === "swift";
-  const lines = swift ? ["extension ReallyMeRustCAbiLibrary {"] : [
+  const lines = swift ? [
+    "/// Owns a bundled or explicitly loaded Rust C ABI provider for the lifetime of its bindings.",
+    "public final class ReallyMeRustCAbiLibrary: Sendable {",
+    "  let source: RustCAbiSource", "",
+    "  private init(source: consuming RustCAbiSource) {",
+    "    self.source = source", "  }", "",
+  ] : [
     "/** Loads the Rust provider explicitly. A successful ABI probe is required before use. */",
     "public object ReallyMeRustNativeProvider {",
     "    @JvmStatic",
@@ -357,13 +363,13 @@ function nativeLoaders(values, key, lane) {
     const bundled = source === "NATIVE_LIBRARY_SOURCE_BUNDLED";
     if (swift) {
       if (bundled) lines.push(
-        "  public static var isBundledProviderAvailable: Bool { linkedProviderAvailable }", "",
+        "  public static var isBundledProviderAvailable: Bool { RustCAbiSource.linkedProviderAvailable }", "",
         "  public static func bundledProvider() throws(ReallyMeCryptoError) -> ReallyMeRustCAbiLibrary {",
-        "    try linkedProvider()", "  }", "");
+        "    try ReallyMeRustCAbiLibrary(source: RustCAbiSource.linkedProvider())", "  }", "");
       else lines.push(
         "  /// Load only a trusted absolute path. The library executes in this process.",
         "  public convenience init(path: String) throws(ReallyMeCryptoError) {",
-        "    try self.init(absolutePath: path)", "  }", "",
+        "    try self.init(source: RustCAbiSource(absolutePath: path))", "  }", "",
         "  static func isAbsolutePath(_ path: String) -> Bool {",
         '    path.utf8.starts(with: "/".utf8) && !path.utf8.contains(0)', "  }", "");
       continue;

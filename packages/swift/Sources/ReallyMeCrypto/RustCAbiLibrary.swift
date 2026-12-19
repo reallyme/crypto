@@ -12,19 +12,12 @@ import Foundation
   import Darwin
 #endif
 
-/// Runtime handle for the ReallyMe Rust C ABI provider.
-///
-/// Release SwiftPM packages link the bundled `ReallyMeCryptoFFI` binary target
-/// and resolve symbols directly. The path-based initializer is retained for
-/// local Rust development and tests against freshly built dynamic libraries;
-/// it accepts only absolute paths so resolution never depends on a mutable
-/// process working directory.
-public final class ReallyMeRustCAbiLibrary: Sendable {
-  // Store the immutable process-local handle address as a Sendable scalar.
-  // Pointer reconstruction is confined to the Darwin loader calls below, so
-  // callers cannot observe or mutate the raw handle across isolation domains.
-  private let handleAddress: UInt?
-  private let usesLinkedSymbols: Bool
+// One successful dlopen owns one dlclose. The public library can be
+// shared, but its underlying ownership token must never be copied.
+struct RustCAbiSource: ~Copyable, Sendable {
+  // Only a linked build can construct the address-free state. Keep the
+  // address confined to the loader and symbol lookup in this file.
+  fileprivate let handleAddress: UInt?
 
   static var linkedProviderAvailable: Bool {
     #if REALLYME_CRYPTO_LINKED_FFI
@@ -34,9 +27,9 @@ public final class ReallyMeRustCAbiLibrary: Sendable {
     #endif
   }
 
-  static func linkedProvider() throws(ReallyMeCryptoError) -> ReallyMeRustCAbiLibrary {
+  static func linkedProvider() throws(ReallyMeCryptoError) -> RustCAbiSource {
     #if REALLYME_CRYPTO_LINKED_FFI
-      return ReallyMeRustCAbiLibrary(linkedSymbols: ())
+      return RustCAbiSource(linkedSymbols: ())
     #else
       throw ReallyMeCryptoError.providerFailure
     #endif
@@ -45,13 +38,12 @@ public final class ReallyMeRustCAbiLibrary: Sendable {
   #if REALLYME_CRYPTO_LINKED_FFI
     private init(linkedSymbols _: Void) {
       handleAddress = nil
-      usesLinkedSymbols = true
     }
   #endif
 
   init(absolutePath path: String) throws(ReallyMeCryptoError) {
     #if canImport(Darwin)
-      guard Self.isAbsolutePath(path) else {
+      guard ReallyMeRustCAbiLibrary.isAbsolutePath(path) else {
         throw ReallyMeCryptoError.invalidInput
       }
       guard FileManager.default.fileExists(atPath: path) else {
@@ -61,7 +53,6 @@ public final class ReallyMeRustCAbiLibrary: Sendable {
         throw ReallyMeCryptoError.dynamicLibraryLoadFailed
       }
       handleAddress = UInt(bitPattern: loadedHandle)
-      usesLinkedSymbols = false
     #else
       _ = path
       throw ReallyMeCryptoError.unsupportedPlatform
@@ -75,7 +66,9 @@ public final class ReallyMeRustCAbiLibrary: Sendable {
       }
     #endif
   }
+}
 
+extension ReallyMeRustCAbiLibrary {
   func loadFunction<Function: Sendable>(_ symbol: StaticString, as type: Function.Type)
     throws(ReallyMeCryptoError) -> RustCAbiBinding<Function>
   {
@@ -88,7 +81,7 @@ public final class ReallyMeRustCAbiLibrary: Sendable {
       throw ReallyMeCryptoError.providerFailure
     }
     #if REALLYME_CRYPTO_LINKED_FFI
-      if usesLinkedSymbols {
+      if source.handleAddress == nil {
         guard let function = linkedSymbol.linkedFunction as? Function else {
           throw ReallyMeCryptoError.providerFailure
         }
@@ -96,7 +89,8 @@ public final class ReallyMeRustCAbiLibrary: Sendable {
       }
     #endif
     #if canImport(Darwin)
-      guard let handleAddress, let handle = UnsafeMutableRawPointer(bitPattern: handleAddress)
+      guard let handleAddress = source.handleAddress,
+        let handle = UnsafeMutableRawPointer(bitPattern: handleAddress)
       else {
         throw ReallyMeCryptoError.providerFailure
       }
