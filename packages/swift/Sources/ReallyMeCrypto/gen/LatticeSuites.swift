@@ -176,45 +176,49 @@ public struct ReallyMeRustCAbiEd25519: Sendable {
   }
 }
 
-struct RustCAbiMlKemSuite: Sendable {
+struct RustCAbiKemSuite<Derivation: Sendable>: Sendable {
   let publicKeyLength: Int
   let secretKeyLength: Int
   let ciphertextLength: Int
+  let sharedSecretLength: Int
   let generateKeyPairFunction: MlKemGenerateKeyPairFunction
-  let deriveKeyPairFunction: MlKemGenerateKeyPairFromSeedFunction
+  let deriveKeyPairFunction: Derivation
   let encapsulateFunction: MlKemEncapsulateFunction
   let decapsulateFunction: MlKemDecapsulateFunction
 }
 
 /// ML-KEM with compact seed keys and Rust C ABI operations.
 public struct ReallyMeRustCAbiMlKem: Sendable {
-  private let mlKem512: RustCAbiMlKemSuite
-  private let mlKem768: RustCAbiMlKemSuite
-  private let mlKem1024: RustCAbiMlKemSuite
+  private let mlKem512: RustCAbiKemSuite<MlKemGenerateKeyPairFromSeedFunction>
+  private let mlKem768: RustCAbiKemSuite<MlKemGenerateKeyPairFromSeedFunction>
+  private let mlKem1024: RustCAbiKemSuite<MlKemGenerateKeyPairFromSeedFunction>
 
   public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {
-    mlKem512 = RustCAbiMlKemSuite(
+    mlKem512 = RustCAbiKemSuite<MlKemGenerateKeyPairFromSeedFunction>(
       publicKeyLength: LatticeWidths.mlKem512PublicKeyLength,
       secretKeyLength: LatticeWidths.mlKemSecretKeyLength,
       ciphertextLength: LatticeWidths.mlKem512CiphertextLength,
+      sharedSecretLength: LatticeWidths.mlKemSharedSecretLength,
       generateKeyPairFunction: try library.loadMlKem512GenerateKeyPair(),
       deriveKeyPairFunction: try library.loadMlKem512GenerateKeyPairFromSeed(),
       encapsulateFunction: try library.loadMlKem512Encapsulate(),
       decapsulateFunction: try library.loadMlKem512Decapsulate()
     )
-    mlKem768 = RustCAbiMlKemSuite(
+    mlKem768 = RustCAbiKemSuite<MlKemGenerateKeyPairFromSeedFunction>(
       publicKeyLength: LatticeWidths.mlKem768PublicKeyLength,
       secretKeyLength: LatticeWidths.mlKemSecretKeyLength,
       ciphertextLength: LatticeWidths.mlKem768CiphertextLength,
+      sharedSecretLength: LatticeWidths.mlKemSharedSecretLength,
       generateKeyPairFunction: try library.loadMlKem768GenerateKeyPair(),
       deriveKeyPairFunction: try library.loadMlKem768GenerateKeyPairFromSeed(),
       encapsulateFunction: try library.loadMlKem768Encapsulate(),
       decapsulateFunction: try library.loadMlKem768Decapsulate()
     )
-    mlKem1024 = RustCAbiMlKemSuite(
+    mlKem1024 = RustCAbiKemSuite<MlKemGenerateKeyPairFromSeedFunction>(
       publicKeyLength: LatticeWidths.mlKem1024PublicKeyLength,
       secretKeyLength: LatticeWidths.mlKemSecretKeyLength,
       ciphertextLength: LatticeWidths.mlKem1024CiphertextLength,
+      sharedSecretLength: LatticeWidths.mlKemSharedSecretLength,
       generateKeyPairFunction: try library.loadMlKem1024GenerateKeyPair(),
       deriveKeyPairFunction: try library.loadMlKem1024GenerateKeyPairFromSeed(),
       encapsulateFunction: try library.loadMlKem1024Encapsulate(),
@@ -223,7 +227,7 @@ public struct ReallyMeRustCAbiMlKem: Sendable {
   }
 
   private func rustSuite(for algorithm: ReallyMeKemAlgorithm) throws(ReallyMeCryptoError)
-    -> RustCAbiMlKemSuite
+    -> RustCAbiKemSuite<MlKemGenerateKeyPairFromSeedFunction>
   {
     switch algorithm {
     case .mlKem512: return mlKem512
@@ -267,6 +271,72 @@ public struct ReallyMeRustCAbiMlKem: Sendable {
         )
       }
     }
+  }
+
+  public func encapsulate(_ algorithm: ReallyMeKemAlgorithm, publicKey: [UInt8])
+    throws(ReallyMeCryptoError) -> ReallyMeKemEncapsulation
+  {
+    let suite = try rustSuite(for: algorithm)
+    return try suite.encapsulate(publicKey: publicKey)
+  }
+
+  public func decapsulate(_ algorithm: ReallyMeKemAlgorithm, ciphertext: [UInt8], secretKey: [UInt8])
+    throws(ReallyMeCryptoError) -> [UInt8]
+  {
+    let suite = try rustSuite(for: algorithm)
+    return try suite.decapsulate(ciphertext: ciphertext, secretKey: secretKey)
+  }
+}
+
+/// X-Wing with compact seed keys and Rust C ABI operations.
+public struct ReallyMeRustCAbiXWing: Sendable {
+  private let xWing768: RustCAbiKemSuite<XWingGenerateKeyPairDerandFunction>
+
+  public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {
+    xWing768 = RustCAbiKemSuite<XWingGenerateKeyPairDerandFunction>(
+      publicKeyLength: PrimitiveWidths.xWing768PublicKeyLength,
+      secretKeyLength: PrimitiveWidths.xWingSecretKeyLength,
+      ciphertextLength: PrimitiveWidths.xWing768CiphertextLength,
+      sharedSecretLength: PrimitiveWidths.xWingSharedSecretLength,
+      generateKeyPairFunction: try library.loadXWing768GenerateKeyPair(),
+      deriveKeyPairFunction: try library.loadXWing768GenerateKeyPairDerand(),
+      encapsulateFunction: try library.loadXWing768Encapsulate(),
+      decapsulateFunction: try library.loadXWing768Decapsulate()
+    )
+  }
+
+  private func rustSuite(for algorithm: ReallyMeKemAlgorithm) throws(ReallyMeCryptoError)
+    -> RustCAbiKemSuite<XWingGenerateKeyPairDerandFunction>
+  {
+    switch algorithm {
+    case .xWing768: return xWing768
+    default: throw ReallyMeCryptoError.unsupportedAlgorithm
+    }
+  }
+
+  public func generateKeyPair(_ algorithm: ReallyMeKemAlgorithm)
+    throws(ReallyMeCryptoError) -> ReallyMeKemKeyPair
+  {
+    let suite = try rustSuite(for: algorithm)
+    return try rustKeyPair(
+      publicKeyLength: suite.publicKeyLength, secretKeyLength: suite.secretKeyLength,
+      result: ReallyMeKemKeyPair.init(publicKey:secretKey:)
+    ) { publicBuffer, secretBuffer in
+      suite.generateKeyPairFunction(
+        publicBuffer.baseAddress, publicBuffer.count,
+        secretBuffer.baseAddress, secretBuffer.count
+      )
+    }
+  }
+
+  public func deriveKeyPair(_ algorithm: ReallyMeKemAlgorithm, secretKey: [UInt8])
+    throws(ReallyMeCryptoError) -> ReallyMeKemKeyPair
+  {
+    let suite = try rustSuite(for: algorithm)
+    guard secretKey.count == suite.secretKeyLength else {
+      throw ReallyMeCryptoError.invalidInput
+    }
+    return try suite.importSeed(secretKey)
   }
 
   public func encapsulate(_ algorithm: ReallyMeKemAlgorithm, publicKey: [UInt8])

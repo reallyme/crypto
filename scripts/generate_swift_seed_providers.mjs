@@ -4,7 +4,7 @@
 
 // Native callers select a parameter set before any output is allocated.
 // The suite owns the function pointers and their matching byte widths.
-export function swiftSeedOperations(methods, shapes, algorithm) {
+export function swiftSeedOperations(methods, shapes, algorithm, wing = false) {
   const signature = algorithm !== "ReallyMeKemAlgorithm";
   const pair = signature ? "ReallyMeSignatureKeyPair" : "ReallyMeKemKeyPair";
   const results = {
@@ -33,6 +33,10 @@ export function swiftSeedOperations(methods, shapes, algorithm) {
     if (derive) lines.push(
       "    guard secretKey.count == suite.secretKeyLength else {",
       "      throw ReallyMeCryptoError.invalidInput", "    }");
+    if (wing && derive) {
+      lines.push("    return try suite.importSeed(secretKey)", "  }");
+      continue;
+    }
     lines.push("    return try rustKeyPair(",
       "      publicKeyLength: suite.publicKeyLength, secretKeyLength: suite.secretKeyLength,",
       "      result: " + pair + ".init(publicKey:secretKey:)",

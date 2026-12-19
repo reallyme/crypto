@@ -796,4 +796,5 @@ test("X-Wing requires matching key and KEM selectors", () => {
   const keys = changed.file.flatMap(file => file.enumType ?? []).find(type => type.name === "KeyAlgorithm");
   keys.value = keys.value.filter(item => !item.name.endsWith("_X_WING_768"));
   assert.throws(() => latticeSuites(changed, "typescript"), /review X-Wing provider bindings/u);
+  assert.throws(() => latticeSuites(changed, "swift"), /review X-Wing provider bindings/u);
 });

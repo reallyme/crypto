@@ -1380,8 +1380,8 @@ assertContains(
 );
 assertContains("packages/swift/Sources/ReallyMeCrypto/GenerateRustKeyPair.swift", "bestEffortClear(&publicKey)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/SignSlhDsaWithRustCAbi.swift", "bestEffortClear(&secretKey)");
-assertContains("packages/swift/Sources/ReallyMeCrypto/EncapsulateMlKemWithRustCAbi.swift", "bestEffortClear(&sharedSecret)");
-assertContains("packages/swift/Sources/ReallyMeCrypto/EncapsulateXWingWithRustCAbi.swift", "bestEffortClear(&sharedSecret)");
+assertContains("packages/swift/Sources/ReallyMeCrypto/EncapsulateWithRustCAbi.swift", "bestEffortClear(&sharedSecret)");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/LatticeSuites.swift", "try library.loadXWing768GenerateKeyPairDerand()");
 assertContains(
   "packages/swift/Tests/ReallyMeCryptoTests/ReallyMeCryptoTests.swift",
   "testBestEffortMemoryCleanupOverwritesCallerOwnedSwiftBytes",

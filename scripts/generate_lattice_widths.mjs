@@ -291,7 +291,7 @@ export function latticeSuites(document, lane) {
   for (const [family, type, prefix, result] of [
     ["signature", "SignatureAlgorithm", "ML_DSA", "SIGNATURE"],
     ["kem", "KemAlgorithm", "ML_KEM", "CIPHERTEXT"],
-    ...(lane === "typescript" ? [["kem", "KemAlgorithm", "X_WING", "CIPHERTEXT"]] : []),
+    ...(lane === "typescript" || swift ? [["kem", "KemAlgorithm", "X_WING", "CIPHERTEXT"]] : []),
   ]) {
     const ids = prefix === "X_WING" ? [xWingSelector(document)] :
       [...values(document, type).keys()].filter(id => id.startsWith(prefix + "_"));
@@ -313,11 +313,25 @@ export function latticeSuites(document, lane) {
         "    when (algorithm) {", ...ids.map(id => "        " + algorithm + "." + id + " -> " + name + "Suite." + id),
         "        else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()", "    }", "");
     } else if (swift) {
-      const suite = family === "signature" ? "RustCAbiSignatureSuite" : "RustCAbiMlKemSuite";
-      const secret = family === "signature" ? "mlDsaSecretSeedLength" : "mlKemSecretKeyLength";
-      lines.push("struct " + suite + ": Sendable {", "  let publicKeyLength: Int", "  let secretKeyLength: Int", "  let " + output + ": Int",
-        ...methods.map(({field, loader}) => "  let " + field + "Function: " + name + loader + "Function"),
-        "}", "", "/// " + label(prefix) + " with compact seed keys and Rust C ABI operations.",
+      const wing = prefix === "X_WING";
+      const kem = family === "kem";
+      const widths = wing ? "PrimitiveWidths." : "LatticeWidths.";
+      const secret = wing ? "xWingSecretKeyLength" : kem ? "mlKemSecretKeyLength" : "mlDsaSecretSeedLength";
+      const shared = wing ? "xWingSharedSecretLength" : "mlKemSharedSecretLength";
+      // ML-KEM writes both keys on import. X-Wing writes only the public
+      // key, so the compiler must distinguish the two derivation functions.
+      const derive = wing ? "XWingGenerateKeyPairDerandFunction" : "MlKemGenerateKeyPairFromSeedFunction";
+      const suite = kem ? "RustCAbiKemSuite<" + derive + ">" : "RustCAbiSignatureSuite";
+      if (!wing) {
+        const declaration = kem ? "RustCAbiKemSuite<Derivation: Sendable>" : suite;
+        lines.push("struct " + declaration + ": Sendable {",
+          "  let publicKeyLength: Int", "  let secretKeyLength: Int", "  let " + output + ": Int",
+          ...(kem ? ["  let sharedSecretLength: Int"] : []),
+          ...methods.map(({field, loader}) => "  let " + field + "Function: " +
+            (kem && field === "deriveKeyPair" ? "Derivation" : name + loader + "Function")),
+          "}", "");
+      }
+      lines.push("/// " + label(prefix) + " with compact seed keys and Rust C ABI operations.",
         "public struct ReallyMeRustCAbi" + name + ": Sendable {",
         ...ids.map(id => "  private let " + swiftCase(id) + ": " + suite), "",
         "  public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {");
@@ -325,17 +339,19 @@ export function latticeSuites(document, lane) {
         const member = swiftCase(id);
         const load = "try library.load" + member[0].toUpperCase() + member.slice(1);
         lines.push("    " + member + " = " + suite + "(",
-          "      publicKeyLength: LatticeWidths." + member + "PublicKeyLength,",
-          "      secretKeyLength: LatticeWidths." + secret + ",",
-          "      " + output + ": LatticeWidths." + member + output[0].toUpperCase() + output.slice(1) + ",",
-          methods.map(({field, loader}) => "      " + field + "Function: " + load + loader + "()").join(",\n"),
+          "      publicKeyLength: " + widths + member + "PublicKeyLength,",
+          "      secretKeyLength: " + widths + secret + ",",
+          "      " + output + ": " + widths + member + output[0].toUpperCase() + output.slice(1) + ",",
+          ...(kem ? ["      sharedSecretLength: " + widths + shared + ","] : []),
+          methods.map(({field, loader}) => "      " + field + "Function: " + load +
+            (wing && field === "deriveKeyPair" ? "GenerateKeyPairDerand" : loader) + "()").join(",\n"),
           "    )");
       }
       lines.push("  }", "", "  private func rustSuite(for algorithm: " + algorithm + ") throws(ReallyMeCryptoError)",
         "    -> " + suite, "  {", "    switch algorithm {",
         ...ids.map(id => "    case ." + swiftCase(id) + ": return " + swiftCase(id)),
         "    default: throw ReallyMeCryptoError.unsupportedAlgorithm", "    }", "  }",
-        ...swiftSeedOperations(methods, buffers[family], algorithm), "}", "");
+        ...swiftSeedOperations(methods, buffers[family], algorithm, wing), "}", "");
       if (family === "signature") {
         if (!values(document, type).has("ED25519")) throw new TypeError("missing Ed25519 signature selector");
         lines.push(...swiftEd25519(methods, buffers.signature));
