@@ -5,7 +5,7 @@
 import { jwkAdmission, setMember } from "./generate_jwk_admission.mjs";
 import { jwkIdentifiers } from "./generate_jwk_identifiers.mjs";
 import { publicCodecs } from "./generate_sdk_algorithms.mjs";
-import { jwkProfiles, profileSources, rustAdmissionProfiles, rustSpecialization, sdkDescriptor } from "./generate_jwk_profiles.mjs";
+import { jwkProfiles, profileSources, rustAdmissionProfiles, rustSpecialization, sdkDescriptor, sdkMemberLookup } from "./generate_jwk_profiles.mjs";
 import { kotlinJwk } from "./generate_kotlin_jwk.mjs";
 import { format, header as rustHeader } from "./generate_rust_views.mjs";
 import { spawnSync } from "node:child_process";
@@ -339,9 +339,9 @@ export function jwkSdkViews(document, header, metadata = sdkDescriptor()) {
     ts.push("export function make" + type + "Jwk(" + signature + "): " + native + " {\n  return { " + members + " };\n}");
   }
   swift += "\nenum JwkNames {\n  static let privateMembers: Set<String> = [\n    " + denied + ",\n  ]\n" + entries.map(([key, value]) => "  static let " + key + " = " + value).join("\n") +
-    "\n" + lists.map(([key, values]) => "  static let " + key + ": Set<String> = [" + values + "]").join("\n") + "\n}\n";
+    "\n" + sdkMemberLookup(lists, true) + "\n}\n";
   kotlin += "\ninternal object JwkNames {\n" + entries.map(([key, value]) => "    const val " + key.replace(/[A-Z]/gu, c => "_" + c).toUpperCase() + " = " + value).join("\n") +
-    "\n" + lists.map(([key, values]) => "    val " + key + ": Set<String> = setOf(" + values + ")").join("\n") + "\n}\n";
+    "\n" + sdkMemberLookup(lists, false) + "\n}\n";
   ts.push("export const jwkNames = Object.freeze({\n" +
     [...entries, ...lists.map(([key, values]) => [key, "Object.freeze([" + values + "])"])].map(([key, value]) =>
       "  " + key + ": " + value + ",").join("\n") + "\n});");

@@ -138,3 +138,20 @@ export function rustSpecialization(name, native, members, profiles) {
   return ["impl From<" + name + "> for " + native + " {",
     "fn from(mut source: " + name + ") -> Self { Self {", ...fields, "}}}"];
 }
+
+// Both directions use the same family projection. Optional metadata on input
+// becomes explicit when the SDK emits a canonical public document.
+export function sdkMemberLookup(lists, swift) {
+  const sets = lists.map(([name, members]) => swift
+    ? "  private static let " + name + ": Set<String> = [" + members + "]"
+    : "    private val " + name + ": Set<String> = setOf(" + members + ")");
+  const cases = lists.map(([name]) => swift
+    ? '    case "' + name.toUpperCase() + '": return ' + name
+    : '            "' + name.toUpperCase() + '" -> ' + name);
+  const lookup = swift
+    ? ["  static func members(for family: String) throws(ReallyMeCryptoError) -> Set<String> {",
+      "    switch family {", ...cases, "    default: throw .unsupportedAlgorithm", "    }", "  }"]
+    : ["    fun members(family: String): Set<String> =", "        when (family) {", ...cases,
+      "            else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()", "        }"];
+  return [...sets, "", ...lookup].join("\n");
+}

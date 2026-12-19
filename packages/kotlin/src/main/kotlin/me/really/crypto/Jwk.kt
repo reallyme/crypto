@@ -64,14 +64,16 @@ public object ReallyMeJwk {
         }
 
     private fun jwkJson(jwk: ReallyMeJwkDocument): String {
-        val valid =
-            when (jwk.kty) {
-                "EC" -> jwk.crv != null && jwk.x != null && jwk.y != null && jwk.publicKey == null
-                "OKP" -> jwk.crv != null && jwk.x != null && jwk.y == null && jwk.publicKey == null
-                "AKP" -> jwk.publicKey != null && jwk.crv == null && jwk.x == null && jwk.y == null
-                else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-            }
-        if (!valid) throw ReallyMeCryptoException.InvalidInput()
+        val spec = jwk.algorithm.spec
+        val members = JwkNames.members(jwk.kty)
+        if (
+            jwk.kty != spec.kty || jwk.crv != spec.crv || jwk.alg != spec.alg || jwk.keyUse != spec.keyUse ||
+            (jwk.x != null) != (JwkNames.X in members) ||
+            (jwk.y != null) != (JwkNames.Y in members) ||
+            (jwk.publicKey != null) != (JwkNames.PUBLIC_KEY in members)
+        ) {
+            throw ReallyMeCryptoException.InvalidInput()
+        }
         return JwkProtoJson.encode(jwk.jsonFields())
     }
 
@@ -90,13 +92,7 @@ public object ReallyMeJwk {
             }
         val algorithm = algorithm(algorithmName)
         val spec = algorithm.spec
-        val allowedMembers =
-            when (spec.kty) {
-                "EC" -> JwkNames.ec
-                "OKP" -> JwkNames.okp
-                "AKP" -> JwkNames.akp
-                else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-            }
+        val allowedMembers = JwkNames.members(spec.kty)
         JwkProtoJson.checkMembers(fields, allowedMembers + JwkNames.KID)
         val metadataMatches =
             (!fields.hasAlg() || fields.alg == spec.alg) &&

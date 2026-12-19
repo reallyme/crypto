@@ -147,9 +147,18 @@ enum JwkNames {
   static let kid = "kid"
   static let publicKey = "pub"
   static let keys = "keys"
-  static let ec: Set<String> = ["kty", "alg", "use", "crv", "x", "y"]
-  static let okp: Set<String> = ["kty", "alg", "use", "crv", "x"]
-  static let akp: Set<String> = ["kty", "alg", "use", "pub"]
+  private static let ec: Set<String> = ["kty", "alg", "use", "crv", "x", "y"]
+  private static let okp: Set<String> = ["kty", "alg", "use", "crv", "x"]
+  private static let akp: Set<String> = ["kty", "alg", "use", "pub"]
+
+  static func members(for family: String) throws(ReallyMeCryptoError) -> Set<String> {
+    switch family {
+    case "EC": return ec
+    case "OKP": return okp
+    case "AKP": return akp
+    default: throw .unsupportedAlgorithm
+    }
+  }
 }
 
 package enum JwkLimits {

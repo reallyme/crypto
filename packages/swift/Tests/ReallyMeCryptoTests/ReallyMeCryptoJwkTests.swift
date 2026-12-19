@@ -58,6 +58,17 @@ final class ReallyMeCryptoJwkTests: XCTestCase {
     }
   }
 
+  func testJcsRejectsContradictoryProfileAndCoordinates() {
+    for (alg, y) in [("ES256", nil), ("EdDSA", "unexpected")] {
+      let key = ReallyMeJwkDocument(
+        algorithm: .ed25519, kty: "OKP", alg: alg, keyUse: "sig", crv: "Ed25519",
+        x: "x", y: y, publicKey: nil)
+      XCTAssertThrowsError(try ReallyMeJwk.toJcs(key)) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+      }
+    }
+  }
+
   func testToJcsPreservesMalformedDocumentError() {
     let malformed = ReallyMeJwkDocument(
       algorithm: .p256,

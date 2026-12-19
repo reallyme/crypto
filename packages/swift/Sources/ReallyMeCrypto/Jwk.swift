@@ -66,21 +66,14 @@ public enum ReallyMeJwk {
   }
 
   private static func jwkJson(_ jwk: ReallyMeJwkDocument) throws(ReallyMeCryptoError) -> String {
-    switch jwk.kty {
-    case "EC":
-      guard jwk.crv != nil, jwk.x != nil, jwk.y != nil, jwk.publicKey == nil else {
-        throw ReallyMeCryptoError.invalidInput
-      }
-    case "OKP":
-      guard jwk.crv != nil, jwk.x != nil, jwk.y == nil, jwk.publicKey == nil else {
-        throw ReallyMeCryptoError.invalidInput
-      }
-    case "AKP":
-      guard jwk.publicKey != nil, jwk.crv == nil, jwk.x == nil, jwk.y == nil else {
-        throw ReallyMeCryptoError.invalidInput
-      }
-    default:
-      throw ReallyMeCryptoError.unsupportedAlgorithm
+    let spec = jwk.algorithm.spec
+    let members = try JwkNames.members(for: jwk.kty)
+    guard jwk.kty == spec.kty, jwk.crv == spec.crv, jwk.alg == spec.alg, jwk.keyUse == spec.keyUse,
+      (jwk.x != nil) == members.contains(JwkNames.x),
+      (jwk.y != nil) == members.contains(JwkNames.y),
+      (jwk.publicKey != nil) == members.contains(JwkNames.publicKey)
+    else {
+      throw .invalidInput
     }
     do {
       return try jwk.jsonFields.jsonString()
@@ -145,17 +138,7 @@ public enum ReallyMeJwk {
       throw ReallyMeCryptoError.unsupportedAlgorithm
     }
     let spec = algorithm.spec
-    let allowedMemberNames: Set<String>
-    switch spec.kty {
-    case "EC":
-      allowedMemberNames = JwkNames.ec
-    case "OKP":
-      allowedMemberNames = JwkNames.okp
-    case "AKP":
-      allowedMemberNames = JwkNames.akp
-    default:
-      throw ReallyMeCryptoError.unsupportedAlgorithm
-    }
+    let allowedMemberNames = try JwkNames.members(for: spec.kty)
     guard object.count <= JwkLimits.maxMembers,
       Set(object.keys).allSatisfy({
         allowedMemberNames.contains($0) || $0 == JwkNames.kid || $0.hasPrefix("x-")

@@ -170,9 +170,17 @@ internal object JwkNames {
     const val KID = "kid"
     const val PUBLIC_KEY = "pub"
     const val KEYS = "keys"
-    val ec: Set<String> = setOf("kty", "alg", "use", "crv", "x", "y")
-    val okp: Set<String> = setOf("kty", "alg", "use", "crv", "x")
-    val akp: Set<String> = setOf("kty", "alg", "use", "pub")
+    private val ec: Set<String> = setOf("kty", "alg", "use", "crv", "x", "y")
+    private val okp: Set<String> = setOf("kty", "alg", "use", "crv", "x")
+    private val akp: Set<String> = setOf("kty", "alg", "use", "pub")
+
+    fun members(family: String): Set<String> =
+        when (family) {
+            "EC" -> ec
+            "OKP" -> okp
+            "AKP" -> akp
+            else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
+        }
 }
 
 internal object JwkLimits {

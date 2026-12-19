@@ -10,6 +10,14 @@ import kotlin.test.assertFailsWith
 
 class JwksTest {
     @Test
+    fun canonicalEncodingRejectsContradictoryProfileAndCoordinates() {
+        val key = ReallyMeJwkDocument(ReallyMeJwkAlgorithm.ED25519, "OKP", "EdDSA", "sig", "Ed25519", "x", null, null)
+        for (invalid in listOf(key.copy(alg = "ES256"), key.copy(y = "unexpected"))) {
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> { ReallyMeJwk.toJcs(invalid) }
+        }
+    }
+
+    @Test
     fun boundedSnapshotCannotBeChangedByCaller() {
         val key = ReallyMeJwkDocument(ReallyMeJwkAlgorithm.P256, "EC", "ES256", "sig", "P-256", "x", "y", null)
         val keys = MutableList(1024) { key }
