@@ -4,19 +4,19 @@
 
 import { HMAC_MAX_KEY_LENGTH } from "./gen/primitiveWidths.js";
 import { selectMacDigest } from "./gen/sha2Providers.js";
-import type { ReallyMeMacAlgorithm } from "./gen/algorithms.js";
+import type { SymmetricOperations } from "./gen/operations.js";
 import { hmac } from "@noble/hashes/hmac.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { bestEffortClear, ensureByteArray, ensureByteArrayInRange, ensureBytes } from "./validateBytes.js";
 
-function authenticate(algorithm: ReallyMeMacAlgorithm, key: Uint8Array, message: Uint8Array): Uint8Array {
+const authenticate: SymmetricOperations["authenticate"] = (algorithm, key, message) => {
   const hash = selectMacDigest(algorithm);
   validateKey(key);
   ensureByteArray(message);
   return hmac(hash, key, message);
-}
+};
 
-function verifyMac(algorithm: ReallyMeMacAlgorithm, tag: Uint8Array, key: Uint8Array, message: Uint8Array): void {
+const verifyMac: SymmetricOperations["verifyMac"] = (algorithm, tag, key, message) => {
   const hash = selectMacDigest(algorithm);
   ensureBytes(tag, hash.outputLen);
   // The provider and comparison must see a fixed-width tag even if another
@@ -30,7 +30,7 @@ function verifyMac(algorithm: ReallyMeMacAlgorithm, tag: Uint8Array, key: Uint8A
   } finally {
     bestEffortClear(supplied);
   }
-}
+};
 
 export const ReallyMeHmac = Object.freeze({ authenticate, verifyMac });
 

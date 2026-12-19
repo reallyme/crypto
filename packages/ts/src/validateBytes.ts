@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import type { bestEffortClear as clearContract } from "./gen/managedCleanup.js";
 import { ReallyMeCryptoError } from "./errors.js";
 
 // Keep cleanup independent of later replacement of the prototype method.
@@ -30,7 +31,7 @@ function isByteView(value: unknown): value is Uint8Array {
  * cannot clear copies already made by JavaScript engines, WebAssembly
  * marshalling, snapshots, browser developer tools, or native providers.
  */
-export const bestEffortClear = (value: Uint8Array): void => {
+export const bestEffortClear: typeof clearContract = (value) => {
   // Call the intrinsic on the actual view. Even a genuine Uint8Array can
   // override fill or expose misleading buffer metadata through accessors.
   if (!isByteView(value)) {

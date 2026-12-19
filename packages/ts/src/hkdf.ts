@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import type { ReallyMeHkdfAlgorithm } from "./gen/algorithms.js";
+import type { SymmetricOperations } from "./gen/operations.js";
 import { hkdf } from "@noble/hashes/hkdf.js";
 import { selectHkdfDigest } from "./gen/sha2Providers.js";
 import { ReallyMeCryptoError } from "./errors.js";
@@ -15,17 +15,13 @@ import {
   HKDF_MAX_OUTPUT_LENGTH,
 } from "./gen/primitiveWidths.js";
 
-function deriveHkdf(
-  algorithm: ReallyMeHkdfAlgorithm,
-  inputKeyMaterial: Uint8Array,
-  salt: Uint8Array,
-  info: Uint8Array,
-  outputLength: number,
-): Uint8Array {
+const deriveHkdf: SymmetricOperations["deriveHkdf"] = (
+  algorithm, inputKeyMaterial, salt, info, outputLength,
+) => {
   const hash = selectHkdfDigest(algorithm);
   validate(inputKeyMaterial, salt, info, outputLength);
   return hkdf(hash, inputKeyMaterial, salt, info, outputLength);
-}
+};
 
 export const ReallyMeHkdf = Object.freeze({ deriveHkdf });
 
