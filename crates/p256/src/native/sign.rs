@@ -9,6 +9,8 @@ use sha2::{Digest, Sha256};
 
 use crate::{sign_p256_sha256_digest_low_s_der, P256Sha256Digest, P256_SECRET_KEY_LEN};
 
+include!("../gen/sign.rs");
+
 /// Hash `message` once with SHA-256 and produce deterministic low-S DER.
 ///
 /// This is the preferred message-signing boundary. The input is always the
@@ -43,6 +45,6 @@ pub fn sign_p256_sha256_message_der(
             .sign_prehash(&digest)
             .map_err(|_| crypto_core::CryptoError::BACKEND_INTERNAL)?;
 
-        Ok(sig.to_der().as_bytes().to_vec())
+        copy_der(&sig)
     })
 }

@@ -7,6 +7,8 @@ use ecdsa::signature::hazmat::PrehashVerifier;
 use p521::ecdsa::{Signature, VerifyingKey};
 use sha2::{Digest, Sha512};
 
+include!("gen/verify.rs");
+
 /// Verify a DER-encoded P-521 ECDSA signature over `message`.
 ///
 /// P-521 signatures are not canonicalized to low-S here. JOSE, PKI, and

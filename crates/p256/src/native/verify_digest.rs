@@ -8,6 +8,8 @@ use ecdsa::elliptic_curve::scalar::IsHigh;
 use ecdsa::signature::hazmat::PrehashVerifier;
 use p256::ecdsa::{Signature, VerifyingKey};
 
+include!("../gen/verify_digest.rs");
+
 /// Verify a canonical low-S DER P-256 ECDSA signature over a SHA-256 digest.
 ///
 /// The typed digest is passed directly to the backend prehash verifier. This

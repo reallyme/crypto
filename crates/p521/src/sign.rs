@@ -9,6 +9,8 @@ use sha2::{Digest, Sha512};
 
 use crate::constants::P521_SECRET_KEY_LEN;
 
+include!("gen/sign.rs");
+
 /// Sign `message` with P-521 ECDSA using SHA-512 prehashing.
 ///
 /// The returned signature is DER-encoded because DER is the common X.509/PKI
@@ -30,6 +32,6 @@ pub fn sign_p521_sha512_message_der(
             .sign_prehash(&digest)
             .map_err(|_| crypto_core::CryptoError::BACKEND_INTERNAL)?;
 
-        Ok(signature.to_der().as_bytes().to_vec())
+        copy_der(&signature)
     })
 }

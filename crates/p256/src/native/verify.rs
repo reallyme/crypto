@@ -9,6 +9,8 @@ use ecdsa::signature::hazmat::PrehashVerifier;
 use p256::ecdsa::{Signature, VerifyingKey};
 use sha2::{Digest, Sha256};
 
+include!("../gen/verify.rs");
+
 /// Verify a DER-encoded P-256 (ES256) ECDSA signature over the SHA-256 hash
 /// of `message` under a SEC1-encoded public key.
 ///

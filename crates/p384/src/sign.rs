@@ -9,6 +9,8 @@ use sha2::{Digest, Sha384};
 
 use crate::constants::P384_SECRET_KEY_LEN;
 
+include!("gen/sign.rs");
+
 /// Sign `message` with P-384 ECDSA using SHA-384 prehashing.
 ///
 /// The returned signature is DER-encoded because DER is the common X.509/PKI
@@ -30,6 +32,6 @@ pub fn sign_p384_sha384_message_der(
             .sign_prehash(&digest)
             .map_err(|_| crypto_core::CryptoError::BACKEND_INTERNAL)?;
 
-        Ok(signature.to_der().as_bytes().to_vec())
+        copy_der(&signature)
     })
 }

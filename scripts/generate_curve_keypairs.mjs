@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { values } from "./generate_algorithm_views.mjs";
-import { bufferProjections } from "./generate_buffer_bindings.mjs";
+import { bufferProjections, hashProfiles, primeSignatureProfiles } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { contract } from "./generate_dispatch_proofs.mjs";
 import { format, header } from "./generate_rust_views.mjs";
@@ -281,4 +281,59 @@ export function compactOperations(document, metadata, provider) {
   return new Map([["sign.rs", format(lines)], ["verify.rs", format([...header,
     "type VerifyFn = fn(" + verify.join(", ") + ") -> Result<(), CryptoError>;",
     "const _: VerifyFn = self::verify_" + provider + ";"])]]);
+}
+
+// Message signing and externally computed digest verification are distinct
+// boundaries. The latter accepts all reviewed SHA-2 widths for PKI.
+export function primeDerBindings(document, metadata, provider) {
+  const key = provider.toUpperCase();
+  const hash = new Map(primeSignatureProfiles(document)).get(key);
+  if (!hash || !values(document, "EcdsaEncoding").has("DER")) throw new TypeError("unknown DER signature profile");
+  const {signature} = bufferProjections(document);
+  const modules = parseContractConstantsDescriptor(metadata).modules;
+  const maximum = key + "_SIGNATURE_DER_MAX_LEN";
+  const width = byteReader(modules, key);
+  if (width(maximum) < 2 * width(key + "_SECRET_KEY_LEN") + 6) throw new TypeError("inconsistent DER signature limit");
+  const name = provider + "_" + hash.toLowerCase();
+  const p256 = provider === "p256";
+  const files = new Map();
+  const proof = (fn, inputs, result, typed = false) => {
+    const args = inputs.map(input => typed && input === "message" ? "&P256Sha256Digest" : "&[u8]");
+    const type = (fn.startsWith("sign_") ? "Sign" : "Verify") + (fn.includes("_digest_") ? "Digest" : "Message");
+    return "type " + type + " = fn(" + args.join(", ") + ") -> Result<" + result + ", CryptoError>;\n" +
+      "const _: " + type + " = self::" + fn + ";";
+  };
+  const sign = signature.sign.inputs.toReversed();
+  const verify = signature.verify.inputs;
+  const signing = [...header, proof("sign_" + name + "_message_der", sign, "Vec<u8>")];
+  if (p256) {
+    signing.push("const _: SignMessage = self::sign_" + name + "_message_low_s_der;");
+    for (const [action, inputs, result] of [["sign", sign, "Vec<u8>"], ["verify", verify, "()"]]) {
+      files.set(action + "_digest.rs", format([...header,
+        proof(action + "_" + name + "_digest_low_s_der", inputs, result, true)]));
+    }
+  }
+  signing.push("// Only transfer bounded backend output after a successful allocation.",
+    (p256 ? "pub(super) " : "") + "fn copy_der(signature: &Signature) -> Result<Vec<u8>, CryptoError> {",
+    "let encoded = signature.to_der(); let bytes = encoded.as_bytes();",
+    "if bytes.len() > crate::" + maximum + " { return Err(CryptoError::BACKEND_INTERNAL); }",
+    "let mut output = Vec::new();",
+    "output.try_reserve_exact(bytes.len()).map_err(|_| CryptoError::BACKEND_INTERNAL)?;",
+    "output.extend_from_slice(bytes); Ok(output) }");
+  files.set("sign.rs", format(signing));
+  files.set("verify.rs", format([...header,
+    proof("verify_" + name + "_message_der" + (p256 ? "_interoperable" : ""), verify, "()")]));
+  if (provider !== "p521") {
+    const fields = contract(document)("EcdsaDigestVerifyRequest", "algorithm:AlgorithmIdentifier public_key digest signature");
+    const widths = hashProfiles(document).filter(item => item.family === "sha2").map(({key, module}) => {
+      const symbol = key + "_DIGEST_LENGTH";
+      if (byteReader(modules, module)(symbol) * 8 !== Number(key.split("_")[1])) throw new TypeError("invalid SHA-2 digest width");
+      return "crypto_core::contract_constants::" + module + "::" + symbol;
+    });
+    files.set("verify_digest_interoperable.rs", format([...header,
+      proof("verify_" + provider + "_digest_der_interoperable", fields.slice(1), "()"),
+      "fn validate_digest_width(digest: &[u8]) -> Result<(), CryptoError> {",
+      "match digest.len() { " + widths.join(" | ") + " => Ok(()), _ => Err(CryptoError::PRIMITIVE_INVALID_LENGTH) } }"]));
+  }
+  return files;
 }

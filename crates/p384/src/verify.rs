@@ -7,6 +7,8 @@ use ecdsa::signature::hazmat::PrehashVerifier;
 use p384::ecdsa::{Signature, VerifyingKey};
 use sha2::{Digest, Sha384};
 
+include!("gen/verify.rs");
+
 /// Verify a DER-encoded P-384 ECDSA signature over `message`.
 ///
 /// P-384 signatures are not canonicalized to low-S here. JOSE, PKI, and

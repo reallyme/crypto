@@ -9,6 +9,8 @@ use zeroize::Zeroizing;
 
 use crate::{P256Sha256Digest, P256_SECRET_KEY_LEN};
 
+include!("../gen/sign_digest.rs");
+
 /// Sign a typed SHA-256 digest with deterministic low-S P-256 ECDSA DER.
 ///
 /// This boundary exists for keystores and protocol engines that own hashing.
@@ -29,7 +31,7 @@ pub fn sign_p256_sha256_digest_low_s_der(
         // Canonical low-S output prevents the keystore boundary from returning
         // the second, malleated ECDSA representation of the same signature.
         let signature = signature.normalize_s();
-        Ok(signature.to_der().as_bytes().to_vec())
+        super::sign::copy_der(&signature)
     })
 }
 

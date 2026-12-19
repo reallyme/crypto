@@ -12,7 +12,7 @@ import { latticeFacades, latticeProviders, slhProviders, xWingBindings } from ".
 import { keyWrapFacade } from "./generate_key_wrap_views.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec1Provider } from "./generate_curve_widths.mjs";
-import { compactOperations, curveKeypairs, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
+import { compactOperations, curveKeypairs, primeDerBindings, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { formatSignatures, identityEncodings } from "./generate_identity_encodings.mjs";
 import { jwkTransforms, multikeyRoutes } from "./generate_jwk_views.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
@@ -303,6 +303,11 @@ export function requestViews(document, pkg) {
   const identities = ["ed25519", "x25519", "secp256k1"].filter(target => !pkg || pkg === target);
   if (selectors.length || transforms.length || curves.length || identities.length || pkg === "crypto/core") {
     const metadata = sdkMetadata();
+    for (const curve of curves) {
+      for (const [file, source] of primeDerBindings(document, metadata, curve)) {
+        generatedFiles.set(outputRoot(curve) + file, source);
+      }
+    }
     for (const curve of [...curves, ...identities.filter(id => id === "secp256k1")]) {
       if (curve === "p256" || curve === "secp256k1") {
         generatedFiles.set(outputRoot(curve) + "signature_transcode.rs", signatureTranscode(document, metadata, curve));

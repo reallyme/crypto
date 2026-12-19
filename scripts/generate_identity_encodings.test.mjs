@@ -7,7 +7,7 @@ import test from "node:test";
 import { bip340Operations, bip340Provider } from "./generate_bip340_bindings.mjs";
 import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
-import { compactOperations, curveKeypairs, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
+import { compactOperations, curveKeypairs, primeDerBindings, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { curveWidths } from "./generate_curve_widths.mjs";
 import { protectedDigest } from "./generate_hash_operations.mjs";
 import { hkdfMaterial } from "./generate_hkdf_views.mjs";
@@ -344,4 +344,18 @@ test("P-256 handle bindings require presence for an empty decoded tag", () => {
   for (const target of ["crypto", "p256"]) {
     assert.throws(() => formatSignatures(changed, target), /HandleDecodeResult/u);
   }
+});
+
+test("DER providers fail generation on inconsistent output limits or prehash widths", () => {
+  for (const curve of ["p256", "p384", "p521"]) {
+    const changed = structuredClone(descriptor);
+    const modules = changed.file.flatMap(file => file.options?.["[reallyme.crypto.contract.v1.constant_registry]"]?.modules ?? []);
+    const module = modules.find(item => item.nativeModule === curve);
+    module.constants.find(item => item.nativeName === curve.toUpperCase() + "_SIGNATURE_DER_MAX_LEN").unsignedValue = "1";
+    assert.throws(() => primeDerBindings(descriptor, changed, curve), /inconsistent DER signature limit/u);
+  }
+  const changed = structuredClone(descriptor);
+  const fields = changed.file.flatMap(file => file.messageType ?? []).find(type => type.name === "CryptoEcdsaDigestVerifyRequest").field;
+  fields[2].name = "message";
+  assert.throws(() => primeDerBindings(changed, descriptor, "p384"), /changed dispatch message/u);
 });
