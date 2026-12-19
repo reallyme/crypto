@@ -382,7 +382,7 @@ test("ECDSA wipes the single message digest even on provider failure", () => {
   const digest = new Uint8Array(32).fill(4);
   const api = bindPrimeSignature({
     sign: () => { throw new RangeError(); },
-  }, () => digest, { secret: 32, compressed: 33, uncompressed: 65, derMax: 72 });
+  }, Object.assign(() => digest, { outputLen: 32 }), { secret: 32, compressed: 33, uncompressed: 65, derMax: 72 });
   assert.throws(() => api.sign(message, secret), invalidInput);
   assert.deepEqual(digest, new Uint8Array(32));
   assert.deepEqual(message, new Uint8Array([1, 2, 3]));
@@ -666,4 +666,63 @@ test("JWKS counts extension names without reading their values", () => {
   set.extra = null;
   assert.throws(() => ReallyMeJwk.fromJwks(set), invalidInput);
   assert.equal(reads, 0);
+});
+
+test("NIST DER readers use the supplied bytes without invoking array overrides", () => {
+  const message = Uint8Array.of(1, 2, 3);
+  for (const [api, width] of [
+    [ReallyMeP256Ecdsa, 32],
+    [ReallyMeP384Ecdsa, 48],
+    [ReallyMeP521Ecdsa, 66],
+  ]) {
+    const key = new Uint8Array(width);
+    key[width - 1] = 1;
+    const publicKey = api.derivePublicKey(key);
+    const signature = api.sign(message, key);
+    const original = new Uint8Array(signature);
+    let calls = 0;
+    const override = () => { calls += 1; throw new RangeError(); };
+    Object.assign(signature, { slice: override, subarray: override, [Symbol.iterator]: override });
+    api.verify(signature, message, publicKey);
+    if (api === ReallyMeP256Ecdsa) {
+      assert.deepEqual(api.normalizeDerSignatureLowS(signature), api.normalizeDerSignatureLowS(original));
+    }
+    assert.equal(calls, 0);
+    assert.deepEqual(new Uint8Array(signature), original);
+    assert.throws(() => api.verify(Uint8Array.of(0x30, 6, 2, 1, 0, 2, 1, 1), message, publicKey), invalidInput);
+  }
+});
+
+test("P-256 distinguishes an out-of-group signature from malformed DER", () => {
+  const key = new Uint8Array(32);
+  key[31] = 1;
+  const publicKey = ReallyMeP256Ecdsa.derivePublicKey(key);
+  const signature = Buffer.from(
+    "3026020101022100ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551",
+    "hex",
+  );
+  assert.throws(
+    () => ReallyMeP256Ecdsa.verify(signature, Uint8Array.of(1), publicKey),
+    (error) => error instanceof ReallyMeCryptoError && error.code === "invalid-signature",
+  );
+  assert.throws(() => ReallyMeP256Ecdsa.normalizeDerSignatureLowS(signature), invalidInput);
+});
+
+test("ECDSA rejects aliased digests and signatures without clearing caller storage", () => {
+  const message = new Uint8Array(32).fill(1);
+  const key = new Uint8Array(32).fill(2);
+  const widths = { secret: 32, compressed: 33, uncompressed: 65, derMax: 72 };
+  const failed = (error) => error instanceof ReallyMeCryptoError && error.code === "provider-failure";
+  for (const input of [message, key]) {
+    const hash = Object.assign(() => input.subarray(), { outputLen: 32 });
+    const badHash = bindPrimeSignature({ sign: () => assert.fail("aliased digest reached sign") }, hash, widths);
+    assert.throws(() => badHash.sign(message, key), failed);
+    const digest = new Uint8Array(32).fill(3);
+    const independent = Object.assign(() => digest, { outputLen: 32 });
+    const badOutput = bindPrimeSignature({ sign: () => input.subarray(1) }, independent, widths);
+    assert.throws(() => badOutput.sign(message, key), failed);
+    assert.deepEqual(digest, new Uint8Array(32));
+    assert.deepEqual(message, new Uint8Array(32).fill(1));
+    assert.deepEqual(key, new Uint8Array(32).fill(2));
+  }
 });
