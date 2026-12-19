@@ -129,6 +129,7 @@ export function hpkeProofs(document, target) {
   const read = contract(document);
   const outputs = new Map();
   const facade = target === "crypto";
+  if (facade) outputs.set("hpke_contexts.rs", contentCalls(read, outputs, true));
   function bind(module, fn, args, result, testOnly = false) {
     const path = (facade ? "hpke" : module) + "_signatures.rs";
     const lines = outputs.get(path) ?? [...header];
@@ -318,7 +319,7 @@ function baseCalls(seal, open) {
 
 // A live context advances in place. Only descriptor fields may be copied back
 // into a message, never the context or its sequence counter.
-function contentCalls(read, outputs) {
+function contentCalls(read, outputs, facade = false) {
   const lines = [...header];
   for (const [role, method, input, output, owner] of [
     ["Sender", "seal", "plaintext", "ciphertext", "Vec<u8>"],
@@ -332,6 +333,20 @@ function contentCalls(read, outputs) {
     const context = "Hpke" + role + "Context";
     const sender = role === "Sender";
     const signature = fields.map(field => field + ": &[u8]").join(", ");
+    if (facade) {
+      const operation = "Hpke" + method[0].toUpperCase() + method.slice(1);
+      lines.push("/// Live " + role.toLowerCase() + " context. Sequence state moves with its single owner.",
+        ...["Sync", "Clone"].flatMap(bound => ["/// ```compile_fail", "/// fn require<T: " + bound + ">() {}",
+          "/// require::<reallyme_crypto::hpke::" + context + ">();", "/// ```"]),
+        "pub struct " + context + " { inner: crypto_hpke::" + context + ", }",
+        "impl ZeroizeOnDrop for " + context + " {}", "impl " + context + " {",
+        sender ? "/// Encrypt one record and advance the sequence." :
+          "/// Authenticate one record before releasing guarded plaintext.",
+        "pub fn " + method + "(&mut self, " + signature + ") -> Result<" + owner + ", OperationError> {",
+        "let _policy = bind_operation_policy(SecretMaterialOperation::" + operation + ");",
+        "self.inner." + method + "(" + fields.join(", ") + ") } }");
+      continue;
+    }
     const backend = role + "ContextBackend";
     const protectedOutput = sender ? owner : "Zeroizing<Vec<u8>>";
     const outputName = result.name;

@@ -54,61 +54,7 @@ pub fn derive_keypair_from_ikm(
 
 include!("../gen/operations/hpke_outputs.rs");
 
-/// Operation-layer owner for a live HPKE sender context.
-///
-/// The context is [`Send`] so its single owner can cross thread boundaries,
-/// but it is intentionally not [`Sync`]:
-///
-/// ```compile_fail
-/// fn require_sync<T: Sync>() {}
-///
-/// require_sync::<reallyme_crypto::hpke::HpkeSenderContext>();
-/// ```
-pub struct HpkeSenderContext {
-    inner: crypto_hpke::HpkeSenderContext,
-}
-
-// The primitive context implements the same destruction contract and owns all
-// secret state. This wrapper adds operation-error mapping without weakening it.
-impl ZeroizeOnDrop for HpkeSenderContext {}
-
-impl HpkeSenderContext {
-    /// Encrypts one message and advances the context sequence number.
-    pub fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, OperationError> {
-        let _policy = bind_operation_policy(SecretMaterialOperation::HpkeSeal);
-        self.inner.seal(aad, plaintext)
-    }
-}
-
-/// Operation-layer owner for a live HPKE receiver context.
-///
-/// The context is [`Send`] so its single owner can cross thread boundaries,
-/// but it is intentionally not [`Sync`]:
-///
-/// ```compile_fail
-/// fn require_sync<T: Sync>() {}
-///
-/// require_sync::<reallyme_crypto::hpke::HpkeReceiverContext>();
-/// ```
-pub struct HpkeReceiverContext {
-    inner: crypto_hpke::HpkeReceiverContext,
-}
-
-// The primitive context owns and zeroizes all traffic state. This wrapper only
-// adds operation policy binding and deterministic error mapping.
-impl ZeroizeOnDrop for HpkeReceiverContext {}
-
-impl HpkeReceiverContext {
-    /// Authenticates and decrypts one message and advances the sequence number.
-    pub fn open(
-        &mut self,
-        aad: &[u8],
-        ciphertext: &[u8],
-    ) -> Result<HpkeOpenOutput, OperationError> {
-        let _policy = bind_operation_policy(SecretMaterialOperation::HpkeOpen);
-        self.inner.open(aad, ciphertext)
-    }
-}
+include!("../gen/hpke_contexts.rs");
 
 /// Establishes a PSK-mode sender context before the caller constructs AAD.
 pub fn setup_sender_psk(

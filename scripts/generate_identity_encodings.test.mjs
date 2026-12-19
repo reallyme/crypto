@@ -193,6 +193,19 @@ test("protected digests reject width drift and keep the circuit encoding output-
   assert.throws(() => protectedDigest(changed, modules, "poseidon2"), /incompatible native message/u);
 });
 
+test("HPKE facade and primitive reject reordered record bytes and changed plaintext ownership", () => {
+  for (const suffix of ["SenderSealRequest", "ReceiverOpenRequest", "ReceiverOpenResult"]) {
+    const changed = structuredClone(descriptor);
+    const fields = changed.file.flatMap(file => file.messageType ?? [])
+      .find(type => type.name === "CryptoHpke" + suffix).field;
+    if (fields.length === 2) [fields[0].number, fields[1].number] = [2, 1];
+    else fields[0].type = "TYPE_STRING";
+    for (const target of ["crypto", "hpke"]) {
+      assert.throws(() => hpkeProofs(changed, target), /changed dispatch message/u);
+    }
+  }
+});
+
 test("HPKE protobuf adapters reject changed deterministic inputs and private descriptor fields", () => {
   for (const [message, member] of [
     ["BaseSealConformanceRequest", "aad"],
