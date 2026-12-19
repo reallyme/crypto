@@ -143,7 +143,7 @@ impl Kem for MlKem1024P384 {
         let (decapsulation_key, p384_secret_key) = expand_private_key(&recipient_secret_key.0);
         let ciphertext = Ciphertext::try_from(&encapsulated_key.0[..ML_KEM_CIPHERTEXT_LEN])
             .map_err(|_| hpke::HpkeError::DecapError)?;
-        let mut ml_kem_shared_secret = decapsulation_key.decapsulate(&ciphertext);
+        let ml_kem_shared_secret = Zeroizing::new(decapsulation_key.decapsulate(&ciphertext));
         let p384_encapsulated_key =
             decode_p384_public_key(&encapsulated_key.0[ML_KEM_CIPHERTEXT_LEN..])?;
         let p384_shared_secret = p384::ecdh::diffie_hellman(
@@ -152,12 +152,11 @@ impl Kem for MlKem1024P384 {
         );
         let recipient_p384_public_key = p384_secret_key.public_key().to_sec1_point(false);
         let combined = combine_shared_secret(
-            &ml_kem_shared_secret,
+            ml_kem_shared_secret.as_slice(),
             p384_shared_secret.raw_secret_bytes(),
             &encapsulated_key.0[ML_KEM_CIPHERTEXT_LEN..],
             recipient_p384_public_key.as_bytes(),
         );
-        ml_kem_shared_secret.zeroize();
 
         let mut shared_secret = SharedSecret::<Self>::default();
         shared_secret.0.copy_from_slice(combined.as_slice());
@@ -174,11 +173,11 @@ impl Kem for MlKem1024P384 {
         }
 
         let (ml_kem_public_key, p384_public_key) = decode_public_key(&recipient_public_key.0)?;
-        let mut ml_kem_randomness = B32::default();
-        csprng.fill_bytes(&mut ml_kem_randomness);
-        let (ciphertext, mut ml_kem_shared_secret) =
+        let mut ml_kem_randomness = Zeroizing::new(B32::default());
+        csprng.fill_bytes(ml_kem_randomness.as_mut_slice());
+        let (ciphertext, ml_kem_shared_secret) =
             ml_kem_public_key.encapsulate_deterministic(&ml_kem_randomness);
-        ml_kem_randomness.zeroize();
+        let ml_kem_shared_secret = Zeroizing::new(ml_kem_shared_secret);
 
         let mut p384_randomness = Zeroizing::new([0_u8; P384_SCALAR_LEN]);
         csprng.fill_bytes(p384_randomness.as_mut_slice());
@@ -190,12 +189,11 @@ impl Kem for MlKem1024P384 {
         );
         let recipient_p384_public_key = p384_public_key.to_sec1_point(false);
         let combined = combine_shared_secret(
-            &ml_kem_shared_secret,
+            ml_kem_shared_secret.as_slice(),
             p384_shared_secret.raw_secret_bytes(),
             ephemeral_public_key.as_bytes(),
             recipient_p384_public_key.as_bytes(),
         );
-        ml_kem_shared_secret.zeroize();
 
         let mut encoded = [0_u8; ENCAPSULATED_KEY_LEN];
         encoded[..ML_KEM_CIPHERTEXT_LEN].copy_from_slice(&ciphertext);
@@ -274,10 +272,10 @@ fn scalar_from_candidate(candidate: &[u8; P384_SCALAR_LEN]) -> P384SecretKey {
     // the backend KEM trait cannot return a derivation error. Reducing the same
     // candidate into [1, order) avoids an inherited panic while leaving every
     // conforming execution byte-for-byte unchanged.
-    let mut field_bytes = FieldBytes::default();
+    let mut field_bytes = Zeroizing::new(FieldBytes::default());
     field_bytes.copy_from_slice(candidate);
-    let scalar = NonZeroScalar::reduce_nonzero(&field_bytes);
-    P384SecretKey::from(scalar)
+    let scalar = Zeroizing::new(NonZeroScalar::reduce_nonzero(&*field_bytes));
+    P384SecretKey::from(*scalar)
 }
 
 fn combine_shared_secret(

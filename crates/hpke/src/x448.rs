@@ -42,38 +42,42 @@ impl DhGroup for X448Group {
     const PRIVATE_KEY_LEN: usize = X448_PRIVATE_KEY_LEN;
 
     fn derive_private_key(input_key_material: &[u8]) -> Self::PrivateKey {
-        let mut extract = HkdfExtract::<Sha512>::new(Some(&[]));
-        extract.input_ikm(VERSION_LABEL);
-        extract.input_ikm(KEM_SUITE_ID);
-        extract.input_ikm(DERIVE_LABEL);
-        extract.input_ikm(input_key_material);
-        let (mut prk, hkdf) = extract.finalize();
+        crypto_core::with_sensitive_stack(|| {
+            let mut extract = HkdfExtract::<Sha512>::new(Some(&[]));
+            extract.input_ikm(VERSION_LABEL);
+            extract.input_ikm(KEM_SUITE_ID);
+            extract.input_ikm(DERIVE_LABEL);
+            extract.input_ikm(input_key_material);
+            let (mut prk, hkdf) = extract.finalize();
 
-        let mut private_key = [0_u8; X448_PRIVATE_KEY_LEN];
-        let expanded = hkdf.expand_multi_info(
-            &[
-                &PRIVATE_KEY_LEN_U16,
-                VERSION_LABEL,
-                KEM_SUITE_ID,
-                PRIVATE_KEY_LABEL,
-                &[],
-            ],
-            &mut private_key,
-        );
-        prk.zeroize();
-        if expanded.is_err() {
-            private_key.zeroize();
-        }
-        let normalized = X448PrivateKey::from_array(private_key);
-        private_key.copy_from_slice(normalized.as_bytes());
-        Zeroizing::new(private_key)
+            let mut private_key = Zeroizing::new([0_u8; X448_PRIVATE_KEY_LEN]);
+            let expanded = hkdf.expand_multi_info(
+                &[
+                    &PRIVATE_KEY_LEN_U16,
+                    VERSION_LABEL,
+                    KEM_SUITE_ID,
+                    PRIVATE_KEY_LABEL,
+                    &[],
+                ],
+                private_key.as_mut_slice(),
+            );
+            prk.zeroize();
+            if expanded.is_err() {
+                private_key.zeroize();
+            }
+            // RFC 9180 §7.1.3 returns the raw LabeledExpand scalar bytes;
+            // RFC 7748 clamping occurs only inside the X448 scalar ladder.
+            private_key
+        })
     }
 
     fn private_key_from_bytes(encoded: &[u8]) -> Result<Self::PrivateKey, hpke::HpkeError> {
-        let bytes = <[u8; X448_PRIVATE_KEY_LEN]>::try_from(encoded)
-            .map_err(|_| hpke::HpkeError::ValidationError)?;
-        let normalized = X448PrivateKey::from_array(bytes);
-        Ok(Zeroizing::new(*normalized.as_bytes()))
+        if encoded.len() != X448_PRIVATE_KEY_LEN {
+            return Err(hpke::HpkeError::ValidationError);
+        }
+        let mut private_key = Zeroizing::new([0_u8; X448_PRIVATE_KEY_LEN]);
+        private_key.copy_from_slice(encoded);
+        Ok(private_key)
     }
 
     fn write_private_key(private_key: &Self::PrivateKey, output: &mut [u8]) {
@@ -89,8 +93,10 @@ impl DhGroup for X448Group {
     }
 
     fn public_key_from_private(private_key: &Self::PrivateKey) -> Self::PublicKey {
-        let private_key = X448PrivateKey::from_array(**private_key);
-        X448PublicKey::from(&private_key)
+        crypto_core::with_sensitive_stack(|| {
+            let private_key = X448PrivateKey::from_array_ref(private_key);
+            X448PublicKey::from(&private_key)
+        })
     }
 
     fn private_keys_equal(left: &Self::PrivateKey, right: &Self::PrivateKey) -> Choice {
@@ -101,9 +107,11 @@ impl DhGroup for X448Group {
         private_key: &Self::PrivateKey,
         public_key: &Self::PublicKey,
     ) -> Result<Self::RawSharedSecret, hpke::HpkeError> {
-        let private_key = X448PrivateKey::from_array(**private_key);
-        derive_x448_shared_secret(&private_key, *public_key)
-            .map_err(|_| hpke::HpkeError::EncapError)
+        crypto_core::with_sensitive_stack(|| {
+            let private_key = X448PrivateKey::from_array_ref(private_key);
+            derive_x448_shared_secret(&private_key, *public_key)
+                .map_err(|_| hpke::HpkeError::EncapError)
+        })
     }
 
     fn shared_secret_bytes(secret: &Self::RawSharedSecret) -> &[u8] {

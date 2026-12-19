@@ -113,6 +113,15 @@ fn x448_aes256gcm_matches_rfc9180_vector() {
     assert_eq!(recipient.private_key(), expected_private_key);
     assert_eq!(recipient.public_key, expected_public_key);
 
+    // RFC 9180 Appendix A.2 ephemeral keypair: skEm is NOT clamped by DeriveKeyPair.
+    let expected_ephemeral_private_key = decode(concat!(
+        "9abfbdf9132c22e95f4d25dc6ae16ca1269d3692e75f32e3aeecd4ae",
+        "e7cb8edb4e26da9422afb940c42caf388a1d1215b405795a28d43a60"
+    ));
+    let ephemeral = derive_keypair(suite, &ephemeral_ikm).expect("ephemeral derivation succeeds");
+    assert_eq!(ephemeral.private_key(), expected_ephemeral_private_key);
+    assert_eq!(ephemeral.public_key, expected_encapsulation);
+
     let sealed = seal_base_derand(&HpkeDerandSealRequest {
         suite,
         recipient_public_key: &recipient.public_key,
