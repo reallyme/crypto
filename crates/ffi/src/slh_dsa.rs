@@ -10,17 +10,10 @@ use crate::status::{
 use crypto_core::{convert::slh_dsa_algorithm_from_proto, CryptoError};
 use zeroize::Zeroizing;
 
-/// Length in bytes of each FIPS 205 keygen seed component for SHA2-128s (16).
-pub use crypto_core::contract_constants::slh_dsa::SLH_DSA_SHA2_128S_KEYGEN_SEED_LEN;
-/// Length in bytes of an SLH-DSA-SHA2-128s public key (32).
-pub use crypto_core::contract_constants::slh_dsa::SLH_DSA_SHA2_128S_PUBLIC_KEY_LEN;
-/// Length in bytes of an SLH-DSA-SHA2-128s serialized secret key (64).
-pub use crypto_core::contract_constants::slh_dsa::SLH_DSA_SHA2_128S_SECRET_KEY_LEN;
-/// Length in bytes of an SLH-DSA-SHA2-128s detached signature (7856).
-pub use crypto_core::contract_constants::slh_dsa::SLH_DSA_SHA2_128S_SIGNATURE_LEN;
 const SLH_DSA_KEYGEN_SEED_PART_COUNT: usize =
     crypto_core::contract_constants::slh_dsa::SLH_DSA_KEYGEN_SEED_PART_COUNT;
 
+include!("gen/slh_dsa_widths.rs");
 include!("gen/slh_dsa.rs");
 
 unsafe fn slh_dsa_generate_keypair(

@@ -8,15 +8,7 @@ use crate::status::{CryptoStatus, CRYPTO_INVALID_KEY, CRYPTO_INVALID_SIGNATURE, 
 use crypto_core::Algorithm;
 use reallyme_crypto::operations::key_encoding;
 
-/// Length in bytes of a secp256k1 compact (r‖s) ECDSA signature (64).
-pub use crypto_core::contract_constants::secp256k1::SECP256K1_ECDSA_JOSE_SIGNATURE_LEN as SECP256K1_SIGNATURE_LEN;
-/// Length in bytes of a SEC1 compressed secp256k1 public key (33).
-pub use crypto_core::contract_constants::secp256k1::SECP256K1_PUBLIC_KEY_COMPRESSED_LEN;
-/// Length in bytes of a secp256k1 secret key (32).
-pub use crypto_core::contract_constants::secp256k1::SECP256K1_SECRET_KEY_LEN;
-/// Length in bytes of a SEC1 uncompressed secp256k1 public key (65).
-pub use crypto_core::contract_constants::secp256k1::SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN as SECP256K1_PUBLIC_KEY_UNCOMPRESSED_LEN;
-
+include!("gen/secp256k1_widths.rs");
 include!("gen/secp256k1.rs");
 
 unsafe fn verify(

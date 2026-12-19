@@ -6,13 +6,7 @@ use crate::pointer::{read_slice, validate_disjoint_output_pair, write_fixed_pair
 use crate::status::{CryptoStatus, CRYPTO_INTERNAL_ERROR, CRYPTO_INVALID_KEY, CRYPTO_OK};
 use crypto_core::Algorithm;
 
-/// Length in bytes of an X25519 secret key (32).
-pub use crypto_core::contract_constants::x25519::X25519_PRIVATE_KEY_LEN as X25519_SECRET_KEY_LEN;
-/// Length in bytes of an X25519 public key (32).
-pub use crypto_core::contract_constants::x25519::X25519_PUBLIC_KEY_LEN;
-/// Length in bytes of an X25519 shared secret (32).
-pub use crypto_core::contract_constants::x25519::X25519_SHARED_SECRET_LEN;
-
+include!("gen/x25519_widths.rs");
 include!("gen/x25519.rs");
 
 unsafe fn generate(

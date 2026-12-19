@@ -7,12 +7,8 @@ use crate::pointer::{read_slice, write_fixed};
 use crate::status::{CryptoStatus, CRYPTO_INVALID_ARGUMENT};
 use crypto_core::MacAlgorithm;
 
+include!("gen/hmac_widths.rs");
 include!("gen/hmac.rs");
-
-/// Length in bytes of an HMAC-SHA-256 tag (32).
-pub use reallyme_crypto::hmac::HMAC_SHA256_TAG_LENGTH as HMAC_SHA256_TAG_LEN;
-/// Length in bytes of an HMAC-SHA-512 tag (64).
-pub use reallyme_crypto::hmac::HMAC_SHA512_TAG_LENGTH as HMAC_SHA512_TAG_LEN;
 
 // Both ABI paths must register the key and message before handling the tag.
 // Keep their borrows scoped to the operation and its panic guard.

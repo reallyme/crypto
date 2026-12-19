@@ -473,7 +473,8 @@ export function nativeBufferBindings(document, lane, registry = []) {
       const lines = [...header];
       for (const {symbol, source} of fields) {
         lines.push("/// C ABI " + (source.endsWith("_ITERATIONS") ? "iteration limit." : "size in bytes."),
-          "pub use crypto_core::contract_constants::" + module + "::" + source + " as " + symbol + ";");
+          "pub use crypto_core::contract_constants::" + module + "::" + source +
+            (source === symbol ? "" : " as " + symbol) + ";");
       }
       files.set(module + "_widths.rs", format(lines));
     }

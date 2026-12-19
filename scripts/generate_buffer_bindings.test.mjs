@@ -46,7 +46,7 @@ test("C buffer sizes and iteration limits match the registered Rust fields", () 
   const header = readFileSync(new URL("crates/ffi/abi/reallyme_crypto_ffi.h", cwd), "utf8");
   const macros = [...header.matchAll(/^#define RM_CRYPTO_(\w+)\s+(.+)$/gmu)];
   const fields = [...abiWidths(document).values()].flat();
-  assert.equal(fields.length, 38);
+  assert.equal(fields.length, 54);
   for (const {symbol, value} of fields) {
     assert.deepEqual(macros.filter(match => match[1] === symbol).map(match => match[2]), [String(value)], symbol);
   }

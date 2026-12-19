@@ -330,5 +330,27 @@ export function abiWidths(metadata) {
     }
     emit("pbkdf2", "PBKDF2_ITERATIONS_" + bound, "PBKDF2_" + (bound === "MIN" ? "MODERN_MIN" : bound) + "_ITERATIONS");
   }
+  // Preserve the C header's field names while resolving each size from its
+  // primitive. Compact ECDSA uses the fixed JOSE encoding, never DER.
+  emit("ed25519", "ED25519_PUBLIC_KEY_LEN", "PUBLIC_KEY_LENGTH");
+  emit("ed25519", "ED25519_SIGNATURE_LEN", "ED25519_SIGNATURE_LENGTH");
+  emit("secp256k1", "SECP256K1_SIGNATURE_LEN", "SECP256K1_ECDSA_JOSE_SIGNATURE_LEN");
+  emit("secp256k1", "SECP256K1_PUBLIC_KEY_UNCOMPRESSED_LEN", "SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN");
+  emit("x25519", "X25519_SECRET_KEY_LEN", "X25519_PRIVATE_KEY_LEN");
+  for (const digest of ["SHA256", "SHA512"]) {
+    const tag = "HMAC_" + digest + "_TAG";
+    emit("hmac", tag + "_LEN", tag + "_LENGTH");
+  }
+  for (const [module, prefix, fields] of [
+    ["ed25519", "ED25519", ["SECRET_KEY"]],
+    ["secp256k1", "SECP256K1", ["SECRET_KEY", "PUBLIC_KEY_COMPRESSED"]],
+    ["x25519", "X25519", ["PUBLIC_KEY", "SHARED_SECRET"]],
+    ["slh_dsa", "SLH_DSA_SHA2_128S", ["KEYGEN_SEED", "PUBLIC_KEY", "SECRET_KEY", "SIGNATURE"]],
+  ]) {
+    for (const field of fields) {
+      const name = prefix + "_" + field + "_LEN";
+      emit(module, name, name);
+    }
+  }
   return outputs;
 }

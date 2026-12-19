@@ -196,6 +196,16 @@ fn ffi_width_aliases_preserve_the_reviewed_abi_dimensions() {
     );
     assert_eq!(crypto_ffi::p256::P256_SHARED_SECRET_LEN, 32);
     assert_eq!(
+        crypto_ffi::hmac::HMAC_SHA256_TAG_LEN,
+        contract_constants::hmac::HMAC_SHA256_TAG_LENGTH
+    );
+    assert_eq!(crypto_ffi::hmac::HMAC_SHA256_TAG_LEN, 32);
+    assert_eq!(
+        crypto_ffi::hmac::HMAC_SHA512_TAG_LEN,
+        contract_constants::hmac::HMAC_SHA512_TAG_LENGTH
+    );
+    assert_eq!(crypto_ffi::hmac::HMAC_SHA512_TAG_LEN, 64);
+    assert_eq!(
         crypto_ffi::secp256k1::SECP256K1_SECRET_KEY_LEN,
         contract_constants::secp256k1::SECP256K1_SECRET_KEY_LEN
     );
