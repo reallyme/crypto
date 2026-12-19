@@ -25,7 +25,7 @@ pub fn encode_secp256k1_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoE
 }
 /// Validate the BIP-340 x-only key and return an owned copy.
 pub fn encode_bip340_schnorr_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    super::schnorr_encode::validate_bip340_public_key(public_key)?;
+    super::schnorr_encode::parse_bip340_public_key(public_key)?;
     copy_encoding(public_key)
 }
 /// Check compressed SEC1 shape only (no curve point parsing) and return an owned copy.
@@ -34,7 +34,7 @@ pub fn decode_secp256k1_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoE
 }
 /// Validate the BIP-340 x-only key and return an owned copy.
 pub fn decode_bip340_schnorr_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    super::schnorr_encode::validate_bip340_public_key(public_key)?;
+    super::schnorr_encode::parse_bip340_public_key(public_key)?;
     copy_encoding(public_key)
 }
 /// Parse a compressed SEC1 point and return its affine coordinates.

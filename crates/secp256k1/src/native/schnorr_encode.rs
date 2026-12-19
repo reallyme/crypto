@@ -18,10 +18,9 @@ pub(super) fn derive_public_key(
     Ok(signing_key.verifying_key().to_bytes().into())
 }
 
-pub(super) fn validate_bip340_public_key(public_key: &[u8]) -> Result<(), CryptoError> {
+pub(super) fn parse_bip340_public_key(public_key: &[u8]) -> Result<VerifyingKey, CryptoError> {
     if public_key.len() != BIP340_SCHNORR_PUBLIC_KEY_LEN {
         return Err(CryptoError::PRIMITIVE_INVALID_KEY);
     }
-    VerifyingKey::from_slice(public_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    Ok(())
+    VerifyingKey::from_slice(public_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)
 }

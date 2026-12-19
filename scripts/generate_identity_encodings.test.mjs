@@ -4,6 +4,9 @@
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { bip340Operations, bip340Provider } from "./generate_bip340_bindings.mjs";
+import { bufferProjections } from "./generate_buffer_bindings.mjs";
+import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
@@ -29,5 +32,22 @@ test("wire identities reject drift in each provider width", () => {
     const module = modules.find(item => item.nativeModule === provider);
     module.constants.find(item => item.nativeName === width).unsignedValue = "31";
     assert.throws(() => identityEncodings(descriptor, changed, provider), /inconsistent public key width/u);
+  }
+});
+
+test("BIP-340 preserves native argument order and rejects changes to fixed widths", () => {
+  const views = bufferProjections(descriptor);
+  const native = bip340Operations(views);
+  assert.deepEqual(views.bipInputs, ["message32", "secret_key", "aux_rand32"]);
+  assert.deepEqual(native.sign.inputs, ["secret_key", "message32", "aux_rand32"]);
+  assert.deepEqual(native.verify.inputs, ["signature", "message32", "public_key_xonly"]);
+  for (const width of ["SECP256K1_SECRET_KEY_LEN", "BIP340_SCHNORR_MESSAGE_LEN",
+    "BIP340_SCHNORR_AUX_RAND_LEN", "BIP340_SCHNORR_SIGNATURE_LEN", "BIP340_SCHNORR_PUBLIC_KEY_LEN"]) {
+    const changed = structuredClone(descriptor);
+    const modules = changed.file.flatMap(file => file.options?.["[reallyme.crypto.contract.v1.constant_registry]"]?.modules ?? []);
+    const module = modules.find(item => item.nativeModule === "secp256k1");
+    module.constants.find(item => item.nativeName === width).unsignedValue = "31";
+    const metadata = parseContractConstantsDescriptor(changed);
+    assert.throws(() => bip340Provider(views, metadata.modules), /invalid BIP-340 width/u);
   }
 });

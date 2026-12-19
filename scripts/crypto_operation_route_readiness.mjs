@@ -785,7 +785,8 @@ export const assertMacSemanticOwnership = ({
     ["crates/crypto/src/gen/hmac_facade.rs", "crate::operations::mac::verify_tag(algorithm, key, message, expected_tag)"],
     ["crates/crypto/src/operation_contract/operations.rs", "crate::operations::mac::authenticate"],
     ["crates/crypto/src/operation_contract/operations.rs", "crate::operations::mac::verify"],
-    ["crates/ffi/src/hmac.rs", "reallyme_crypto::hmac"],
+    ["crates/ffi/src/hmac.rs", "reallyme_crypto::operations::mac::authenticate(suite, key, message)"],
+    ["crates/ffi/src/hmac.rs", "reallyme_crypto::operations::mac::verify(suite, key, message, tag)"],
   ];
 
   for (const [path, required] of requiredRoutes) {
@@ -1331,12 +1332,15 @@ export const assertSignatureSemanticOwnership = ({
     fail("Swift secp256k1 must regression-test accepted-candidate cleanup after derivation failure");
   }
 
-  for (const [path, forbidden] of [
-    ["packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift", "ReallyMeSignatureKeyPair: Equatable"],
-    ["packages/swift/Sources/ReallyMeCrypto/P256SecureEnclaveEcdsa.swift", "ReallyMeSignatureHandleKeyPair: Equatable"],
-    ["packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/FacadeProtoModels.swift", "ReallyMeSignatureKeyPairProtoValue: Equatable"],
+  const models = "packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift";
+  for (const [path, name] of [
+    [models, "ReallyMeSignatureKeyPair"],
+    [models, "ReallyMeSignatureHandleKeyPair"],
+    ["packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/FacadeProtoModels.swift", "ReallyMeSignatureKeyPairProtoValue"],
   ]) {
-    if (readText(path).includes(forbidden)) {
+    const source = readText(path);
+    const declaration = source.split("public struct " + name + ":")[1]?.split("{")[0];
+    if (!declaration || /\b(?:Equatable|Hashable|Comparable)\b/u.test(declaration)) {
       fail(`${path} must not expose variable-time synthesized equality for signature key material`);
     }
   }
@@ -1352,11 +1356,12 @@ export const assertBip340SemanticOwnership = ({
     ["crates/crypto/src/operations/signature.rs", "derive_bip340_public_key"],
     ["crates/crypto/src/operations/signature.rs", "sign_bip340"],
     ["crates/crypto/src/operations/signature.rs", "verify_bip340"],
-    ["crates/crypto/src/secp256k1.rs", "pub use crate::operations::signature::sign_bip340 as sign_bip340_schnorr;"],
-    ["crates/crypto/src/secp256k1.rs", "pub use crate::operations::signature::verify_bip340 as verify_bip340_schnorr;"],
-    ["crates/crypto/src/secp256k1.rs", "pub use crate::operations::signature::derive_bip340_public_key as derive_bip340_schnorr_public_key;"],
-    ["crates/crypto/src/secp256k1.rs", "crate::operations::signature::generate_bip340_key_pair"],
-    ["crates/crypto/src/secp256k1.rs", "crate::operations::signature::derive_bip340_key_pair"],
+    ["crates/crypto/src/secp256k1.rs", 'include!("gen/secp256k1_facade.rs");'],
+    ["crates/crypto/src/gen/secp256k1_facade.rs", "pub use crate::operations::signature::sign_bip340 as sign_bip340_schnorr;"],
+    ["crates/crypto/src/gen/secp256k1_facade.rs", "pub use crate::operations::signature::verify_bip340 as verify_bip340_schnorr;"],
+    ["crates/crypto/src/gen/secp256k1_facade.rs", "pub use crate::operations::signature::derive_bip340_public_key as derive_bip340_schnorr_public_key;"],
+    ["crates/crypto/src/gen/secp256k1_facade.rs", "crate::operations::signature::generate_bip340_key_pair"],
+    ["crates/crypto/src/gen/secp256k1_facade.rs", "crate::operations::signature::derive_bip340_key_pair"],
     ["crates/crypto/src/operation_contract/request_signature.rs", "process_bip340_schnorr_sign_request"],
     ["crates/crypto/src/operation_contract/signature.rs", "process_bip340_schnorr_sign"],
     ["crates/crypto/src/operation_contract/signature.rs", "crate::operations::signature::sign_bip340"],
@@ -1373,7 +1378,7 @@ export const assertBip340SemanticOwnership = ({
     }
   }
 
-  const rootSecp256k1 = readText("crates/crypto/src/secp256k1.rs");
+  const rootSecp256k1 = readText("crates/crypto/src/secp256k1.rs") + readText("crates/crypto/src/gen/secp256k1_facade.rs");
   for (const forbidden of [
     "sign_bip340_schnorr,",
     "verify_bip340_schnorr,",
@@ -1639,8 +1644,19 @@ export const assertKeyAgreementSemanticOwnership = ({
 
   const swiftEcdh = readText("packages/swift/Sources/ReallyMeCrypto/P256SecureEnclaveEcdh.swift");
   const swiftEcdsa = readText("packages/swift/Sources/ReallyMeCrypto/P256SecureEnclaveEcdsa.swift");
-  if (!swiftEcdsa.includes("storageTagPrefix + Array(SHA256.hash") ||
-      !swiftEcdh.includes("storageTagPrefix + Array(SHA256.hash")) {
+  const swiftCodec = readText("packages/swift/Sources/ReallyMeCrypto/SecureEnclaveHandleCodec.swift");
+  const swiftModels = readText("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift");
+  // The generator rejects overlapping namespaces. Both providers must bind
+  // their own namespace to the codec and use it for persistent storage.
+  const usesPurpose = (purpose, source) => {
+    const block = swiftModels.split("extension ReallyMeP256SecureEnclave" + purpose + " {")
+      .slice(1).map(part => part.split("\n}")[0]);
+    return block.some(part => part.includes("static let handleCodec = SecureEnclaveHandleCodec(") &&
+      part.includes("prefix: handlePrefix, tagLengths: minTagLength...maxTagLength, storagePrefix: storageTagPrefix")) &&
+      source.includes("handleCodec.storageTag(for: tag)");
+  };
+  if (!swiftCodec.includes("storagePrefix + Array(SHA256.hash(data: Data(tag)))") ||
+      !usesPurpose("Ecdsa", swiftEcdsa) || !usesPurpose("Ecdh", swiftEcdh)) {
     fail("Swift Secure Enclave signing and ECDH must use purpose-separated Keychain tags");
   }
   if (!swiftEcdsa.includes("lifecycleLock") || !swiftEcdh.includes("lifecycleLock")) {

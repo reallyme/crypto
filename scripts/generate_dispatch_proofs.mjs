@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { bip340Operations } from "./generate_bip340_bindings.mjs";
 import { format, header } from "./generate_rust_views.mjs";
 
 export function contract(document) {
@@ -433,13 +434,14 @@ export function operationProofs(views, document) {
   }
   files.set("rsa_verification.rs", format(rsa));
   const derived = views.signature.generate_keypair_from_seed;
+  const bip340 = bip340Operations(views);
   module("signature", "Algorithm", ["sign", views.signature.sign], ["verify", views.signature.verify],
     ["generate_bip340_key_pair", views.signature.generate_keypair, "SignatureKeyPair", fixed],
     ["derive_bip340_key_pair", views.signature.generate_keypair_from_seed, "SignatureKeyPair", fixed],
     ["derive_bip340_public_key", {inputs: derived.inputs, outputs: derived.outputs.filter(name => name === "public_key")}, undefined, fixed],
     ["verify_ecdsa_digest_der", verification.digest, undefined, fixed],
-    ["sign_bip340", {inputs: views.bipInputs, outputs: views.signature.sign.outputs}, undefined, fixed],
-    ["verify_bip340", views.signature.verify, undefined, fixed],
+    ["sign_bip340", bip340.sign, undefined, fixed],
+    ["verify_bip340", bip340.verify, undefined, fixed],
     ["normalize_p256_ecdsa_der_low_s", views.normalize, "Vec<u8>", p256],
     ["normalize_p256_ecdsa_jose_low_s", views.normalize, "[u8; crypto_p256::P256_ECDSA_JOSE_SIGNATURE_LEN]", p256]);
   module("key_agreement", "Algorithm", ["derive_shared_secret", views.agreement]);

@@ -70,9 +70,14 @@ pub fn generate_bip340_key_pair() -> GenerateBip340KeyPairResult {
 pub fn derive_bip340_key_pair(secret_key: &[u8]) -> DeriveBip340KeyPairResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureKeyDerivation);
     let public_key = derive_bip340_public_key(secret_key)?;
+    let mut owned = Zeroizing::new(Vec::new());
+    owned
+        .try_reserve_exact(secret_key.len())
+        .map_err(|_| OperationError::BACKEND_INTERNAL)?;
+    owned.extend_from_slice(secret_key);
     Ok(SignatureKeyPair {
         public_key,
-        secret_key: Zeroizing::new(secret_key.to_vec()),
+        secret_key: owned,
     })
 }
 

@@ -320,19 +320,16 @@ assert.throws(
   /must keep compile-checked examples in a separate README or documentation file/,
 );
 
-assert.throws(
-  () => assertMacSemanticOwnership({
-    readText: withSourceMutation(
-      "crates/ffi/src/hmac.rs",
-      (source) => source.replace(
-        "reallyme_crypto::hmac",
-        "crypto_hmac",
-      ),
-    ),
-    fail,
-  }),
-  /must route MAC behavior|retains direct MAC primitive semantics/,
-);
+for (const method of ["authenticate", "verify"]) {
+  assert.throws(
+    () => assertMacSemanticOwnership({
+      readText: withSourceMutation("crates/ffi/src/hmac.rs", source =>
+        source.replace(`reallyme_crypto::operations::mac::${method}`, `crypto_hmac::${method}`)),
+      fail,
+    }),
+    /must route MAC behavior|retains direct MAC primitive semantics/,
+  );
+}
 
 assert.throws(
   () => assertMacSemanticOwnership({
@@ -602,10 +599,10 @@ assert.throws(
 assert.throws(
   () => assertSignatureSemanticOwnership({
     readText: withSourceMutation(
-      "packages/swift/Sources/ReallyMeCrypto/P256SecureEnclaveEcdsa.swift",
+      "packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift",
       (source) => source.replace(
         "ReallyMeSignatureHandleKeyPair: Sendable",
-        "ReallyMeSignatureHandleKeyPair: Equatable, Sendable",
+        "ReallyMeSignatureHandleKeyPair: Sendable, Equatable",
       ),
     ),
     fail,
@@ -738,6 +735,19 @@ assert.throws(
   }),
   /must route key-agreement behavior|retains direct key-agreement semantics/,
 );
+
+for (const [file, token] of [
+  ["SecureEnclaveHandleCodec", "storagePrefix + "],
+  ["gen/CryptoFacadeModels", "storagePrefix: storageTagPrefix"],
+  ["P256SecureEnclaveEcdsa", "handleCodec.storageTag(for: tag)"],
+  ["P256SecureEnclaveEcdh", "handleCodec.storageTag(for: tag)"],
+]) {
+  assert.throws(() => assertKeyAgreementSemanticOwnership({
+    readText: withSourceMutation(`packages/swift/Sources/ReallyMeCrypto/${file}.swift`,
+      source => source.replaceAll(token, "tag")),
+    fail,
+  }), /purpose-separated Keychain tags/);
+}
 
 assert.throws(
   () => assertKeyAgreementSemanticOwnership({

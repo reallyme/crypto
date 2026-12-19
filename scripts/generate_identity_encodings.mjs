@@ -49,7 +49,7 @@ export function identityEncodings(document, metadata, provider) {
     if (!secp) continue;
     lines.push("/// Validate the BIP-340 x-only key and return an owned copy.",
       "pub fn " + action + "_bip340_schnorr_public_key(" + input + ": &[u8]) -> Result<Vec<u8>, CryptoError> {",
-      "super::schnorr_encode::validate_bip340_public_key(" + input + ")?;",
+      "super::schnorr_encode::parse_bip340_public_key(" + input + ")?;",
       "copy_encoding(" + input + ") }");
   }
   if (secp) {

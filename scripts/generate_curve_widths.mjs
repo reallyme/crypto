@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { bip340Facade } from "./generate_bip340_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { contract } from "./generate_dispatch_proofs.mjs";
 import { bufferProjections } from "./generate_buffer_bindings.mjs";
@@ -356,6 +357,7 @@ export function primeFacades(document, metadata) {
       route("derive_shared_secret", agreement, agree, agree, "Zeroizing<Vec<u8>>",
         "Derive the raw " + name + " ECDH shared secret in a clearing owner.");
     }
+    if (key === "SECP256K1") lines.push(...bip340Facade(signature));
     files.set(id + "_facade.rs", format(lines));
   }
   return files;

@@ -20,21 +20,3 @@ pub use crypto_secp256k1::{
 };
 
 include!("gen/secp256k1_facade.rs");
-
-pub use crate::operations::signature::derive_bip340_public_key as derive_bip340_schnorr_public_key;
-pub use crate::operations::signature::sign_bip340 as sign_bip340_schnorr;
-pub use crate::operations::signature::verify_bip340 as verify_bip340_schnorr;
-
-/// Generate a BIP-340 keypair with a canonical x-only public key.
-pub fn generate_bip340_schnorr_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    crate::operations::signature::generate_bip340_key_pair()
-        .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}
-
-/// Reconstruct a BIP-340 keypair from a validated secp256k1 secret scalar.
-pub fn generate_bip340_schnorr_keypair_from_secret_key(
-    secret_key: &[u8],
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    crate::operations::signature::derive_bip340_key_pair(secret_key)
-        .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}

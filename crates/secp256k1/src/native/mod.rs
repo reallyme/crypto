@@ -5,9 +5,8 @@
 mod encoding;
 mod key_agreement;
 mod keypair;
+mod schnorr;
 mod schnorr_encode;
-mod schnorr_sign;
-mod schnorr_verify;
 mod sign;
 mod verify;
 
@@ -20,7 +19,6 @@ pub use encoding::{
 };
 pub use key_agreement::{derive_secp256k1_shared_secret, Secp256k1SharedSecret};
 pub use keypair::{generate_secp256k1_keypair_from_secret_key, try_generate_secp256k1_keypair};
-pub use schnorr_sign::sign_bip340_schnorr;
-pub use schnorr_verify::verify_bip340_schnorr;
+pub use schnorr::{sign_bip340_schnorr, verify_bip340_schnorr};
 pub use sign::sign_secp256k1;
 pub use verify::verify_secp256k1;

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { bip340Provider } from "./generate_bip340_bindings.mjs";
 import { p256Containers } from "./generate_prime_agreement.mjs";
 import { nativeSignatures, responseSignatures } from "./generate_transport_bindings.mjs";
 import { hkdfMaterial } from "./generate_hkdf_views.mjs";
@@ -283,6 +284,10 @@ export function requestViews(document, pkg) {
   const identities = ["ed25519", "x25519", "secp256k1"].filter(target => !pkg || pkg === target);
   if (selectors.length || transforms.length || curves.length || identities.length || pkg === "crypto/core") {
     const metadata = sdkMetadata();
+    if (identities.includes("secp256k1")) {
+      generatedFiles.set(outputRoot("secp256k1") + "schnorr.rs",
+        bip340Provider(bufferProjections(document), parseContractConstantsDescriptor(metadata).modules));
+    }
     for (const provider of identities) {
       generatedFiles.set(outputRoot(provider) + "encoding.rs", identityEncodings(document, metadata, provider));
     }

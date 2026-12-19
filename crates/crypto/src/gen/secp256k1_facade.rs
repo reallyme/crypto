@@ -28,3 +28,18 @@ pub fn verify_secp256k1(
 ) -> Result<(), CryptoError> {
     crate::operations::signature::verify(Algorithm::Secp256k1, public_key, message, signature)
 }
+pub use crate::operations::signature::derive_bip340_public_key as derive_bip340_schnorr_public_key;
+pub use crate::operations::signature::sign_bip340 as sign_bip340_schnorr;
+pub use crate::operations::signature::verify_bip340 as verify_bip340_schnorr;
+/// Generate a BIP-340 keypair with an x-only public key.
+pub fn generate_bip340_schnorr_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
+    crate::operations::signature::generate_bip340_key_pair()
+        .map(|pair| (pair.public_key, pair.secret_key))
+}
+/// Reconstruct a BIP-340 keypair with an x-only public key.
+pub fn generate_bip340_schnorr_keypair_from_secret_key(
+    secret_key: &[u8],
+) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
+    crate::operations::signature::derive_bip340_key_pair(secret_key)
+        .map(|pair| (pair.public_key, pair.secret_key))
+}

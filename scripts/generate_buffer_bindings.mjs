@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { bip340Operations } from "./generate_bip340_bindings.mjs";
 import { swiftBufferBindings, transportBindings } from "./generate_transport_bindings.mjs";
 import { compareAbi } from "./generate_compare_views.mjs";
 import { randomBindings } from "./generate_random_views.mjs";
@@ -454,11 +455,10 @@ export function nativeBufferBindings(document, lane, registry = []) {
   const emit = emitter("BIP340_SCHNORR", bip, swift);
   const derive = views.signature.generate_keypair_from_seed;
   emit("derive_public_key", {...derive, outputs: derive.outputs.slice(0, 1)}, "bip340_schnorr::derive_public_key", []);
-  // The ABI places the secret key first. The wire request starts with the message.
-  const [message, secret, randomness] = views.bipInputs;
-  emit("sign", {...views.signature.sign, inputs: [secret, message, randomness]}, "bip340_schnorr::sign", []);
-  const xOnly = "public_key_xonly";
-  emit("verify", {...views.signature.verify, inputs: ["signature", message, xOnly]}, "bip340_schnorr::verify", []);
+  const operations = bip340Operations(views);
+  emit("sign", operations.sign, "bip340_schnorr::sign", []);
+  emit("verify", operations.verify, "bip340_schnorr::verify", []);
+  const xOnly = operations.verify.inputs[2];
   for (const action of ["encode", "decode"]) {
     emit(action + "_public_key", {...views.formatKey, inputs: [xOnly]}, "curve_buffers::convert_public_key",
       ["reallyme_crypto::operations::key_encoding::" + action + "_bip340_schnorr_public_key"], false);
