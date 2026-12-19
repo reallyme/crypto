@@ -11,7 +11,7 @@ use crypto_hpke::{
 };
 use zeroize::ZeroizeOnDrop;
 
-use crate::operations::OperationError;
+use crate::operations::CryptoError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
 /// Minimum IKM length accepted by raw and serialized HPKE boundaries.
@@ -23,7 +23,7 @@ pub use crypto_core::contract_constants::operation_hpke::HPKE_OPERATION_MIN_INPU
 include!("../gen/hpke_signatures.rs");
 
 /// Generates a recipient keypair for the selected HPKE KEM.
-pub fn keygen(suite: HpkeSuite) -> Result<HpkeKeyPair, OperationError> {
+pub fn keygen(suite: HpkeSuite) -> Result<HpkeKeyPair, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeKeyGeneration);
     crypto_hpke::keygen(suite)
 }
@@ -32,7 +32,7 @@ pub fn keygen(suite: HpkeSuite) -> Result<HpkeKeyPair, OperationError> {
 pub fn derive_keypair(
     suite: HpkeSuite,
     input_key_material: &[u8],
-) -> Result<HpkeKeyPair, OperationError> {
+) -> Result<HpkeKeyPair, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeKeyDerivation);
     crypto_hpke::derive_keypair(suite, input_key_material)
 }
@@ -44,10 +44,10 @@ pub fn derive_keypair(
 pub fn derive_keypair_from_ikm(
     suite: HpkeSuite,
     input_key_material: &[u8],
-) -> Result<HpkeKeyPair, OperationError> {
+) -> Result<HpkeKeyPair, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeKeyDerivation);
     if input_key_material.len() < HPKE_OPERATION_MIN_INPUT_KEY_MATERIAL_LEN {
-        return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH);
+        return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
     }
     crypto_hpke::derive_keypair_from_ikm(suite, input_key_material)
 }
@@ -59,7 +59,7 @@ include!("../gen/hpke_contexts.rs");
 /// Establishes a PSK-mode sender context before the caller constructs AAD.
 pub fn setup_sender_psk(
     request: &crypto_hpke::HpkePskSenderSetupRequest<'_>,
-) -> Result<HpkePskSenderSetupOutput, OperationError> {
+) -> Result<HpkePskSenderSetupOutput, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeSenderSetup);
     let output = crypto_hpke::setup_sender_psk(request)?;
     Ok(HpkePskSenderSetupOutput {
@@ -73,7 +73,7 @@ pub fn setup_sender_psk(
 /// Establishes a PSK-mode receiver context for an encapsulated key.
 pub fn setup_receiver_psk(
     request: &crypto_hpke::HpkePskReceiverSetupRequest<'_>,
-) -> Result<HpkeReceiverContext, OperationError> {
+) -> Result<HpkeReceiverContext, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeReceiverSetup);
     let inner = crypto_hpke::setup_receiver_psk(request)?;
     Ok(HpkeReceiverContext { inner })
@@ -83,13 +83,13 @@ pub fn setup_receiver_psk(
 ///
 /// The caller does not supply a nonce. HPKE derives the AEAD nonce from the
 /// key schedule and fresh KEM encapsulation state inside the protocol owner.
-pub fn seal_base(request: &HpkeSealRequest<'_>) -> Result<HpkeSealOutput, OperationError> {
+pub fn seal_base(request: &HpkeSealRequest<'_>) -> Result<HpkeSealOutput, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeSeal);
     crypto_hpke::seal_base(request)
 }
 
 /// Opens and authenticates one HPKE Base-mode message.
-pub fn open_base(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, OperationError> {
+pub fn open_base(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeOpen);
     crypto_hpke::open_base(request)
 }
@@ -97,7 +97,7 @@ pub fn open_base(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, Operat
 /// Establishes an HPKE sender context and exports secret keying material.
 pub fn sender_export(
     request: &HpkeSenderExportRequest<'_>,
-) -> Result<HpkeSenderExportOutput, OperationError> {
+) -> Result<HpkeSenderExportOutput, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeExport);
     crypto_hpke::sender_export(request)
 }
@@ -105,19 +105,19 @@ pub fn sender_export(
 /// Establishes the matching HPKE receiver context and exports secret keying material.
 pub fn receiver_export(
     request: &HpkeReceiverExportRequest<'_>,
-) -> Result<HpkeExporterSecret, OperationError> {
+) -> Result<HpkeExporterSecret, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeExport);
     crypto_hpke::receiver_export(request)
 }
 
 /// Seals one HPKE PSK-mode message with paired high-entropy PSK inputs.
-pub fn seal_psk(request: &HpkePskSealRequest<'_>) -> Result<HpkeSealOutput, OperationError> {
+pub fn seal_psk(request: &HpkePskSealRequest<'_>) -> Result<HpkeSealOutput, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeSeal);
     crypto_hpke::seal_psk(request)
 }
 
 /// Opens and authenticates one HPKE PSK-mode message.
-pub fn open_psk(request: &HpkePskOpenRequest<'_>) -> Result<HpkeOpenOutput, OperationError> {
+pub fn open_psk(request: &HpkePskOpenRequest<'_>) -> Result<HpkeOpenOutput, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeOpen);
     crypto_hpke::open_psk(request)
 }
@@ -126,7 +126,7 @@ pub fn open_psk(request: &HpkePskOpenRequest<'_>) -> Result<HpkeOpenOutput, Oper
 #[cfg(feature = "test-vectors")]
 pub fn seal_base_derand(
     request: &crypto_hpke::HpkeDerandSealRequest<'_>,
-) -> Result<HpkeSealOutput, OperationError> {
+) -> Result<HpkeSealOutput, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeSeal);
     crypto_hpke::seal_base_derand(request)
 }
@@ -135,7 +135,7 @@ pub fn seal_base_derand(
 #[cfg(feature = "test-vectors")]
 pub fn sender_export_derand(
     request: &crypto_hpke::HpkeDerandSenderExportRequest<'_>,
-) -> Result<HpkeSenderExportOutput, OperationError> {
+) -> Result<HpkeSenderExportOutput, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::HpkeExport);
     crypto_hpke::sender_export_derand(request)
 }

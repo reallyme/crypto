@@ -4,7 +4,7 @@
 
 use zeroize::Zeroizing;
 
-use crate::operations::OperationError;
+use crate::operations::CryptoError;
 
 #[cfg(all(
     feature = "aes",
@@ -15,7 +15,7 @@ pub(super) fn seal_aes128_gcm(
     nonce: &[u8],
     aad: &[u8],
     plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
+) -> Result<Vec<u8>, CryptoError> {
     let key = crypto_aes256_gcm::Aes128GcmKey::from_slice(key)?;
     let nonce = crypto_aes256_gcm::Aes128GcmNonce::from_slice(nonce)?;
     let request = crypto_aes256_gcm::Aes128GcmEncryptRequest {
@@ -37,8 +37,8 @@ pub(super) fn seal_aes128_gcm(
     _nonce: &[u8],
     _aad: &[u8],
     _plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+) -> Result<Vec<u8>, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }
 
 #[cfg(all(
@@ -50,7 +50,7 @@ pub(super) fn open_aes128_gcm(
     nonce: &[u8],
     aad: &[u8],
     ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
     let key = crypto_aes256_gcm::Aes128GcmKey::from_slice(key)?;
     let nonce = crypto_aes256_gcm::Aes128GcmNonce::from_slice(nonce)?;
     let ciphertext = crypto_aes256_gcm::CiphertextWithTagRef::from_slice(ciphertext_with_tag)?;
@@ -72,8 +72,8 @@ pub(super) fn open_aes128_gcm(
     _nonce: &[u8],
     _aad: &[u8],
     _ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }
 
 #[cfg(all(
@@ -85,7 +85,7 @@ pub(super) fn seal_aes192_gcm(
     nonce: &[u8],
     aad: &[u8],
     plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
+) -> Result<Vec<u8>, CryptoError> {
     let key = crypto_aes256_gcm::Aes192GcmKey::from_slice(key)?;
     let nonce = crypto_aes256_gcm::Aes192GcmNonce::from_slice(nonce)?;
     let request = crypto_aes256_gcm::Aes192GcmEncryptRequest {
@@ -107,8 +107,8 @@ pub(super) fn seal_aes192_gcm(
     _nonce: &[u8],
     _aad: &[u8],
     _plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+) -> Result<Vec<u8>, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }
 
 #[cfg(all(
@@ -120,7 +120,7 @@ pub(super) fn open_aes192_gcm(
     nonce: &[u8],
     aad: &[u8],
     ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
     let key = crypto_aes256_gcm::Aes192GcmKey::from_slice(key)?;
     let nonce = crypto_aes256_gcm::Aes192GcmNonce::from_slice(nonce)?;
     let ciphertext = crypto_aes256_gcm::CiphertextWithTagRef::from_slice(ciphertext_with_tag)?;
@@ -142,8 +142,8 @@ pub(super) fn open_aes192_gcm(
     _nonce: &[u8],
     _aad: &[u8],
     _ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }
 
 #[cfg(all(
@@ -155,7 +155,7 @@ pub(super) fn seal_aes256_gcm(
     nonce: &[u8],
     aad: &[u8],
     plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
+) -> Result<Vec<u8>, CryptoError> {
     let key = crypto_aes256_gcm::Aes256GcmKey::from_slice(key)?;
     let nonce = crypto_aes256_gcm::Aes256GcmNonce::from_slice(nonce)?;
     let request = crypto_aes256_gcm::EncryptRequest {
@@ -176,8 +176,8 @@ pub(super) fn seal_aes256_gcm(
     _nonce: &[u8],
     _aad: &[u8],
     _plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+) -> Result<Vec<u8>, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }
 
 #[cfg(all(
@@ -189,7 +189,7 @@ pub(super) fn open_aes256_gcm(
     nonce: &[u8],
     aad: &[u8],
     ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
     let key = crypto_aes256_gcm::Aes256GcmKey::from_slice(key)?;
     let nonce = crypto_aes256_gcm::Aes256GcmNonce::from_slice(nonce)?;
     let ciphertext = crypto_aes256_gcm::CiphertextWithTagRef::from_slice(ciphertext_with_tag)?;
@@ -211,6 +211,6 @@ pub(super) fn open_aes256_gcm(
     _nonce: &[u8],
     _aad: &[u8],
     _ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }

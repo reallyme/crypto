@@ -105,7 +105,7 @@ export function kdfOperations(document) {
     const args = inputs.map(([key]) => key);
     lines.push("#[cfg(" + cfg + ")]", "/// " + description,
       "pub fn " + name + (generic ? "<const N: usize>" : "") + "(" + params.join(", ") + ")",
-      "-> Result<" + result + ", OperationError> {",
+      "-> Result<" + result + ", CryptoError> {",
       "let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);",
       target + (generic ? "::<N>" : "") + "(" + args.join(", ") + ")", "}");
   }

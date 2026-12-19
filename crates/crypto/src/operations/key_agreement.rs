@@ -7,7 +7,7 @@
 use crypto_core::Algorithm;
 use zeroize::Zeroizing;
 
-use crate::operations::OperationError;
+use crate::operations::CryptoError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
 include!("../gen/key_agreement_keypair.rs");
@@ -29,10 +29,10 @@ pub fn derive_shared_secret(
     crypto_dispatch::derive_shared_secret(algorithm, secret_key, public_key)
 }
 
-fn ensure_key_agreement_algorithm(algorithm: Algorithm) -> Result<(), OperationError> {
+fn ensure_key_agreement_algorithm(algorithm: Algorithm) -> Result<(), CryptoError> {
     if algorithm.is_key_agreement() {
         Ok(())
     } else {
-        Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }

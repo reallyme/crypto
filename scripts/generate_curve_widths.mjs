@@ -247,7 +247,7 @@ export function keyEncodingBindings(document) {
     if (!keys.has(key)) throw new TypeError("unregistered public key: " + key);
     const feature = key === "X_WING_768" ? "x-wing" : key.toLowerCase().replaceAll("_", "-");
     lines.push("", '#[cfg(feature = "' + feature + '")]', "/// " + description,
-      "pub fn " + name + "(" + input + ": &[u8]) -> Result<" + result + ", OperationError> {",
+      "pub fn " + name + "(" + input + ": &[u8]) -> Result<" + result + ", CryptoError> {",
       (result === "&[u8]" ? "with_key_policy" : "convert_public_key") + "(|| " + backend + "(" + input + "))", "}");
   }
   for (const key of ["P256", "P384", "P521"]) {
@@ -283,7 +283,7 @@ export function keyEncodingBindings(document) {
     "Check X-Wing public key width only. Encapsulation performs its own key validation.", "&[u8]");
   slhParameterSets([...keys.keys()]);
   lines.push("", '#[cfg(feature = "slh-dsa")]', "/// Borrow a FIPS 205 public key at the selected suite width.",
-    "pub fn validate_slh_dsa_public_key(algorithm: crypto_core::Algorithm, public_key: &[u8]) -> Result<&[u8], OperationError> {",
+    "pub fn validate_slh_dsa_public_key(algorithm: crypto_core::Algorithm, public_key: &[u8]) -> Result<&[u8], CryptoError> {",
     "with_key_policy(|| slh_dsa_bytes(algorithm, public_key))", "}");
   return new Map([["key_encoding.rs", format(lines)]]);
 }

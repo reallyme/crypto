@@ -12,7 +12,7 @@ pub fn verify_rsa_pkcs1v15(
     hash: crypto_rsa::RsaHash,
     message: &[u8],
     signature: &[u8],
-) -> Result<(), OperationError> {
+) -> Result<(), CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureVerify);
     crypto_rsa::verify_rsa_pkcs1v15(public_key_der, encoding, hash, message, signature)
 }
@@ -24,7 +24,7 @@ pub fn verify_rsa_pss(
     params: crypto_rsa::RsaPssParams,
     message: &[u8],
     signature: &[u8],
-) -> Result<(), OperationError> {
+) -> Result<(), CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureVerify);
     crypto_rsa::verify_rsa_pss(public_key_der, encoding, params, message, signature)
 }

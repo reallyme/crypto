@@ -6,7 +6,7 @@
 
 use crypto_core::KeyWrapAlgorithm;
 
-use super::OperationError;
+use super::CryptoError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
 include!("../gen/key_wrap_signatures.rs");
@@ -32,13 +32,13 @@ pub fn wrap_key(algorithm: KeyWrapAlgorithm, kek: &[u8], key_data: &[u8]) -> Wra
             let kek = crypto_aes_kw::Aes256KwKek::from_slice(kek)?;
             crypto_aes_kw::wrap_key_aes256(&kek, key_data)
         }
-        _ => Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 
     #[cfg(not(any(feature = "native", feature = "wasm")))]
     {
         let _ = (algorithm, kek, key_data);
-        Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
 
@@ -62,12 +62,12 @@ pub fn unwrap_key(algorithm: KeyWrapAlgorithm, kek: &[u8], wrapped_key: &[u8]) -
             let kek = crypto_aes_kw::Aes256KwKek::from_slice(kek)?;
             crypto_aes_kw::unwrap_key_aes256(&kek, wrapped_key)
         }
-        _ => Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 
     #[cfg(not(any(feature = "native", feature = "wasm")))]
     {
         let _ = (algorithm, kek, wrapped_key);
-        Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }

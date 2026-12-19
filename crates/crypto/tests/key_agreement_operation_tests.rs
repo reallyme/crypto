@@ -17,7 +17,7 @@ use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use crypto_core::Algorithm;
 use reallyme_crypto::operations::{
     key_agreement::{self, KeyAgreementKeyPair},
-    OperationError,
+    CryptoError,
 };
 use zeroize::Zeroizing;
 
@@ -237,14 +237,14 @@ fn p521_secret_key(last_byte: u8) -> Vec<u8> {
 
 fn assert_zeroizing_vec(_: &Zeroizing<Vec<u8>>) {}
 
-fn assert_invalid_key(result: Result<KeyAgreementKeyPair, OperationError>) {
+fn assert_invalid_key(result: Result<KeyAgreementKeyPair, CryptoError>) {
     assert_eq!(
         result.err(),
         Some(crypto_core::CryptoError::PRIMITIVE_INVALID_KEY)
     );
 }
 
-fn assert_invalid_shared_secret_input(result: Result<Zeroizing<Vec<u8>>, OperationError>) {
+fn assert_invalid_shared_secret_input(result: Result<Zeroizing<Vec<u8>>, CryptoError>) {
     assert_eq!(
         result.err(),
         Some(crypto_core::CryptoError::PRIMITIVE_INVALID_KEY)

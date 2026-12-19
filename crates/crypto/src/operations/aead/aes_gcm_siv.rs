@@ -4,7 +4,7 @@
 
 use zeroize::Zeroizing;
 
-use crate::operations::OperationError;
+use crate::operations::CryptoError;
 
 #[cfg(all(feature = "aes-gcm-siv", any(feature = "native", feature = "wasm")))]
 pub(super) fn seal_aes256_gcm_siv(
@@ -12,7 +12,7 @@ pub(super) fn seal_aes256_gcm_siv(
     nonce: &[u8],
     aad: &[u8],
     plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
+) -> Result<Vec<u8>, CryptoError> {
     let key = crypto_aes256_gcm_siv::Aes256GcmSivKey::from_slice(key)?;
     let nonce = crypto_aes256_gcm_siv::Aes256GcmSivNonce::from_slice(nonce)?;
     let request = crypto_aes256_gcm_siv::EncryptRequest {
@@ -30,8 +30,8 @@ pub(super) fn seal_aes256_gcm_siv(
     _nonce: &[u8],
     _aad: &[u8],
     _plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+) -> Result<Vec<u8>, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }
 
 #[cfg(all(feature = "aes-gcm-siv", any(feature = "native", feature = "wasm")))]
@@ -40,7 +40,7 @@ pub(super) fn open_aes256_gcm_siv(
     nonce: &[u8],
     aad: &[u8],
     ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
     let key = crypto_aes256_gcm_siv::Aes256GcmSivKey::from_slice(key)?;
     let nonce = crypto_aes256_gcm_siv::Aes256GcmSivNonce::from_slice(nonce)?;
     let ciphertext = crypto_aes256_gcm_siv::CiphertextWithTagRef::from_slice(ciphertext_with_tag)?;
@@ -59,6 +59,6 @@ pub(super) fn open_aes256_gcm_siv(
     _nonce: &[u8],
     _aad: &[u8],
     _ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }

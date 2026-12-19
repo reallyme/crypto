@@ -257,7 +257,7 @@ export function keyPairOperations(document) {
       const params = request.map(field => field.name + (field.type === "TYPE_MESSAGE" ? ": Algorithm" : ": &[u8]"));
       const args = request.map(field => field.name).join(", ");
       lines.push(verb === "generate" ? "/// Generate a new keypair." : "/// Reconstruct a keypair from the algorithm's seed or private key.",
-        "pub fn " + verb + "_key_pair(" + params.join(", ") + ") -> Result<" + result + ", OperationError> {",
+        "pub fn " + verb + "_key_pair(" + params.join(", ") + ") -> Result<" + result + ", CryptoError> {",
         "let _policy = bind_operation_policy(SecretMaterialOperation::" + family + "Key" + policy + ");",
         guard + "(algorithm)?;",
         "let (public_key, secret_key) = crypto_dispatch::" + verb + "_keypair(" + args + ")?;",
@@ -394,7 +394,7 @@ export function operationProofs(views, document) {
       if (!owner && shape.outputs.length > 1) throw new TypeError("unreviewed multi-field result");
       const alias = method.split("_").map(word => word[0].toUpperCase() + word.slice(1)).join("") + "Result";
       const guard = feature ? ['#[cfg(feature = "' + feature + '")]'] : [];
-      lines.push(...guard, "type " + alias + " = Result<" + result + ", OperationError>;",
+      lines.push(...guard, "type " + alias + " = Result<" + result + ", CryptoError>;",
         ...guard, "const _: fn(" + args.join(", ") + ") -> " + alias + " = self::" + method + ";");
     }
     files.set(name + "_signatures.rs", format(lines));
@@ -433,7 +433,7 @@ export function operationProofs(views, document) {
     const params = names.map((name, index) => name + ": " + shape.types[index]);
     const method = "verify_rsa_" + suffix;
     rsa.push("/// Verify " + suite + ".", '#[cfg(feature = "rsa")]',
-      "pub fn " + method + "(" + params.join(", ") + ") -> Result<(), OperationError> {",
+      "pub fn " + method + "(" + params.join(", ") + ") -> Result<(), CryptoError> {",
       "let _policy = bind_operation_policy(SecretMaterialOperation::SignatureVerify);",
       "crypto_rsa::" + method + "(" + names.join(", ") + ") }");
   }

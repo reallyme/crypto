@@ -12,7 +12,7 @@ use crypto_ffi::hmac;
 use crypto_ffi::status::{
     CryptoStatus, CRYPTO_AUTHENTICATION_FAILED, CRYPTO_INVALID_ARGUMENT, CRYPTO_OK,
 };
-use reallyme_crypto::operations::OperationError;
+use reallyme_crypto::operations::CryptoError;
 
 type AuthenticateFunction =
     unsafe extern "C" fn(u32, *const u8, usize, *const u8, usize, *mut u8, usize) -> CryptoStatus;
@@ -43,7 +43,7 @@ const AUTHENTICATE: AuthenticateFunction = hmac::rm_crypto_hmac_authenticate;
 const VERIFY: VerifyFunction = hmac::rm_crypto_hmac_verify;
 
 #[test]
-fn c_hmac_adapters_match_the_operation_owner_and_fail_closed() -> Result<(), OperationError> {
+fn c_hmac_adapters_match_the_operation_owner_and_fail_closed() -> Result<(), CryptoError> {
     let key = [0x42u8; 32];
     let message = b"ReallyMe MAC C ABI parity";
 

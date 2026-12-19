@@ -79,14 +79,14 @@ export function randomBindings(document) {
 
 export function randomOperations(document) {
   const lines = [...header,
-    "const _: fn(&mut [u8], RngOutputKind) -> Result<(), OperationError> = self::fill_bytes;"];
+    "const _: fn(&mut [u8], RngOutputKind) -> Result<(), CryptoError> = self::fill_bytes;"];
   for (const key of randomBindings(document)) {
     if (key === "GENERIC") continue;
     const method = "generate_" + key.toLowerCase();
     const policy = products.get(key) === "salt" ? "RandomSalt" : "RandomNonce";
     lines.push("/// Generate a fresh " + key.replaceAll("_", "-") + " with OS entropy.",
       '#[cfg(feature = "csprng")]',
-      "pub fn " + method + "() -> Result<crypto_csprng::" + nativeName(key) + ", OperationError> {",
+      "pub fn " + method + "() -> Result<crypto_csprng::" + nativeName(key) + ", CryptoError> {",
       "let _policy = bind_operation_policy(SecretMaterialOperation::" + policy + ");",
       "crypto_csprng::" + method + "(&mut crypto_csprng::OsSecureRandom).map_err(|_| randomness_unavailable()) }");
   }

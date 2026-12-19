@@ -134,10 +134,10 @@ export function digestBindings(document) {
       "let _policy = bind_operation_policy(SecretMaterialOperation::Hash);",
       "crypto_" + module + "::" + operation + "(" + input + ") }");
     dispatch.push("#[cfg(" + cfg + ")]", "HashAlgorithm::" + variant + " => guarded_digest(" + id + "(input).as_bytes()),",
-      "#[cfg(not(" + cfg + "))]", "HashAlgorithm::" + variant + " => Err(OperationError::PROVIDER_UNSUPPORTED_ALGORITHM),");
+      "#[cfg(not(" + cfg + "))]", "HashAlgorithm::" + variant + " => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),");
   }
   routes.push("", "/// Compute a selected digest and retain its clearing owner.",
-    "pub fn digest(algorithm: HashAlgorithm, input: &[u8]) -> Result<zeroize::Zeroizing<Vec<u8>>, OperationError> {",
+    "pub fn digest(algorithm: HashAlgorithm, input: &[u8]) -> Result<zeroize::Zeroizing<Vec<u8>>, CryptoError> {",
     '#[cfg(not(any(feature = "sha2", feature = "sha3")))] let _ = input;',
     "match algorithm {", ...dispatch, "} }");
   outputs.set("crypto", routes);

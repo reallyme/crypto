@@ -6,7 +6,7 @@ use crate::pointer::{read_slice, validate_output_len_pair, write_fixed, write_le
 use crate::signature_status::{sign_status, verify_status};
 use crate::status::{CryptoStatus, CRYPTO_BUFFER_TOO_SMALL, CRYPTO_INVALID_KEY, CRYPTO_OK};
 use crypto_core::Algorithm;
-use reallyme_crypto::operations::OperationError;
+use reallyme_crypto::operations::CryptoError;
 
 pub(super) unsafe fn sign_der_prehash(
     algorithm: Algorithm,
@@ -119,7 +119,7 @@ pub(super) unsafe fn derive_shared_secret(
 }
 
 pub(super) unsafe fn convert_public_key(
-    convert: fn(&[u8]) -> Result<Vec<u8>, OperationError>,
+    convert: fn(&[u8]) -> Result<Vec<u8>, CryptoError>,
     (input, input_len): (*const u8, usize),
     (out, out_len): (*mut u8, usize),
 ) -> CryptoStatus {

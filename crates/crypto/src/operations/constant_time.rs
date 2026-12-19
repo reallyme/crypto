@@ -4,7 +4,7 @@
 
 //! Semantic owner for constant-time equality operations.
 
-use super::OperationError;
+use super::CryptoError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
 /// Compare same-length byte slices without data-dependent early exit.
@@ -21,7 +21,7 @@ pub fn equal(left: &[u8], right: &[u8]) -> bool {
 include!("../gen/compare_operations.rs");
 
 /// Require equality and return a fixed operation-layer reason on failure.
-pub fn require_equal(left: &[u8], right: &[u8]) -> Result<(), OperationError> {
+pub fn require_equal(left: &[u8], right: &[u8]) -> Result<(), CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::ConstantTimeCompare);
     crypto_constant_time::require_ct_eq(left, right)
 }

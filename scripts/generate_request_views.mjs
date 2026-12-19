@@ -96,7 +96,7 @@ function aeadFacades(document) {
     const {inputs, outputs} = views[method];
     const result = outputs[0] === "plaintext" ? "Zeroizing<Vec<u8>>" : "Vec<u8>";
     routes.push("/// " + doc, "pub fn " + method + "(algorithm: AeadAlgorithm,",
-      ...inputs.map(field => field + ": &[u8],"), ") -> Result<" + result + ", OperationError> {",
+      ...inputs.map(field => field + ": &[u8],"), ") -> Result<" + result + ", CryptoError> {",
       "let _policy = bind_operation_policy(SecretMaterialOperation::" + policy + ");", "match algorithm {");
     for (const {module, variant, symbol} of providers) {
       routes.push("AeadAlgorithm::" + variant + " => " + module + "::" + method + "_" + symbol +

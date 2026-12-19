@@ -11,7 +11,7 @@ pub fn seal(
     nonce: &[u8],
     aad: &[u8],
     plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
+) -> Result<Vec<u8>, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::AeadSeal);
     match algorithm {
         AeadAlgorithm::Aes128Gcm => aes_gcm::seal_aes128_gcm(key, nonce, aad, plaintext),
@@ -33,7 +33,7 @@ pub fn open(
     nonce: &[u8],
     aad: &[u8],
     ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::AeadOpen);
     match algorithm {
         AeadAlgorithm::Aes128Gcm => aes_gcm::open_aes128_gcm(key, nonce, aad, ciphertext_with_tag),

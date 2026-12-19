@@ -65,37 +65,37 @@ pub fn sha3_512(input: &[u8]) -> crypto_sha3::Sha3_512Digest {
 pub fn digest(
     algorithm: HashAlgorithm,
     input: &[u8],
-) -> Result<zeroize::Zeroizing<Vec<u8>>, OperationError> {
+) -> Result<zeroize::Zeroizing<Vec<u8>>, CryptoError> {
     #[cfg(not(any(feature = "sha2", feature = "sha3")))]
     let _ = input;
     match algorithm {
         #[cfg(feature = "sha2")]
         HashAlgorithm::Sha2_256 => guarded_digest(sha2_256(input).as_bytes()),
         #[cfg(not(feature = "sha2"))]
-        HashAlgorithm::Sha2_256 => Err(OperationError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        HashAlgorithm::Sha2_256 => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         #[cfg(feature = "sha2")]
         HashAlgorithm::Sha2_384 => guarded_digest(sha2_384(input).as_bytes()),
         #[cfg(not(feature = "sha2"))]
-        HashAlgorithm::Sha2_384 => Err(OperationError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        HashAlgorithm::Sha2_384 => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         #[cfg(feature = "sha2")]
         HashAlgorithm::Sha2_512 => guarded_digest(sha2_512(input).as_bytes()),
         #[cfg(not(feature = "sha2"))]
-        HashAlgorithm::Sha2_512 => Err(OperationError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        HashAlgorithm::Sha2_512 => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         #[cfg(feature = "sha3")]
         HashAlgorithm::Sha3_224 => guarded_digest(sha3_224(input).as_bytes()),
         #[cfg(not(feature = "sha3"))]
-        HashAlgorithm::Sha3_224 => Err(OperationError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        HashAlgorithm::Sha3_224 => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         #[cfg(feature = "sha3")]
         HashAlgorithm::Sha3_256 => guarded_digest(sha3_256(input).as_bytes()),
         #[cfg(not(feature = "sha3"))]
-        HashAlgorithm::Sha3_256 => Err(OperationError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        HashAlgorithm::Sha3_256 => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         #[cfg(feature = "sha3")]
         HashAlgorithm::Sha3_384 => guarded_digest(sha3_384(input).as_bytes()),
         #[cfg(not(feature = "sha3"))]
-        HashAlgorithm::Sha3_384 => Err(OperationError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        HashAlgorithm::Sha3_384 => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         #[cfg(feature = "sha3")]
         HashAlgorithm::Sha3_512 => guarded_digest(sha3_512(input).as_bytes()),
         #[cfg(not(feature = "sha3"))]
-        HashAlgorithm::Sha3_512 => Err(OperationError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        HashAlgorithm::Sha3_512 => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }

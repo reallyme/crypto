@@ -12,7 +12,7 @@ pub struct SignatureKeyPair {
     pub secret_key: Zeroizing<Vec<u8>>,
 }
 /// Generate a new keypair.
-pub fn generate_key_pair(algorithm: Algorithm) -> Result<SignatureKeyPair, OperationError> {
+pub fn generate_key_pair(algorithm: Algorithm) -> Result<SignatureKeyPair, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureKeyGeneration);
     ensure_supported_signature_algorithm(algorithm)?;
     let (public_key, secret_key) = crypto_dispatch::generate_keypair(algorithm)?;
@@ -25,7 +25,7 @@ pub fn generate_key_pair(algorithm: Algorithm) -> Result<SignatureKeyPair, Opera
 pub fn derive_key_pair(
     algorithm: Algorithm,
     secret_key: &[u8],
-) -> Result<SignatureKeyPair, OperationError> {
+) -> Result<SignatureKeyPair, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureKeyDerivation);
     ensure_supported_signature_algorithm(algorithm)?;
     let (public_key, secret_key) = crypto_dispatch::derive_keypair(algorithm, secret_key)?;

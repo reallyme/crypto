@@ -4,7 +4,7 @@
 
 //! Semantic owner for key-derivation operations.
 
-use super::OperationError;
+use super::CryptoError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
 include!("../gen/kdf_operations.rs");
@@ -13,7 +13,7 @@ include!("../gen/kdf_operations.rs");
 /// Derives PBKDF2 output under the modern public work-factor policy.
 fn derive_modern(
     request: &crypto_pbkdf2::Pbkdf2Request<'_>,
-) -> Result<crypto_pbkdf2::Pbkdf2Output, OperationError> {
+) -> Result<crypto_pbkdf2::Pbkdf2Output, CryptoError> {
     // A typed request may have been constructed for standards-level vectors.
     // Reapply the same modern admission rule as the raw-input entry point.
     crypto_pbkdf2::Pbkdf2Iterations::from_u32_modern(request.iterations.as_u32(), request.prf)?;
@@ -28,7 +28,7 @@ fn derive_modern_from_raw(
     salt: &[u8],
     iterations: u32,
     output_len: usize,
-) -> Result<crypto_pbkdf2::Pbkdf2Output, OperationError> {
+) -> Result<crypto_pbkdf2::Pbkdf2Output, CryptoError> {
     let password = crypto_pbkdf2::Pbkdf2Password::from_slice(password, prf)?;
     let salt = crypto_pbkdf2::Pbkdf2Salt::from_slice(salt, prf)?;
     let iterations = crypto_pbkdf2::Pbkdf2Iterations::from_u32_modern(iterations, prf)?;

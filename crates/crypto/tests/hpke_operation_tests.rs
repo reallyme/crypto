@@ -21,7 +21,7 @@ use reallyme_crypto::hpke::{
     HpkeReceiverExportRequest, HpkeSealRequest, HpkeSenderExportRequest, HpkeSuite,
     HPKE_DHKEM_P256_HKDF_SHA256_AES256GCM,
 };
-use reallyme_crypto::operations::OperationError;
+use reallyme_crypto::operations::CryptoError;
 
 const INFO: &[u8] = b"reallyme-hpke-operation-owner-v0.3";
 const AAD: &[u8] = b"authenticated-operation-context";
@@ -348,6 +348,6 @@ fn registered_unavailable_components_fail_closed_without_fallback() {
     );
 }
 
-fn primitive(reason: OperationError) -> OperationError {
+fn primitive(reason: CryptoError) -> CryptoError {
     reason
 }

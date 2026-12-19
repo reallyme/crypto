@@ -2,18 +2,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Semantic operation-layer conventions.
-//!
-//! This module is deliberately free of generated protobuf, FFI, JNI, WASM,
-//! Swift, Kotlin, Android, and TypeScript adapter code. Each operation family
-//! is the semantic owner for every public route that exposes it.
-
+//! Operation families share generated contracts and canonical errors across adapters.
 pub mod aead;
 #[cfg(feature = "constant-time")]
 pub mod constant_time;
 #[cfg(feature = "operation-response")]
 mod convert_proto_family;
-mod error;
 mod family;
 pub mod hash;
 #[cfg(all(
@@ -100,5 +94,5 @@ pub mod random;
 ))]
 pub mod signature;
 
-pub use self::error::OperationError;
 pub use self::family::OperationFamily;
+pub use crypto_core::CryptoError;

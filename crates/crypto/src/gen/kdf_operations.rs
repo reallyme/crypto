@@ -8,7 +8,7 @@
 /// Derives a key using a reviewed Argon2id profile.
 pub fn derive_argon2id(
     request: &crypto_argon2id::DeriveKeyRequest<'_>,
-) -> Result<crypto_argon2id::Argon2idDerivedKey, OperationError> {
+) -> Result<crypto_argon2id::Argon2idDerivedKey, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
     crypto_argon2id::derive_key(request)
 }
@@ -18,7 +18,7 @@ pub fn derive_argon2id_for_version(
     kdf_version: u32,
     secret: &[u8],
     salt: &[u8],
-) -> Result<crypto_argon2id::Argon2idDerivedKey, OperationError> {
+) -> Result<crypto_argon2id::Argon2idDerivedKey, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
     crypto_argon2id::derive_key_for_version(kdf_version, secret, salt)
 }
@@ -26,7 +26,7 @@ pub fn derive_argon2id_for_version(
 /// Derives fixed-length HKDF output with the selected suite.
 pub fn derive_hkdf<const N: usize>(
     request: &crypto_hkdf::DeriveRequest<'_>,
-) -> Result<crypto_hkdf::HkdfOutput<N>, OperationError> {
+) -> Result<crypto_hkdf::HkdfOutput<N>, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
     crypto_hkdf::derive::<N>(request)
 }
@@ -35,7 +35,7 @@ pub fn derive_hkdf<const N: usize>(
 pub fn extract_hkdf_sha384(
     salt: Option<&crypto_hkdf::HkdfSalt>,
     input_key_material: &crypto_hkdf::HkdfInputKeyMaterial,
-) -> Result<crypto_hkdf::HkdfSha384Prk, OperationError> {
+) -> Result<crypto_hkdf::HkdfSha384Prk, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
     crypto_hkdf::extract_sha384(salt, input_key_material)
 }
@@ -44,7 +44,7 @@ pub fn extract_hkdf_sha384(
 pub fn expand_hkdf_sha384<const N: usize>(
     pseudorandom_key: &crypto_hkdf::HkdfSha384Prk,
     info: &crypto_hkdf::HkdfInfo,
-) -> Result<crypto_hkdf::HkdfOutput<N>, OperationError> {
+) -> Result<crypto_hkdf::HkdfOutput<N>, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
     crypto_hkdf::expand_sha384::<N>(pseudorandom_key, info)
 }
@@ -55,7 +55,7 @@ pub fn derive_domain_hkdf_key_32(
     salt: Option<&crypto_hkdf::HkdfSalt>,
     purpose: crypto_hkdf::DomainKeyPurpose,
     domain_tag: &crypto_hkdf::DomainTag,
-) -> Result<crypto_hkdf::HkdfOutput<32>, OperationError> {
+) -> Result<crypto_hkdf::HkdfOutput<32>, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
     crypto_hkdf::derive_domain_key_32(input_key_material, salt, purpose, domain_tag)
 }
@@ -63,7 +63,7 @@ pub fn derive_domain_hkdf_key_32(
 /// Derives PBKDF2 output under the modern work-factor policy.
 pub fn derive_pbkdf2(
     request: &crypto_pbkdf2::Pbkdf2Request<'_>,
-) -> Result<crypto_pbkdf2::Pbkdf2Output, OperationError> {
+) -> Result<crypto_pbkdf2::Pbkdf2Output, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
     derive_modern(request)
 }
@@ -75,7 +75,7 @@ pub fn derive_pbkdf2_from_raw(
     salt: &[u8],
     iterations: u32,
     output_length: usize,
-) -> Result<crypto_pbkdf2::Pbkdf2Output, OperationError> {
+) -> Result<crypto_pbkdf2::Pbkdf2Output, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
     derive_modern_from_raw(prf, password, salt, iterations, output_length)
 }
@@ -86,7 +86,7 @@ pub fn derive_kmac256(
     context: &[u8],
     customization: &[u8],
     output_length: usize,
-) -> Result<crypto_kmac::Kmac256Output, OperationError> {
+) -> Result<crypto_kmac::Kmac256Output, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
     crypto_kmac::derive_kmac256(key, context, customization, output_length)
 }
@@ -94,7 +94,7 @@ pub fn derive_kmac256(
 /// Derives fixed-length JWA ECDH-ES Concat KDF output with SHA-256.
 pub fn derive_jwa_concat_kdf_sha256<const N: usize>(
     request: &crypto_concat_kdf::JwaConcatKdfRequest<'_>,
-) -> Result<crypto_concat_kdf::JwaConcatKdfOutput<N>, OperationError> {
+) -> Result<crypto_concat_kdf::JwaConcatKdfOutput<N>, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
     crypto_concat_kdf::derive_jwa_concat_kdf_sha256::<N>(request)
 }

@@ -7,85 +7,85 @@
 
 #[cfg(feature = "p256")]
 /// Validate and compress a P-256 SEC1 public key.
-pub fn compress_p256_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn compress_p256_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_p256::compress_public_key(public_key))
 }
 
 #[cfg(feature = "p256")]
 /// Validate and decompress a P-256 SEC1 public key.
-pub fn decompress_p256_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn decompress_p256_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_p256::decompress_public_key(public_key))
 }
 
 #[cfg(feature = "p384")]
 /// Validate and compress a P-384 SEC1 public key.
-pub fn compress_p384_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn compress_p384_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_p384::compress_public_key(public_key))
 }
 
 #[cfg(feature = "p384")]
 /// Validate and decompress a P-384 SEC1 public key.
-pub fn decompress_p384_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn decompress_p384_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_p384::decompress_public_key(public_key))
 }
 
 #[cfg(feature = "p521")]
 /// Validate and compress a P-521 SEC1 public key.
-pub fn compress_p521_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn compress_p521_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_p521::compress_public_key(public_key))
 }
 
 #[cfg(feature = "p521")]
 /// Validate and decompress a P-521 SEC1 public key.
-pub fn decompress_p521_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn decompress_p521_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_p521::decompress_public_key(public_key))
 }
 
 #[cfg(feature = "ed25519")]
 /// Validate and encode a ed25519 public key in canonical form.
-pub fn encode_ed25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn encode_ed25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_ed25519::encode_public_key(public_key))
 }
 
 #[cfg(feature = "ed25519")]
 /// Validate and decode a ed25519 public key in canonical form.
-pub fn decode_ed25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn decode_ed25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_ed25519::decode_public_key(public_key))
 }
 
 #[cfg(feature = "x25519")]
 /// Validate and encode a x25519 public key in canonical form.
-pub fn encode_x25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn encode_x25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_x25519::encode_public_key(public_key))
 }
 
 #[cfg(feature = "x25519")]
 /// Validate and decode a x25519 public key in canonical form.
-pub fn decode_x25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn decode_x25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_x25519::decode_public_key(public_key))
 }
 
 #[cfg(feature = "secp256k1")]
 /// Validate and encode a secp256k1 public key in canonical form.
-pub fn encode_secp256k1_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn encode_secp256k1_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_secp256k1::encode_secp256k1_public_key(public_key))
 }
 
 #[cfg(feature = "secp256k1")]
 /// Validate and decode a secp256k1 public key in canonical form.
-pub fn decode_secp256k1_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn decode_secp256k1_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_secp256k1::decode_secp256k1_public_key(public_key))
 }
 
 #[cfg(feature = "secp256k1")]
 /// Validate and encode a BIP-340 x-only key.
-pub fn encode_bip340_schnorr_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn encode_bip340_schnorr_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_secp256k1::encode_bip340_schnorr_public_key(public_key))
 }
 
 #[cfg(feature = "secp256k1")]
 /// Validate and decode a BIP-340 x-only key.
-pub fn decode_bip340_schnorr_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn decode_bip340_schnorr_public_key(public_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
     convert_public_key(|| crypto_secp256k1::decode_bip340_schnorr_public_key(public_key))
 }
 
@@ -93,49 +93,49 @@ pub fn decode_bip340_schnorr_public_key(public_key: &[u8]) -> Result<Vec<u8>, Op
 /// Return the validated secp256k1 point's affine coordinates.
 pub fn decompress_secp256k1_public_key(
     public_key: &[u8],
-) -> Result<(Vec<u8>, Vec<u8>), OperationError> {
+) -> Result<(Vec<u8>, Vec<u8>), CryptoError> {
     convert_public_key(|| crypto_secp256k1::decompress_secp256k1_public_key(public_key))
 }
 
 #[cfg(feature = "ml-dsa-44")]
 /// Borrow a ML-DSA-44 public key after provider validation.
-pub fn validate_ml_dsa_44_public_key(public_key: &[u8]) -> Result<&[u8], OperationError> {
+pub fn validate_ml_dsa_44_public_key(public_key: &[u8]) -> Result<&[u8], CryptoError> {
     with_key_policy(|| crypto_ml_dsa_44::assert_public_key(public_key))
 }
 
 #[cfg(feature = "ml-dsa-65")]
 /// Borrow a ML-DSA-65 public key after provider validation.
-pub fn validate_ml_dsa_65_public_key(public_key: &[u8]) -> Result<&[u8], OperationError> {
+pub fn validate_ml_dsa_65_public_key(public_key: &[u8]) -> Result<&[u8], CryptoError> {
     with_key_policy(|| crypto_ml_dsa_65::assert_public_key(public_key))
 }
 
 #[cfg(feature = "ml-dsa-87")]
 /// Borrow a ML-DSA-87 public key after provider validation.
-pub fn validate_ml_dsa_87_public_key(public_key: &[u8]) -> Result<&[u8], OperationError> {
+pub fn validate_ml_dsa_87_public_key(public_key: &[u8]) -> Result<&[u8], CryptoError> {
     with_key_policy(|| crypto_ml_dsa_87::assert_public_key(public_key))
 }
 
 #[cfg(feature = "ml-kem-512")]
 /// Borrow a ML-KEM-512 public key after provider validation.
-pub fn validate_ml_kem_512_public_key(public_key: &[u8]) -> Result<&[u8], OperationError> {
+pub fn validate_ml_kem_512_public_key(public_key: &[u8]) -> Result<&[u8], CryptoError> {
     with_key_policy(|| crypto_ml_kem_512::assert_public_key(public_key))
 }
 
 #[cfg(feature = "ml-kem-768")]
 /// Borrow a ML-KEM-768 public key after provider validation.
-pub fn validate_ml_kem_768_public_key(public_key: &[u8]) -> Result<&[u8], OperationError> {
+pub fn validate_ml_kem_768_public_key(public_key: &[u8]) -> Result<&[u8], CryptoError> {
     with_key_policy(|| crypto_ml_kem_768::assert_public_key(public_key))
 }
 
 #[cfg(feature = "ml-kem-1024")]
 /// Borrow a ML-KEM-1024 public key after provider validation.
-pub fn validate_ml_kem_1024_public_key(public_key: &[u8]) -> Result<&[u8], OperationError> {
+pub fn validate_ml_kem_1024_public_key(public_key: &[u8]) -> Result<&[u8], CryptoError> {
     with_key_policy(|| crypto_ml_kem_1024::assert_public_key(public_key))
 }
 
 #[cfg(feature = "x-wing")]
 /// Check X-Wing public key width only. Encapsulation performs its own key validation.
-pub fn validate_x_wing_768_public_key(public_key: &[u8]) -> Result<&[u8], OperationError> {
+pub fn validate_x_wing_768_public_key(public_key: &[u8]) -> Result<&[u8], CryptoError> {
     with_key_policy(|| x_wing_bytes(public_key))
 }
 
@@ -144,6 +144,6 @@ pub fn validate_x_wing_768_public_key(public_key: &[u8]) -> Result<&[u8], Operat
 pub fn validate_slh_dsa_public_key(
     algorithm: crypto_core::Algorithm,
     public_key: &[u8],
-) -> Result<&[u8], OperationError> {
+) -> Result<&[u8], CryptoError> {
     with_key_policy(|| slh_dsa_bytes(algorithm, public_key))
 }

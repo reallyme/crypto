@@ -2152,6 +2152,7 @@ for (const role of ["signer", "verifier"]) {
 }
 // Native areas expose the same validated schema error; independent error
 // enums would recreate the vocabulary and lossy-conversion drift.
+assertContains("crates/crypto/src/operations/mod.rs", "pub use crypto_core::CryptoError;");
 for (const crate of ["crypto/dispatch", "jwk", "jwk-multikey"]) {
   const root = "crates/" + crate + "/src/lib.rs";
   assertContains(root, "pub use crypto_core::CryptoError;");
@@ -2388,8 +2389,10 @@ for (const registryFile of ["key_exchange.rs", "key_management.rs", "signature.r
     "require_provider(",
   );
 }
-assertNotContains("crates/crypto/src/operations/error.rs", "ContractErrorReason");
-assertNotContains("crates/crypto/src/operations/error.rs", "MalformedProtobuf");
+for (const source of collectRustProductionSources("crates/crypto/src/operations")) {
+  assertNotContains(source, "ContractErrorReason");
+  assertNotContains(source, "MalformedProtobuf");
+}
 assertContains("vectors/manifest.json", '"vectors"');
 assertContains("crates/crypto/dispatch/README.md", "inspectable `ProviderDecision`");
 assertContains("packages/ts/src/proto.ts", "ReallyMeCryptoWireError");

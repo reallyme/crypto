@@ -4,7 +4,7 @@
 
 use zeroize::Zeroizing;
 
-use crate::operations::OperationError;
+use crate::operations::CryptoError;
 
 #[cfg(all(
     feature = "chacha20-poly1305",
@@ -15,7 +15,7 @@ pub(super) fn seal_chacha20_poly1305(
     nonce: &[u8],
     aad: &[u8],
     plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
+) -> Result<Vec<u8>, CryptoError> {
     let key = crypto_chacha20_poly1305::ChaCha20Poly1305Key::from_slice(key)?;
     let nonce = crypto_chacha20_poly1305::ChaCha20Poly1305Nonce::from_slice(nonce)?;
     let request = crypto_chacha20_poly1305::EncryptRequest {
@@ -37,8 +37,8 @@ pub(super) fn seal_chacha20_poly1305(
     _nonce: &[u8],
     _aad: &[u8],
     _plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+) -> Result<Vec<u8>, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }
 
 #[cfg(all(
@@ -50,7 +50,7 @@ pub(super) fn open_chacha20_poly1305(
     nonce: &[u8],
     aad: &[u8],
     ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
     let key = crypto_chacha20_poly1305::ChaCha20Poly1305Key::from_slice(key)?;
     let nonce = crypto_chacha20_poly1305::ChaCha20Poly1305Nonce::from_slice(nonce)?;
     let ciphertext =
@@ -73,8 +73,8 @@ pub(super) fn open_chacha20_poly1305(
     _nonce: &[u8],
     _aad: &[u8],
     _ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }
 
 #[cfg(all(
@@ -86,7 +86,7 @@ pub(super) fn seal_xchacha20_poly1305(
     nonce: &[u8],
     aad: &[u8],
     plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
+) -> Result<Vec<u8>, CryptoError> {
     let key = crypto_chacha20_poly1305::ChaCha20Poly1305Key::from_slice(key)?;
     let nonce = crypto_chacha20_poly1305::XChaCha20Poly1305Nonce::from_slice(nonce)?;
     let request = crypto_chacha20_poly1305::XChaCha20Poly1305EncryptRequest {
@@ -108,8 +108,8 @@ pub(super) fn seal_xchacha20_poly1305(
     _nonce: &[u8],
     _aad: &[u8],
     _plaintext: &[u8],
-) -> Result<Vec<u8>, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+) -> Result<Vec<u8>, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }
 
 #[cfg(all(
@@ -121,7 +121,7 @@ pub(super) fn open_xchacha20_poly1305(
     nonce: &[u8],
     aad: &[u8],
     ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
     let key = crypto_chacha20_poly1305::ChaCha20Poly1305Key::from_slice(key)?;
     let nonce = crypto_chacha20_poly1305::XChaCha20Poly1305Nonce::from_slice(nonce)?;
     let ciphertext =
@@ -144,6 +144,6 @@ pub(super) fn open_xchacha20_poly1305(
     _nonce: &[u8],
     _aad: &[u8],
     _ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }

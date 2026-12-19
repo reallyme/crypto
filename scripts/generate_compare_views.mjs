@@ -28,7 +28,7 @@ export function compareOperations(document) {
   const fixed = names.map(name => name + ": &[u8; N]").join(", ");
   return new Map([["compare_operations.rs", format([...header,
     "const _: fn(" + bytes + ") -> bool = self::equal;",
-    "const _: fn(" + bytes + ") -> Result<(), OperationError> = self::require_equal;",
+    "const _: fn(" + bytes + ") -> Result<(), CryptoError> = self::require_equal;",
     "/// Compare fixed-size operands under the same policy as slices.",
     '#[must_use = "the comparison result must be checked"]',
     "pub fn equal_fixed<const N: usize>(" + fixed + ") -> bool { equal(" + names.join(", ") + ") }",

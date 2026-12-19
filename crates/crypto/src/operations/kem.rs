@@ -7,7 +7,7 @@
 use crypto_core::Algorithm;
 use zeroize::Zeroizing;
 
-use crate::operations::OperationError;
+use crate::operations::CryptoError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
 include!("../gen/kem_keypair.rs");
@@ -94,7 +94,7 @@ pub fn decapsulate(
     crypto_dispatch::kem_decapsulate(algorithm, ciphertext, secret_key)
 }
 
-fn ensure_kem_algorithm(algorithm: Algorithm) -> Result<(), OperationError> {
+fn ensure_kem_algorithm(algorithm: Algorithm) -> Result<(), CryptoError> {
     if algorithm.is_kem() {
         Ok(())
     } else {
@@ -121,6 +121,6 @@ fn kem_encapsulation_from_primitive(
     }
 }
 
-fn unsupported_algorithm() -> OperationError {
-    crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM
+fn unsupported_algorithm() -> CryptoError {
+    CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM
 }

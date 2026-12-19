@@ -19,7 +19,7 @@ pub struct KemEncapsulation {
     pub shared_secret: Zeroizing<Vec<u8>>,
 }
 /// Generate a new keypair.
-pub fn generate_key_pair(algorithm: Algorithm) -> Result<KemKeyPair, OperationError> {
+pub fn generate_key_pair(algorithm: Algorithm) -> Result<KemKeyPair, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KemKeyGeneration);
     ensure_kem_algorithm(algorithm)?;
     let (public_key, secret_key) = crypto_dispatch::generate_keypair(algorithm)?;
@@ -29,10 +29,7 @@ pub fn generate_key_pair(algorithm: Algorithm) -> Result<KemKeyPair, OperationEr
     })
 }
 /// Reconstruct a keypair from the algorithm's seed or private key.
-pub fn derive_key_pair(
-    algorithm: Algorithm,
-    secret_key: &[u8],
-) -> Result<KemKeyPair, OperationError> {
+pub fn derive_key_pair(algorithm: Algorithm, secret_key: &[u8]) -> Result<KemKeyPair, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KemKeyDerivation);
     ensure_kem_algorithm(algorithm)?;
     let (public_key, secret_key) = crypto_dispatch::derive_keypair(algorithm, secret_key)?;

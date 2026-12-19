@@ -7,7 +7,7 @@
 use crypto_core::Algorithm;
 use zeroize::Zeroizing;
 
-use crate::operations::OperationError;
+use crate::operations::CryptoError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
 include!("../gen/signature_keypair.rs");
@@ -62,7 +62,7 @@ pub fn generate_bip340_key_pair() -> GenerateBip340KeyPairResult {
 
     #[cfg(not(all(feature = "secp256k1", any(feature = "native", feature = "wasm"))))]
     {
-        Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
 
@@ -73,7 +73,7 @@ pub fn derive_bip340_key_pair(secret_key: &[u8]) -> DeriveBip340KeyPairResult {
     let mut owned = Zeroizing::new(Vec::new());
     owned
         .try_reserve_exact(secret_key.len())
-        .map_err(|_| OperationError::BACKEND_INTERNAL)?;
+        .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
     owned.extend_from_slice(secret_key);
     Ok(SignatureKeyPair {
         public_key,
@@ -92,7 +92,7 @@ pub fn derive_bip340_public_key(secret_key: &[u8]) -> DeriveBip340PublicKeyResul
     #[cfg(not(all(feature = "secp256k1", any(feature = "native", feature = "wasm"))))]
     {
         let _ = secret_key;
-        Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
 
@@ -107,7 +107,7 @@ pub fn sign_bip340(secret_key: &[u8], message32: &[u8], aux_rand32: &[u8]) -> Si
     #[cfg(not(all(feature = "secp256k1", any(feature = "native", feature = "wasm"))))]
     {
         let _ = (secret_key, message32, aux_rand32);
-        Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
 
@@ -126,17 +126,17 @@ pub fn verify_bip340(
     #[cfg(not(all(feature = "secp256k1", any(feature = "native", feature = "wasm"))))]
     {
         let _ = (signature, message32, public_key_xonly);
-        Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
 
 include!("../gen/rsa_verification.rs");
 
-fn ensure_supported_signature_algorithm(algorithm: Algorithm) -> Result<(), OperationError> {
+fn ensure_supported_signature_algorithm(algorithm: Algorithm) -> Result<(), CryptoError> {
     if algorithm.is_signature() {
         Ok(())
     } else {
-        Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
 
@@ -160,7 +160,7 @@ pub fn verify_ecdsa_digest_der(
         }
         _ => {
             let _ = (public_key, digest, signature);
-            Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         }
     }
 }

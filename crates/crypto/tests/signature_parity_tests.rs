@@ -14,7 +14,7 @@
 #![allow(clippy::expect_used)]
 
 use crypto_core::Algorithm;
-use reallyme_crypto::operations::OperationError;
+use reallyme_crypto::operations::CryptoError;
 
 const MESSAGE: &[u8] = b"complete signature parity";
 
@@ -182,7 +182,7 @@ fn root_ed25519_and_secp256k1_key_management_use_the_operation_contract() {
     assert_eq!(&*root_secp.1, &*operation_secp.secret_key);
 }
 
-fn derive_key_pair_error(algorithm: Algorithm, secret_key: &[u8]) -> Option<OperationError> {
+fn derive_key_pair_error(algorithm: Algorithm, secret_key: &[u8]) -> Option<CryptoError> {
     reallyme_crypto::operations::signature::derive_key_pair(algorithm, secret_key).err()
 }
 

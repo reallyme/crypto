@@ -135,7 +135,7 @@ export function hpkeProofs(document, target) {
     const lines = outputs.get(path) ?? [...header];
     if (testOnly) lines.push('#[cfg(feature = "test-vectors")]');
     lines.push("const _: fn(" + args + ") -> Result<" + result + ", " +
-      (facade ? "OperationError" : "HpkeError") + "> = self::" + fn + ";");
+      (facade ? "CryptoError" : "HpkeError") + "> = self::" + fn + ";");
     outputs.set(path, lines);
   }
   const selector = "algorithm:AlgorithmIdentifier";
@@ -342,7 +342,7 @@ function contentCalls(read, outputs, facade = false) {
         "impl ZeroizeOnDrop for " + context + " {}", "impl " + context + " {",
         sender ? "/// Encrypt one record and advance the sequence." :
           "/// Authenticate one record before releasing guarded plaintext.",
-        "pub fn " + method + "(&mut self, " + signature + ") -> Result<" + owner + ", OperationError> {",
+        "pub fn " + method + "(&mut self, " + signature + ") -> Result<" + owner + ", CryptoError> {",
         "let _policy = bind_operation_policy(SecretMaterialOperation::" + operation + ");",
         "self.inner." + method + "(" + fields.join(", ") + ") } }");
       continue;

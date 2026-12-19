@@ -160,22 +160,6 @@ use super::kem_algorithms::{kem_algorithm, kem_identifier};
     )
 ))]
 use super::key_agreement_algorithms::{key_agreement_algorithm, key_agreement_identifier};
-#[cfg(any(
-    all(
-        any(
-            feature = "sha2",
-            feature = "sha3",
-            feature = "aes",
-            feature = "aes-gcm-siv",
-            feature = "chacha20-poly1305",
-            feature = "hmac",
-            feature = "aes-kw"
-        ),
-        any(feature = "native", feature = "wasm")
-    ),
-    all(feature = "dispatch", any(feature = "native", feature = "wasm"))
-))]
-use super::operation_error::map_operation_error;
 #[cfg(all(feature = "hmac", any(feature = "native", feature = "wasm")))]
 use super::operation_error::{is_operation_verification_mismatch, verification_result};
 #[cfg(all(
@@ -200,8 +184,7 @@ pub(super) fn process_hash(
     request: &CryptoHashRequest,
 ) -> Result<CryptoHashResult, CryptoWireError> {
     let algorithm = hash_algorithm(&request.algorithm)?;
-    let digest =
-        crate::operations::hash::digest(algorithm, &request.input).map_err(map_operation_error)?;
+    let digest = crate::operations::hash::digest(algorithm, &request.input)?;
     let result = CryptoHashResult {
         algorithm: MessageField::some(hash_identifier(ProtoHash::from(algorithm))),
         digest: digest.into(),
@@ -227,8 +210,7 @@ pub(super) fn process_aead_seal(
         &request.nonce,
         &request.aad,
         &request.plaintext,
-    )
-    .map_err(map_operation_error)?;
+    )?;
     let result = CryptoAeadSealResult {
         algorithm: MessageField::some(aead_identifier(ProtoAead::from(algorithm))),
         ciphertext_with_tag: ciphertext_with_tag.into(),
@@ -254,8 +236,7 @@ pub(super) fn process_aead_open(
         &request.nonce,
         &request.aad,
         &request.ciphertext_with_tag,
-    )
-    .map_err(map_operation_error)?;
+    )?;
     let result = CryptoAeadOpenResult {
         algorithm: MessageField::some(aead_identifier(ProtoAead::from(algorithm))),
         plaintext: plaintext.into(),
@@ -268,8 +249,7 @@ pub(super) fn process_mac_authenticate(
     request: &CryptoMacAuthenticateRequest,
 ) -> Result<CryptoMacAuthenticateResult, CryptoWireError> {
     let algorithm = mac_algorithm(&request.algorithm)?;
-    let tag = crate::operations::mac::authenticate(algorithm, &request.key, &request.message)
-        .map_err(map_operation_error)?;
+    let tag = crate::operations::mac::authenticate(algorithm, &request.key, &request.message)?;
     let result = CryptoMacAuthenticateResult {
         algorithm: MessageField::some(mac_identifier(proto_mac_algorithm(algorithm))),
         tag: tag.into(),
@@ -295,7 +275,7 @@ pub(super) fn process_mac_verify(
         Err(error) => verification_result(
             mac_identifier(proto_mac_algorithm(algorithm)),
             false,
-            Some(map_operation_error(error)),
+            Some(error.into()),
         ),
     };
     Ok(verification)
@@ -318,8 +298,7 @@ pub(super) fn process_key_agreement_derive_shared_secret(
         algorithm,
         &request.secret_key,
         &request.public_key,
-    )
-    .map_err(map_operation_error)?;
+    )?;
     let proto_algorithm =
         key_agreement_algorithm_to_proto(algorithm).ok_or_else(invalid_parameter)?;
     let result = CryptoKeyAgreementDeriveSharedSecretResult {
@@ -343,8 +322,7 @@ pub(super) fn process_key_agreement_derive_key_pair(
 ) -> Result<CryptoKeyPair, CryptoWireError> {
     let algorithm = key_agreement_algorithm(&request.algorithm)?;
     let key_pair =
-        crate::operations::key_agreement::derive_key_pair(algorithm, &request.secret_key)
-            .map_err(map_operation_error)?;
+        crate::operations::key_agreement::derive_key_pair(algorithm, &request.secret_key)?;
     let proto_algorithm =
         key_agreement_algorithm_to_proto(algorithm).ok_or_else(invalid_parameter)?;
     let result = CryptoKeyPair {
@@ -368,8 +346,7 @@ pub(super) fn process_kem_generate_key_pair(
     request: &CryptoKemGenerateKeyPairRequest,
 ) -> Result<CryptoKeyPair, CryptoWireError> {
     let algorithm = kem_algorithm(&request.algorithm)?;
-    let key_pair =
-        crate::operations::kem::generate_key_pair(algorithm).map_err(map_operation_error)?;
+    let key_pair = crate::operations::kem::generate_key_pair(algorithm)?;
     let proto_algorithm = kem_algorithm_to_proto(algorithm).ok_or_else(invalid_parameter)?;
     let result = CryptoKeyPair {
         algorithm: MessageField::some(kem_identifier(proto_algorithm)),
@@ -392,8 +369,7 @@ pub(super) fn process_kem_derive_key_pair(
     request: &CryptoKemDeriveKeyPairRequest,
 ) -> Result<CryptoKeyPair, CryptoWireError> {
     let algorithm = kem_algorithm(&request.algorithm)?;
-    let key_pair = crate::operations::kem::derive_key_pair(algorithm, &request.secret_key)
-        .map_err(map_operation_error)?;
+    let key_pair = crate::operations::kem::derive_key_pair(algorithm, &request.secret_key)?;
     let proto_algorithm = kem_algorithm_to_proto(algorithm).ok_or_else(invalid_parameter)?;
     let result = CryptoKeyPair {
         algorithm: MessageField::some(kem_identifier(proto_algorithm)),
@@ -416,8 +392,7 @@ pub(super) fn process_kem_encapsulate(
     request: &CryptoKemEncapsulateRequest,
 ) -> Result<CryptoKemEncapsulation, CryptoWireError> {
     let algorithm = kem_algorithm(&request.algorithm)?;
-    let encapsulation = crate::operations::kem::encapsulate(algorithm, &request.public_key)
-        .map_err(map_operation_error)?;
+    let encapsulation = crate::operations::kem::encapsulate(algorithm, &request.public_key)?;
     let proto_algorithm = kem_algorithm_to_proto(algorithm).ok_or_else(invalid_parameter)?;
     Ok(encapsulation.into_proto(proto_algorithm))
 }
@@ -436,8 +411,7 @@ pub(super) fn process_kem_decapsulate(
 ) -> Result<CryptoKemDecapsulateResult, CryptoWireError> {
     let algorithm = kem_algorithm(&request.algorithm)?;
     let shared_secret =
-        crate::operations::kem::decapsulate(algorithm, &request.ciphertext, &request.secret_key)
-            .map_err(map_operation_error)?;
+        crate::operations::kem::decapsulate(algorithm, &request.ciphertext, &request.secret_key)?;
     let proto_algorithm = kem_algorithm_to_proto(algorithm).ok_or_else(invalid_parameter)?;
     let result = CryptoKemDecapsulateResult {
         algorithm: MessageField::some(kem_identifier(proto_algorithm)),
@@ -455,8 +429,7 @@ pub(super) fn process_key_wrap(
         algorithm,
         &request.wrapping_key,
         &request.key_to_wrap,
-    )
-    .map_err(map_operation_error)?;
+    )?;
     let result = CryptoKeyWrapResult {
         algorithm: MessageField::some(key_wrap_identifier(algorithm)?),
         wrapped_key: wrapped_key.into_vec().into(),
@@ -473,8 +446,7 @@ pub(super) fn process_key_unwrap(
         algorithm,
         &request.wrapping_key,
         &request.wrapped_key,
-    )
-    .map_err(map_operation_error)?;
+    )?;
     let result = CryptoKeyUnwrapResult {
         algorithm: MessageField::some(key_wrap_identifier(algorithm)?),
         key: key.into_zeroizing().into(),

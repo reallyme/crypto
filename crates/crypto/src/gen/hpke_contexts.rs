@@ -19,7 +19,7 @@ pub struct HpkeSenderContext {
 impl ZeroizeOnDrop for HpkeSenderContext {}
 impl HpkeSenderContext {
     /// Encrypt one record and advance the sequence.
-    pub fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, OperationError> {
+    pub fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, CryptoError> {
         let _policy = bind_operation_policy(SecretMaterialOperation::HpkeSeal);
         self.inner.seal(aad, plaintext)
     }
@@ -39,11 +39,7 @@ pub struct HpkeReceiverContext {
 impl ZeroizeOnDrop for HpkeReceiverContext {}
 impl HpkeReceiverContext {
     /// Authenticate one record before releasing guarded plaintext.
-    pub fn open(
-        &mut self,
-        aad: &[u8],
-        ciphertext: &[u8],
-    ) -> Result<HpkeOpenOutput, OperationError> {
+    pub fn open(&mut self, aad: &[u8], ciphertext: &[u8]) -> Result<HpkeOpenOutput, CryptoError> {
         let _policy = bind_operation_policy(SecretMaterialOperation::HpkeOpen);
         self.inner.open(aad, ciphertext)
     }

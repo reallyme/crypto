@@ -4,11 +4,11 @@
 
 use crate::pointer::{read_slice, write_fixed};
 use crate::status::CryptoStatus;
-use reallyme_crypto::operations::OperationError;
+use reallyme_crypto::operations::CryptoError;
 
 // Raw public keys use the same fixed-width representation in both directions.
 pub(super) unsafe fn copy_public_key(
-    validate: impl FnOnce(&[u8]) -> Result<&[u8], OperationError>,
+    validate: impl FnOnce(&[u8]) -> Result<&[u8], CryptoError>,
     (public_key, public_key_len): (*const u8, usize),
     (out, out_len): (*mut u8, usize),
 ) -> CryptoStatus {

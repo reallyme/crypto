@@ -24,7 +24,6 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     SignatureAlgorithm,
 };
 use crypto_proto::operation_response_wire::decode_operation_response;
-use reallyme_crypto::operations::OperationError;
 use reallyme_crypto::rsa::{RsaHash, RsaPssParams, RsaPublicKeyDerEncoding};
 use serde::Deserialize;
 
@@ -242,7 +241,7 @@ fn verify_with_owner(
     public_key: &[u8],
     message: &[u8],
     signature: &[u8],
-) -> Result<(), OperationError> {
+) -> Result<(), CryptoError> {
     match suite {
         Suite::Pkcs1v15(hash) => reallyme_crypto::operations::signature::verify_rsa_pkcs1v15(
             public_key,

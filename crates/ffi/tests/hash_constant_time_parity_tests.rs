@@ -9,12 +9,12 @@
 use crypto_core::HashAlgorithm;
 use crypto_ffi::status::{CryptoStatus, CRYPTO_OK};
 use crypto_ffi::{constant_time, sha2, sha2_256, sha3, sha3_256};
-use reallyme_crypto::operations::OperationError;
+use reallyme_crypto::operations::CryptoError;
 
 type HashFunction = unsafe extern "C" fn(*const u8, usize, *mut u8, usize) -> CryptoStatus;
 
 #[test]
-fn c_hash_adapters_match_the_operation_owner() -> Result<(), OperationError> {
+fn c_hash_adapters_match_the_operation_owner() -> Result<(), CryptoError> {
     let message = b"ReallyMe hash and constant-time C ABI parity";
     let cases: [(HashAlgorithm, usize, HashFunction); 7] = [
         (

@@ -6,13 +6,13 @@
 
 use crypto_core::RngOutputKind;
 
-use super::OperationError;
+use super::CryptoError;
 use crate::secret_material::{
     bind_operation_policy, bind_random_fill_policy, SecretMaterialOperation,
 };
 
 /// Fills `output` with cryptographically secure random bytes.
-pub fn fill_bytes(output: &mut [u8], kind: RngOutputKind) -> Result<(), OperationError> {
+pub fn fill_bytes(output: &mut [u8], kind: RngOutputKind) -> Result<(), CryptoError> {
     kind.validate_length(output.len())?;
     let _policy = bind_random_fill_policy(kind);
     #[cfg(feature = "csprng")]
@@ -33,11 +33,11 @@ pub fn fill_bytes(output: &mut [u8], kind: RngOutputKind) -> Result<(), Operatio
 
 include!("../gen/random_operations.rs");
 
-fn randomness_unavailable() -> OperationError {
-    crypto_core::CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE
+fn randomness_unavailable() -> CryptoError {
+    CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE
 }
 
 #[cfg(not(feature = "csprng"))]
-fn unsupported_algorithm() -> OperationError {
-    crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM
+fn unsupported_algorithm() -> CryptoError {
+    CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM
 }

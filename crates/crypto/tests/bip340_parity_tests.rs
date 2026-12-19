@@ -7,7 +7,7 @@
 #![cfg(feature = "secp256k1")]
 #![allow(clippy::expect_used)]
 
-use reallyme_crypto::operations::OperationError;
+use reallyme_crypto::operations::CryptoError;
 
 const SECRET_KEY: [u8; 32] = [
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3,
@@ -113,6 +113,6 @@ fn bip340_rejects_invalid_scalars_lengths_keys_and_tampering_with_typed_errors()
     );
 }
 
-fn primitive_error(reason: OperationError) -> OperationError {
+fn primitive_error(reason: CryptoError) -> CryptoError {
     reason
 }

@@ -17,9 +17,9 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 use zeroize::Zeroizing;
 
+use super::super::error::error_response;
 use super::super::request_hpke::{process_hpke_open_request, process_hpke_psk_open_request};
 use super::super::request_symmetric::process_aead_open_request;
-use super::super::{error::error_response, operation_error::map_operation_error};
 use crate::hpke::{HpkeOpenOutput, HpkeOpenRequest, HpkePskOpenRequest};
 
 const RECORD_LEN: usize = 17;
@@ -72,9 +72,9 @@ fn assert_authentication_failure(response: &CryptoOperationResponse) {
 #[kani::proof]
 #[kani::unwind(10)]
 fn authentication_error_serializes_as_the_single_error_field() {
-    let response = ManuallyDrop::new(error_response(map_operation_error(
-        CryptoError::PRIMITIVE_AUTHENTICATION_FAILED,
-    )));
+    let response = ManuallyDrop::new(error_response(
+        CryptoError::PRIMITIVE_AUTHENTICATION_FAILED.into(),
+    ));
     let mut cache = SizeCache::new();
     let size = response.compute_size(&mut cache);
     let mut output = [0_u8; AUTHENTICATION_FAILURE.len()];

@@ -18,7 +18,6 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 use crypto_proto::wire::{CryptoWireError, CryptoWireErrorBranch};
 
 use super::algorithms::hpke_suite;
-use super::operation_error::map_operation_error;
 use super::wire_error::wire_error;
 
 pub(super) fn process_hpke_seal(
@@ -31,8 +30,7 @@ pub(super) fn process_hpke_seal(
         info: &request.info,
         aad: &request.aad,
         plaintext: &request.plaintext,
-    })
-    .map_err(map_operation_error)?;
+    })?;
     let result = CryptoHpkeSealedMessage {
         algorithm: request.algorithm.clone(),
         encapsulated_key: output.encapsulated_key.into(),
@@ -52,8 +50,7 @@ pub(super) fn process_hpke_open(
         info: &request.info,
         aad: &request.aad,
         ciphertext: &request.ciphertext,
-    })
-    .map_err(map_operation_error)?;
+    })?;
     let result = CryptoHpkeOpenResult {
         algorithm: request.algorithm.clone(),
         plaintext: output.plaintext.into(),
@@ -65,7 +62,7 @@ pub(super) fn process_hpke_generate_key_pair(
     request: &CryptoHpkeGenerateKeyPairRequest,
 ) -> Result<CryptoKeyPair, CryptoWireError> {
     let suite = hpke_suite(&request.algorithm)?;
-    let mut key_pair = crate::operations::hpke::keygen(suite).map_err(map_operation_error)?;
+    let mut key_pair = crate::operations::hpke::keygen(suite)?;
     let public_key = core::mem::take(&mut key_pair.public_key);
     let result = CryptoKeyPair {
         algorithm: request.algorithm.clone(),
@@ -80,8 +77,7 @@ pub(super) fn process_hpke_derive_key_pair(
 ) -> Result<CryptoKeyPair, CryptoWireError> {
     let suite = hpke_suite(&request.algorithm)?;
     let mut key_pair =
-        crate::operations::hpke::derive_keypair_from_ikm(suite, &request.input_key_material)
-            .map_err(map_operation_error)?;
+        crate::operations::hpke::derive_keypair_from_ikm(suite, &request.input_key_material)?;
     let public_key = core::mem::take(&mut key_pair.public_key);
     let result = CryptoKeyPair {
         algorithm: request.algorithm.clone(),
@@ -101,8 +97,7 @@ pub(super) fn process_hpke_sender_export(
         info: &request.info,
         exporter_context: &request.exporter_context,
         output_length: output_length(request.output_length)?,
-    })
-    .map_err(map_operation_error)?;
+    })?;
     let encapsulated_key = core::mem::take(&mut output.encapsulated_key);
     let result = CryptoHpkeSenderExportResult {
         algorithm: request.algorithm.clone(),
@@ -123,8 +118,7 @@ pub(super) fn process_hpke_receiver_export(
         info: &request.info,
         exporter_context: &request.exporter_context,
         output_length: output_length(request.output_length)?,
-    })
-    .map_err(map_operation_error)?;
+    })?;
     let result = CryptoHpkeReceiverExportResult {
         algorithm: request.algorithm.clone(),
         exporter_secret: zeroize::Zeroizing::<Vec<u8>>::from(output).into(),
@@ -144,8 +138,7 @@ pub(super) fn process_hpke_psk_seal(
         plaintext: &request.plaintext,
         psk: &request.psk,
         psk_id: &request.psk_id,
-    })
-    .map_err(map_operation_error)?;
+    })?;
     let result = CryptoHpkeSealedMessage {
         algorithm: request.algorithm.clone(),
         encapsulated_key: output.encapsulated_key.into(),
@@ -167,8 +160,7 @@ pub(super) fn process_hpke_psk_open(
         ciphertext: &request.ciphertext,
         psk: &request.psk,
         psk_id: &request.psk_id,
-    })
-    .map_err(map_operation_error)?;
+    })?;
     let result = CryptoHpkeOpenResult {
         algorithm: request.algorithm.clone(),
         plaintext: output.plaintext.into(),

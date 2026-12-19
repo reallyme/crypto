@@ -76,14 +76,6 @@ use super::algorithms::require_kmac256;
     all(feature = "pbkdf2", any(feature = "native", feature = "wasm")),
     all(feature = "concat-kdf", any(feature = "native", feature = "wasm"))
 ))]
-use super::operation_error::map_operation_error;
-#[cfg(any(
-    all(feature = "kmac", any(feature = "native", feature = "wasm")),
-    all(feature = "hkdf", any(feature = "native", feature = "wasm")),
-    all(feature = "argon2id", any(feature = "native", feature = "wasm")),
-    all(feature = "pbkdf2", any(feature = "native", feature = "wasm")),
-    all(feature = "concat-kdf", any(feature = "native", feature = "wasm"))
-))]
 use super::wire_error::invalid_parameter;
 
 #[cfg(all(feature = "kmac", any(feature = "native", feature = "wasm")))]
@@ -98,8 +90,7 @@ pub(super) fn process_kmac256_derive(
         &request.context,
         &request.customization,
         output_length,
-    )
-    .map_err(map_operation_error)?;
+    )?;
     Ok(CryptoKmac256DeriveResult {
         algorithm: MessageField::some(kdf_identifier(ProtoKdf::KDF_ALGORITHM_KMAC_256)),
         derived_key: zeroize::Zeroizing::<Vec<u8>>::from(derived).into(),
@@ -148,8 +139,7 @@ pub(super) fn process_argon2id_derive(
         kdf_version,
         &request.secret,
         &request.salt,
-    )
-    .map_err(map_operation_error)?;
+    )?;
     Ok(CryptoKdfDeriveKeyResult {
         algorithm: MessageField::some(kdf_identifier(ProtoKdf::KDF_ALGORITHM_ARGON2ID)),
         derived_key: crypto_proto::SecretBytes::try_from_slice(derived.as_bytes())?,
@@ -168,8 +158,7 @@ pub(super) fn process_kdf_derive_key(
         &request.salt,
         request.iterations,
         output_length,
-    )
-    .map_err(map_operation_error)?;
+    )?;
     Ok(CryptoKdfDeriveKeyResult {
         algorithm: MessageField::some(kdf_identifier(match prf {
             crypto_pbkdf2::Pbkdf2Prf::HmacSha256 => ProtoKdf::KDF_ALGORITHM_PBKDF2_HMAC_SHA256,
@@ -225,7 +214,7 @@ fn derive_hkdf_bytes(
             .and_then(|output| crypto_proto::SecretBytes::try_from_slice(output.as_bytes())),
         _ => return Err(invalid_parameter()),
     }
-    .map_err(map_operation_error)
+    .map_err(CryptoWireError::from)
 }
 
 #[cfg(all(feature = "concat-kdf", any(feature = "native", feature = "wasm")))]
@@ -246,5 +235,5 @@ fn derive_jwa_concat_kdf_bytes(
             .and_then(|output| crypto_proto::SecretBytes::try_from_slice(output.as_bytes())),
         _ => return Err(invalid_parameter()),
     }
-    .map_err(map_operation_error)
+    .map_err(CryptoWireError::from)
 }

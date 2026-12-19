@@ -4,14 +4,12 @@
 
 //! Semantic owner for public-key byte encoding helpers.
 
-use super::OperationError;
+use super::CryptoError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
 include!("../gen/key_encoding.rs");
 
-fn with_key_policy<T>(
-    convert: impl FnOnce() -> Result<T, OperationError>,
-) -> Result<T, OperationError> {
+fn with_key_policy<T>(convert: impl FnOnce() -> Result<T, CryptoError>) -> Result<T, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
     convert()
 }
@@ -25,11 +23,11 @@ fn with_key_policy<T>(
     feature = "x25519"
 ))]
 fn convert_public_key<T>(
-    convert: impl FnOnce() -> Result<T, OperationError>,
-) -> Result<T, OperationError> {
+    convert: impl FnOnce() -> Result<T, CryptoError>,
+) -> Result<T, CryptoError> {
     with_key_policy(convert).map_err(|error| {
-        if error == OperationError::PRIMITIVE_INVALID_KEY {
-            OperationError::PRIMITIVE_INVALID_PUBLIC_KEY
+        if error == CryptoError::PRIMITIVE_INVALID_KEY {
+            CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY
         } else {
             error
         }
@@ -39,21 +37,21 @@ fn convert_public_key<T>(
 // X-Wing format conversion promises only a fixed-width copy. Its composite
 // key is not a standalone ML-KEM encapsulation key.
 #[cfg(feature = "x-wing")]
-fn x_wing_bytes(key: &[u8]) -> Result<&[u8], OperationError> {
+fn x_wing_bytes(key: &[u8]) -> Result<&[u8], CryptoError> {
     if key.len() != crypto_x_wing::X_WING_768_PUBLIC_KEY_LEN {
-        return Err(OperationError::PRIMITIVE_INVALID_PUBLIC_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
     }
     Ok(key)
 }
 
 // FIPS 205 encodes two fixed-width hash values with no forbidden bit patterns.
 #[cfg(feature = "slh-dsa")]
-fn slh_dsa_bytes(algorithm: crypto_core::Algorithm, key: &[u8]) -> Result<&[u8], OperationError> {
+fn slh_dsa_bytes(algorithm: crypto_core::Algorithm, key: &[u8]) -> Result<&[u8], CryptoError> {
     let sizes = algorithm
         .slh_dsa_sizes()
-        .ok_or(OperationError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
+        .ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     if key.len() != sizes.public_key {
-        return Err(OperationError::PRIMITIVE_INVALID_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
     }
     Ok(key)
 }

@@ -9,7 +9,6 @@
 #![allow(clippy::panic)]
 
 use crypto_core::{CryptoError, KeyWrapAlgorithm};
-use reallyme_crypto::operations::OperationError;
 
 struct KeyWrapCase {
     algorithm: KeyWrapAlgorithm,
@@ -295,7 +294,7 @@ fn root_unwrap(
     }
 }
 
-fn assert_operation_error(error: Option<OperationError>, reason: OperationError) {
+fn assert_operation_error(error: Option<CryptoError>, reason: CryptoError) {
     assert_eq!(error, Some(reason), "unexpected key-wrap operation error");
 }
 

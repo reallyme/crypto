@@ -12,7 +12,7 @@ mod chacha20_poly1305;
 use crypto_core::AeadAlgorithm;
 use zeroize::Zeroizing;
 
-use super::OperationError;
+use super::CryptoError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
 include!("../gen/aead_operations.rs");

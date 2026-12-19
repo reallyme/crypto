@@ -12,7 +12,7 @@ pub struct KeyAgreementKeyPair {
     pub secret_key: Zeroizing<Vec<u8>>,
 }
 /// Generate a new keypair.
-pub fn generate_key_pair(algorithm: Algorithm) -> Result<KeyAgreementKeyPair, OperationError> {
+pub fn generate_key_pair(algorithm: Algorithm) -> Result<KeyAgreementKeyPair, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyAgreementKeyGeneration);
     ensure_key_agreement_algorithm(algorithm)?;
     let (public_key, secret_key) = crypto_dispatch::generate_keypair(algorithm)?;
@@ -25,7 +25,7 @@ pub fn generate_key_pair(algorithm: Algorithm) -> Result<KeyAgreementKeyPair, Op
 pub fn derive_key_pair(
     algorithm: Algorithm,
     secret_key: &[u8],
-) -> Result<KeyAgreementKeyPair, OperationError> {
+) -> Result<KeyAgreementKeyPair, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyAgreementKeyDerivation);
     ensure_key_agreement_algorithm(algorithm)?;
     let (public_key, secret_key) = crypto_dispatch::derive_keypair(algorithm, secret_key)?;

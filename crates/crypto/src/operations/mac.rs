@@ -6,7 +6,7 @@
 
 use crypto_core::MacAlgorithm;
 
-use super::OperationError;
+use super::CryptoError;
 #[cfg(all(feature = "hmac", any(feature = "native", feature = "wasm")))]
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
@@ -50,7 +50,7 @@ pub(crate) fn authenticate_tag(
     algorithm: MacAlgorithm,
     key: &crypto_hmac::HmacKey,
     message: &[u8],
-) -> Result<crypto_hmac::HmacTag, OperationError> {
+) -> Result<crypto_hmac::HmacTag, CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::MacAuthenticate);
     crypto_hmac::authenticate(algorithm, key, message)
 }
@@ -61,16 +61,16 @@ pub(crate) fn verify_tag(
     key: &crypto_hmac::HmacKey,
     message: &[u8],
     tag: &[u8],
-) -> Result<(), OperationError> {
+) -> Result<(), CryptoError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::MacVerify);
     // A cleared key must fail before tag parsing, even for malformed tags.
     if key.as_bytes().is_empty() {
-        return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
     }
     crypto_hmac::verify(algorithm, key, message, tag)
 }
 
 #[cfg(not(all(feature = "hmac", any(feature = "native", feature = "wasm"))))]
-fn unsupported_mac<T>() -> Result<T, OperationError> {
-    Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+fn unsupported_mac<T>() -> Result<T, CryptoError> {
+    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
 }

@@ -16,9 +16,7 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 use crypto_proto::wire::CryptoWireError;
 
-use super::operation_error::{
-    is_operation_verification_mismatch, map_operation_error, verification_result,
-};
+use super::operation_error::{is_operation_verification_mismatch, verification_result};
 #[cfg(all(feature = "dispatch", feature = "rsa"))]
 use super::signature_algorithms::rsa_public_key_der_encoding;
 use super::signature_algorithms::{
@@ -43,8 +41,7 @@ pub(super) fn process_signature_generate_key_pair(
     } else {
         let algorithm = signature_algorithm(&request.algorithm)?;
         crate::operations::signature::generate_key_pair(algorithm)
-    }
-    .map_err(map_operation_error)?;
+    }?;
     Ok(key_pair_result(
         proto_algorithm,
         key_pair.public_key,
@@ -61,8 +58,7 @@ pub(super) fn process_signature_derive_key_pair(
     } else {
         let algorithm = signature_algorithm(&request.algorithm)?;
         crate::operations::signature::derive_key_pair(algorithm, &request.secret_key)
-    }
-    .map_err(map_operation_error)?;
+    }?;
     Ok(key_pair_result(
         proto_algorithm,
         key_pair.public_key,
@@ -76,8 +72,7 @@ pub(super) fn process_signature_sign(
     let algorithm = signature_algorithm(&request.algorithm)?;
     let proto_algorithm = signature_algorithm_value(&request.algorithm)?;
     let signature =
-        crate::operations::signature::sign(algorithm, &request.secret_key, &request.message)
-            .map_err(map_operation_error)?;
+        crate::operations::signature::sign(algorithm, &request.secret_key, &request.message)?;
     let result = CryptoSignatureSignResult {
         algorithm: MessageField::some(signature_identifier(proto_algorithm)),
         signature: signature.into(),
@@ -110,9 +105,7 @@ pub(super) fn process_signature_verify(
         Err(error) if is_operation_verification_mismatch(&error) => {
             verification_result(proto_identifier, false, None)
         }
-        Err(error) => {
-            verification_result(proto_identifier, false, Some(map_operation_error(error)))
-        }
+        Err(error) => verification_result(proto_identifier, false, Some(error.into())),
     };
     Ok(verification)
 }
@@ -129,8 +122,7 @@ pub(super) fn process_bip340_schnorr_sign(
         &request.secret_key,
         &request.message32,
         &request.aux_rand32,
-    )
-    .map_err(map_operation_error)?;
+    )?;
     let result = CryptoSignatureSignResult {
         algorithm: MessageField::some(signature_identifier(
             SignatureAlgorithm::SIGNATURE_ALGORITHM_BIP340_SCHNORR_SECP256K1_SHA256,
@@ -171,9 +163,7 @@ pub(super) fn process_rsa_verify(
         Err(error) if is_operation_verification_mismatch(&error) => {
             verification_result(proto_identifier, false, None)
         }
-        Err(error) => {
-            verification_result(proto_identifier, false, Some(map_operation_error(error)))
-        }
+        Err(error) => verification_result(proto_identifier, false, Some(error.into())),
     };
     Ok(verification)
 }
