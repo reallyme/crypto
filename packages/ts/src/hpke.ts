@@ -8,6 +8,7 @@ import type { AsymmetricOperations } from "./gen/operations.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import {
   ensureByteArrayAtMost,
+  ensureByteArrayInRange,
   ensureBytes,
   readIndependentProviderBytes,
   readIndependentByteArrayProperty,
@@ -46,7 +47,7 @@ export const hpkeOperations = Object.freeze({
     ensureBytes(recipientPublicKey, config.publicKeyLength);
     ensureByteArrayAtMost(info, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
     ensureByteArrayAtMost(aad, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
-    ensureByteArrayAtMost(plaintext, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+    const plaintextLength = ensureByteArrayInRange(plaintext, 0, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
     return readSealedMessage(
       resolve().hpkeSealBase(
         config.id,
@@ -56,7 +57,7 @@ export const hpkeOperations = Object.freeze({
         plaintext,
       ),
       config,
-      plaintext.length,
+      plaintextLength,
       [recipientPublicKey, info, aad, plaintext],
     );
   },
@@ -71,13 +72,11 @@ export const hpkeOperations = Object.freeze({
     ensureBytes(encapsulatedKey, config.publicKeyLength);
     ensureByteArrayAtMost(info, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
     ensureByteArrayAtMost(aad, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
-    ensureByteArrayAtMost(
+    const ciphertextLength = ensureByteArrayInRange(
       ciphertext,
+      HPKE_AEAD_TAG_LENGTH,
       MAX_CRYPTO_PROTO_MESSAGE_BYTES + HPKE_AEAD_TAG_LENGTH,
     );
-    if (ciphertext.length < HPKE_AEAD_TAG_LENGTH) {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
     return readIndependentProviderBytes(
       resolve().hpkeOpenBase(
         config.id,
@@ -87,7 +86,7 @@ export const hpkeOperations = Object.freeze({
         aad,
         ciphertext,
       ),
-      ciphertext.length - HPKE_AEAD_TAG_LENGTH,
+      ciphertextLength - HPKE_AEAD_TAG_LENGTH,
       [recipientSecretKey, encapsulatedKey, info, aad, ciphertext],
     );
   },

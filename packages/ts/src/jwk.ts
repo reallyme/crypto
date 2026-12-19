@@ -218,17 +218,65 @@ const validateEd25519PublicKeyIdentity = (publicKey: Uint8Array): void => {
   }
 };
 
+const CURVE25519_LOW_ORDER_POINTS: ReadonlyArray<Uint8Array> = [
+  new Uint8Array(32),
+  new Uint8Array([1, ...new Array<number>(31).fill(0)]),
+  new Uint8Array([
+    0xe0, 0xeb, 0x7a, 0x7c, 0x3b, 0x41, 0xb8, 0xae,
+    0x16, 0x56, 0xe3, 0xfa, 0xf1, 0x9f, 0xc4, 0x6a,
+    0xda, 0x09, 0x8d, 0xeb, 0x9c, 0x32, 0xb1, 0xfd,
+    0x86, 0x62, 0x05, 0x16, 0x5f, 0x49, 0xb8, 0x00,
+  ]),
+  new Uint8Array([
+    0x5f, 0x9c, 0x95, 0xbc, 0xa3, 0x50, 0x8c, 0x24,
+    0xb1, 0xd0, 0xb1, 0x55, 0x9c, 0x83, 0xef, 0x5b,
+    0x04, 0x44, 0x5c, 0xc4, 0x58, 0x1c, 0x8e, 0x86,
+    0xd8, 0x22, 0x4e, 0xdd, 0xd0, 0x9f, 0x11, 0x57,
+  ]),
+  new Uint8Array([0xec, ...new Array<number>(30).fill(0xff), 0x7f]),
+];
+
+const ML_KEM_MODULUS = 3329;
+
+const bytesEqual = (left: Uint8Array, right: Uint8Array): boolean => {
+  if (left.length !== right.length) return false;
+  for (let index = 0; index < left.length; index += 1) {
+    if (left[index] !== right[index]) return false;
+  }
+  return true;
+};
+
 const isCanonicalX25519Identity = (publicKey: Uint8Array): boolean => {
+  if (publicKey.length !== 32) return false;
   const highByte = publicKey.at(-1);
   const lowByte = publicKey[0];
   if (highByte === undefined || lowByte === undefined || highByte > 0x7f) {
     return false;
   }
   // RFC 7748 agreement accepts non-canonical u-coordinates. JWK identifiers
-  // reject p through 2^255-1 so one field element has one encoding.
-  return highByte !== 0x7f
+  // reject p through 2^255-1 and low-order points so identities are unique and contributory.
+  const canonical = highByte !== 0x7f
     || publicKey.subarray(1, -1).some((byte) => byte !== 0xff)
     || lowByte < 0xed;
+  if (!canonical) return false;
+  return !CURVE25519_LOW_ORDER_POINTS.some((point) => bytesEqual(publicKey, point));
+};
+
+const validateMlKemModulus = (ek: Uint8Array): void => {
+  const vectorBytes = ek.length - 32;
+  if (vectorBytes <= 0 || vectorBytes % 3 !== 0) {
+    throw new ReallyMeCryptoError("invalid-input");
+  }
+  for (let offset = 0; offset < vectorBytes; offset += 3) {
+    const b0 = ek[offset] ?? 0;
+    const b1 = ek[offset + 1] ?? 0;
+    const b2 = ek[offset + 2] ?? 0;
+    const t0 = b0 | ((b1 & 0x0f) << 8);
+    const t1 = (b1 >> 4) | (b2 << 4);
+    if (t0 >= ML_KEM_MODULUS || t1 >= ML_KEM_MODULUS) {
+      throw new ReallyMeCryptoError("invalid-input");
+    }
+  }
 };
 
 export const jwkProvider = Object.freeze({
@@ -259,6 +307,14 @@ export const jwkProvider = Object.freeze({
       );
     }
     if (spec.kty === "AKP") {
+      if (algorithm === "ML-KEM-512" || algorithm === "ML-KEM-768" || algorithm === "ML-KEM-1024") {
+        validateMlKemModulus(publicKey);
+      } else if (algorithm === "X-Wing-768") {
+        validateMlKemModulus(publicKey.subarray(0, 1184));
+        if (!isCanonicalX25519Identity(publicKey.subarray(1184))) {
+          throw new ReallyMeCryptoError("invalid-input");
+        }
+      }
       return makeAkpJwk(spec.alg, spec.use, codecBase64urlEncode(publicKey));
     }
 

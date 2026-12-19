@@ -44,7 +44,9 @@ export function valueAdapters(profiles, records) {
       "export const " + fn + "ToProtoBytes = (" + args + "): Uint8Array =>",
       "  encodeValue(" + message + "Schema, " + fn + "ToProto(" + key + ", " + payload + "));", "",
       "export const " + fn + "FromProto = (value: " + message + "): " + result + " => {",
-      ...admit("value"), "  return {",
+      ...admit("value"),
+      '  if (value.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");',
+      "  return {",
       "    " + key + ": " + id + "FromIdentifier(value." + identity + "),", "    " + payload + ": {",
       ...fields.map(f => "      " + f + ": new Uint8Array(" + f + "),"), "    },", "  };", "};", "",
       "export const " + fn + "FromProtoBytes = (bytes: Uint8Array): " + result + " =>",
@@ -350,8 +352,10 @@ export function jwkValueAdapters(records) {
     "  return withJwkBoundaryErrors(() => create(" + set + "Schema, {",
     "    " + keys.key + ": projectJwkSet(keySet, jwkWire.encode),", "  }));", "}", "",
     "export function jsonWebKeySetFromProto(value: " + set + "): ReallyMeJwksKeySet {",
-    "  return withJwkBoundaryErrors(() => ({",
-    "    " + keys.key + ": projectJwkSet(value, jwkWire.decode),", "  }));", "}", "",
+    "  return withJwkBoundaryErrors(() => {",
+    '    if (value?.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");',
+    "    return {",
+    "      " + keys.key + ": projectJwkSet(value, jwkWire.decode),", "    };", "  });", "}", "",
   ];
   appendBinaryAdapters(lines, [
     [lower(single), "ReallyMeJwkKey", single, "jsonWebKeyToProto", "jsonWebKeyFromProto"],

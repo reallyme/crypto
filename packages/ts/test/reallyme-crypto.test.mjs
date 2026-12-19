@@ -1467,13 +1467,14 @@ test("Ed25519 JWK identity rejects torsion and noncanonical point aliases", () =
   }
 });
 
-test("X25519 JWK identity rejects field elements at or above p", () => {
+test("X25519 JWK identity rejects field elements at or above p and low-order points", () => {
   const publicKey = new Uint8Array(32).fill(0xff);
   publicKey[31] = 0x7f;
-  publicKey[0] = 0xec;
+  publicKey[0] = 0xeb;
   assert.equal(ReallyMeJwk.toJwk("X25519", publicKey).crv, "X25519");
 
-  for (let lowByte = 0xed; lowByte <= 0xff; lowByte += 1) {
+  // 0xec is p - 1 (a Curve25519 low-order point); 0xed..0xff are non-canonical >= p.
+  for (let lowByte = 0xec; lowByte <= 0xff; lowByte += 1) {
     publicKey[0] = lowByte;
     assertReallyMeError(() => ReallyMeJwk.toJwk("X25519", publicKey), "invalid-input");
     assertReallyMeError(
@@ -1481,6 +1482,9 @@ test("X25519 JWK identity rejects field elements at or above p", () => {
       "invalid-input",
     );
   }
+
+  // Non-reduced FIPS 203 ML-KEM-768 coefficients (>= 3329) must be rejected.
+  assertReallyMeError(() => ReallyMeJwk.toJwk("ML-KEM-768", new Uint8Array(1184).fill(0xff)), "invalid-input");
 });
 
 test("JWK vectors canonicalize through the published Codec package", () => {

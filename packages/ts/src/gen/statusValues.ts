@@ -102,6 +102,7 @@ export function providerCapabilityFromProto(value: CryptoProviderCapability): Re
 function projectFromProto(value: CryptoProviderCapability, budget: Budget): ReallyMeProviderCapability {
   if (budget.remaining < 1) throw new ReallyMeCryptoError("invalid-input");
   budget.remaining -= 1;
+  if (value.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");
   const algorithm = requireIdentifier(value.algorithm);
   const { family, usesRust, providerNames, status } = value;
   if (!matchesFamily(algorithm, family) || typeof usesRust !== "boolean") {
@@ -119,7 +120,10 @@ function projectFromProto(value: CryptoProviderCapability, budget: Budget): Real
 }
 
 export function providerCapabilitySetFromProto(value: CryptoProviderCapabilitySet): ReadonlyArray<ReallyMeProviderCapability> {
-  return capabilityInput(budget => checkedList(value?.capabilities, entry => projectFromProto(entry, budget), budget.remaining));
+  return capabilityInput(budget => {
+    if (value?.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");
+    return checkedList(value?.capabilities, entry => projectFromProto(entry, budget), budget.remaining);
+  });
 }
 
 export function verificationResultToProtoBytes(value: CryptoVerificationResult): Uint8Array {

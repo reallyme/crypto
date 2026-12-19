@@ -20,7 +20,11 @@ const deriveHkdf: SymmetricOperations["deriveHkdf"] = (
 ) => {
   const hash = selectHkdfDigest(algorithm);
   validate(inputKeyMaterial, salt, info, outputLength);
-  return hkdf(hash, inputKeyMaterial, salt, info, outputLength);
+  try {
+    return hkdf(hash, inputKeyMaterial, salt, info, outputLength);
+  } catch {
+    throw new ReallyMeCryptoError("provider-failure");
+  }
 };
 
 export const ReallyMeHkdf = Object.freeze({ deriveHkdf });

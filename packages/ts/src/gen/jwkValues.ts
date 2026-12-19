@@ -29,9 +29,12 @@ export function jsonWebKeySetToProto(keySet: ReallyMeJwksKeySet): JsonWebKeySet 
 }
 
 export function jsonWebKeySetFromProto(value: JsonWebKeySet): ReallyMeJwksKeySet {
-  return withJwkBoundaryErrors(() => ({
-    keys: projectJwkSet(value, jwkWire.decode),
-  }));
+  return withJwkBoundaryErrors(() => {
+    if (value?.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");
+    return {
+      keys: projectJwkSet(value, jwkWire.decode),
+    };
+  });
 }
 
 export function jsonWebKeyToProtoBytes(value: ReallyMeJwkKey): Uint8Array {

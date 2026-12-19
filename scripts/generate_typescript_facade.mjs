@@ -390,6 +390,7 @@ export function capabilityAdapters(item, set, identifier, family, support, names
       "function project" + direction + "(value: " + input + ", budget: Budget): " + output + " {",
       '  if (budget.remaining < 1) throw new ReallyMeCryptoError("invalid-input");',
       "  budget.remaining -= 1;",
+      ...(encode ? [] : ['  if (value.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");']),
       "  const algorithm = requireIdentifier(value." + identifier.key + ");",
       "  const { " + [family, rust, names, support].map(field => field.key).join(", ") + " } = value;",
       "  if (!matchesFamily(algorithm, " + family.key + ") || typeof " + rust.key + ' !== "boolean") {',
@@ -404,7 +405,10 @@ export function capabilityAdapters(item, set, identifier, family, support, names
       "export function providerCapabilitySet" + direction + "(value: " + collection(input) + "): " + collection(output) + " {",
       ...(encode ? ["  return capabilityInput(budget => create(" + collection(output) + "Schema, {",
         "    " + set.key + ": checkedList(value, entry => projectToProto(entry, budget), budget.remaining),", "  }));"] :
-        ["  return capabilityInput(budget => checkedList(value?." + set.key + ", entry => projectFromProto(entry, budget), budget.remaining));"]), "}", "");
+        ["  return capabilityInput(budget => {",
+        '    if (value?.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");',
+        "    return checkedList(value?." + set.key + ", entry => projectFromProto(entry, budget), budget.remaining);",
+        "  });"]), "}", "");
   }
   return lines;
 }

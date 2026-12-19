@@ -13,7 +13,11 @@ const authenticate: SymmetricOperations["authenticate"] = (algorithm, key, messa
   const hash = selectMacDigest(algorithm);
   validateKey(key);
   ensureByteArray(message);
-  return hmac(hash, key, message);
+  try {
+    return hmac(hash, key, message);
+  } catch {
+    throw new ReallyMeCryptoError("provider-failure");
+  }
 };
 
 const verifyMac: SymmetricOperations["verifyMac"] = (algorithm, tag, key, message) => {
@@ -26,7 +30,13 @@ const verifyMac: SymmetricOperations["verifyMac"] = (algorithm, tag, key, messag
     supplied.set(tag);
     validateKey(key);
     ensureByteArray(message);
-    verifyAndClearExpectedTag(supplied, hmac(hash, key, message));
+    let expectedTag: Uint8Array;
+    try {
+      expectedTag = hmac(hash, key, message);
+    } catch {
+      throw new ReallyMeCryptoError("provider-failure");
+    }
+    verifyAndClearExpectedTag(supplied, expectedTag);
   } finally {
     bestEffortClear(supplied);
   }

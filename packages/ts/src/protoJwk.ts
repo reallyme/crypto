@@ -78,6 +78,10 @@ export const jwkWire = Object.freeze({
   decode(value: JsonWebKey): ReallyMeJwkKey {
     // Read each field once so a hostile message proxy cannot change values
     // between validation and construction.
+    const unknown = value.$unknown;
+    if (unknown?.length) {
+      throw new ReallyMeCryptoError("invalid-input");
+    }
     const algorithmValue = value.algorithm;
     const sourceKey = value.publicKey;
     const canonicalJcs = value.canonicalJcs;

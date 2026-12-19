@@ -40,7 +40,7 @@ case "${FORMAL_SCOPE:-}" in
     ;;
   hpke-state)
     python3 -B formal/hpke/verify_test.py
-    python3 formal/hpke/verify.py
+    python3 -B formal/hpke/verify.py
     ;;
   hpke-vectors)
     timeout 10m python3 -B formal/hpke/check_schedule_vectors.py

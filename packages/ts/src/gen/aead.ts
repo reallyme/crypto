@@ -10,7 +10,7 @@ import type { ReallyMeAeadAlgorithm } from "./algorithms.js";
 import type { SymmetricOperations } from "./operations.js";
 import { ReallyMeCryptoError } from "../errors.js";
 import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./wireLimits.js";
-import { ensureByteArrayAtMost, ensureBytes, readIndependentProviderBytes } from "../validateBytes.js";
+import { ensureByteArrayAtMost, ensureByteArrayInRange, ensureBytes, readIndependentProviderBytes } from "../validateBytes.js";
 import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "../wasmProvider.js";
 import type { ReallyMeWasmProvider } from "../wasmProvider.js";
 
@@ -83,10 +83,10 @@ function seal(
   ensureBytes(key, selected.keyLength);
   ensureBytes(nonce, selected.nonceLength);
   ensureByteArrayAtMost(aad, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
-  ensureByteArrayAtMost(plaintext, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  const plaintextLength = ensureByteArrayInRange(plaintext, 0, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   return readIndependentProviderBytes(
     selected.seal(key, nonce, aad, plaintext),
-    plaintext.length + AEAD_TAG_LENGTH,
+    plaintextLength + AEAD_TAG_LENGTH,
     [key, nonce, aad, plaintext],
   );
 }
@@ -103,13 +103,10 @@ function open(
   ensureBytes(key, selected.keyLength);
   ensureBytes(nonce, selected.nonceLength);
   ensureByteArrayAtMost(aad, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
-  ensureByteArrayAtMost(ciphertextWithTag, MAX_CRYPTO_PROTO_MESSAGE_BYTES + AEAD_TAG_LENGTH);
-  if (ciphertextWithTag.length < AEAD_TAG_LENGTH) {
-    throw new ReallyMeCryptoError("invalid-input");
-  }
+  const ciphertextWithTagLength = ensureByteArrayInRange(ciphertextWithTag, AEAD_TAG_LENGTH, MAX_CRYPTO_PROTO_MESSAGE_BYTES + AEAD_TAG_LENGTH);
   return readIndependentProviderBytes(
     selected.open(key, nonce, aad, ciphertextWithTag),
-    ciphertextWithTag.length - AEAD_TAG_LENGTH,
+    ciphertextWithTagLength - AEAD_TAG_LENGTH,
     [key, nonce, aad, ciphertextWithTag],
   );
 }

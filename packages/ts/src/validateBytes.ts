@@ -5,8 +5,9 @@
 import type { bestEffortClear as clearContract } from "./gen/managedCleanup.js";
 import { ReallyMeCryptoError } from "./errors.js";
 
-// Keep cleanup independent of later replacement of the prototype method.
+// Keep cleanup and backing-store checks independent of later prototype changes.
 const fillBytes = Uint8Array.prototype.fill;
+const uint8Values = Uint8Array.prototype.values;
 
 // The intrinsic getter reads the typed-array element kind from internal slots.
 // instanceof rejects legitimate arrays from other realms, while an object's
@@ -59,7 +60,7 @@ function validatedLength(value: unknown): number {
     }
     // Detached views report zero length; validate the backing store before a
     // provider can confuse them with an intentionally empty message.
-    Uint8Array.prototype.values.call(value);
+    uint8Values.call(value);
     // Shadowed metadata getters can resize a length-tracking view. Recheck
     // the intrinsic width after the final caller-controlled property access.
     if (lengthGetter?.call(value) !== length) {
@@ -89,8 +90,8 @@ export const ensureByteArrayInRange = (
   return length;
 };
 
-export const ensureByteArrayAtMost = (value: Uint8Array, maximumLength: number): void => {
-  ensureByteArrayInRange(value, 0, maximumLength);
+export const ensureByteArrayAtMost = (value: Uint8Array, maximumLength: number): number => {
+  return ensureByteArrayInRange(value, 0, maximumLength);
 };
 
 export const ensureBytes = (value: Uint8Array, expectedLength: number): void => {

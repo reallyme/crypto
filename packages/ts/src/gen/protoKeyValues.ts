@@ -92,6 +92,7 @@ export const signatureKeyPairFromProto = (value: CryptoKeyPair): ReallyMeSignatu
   const publicKey = value.publicKey;
   ensureByteArrayAtMost(secretKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   ensureByteArrayAtMost(publicKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  if (value.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");
   return {
     algorithm: signatureAlgorithmFromIdentifier(value.algorithm),
     keyPair: {
@@ -126,6 +127,7 @@ export const keyAgreementKeyPairFromProto = (value: CryptoKeyPair): ReallyMeKeyA
   const publicKey = value.publicKey;
   ensureByteArrayAtMost(secretKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   ensureByteArrayAtMost(publicKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  if (value.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");
   return {
     algorithm: keyAgreementAlgorithmFromIdentifier(value.algorithm),
     keyPair: {
@@ -160,6 +162,7 @@ export const kemKeyPairFromProto = (value: CryptoKeyPair): ReallyMeKemKeyPairPro
   const publicKey = value.publicKey;
   ensureByteArrayAtMost(secretKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   ensureByteArrayAtMost(publicKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  if (value.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");
   return {
     algorithm: kemAlgorithmFromIdentifier(value.algorithm),
     keyPair: {
@@ -194,6 +197,7 @@ export const kemEncapsulationFromProto = (value: CryptoKemEncapsulation): Really
   const sharedSecret = value.sharedSecret;
   ensureByteArrayAtMost(ciphertext, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   ensureByteArrayAtMost(sharedSecret, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  if (value.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");
   return {
     algorithm: kemAlgorithmFromIdentifier(value.algorithm),
     encapsulation: {
@@ -228,6 +232,7 @@ export const hpkeSealedMessageFromProto = (value: CryptoHpkeSealedMessage): Real
   const ciphertext = value.ciphertext;
   ensureByteArrayAtMost(encapsulatedKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   ensureByteArrayAtMost(ciphertext, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  if (value.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");
   return {
     suite: hpkeSuiteFromIdentifier(value.algorithm),
     sealedMessage: {

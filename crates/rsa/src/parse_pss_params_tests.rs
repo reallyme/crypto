@@ -28,5 +28,34 @@ fn strict_pss_import_rejects_trailing_unknown_and_sha1_defaults() -> Result<(), 
     assert!(parse_rsa_pss_sha2_params(&der).is_err());
     assert!(parse_rsa_pss_sha2_params(&[0x30, 0]).is_err());
     assert!(parse_rsa_pss_sha2_params(&[0; 513]).is_err());
+
+    // RFC 8017 saltLength > 255 (e.g., 446 = 0x01be for 4096-bit RSA + SHA-512)
+    // must parse cleanly without u8 truncation, while default 20 omitted yields 20.
+    let mut sha256_default = rsa_backend::pkcs1::RsaPssParamsRef::new::<sha2::Sha256>(20)
+        .to_der()
+        .map_err(|_| CryptoError::PRIMITIVE_INVALID_PARAMETER)?;
+    assert_eq!(
+        parse_rsa_pss_sha2_params(&sha256_default)?,
+        RsaPssParams {
+            message_hash: RsaHash::Sha256,
+            mgf1_hash: RsaHash::Sha256,
+            salt_len: 20,
+        }
+    );
+    // Append explicit [2] INTEGER 446 (0xa2 0x04 0x02 0x02 0x01 0xbe) to the
+    // default-omitted SEQUENCE body and update the outer SEQUENCE length.
+    let salt_446: &[u8] = &[0xa2, 0x04, 0x02, 0x02, 0x01, 0xbe];
+    let body_len = usize::from(sha256_default[1]) + salt_446.len();
+    sha256_default[1] =
+        u8::try_from(body_len).map_err(|_| CryptoError::PRIMITIVE_INVALID_PARAMETER)?;
+    sha256_default.extend_from_slice(salt_446);
+    assert_eq!(
+        parse_rsa_pss_sha2_params(&sha256_default)?,
+        RsaPssParams {
+            message_hash: RsaHash::Sha256,
+            mgf1_hash: RsaHash::Sha256,
+            salt_len: 446,
+        }
+    );
     Ok(())
 }

@@ -253,7 +253,7 @@ export function typescriptAead(document, views) {
     'import type { SymmetricOperations } from "./operations.js";',
     'import { ReallyMeCryptoError } from "../errors.js";',
     'import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./wireLimits.js";',
-    'import { ensureByteArrayAtMost, ensureBytes, readIndependentProviderBytes } from "../validateBytes.js";',
+    'import { ensureByteArrayAtMost, ensureByteArrayInRange, ensureBytes, readIndependentProviderBytes } from "../validateBytes.js";',
     'import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "../wasmProvider.js";',
     'import type { ReallyMeWasmProvider } from "../wasmProvider.js";',
     "",
@@ -288,12 +288,12 @@ export function typescriptAead(document, views) {
       "  const selected = suite(algorithm, resolve);",
       "  ensureBytes(key, selected.keyLength);", "  ensureBytes(nonce, selected.nonceLength);",
       "  ensureByteArrayAtMost(aad, MAX_CRYPTO_PROTO_MESSAGE_BYTES);",
-      "  ensureByteArrayAtMost(" + body + ", MAX_CRYPTO_PROTO_MESSAGE_BYTES" + (open ? " + AEAD_TAG_LENGTH" : "") + ");");
-    if (open) lines.push("  if (" + body + ".length < AEAD_TAG_LENGTH) {",
-      '    throw new ReallyMeCryptoError("invalid-input");', "  }");
-    lines.push("  return readIndependentProviderBytes(",
+      "  const " + body + "Length = ensureByteArrayInRange(" + body + ", " +
+        (open ? "AEAD_TAG_LENGTH" : "0") + ", MAX_CRYPTO_PROTO_MESSAGE_BYTES" +
+        (open ? " + AEAD_TAG_LENGTH" : "") + ");",
+      "  return readIndependentProviderBytes(",
       "    selected." + method + "(" + fields.join(", ") + "),",
-      "    " + body + ".length " + (open ? "-" : "+") + " AEAD_TAG_LENGTH,",
+      "    " + body + "Length " + (open ? "-" : "+") + " AEAD_TAG_LENGTH,",
       "    [" + fields.join(", ") + "],", "  );", "}", "");
     bound.push("    " + method + "(" + args + ") { return " + method + "(resolve, " + args + "); },");
     direct.push("  " + method + "WithProvider(", "    provider: ReallyMeWasmProvider,",
