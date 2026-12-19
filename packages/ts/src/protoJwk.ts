@@ -8,11 +8,11 @@ import type {
   ReallyMeJwkKey,
 } from "./gen/sdk-models.js";
 import { jwkAlgorithmFromProto, jwkAlgorithmToProto } from "./gen/jwkIdentifiers.js";
-import { MAX_JWK_CANONICAL_JCS_LENGTH } from "./gen/jwk-contract.js";
+import { findJwkSpec, MAX_JWK_CANONICAL_JCS_LENGTH, type ReallyMeJwkAlgorithm } from "./gen/jwk-contract.js";
 import { canonicalJwkKey, ReallyMeJwk } from "./jwk.js";
 import {
   ensureByteArrayAtMost,
-  MAX_CRYPTO_INPUT_LENGTH,
+  ensureBytes,
 } from "./validateBytes.js";
 import {
   JsonWebKeySchema,
@@ -20,6 +20,13 @@ import {
 import type {
   JsonWebKey,
 } from "./proto/generated/reallyme/crypto/v1/crypto_pb.js";
+
+// Reject wrong-width keys before allocating a snapshot or processing JCS.
+function ensurePublicKey(algorithm: ReallyMeJwkAlgorithm, bytes: Uint8Array): void {
+  const spec = findJwkSpec(algorithm);
+  if (spec === undefined) throw new ReallyMeCryptoError("invalid-input");
+  ensureBytes(bytes, spec.publicKeyLength);
+}
 
 const asciiToBytes = (value: string): Uint8Array => {
   if (value.length > MAX_JWK_CANONICAL_JCS_LENGTH) {
@@ -61,7 +68,7 @@ export const withJwkProtoBoundaryErrors = <T>(operation: () => T): T => {
 export const jsonWebKeyToProto = (key: ReallyMeJwkKey): JsonWebKey =>
   withJwkProtoBoundaryErrors(() => {
     const { algorithm, publicKey, jwk } = key;
-    ensureByteArrayAtMost(publicKey, MAX_CRYPTO_INPUT_LENGTH);
+    ensurePublicKey(algorithm, publicKey);
     const canonical = canonicalJwkKey(jwk);
     // Use the validated snapshot so caller mutation cannot change the
     // identity after the public bytes and JCS have been compared.
@@ -92,7 +99,7 @@ export const jsonWebKeyFromProto = (value: JsonWebKey): ReallyMeJwkKey =>
     if (algorithm === undefined) {
       throw new ReallyMeCryptoError("invalid-input");
     }
-    ensureByteArrayAtMost(sourceKey, MAX_CRYPTO_INPUT_LENGTH);
+    ensurePublicKey(algorithm, sourceKey);
     ensureByteArrayAtMost(canonicalJcs, MAX_JWK_CANONICAL_JCS_LENGTH);
     // Binary protobuf readers can return subarrays of the input. Validate
     // owned snapshots so reusing the input cannot change a validated identity.

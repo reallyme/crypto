@@ -16,6 +16,7 @@ import {
 import { ReallyMeCryptoError } from "./errors.js";
 import { validateEd25519PublicKeyIdentity } from "./ed25519.js";
 import type { ReallyMeJwkKey, ReallyMeJwks, ReallyMeJwksKeySet } from "./gen/sdk-models.js";
+import { ensureBytes } from "./validateBytes.js";
 import { checkedList } from "./validateList.js";
 
 export type ReallyMeJwk = import("./gen/jwk-contract.js").ReallyMeJwk;
@@ -37,12 +38,6 @@ const jwkSpec = (name: string): JwkSpec => {
     throw new ReallyMeCryptoError("unsupported-algorithm");
   }
   return spec;
-};
-
-const ensureLength = (bytes: Uint8Array, expectedLength: number): void => {
-  if (bytes.length !== expectedLength) {
-    throw new ReallyMeCryptoError("invalid-input");
-  }
 };
 
 const readString = (value: unknown, name: string): string => {
@@ -134,7 +129,7 @@ const decompressEc = (
         ? p256.Point.fromBytes(publicKey)
         : secp256k1.Point.fromBytes(publicKey);
     const decoded = point.toBytes(false);
-    ensureLength(decoded, 2 * publicKey.length - 1);
+    ensureBytes(decoded, 2 * publicKey.length - 1);
     if (decoded[0] !== 4) throw new ReallyMeCryptoError("invalid-input");
     return decoded;
   } catch {
@@ -148,8 +143,8 @@ const compressEc = (
   y: Uint8Array,
 ): Uint8Array => {
   const width = jwkSpec(algorithm).publicKeyLength;
-  ensureLength(x, width - 1);
-  ensureLength(y, width - 1);
+  ensureBytes(x, width - 1);
+  ensureBytes(y, width - 1);
   const uncompressed = new Uint8Array(2 * width - 1);
   uncompressed[0] = 0x04;
   uncompressed.set(x, 1);
@@ -230,7 +225,7 @@ const isCanonicalX25519Identity = (publicKey: Uint8Array): boolean => {
 export const ReallyMeJwk = {
   toJwk(algorithm: ReallyMeJwkAlgorithm, publicKey: Uint8Array): ReallyMeJwk {
     const spec = jwkSpec(algorithm);
-    ensureLength(publicKey, spec.publicKeyLength);
+    ensureBytes(publicKey, spec.publicKeyLength);
     if (algorithm === "Ed25519") {
       validateEd25519PublicKeyIdentity(publicKey);
     }
@@ -278,7 +273,7 @@ export const ReallyMeJwk = {
         const x = codecBase64urlDecodeCanonical(readString(value, jwkNames.x));
         const y = codecBase64urlDecodeCanonical(readString(value, jwkNames.y));
         const publicKey = compressEc(ecAlgorithm, x, y);
-        ensureLength(publicKey, spec.publicKeyLength);
+        ensureBytes(publicKey, spec.publicKeyLength);
         const jwk = ReallyMeJwk.toJwk(ecAlgorithm, publicKey);
         return { algorithm: ecAlgorithm, publicKey, jwk };
       }
@@ -292,7 +287,7 @@ export const ReallyMeJwk = {
           throw new ReallyMeCryptoError("unsupported-algorithm");
         }
         const publicKey = codecBase64urlDecodeCanonical(readString(value, jwkNames.x));
-        ensureLength(publicKey, spec.publicKeyLength);
+        ensureBytes(publicKey, spec.publicKeyLength);
         const jwk = ReallyMeJwk.toJwk(crv, publicKey);
         return { algorithm: crv, publicKey, jwk };
       }
@@ -300,7 +295,7 @@ export const ReallyMeJwk = {
       ensureExactMembers(value, jwkNames.akp);
       optionalStringMatches(value, jwkNames.usage, spec.use);
       const publicKey = codecBase64urlDecodeCanonical(readString(value, jwkNames.publicKey));
-      ensureLength(publicKey, spec.publicKeyLength);
+      ensureBytes(publicKey, spec.publicKeyLength);
       const jwk = ReallyMeJwk.toJwk(spec.name, publicKey);
       return { algorithm: spec.name, publicKey, jwk };
     });

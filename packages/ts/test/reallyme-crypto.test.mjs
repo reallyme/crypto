@@ -1731,6 +1731,31 @@ test("protobuf JWK boundaries reject oversized bytes and canonical JCS with type
     publicKey,
     jwk: ReallyMeJwk.toJwk(algorithm, publicKey),
   });
+  const validJwk = ReallyMeJwk.toJwk(algorithm, publicKey);
+  for (const length of [publicKey.length - 1, publicKey.length + 1, 1_048_576]) {
+    const wrongWidth = new Uint8Array(length);
+    let checkedJcs = false;
+    const canonicalJcs = new Uint8Array(protoKey.canonicalJcs);
+    Object.defineProperty(canonicalJcs, "length", {
+      get() {
+        checkedJcs = true;
+        return canonicalJcs.byteLength;
+      },
+    });
+    assertReallyMeError(
+      () => jsonWebKeyFromProto({ ...protoKey, publicKey: wrongWidth, canonicalJcs }),
+      "invalid-input",
+    );
+    assert.equal(checkedJcs, false);
+    assertReallyMeError(
+      () => jsonWebKeyToProto({ algorithm, publicKey: wrongWidth, jwk: validJwk }),
+      "invalid-input",
+    );
+  }
+  const disguised = new Uint8Array(publicKey.length + 1);
+  disguised.set(publicKey);
+  Object.defineProperty(disguised, "length", { value: publicKey.length });
+  assertReallyMeError(() => ReallyMeJwk.toJwk(algorithm, disguised), "invalid-input");
   protoKey.canonicalJcs = new Uint8Array(8_193).fill(0x61);
 
   assertReallyMeError(() => jsonWebKeyFromProto(protoKey), "invalid-input");
