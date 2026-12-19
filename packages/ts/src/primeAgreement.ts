@@ -5,8 +5,7 @@
 import type { p256 } from "@noble/curves/nist.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { bindPrimeKeys } from "./primeKeys.js";
-import { bestEffortClear } from "./memory.js";
-import { ensureBytes, readIndependentProviderBytes } from "./validateBytes.js";
+import { bestEffortClear, ensureBytes, readIndependentProviderBytes } from "./validateBytes.js";
 
 export function bindPrimeAgreement(
   curve: typeof p256,

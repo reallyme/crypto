@@ -4,7 +4,7 @@
 
 import { sha256 } from "@noble/hashes/sha2.js";
 import { ReallyMeCryptoError } from "./errors.js";
-import { bestEffortClear } from "./memory.js";
+import { bestEffortClear } from "./validateBytes.js";
 
 import { JWA_CONCAT_KDF_SHA256_DIGEST_LENGTH } from "./gen/primitiveWidths.js";
 

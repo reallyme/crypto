@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { ReallyMeCryptoError } from "./errors.js";
-import { bestEffortClear } from "./memory.js";
-import { ensureBytes, readIndependentProviderBytes } from "./validateBytes.js";
+import { bestEffortClear, ensureBytes, readIndependentProviderBytes } from "./validateBytes.js";
 
 export function bindPrimeKeys(
   curve: Readonly<{

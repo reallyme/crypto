@@ -1117,7 +1117,7 @@ assertContains("packages/ts/src/cryptoFacadeAsymmetric.ts", "deriveKemKeyPair");
 assertContains("packages/ts/src/index.ts", "createReallyMeCrypto");
 assertContains("packages/ts/src/index.ts", "createReallyMeWasmProvider");
 assertContains("packages/ts/src/index.ts", "bestEffortClear");
-assertContains("packages/ts/src/memory.ts", "bestEffortClear");
+assertContains("packages/ts/src/validateBytes.ts", "bestEffortClear(value)");
 for (const cleanup of ["bestEffortClear(block)", "bestEffortClear(output)", "state.destroy()"]) {
   assertContains("packages/ts/src/jwaConcatKdf.ts", cleanup);
 }

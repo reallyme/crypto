@@ -8,7 +8,7 @@ import { test } from "node:test";
 import {
   ReallyMeAead, ReallyMeAesKw, ReallyMeArgon2id, ReallyMeCryptoError,
   ReallyMeHpke, ReallyMeKmac, ReallyMeMlDsa, ReallyMeMlKem, ReallyMeRsa,
-  ReallyMeSlhDsa, ReallyMeXWing, createReallyMeWasmProvider,
+  ReallyMeSlhDsa, ReallyMeXWing, bestEffortClear, createReallyMeWasmProvider,
 } from "../dist/index.js";
 import { createWasmProviderFromModule } from "../dist/wasmProvider.js";
 import { createReallyMeCryptoFacade } from "../dist/cryptoFacade.js";
@@ -172,11 +172,13 @@ test("byte limits and provider cleanup use the actual backing view", () => {
   assert.deepEqual(input, bytes(32).fill(7));
 
   for (const name of ["length", "byteLength", "byteOffset"]) {
-    const forged = bytes(64);
+    const forged = bytes(64).fill(7);
+    const actual = new Uint8Array(forged.buffer);
     Object.defineProperty(forged, name, { value: 8 });
     assertError(() => ensureByteArrayAtMost(forged, 8), "invalid-input");
     assertError(() => ensureBytes(forged, 8), "invalid-input");
     assertError(() => readIndependentProviderBytes(forged, 8, [input]));
+    assert.deepEqual(actual, bytes(64));
   }
   const shared = new Uint8Array(new SharedArrayBuffer(32)).fill(7);
   const clone = new Uint8Array(structuredClone(shared.buffer));
@@ -275,4 +277,22 @@ test("AEAD rejects unknown selectors before resolving a provider", () => {
     }
   }
   assert.equal(resolutions, 0);
+});
+
+test("caller cleanup ignores forged methods and clears only the supplied view", () => {
+  const original = bytes(6).fill(7);
+  const secret = original.subarray(1, 5);
+  for (const name of ["fill", "buffer", "byteOffset", "byteLength", "length"]) {
+    Object.defineProperty(secret, name, { get() { assert.fail("cleanup accessed a shadowed property"); } });
+  }
+  bestEffortClear(secret);
+  assert.deepEqual([...original], [7, 0, 0, 0, 0, 7]);
+  const words = new Uint16Array([99]);
+  Object.defineProperty(words, Symbol.toStringTag, { value: "Uint8Array" });
+  assertError(() => bestEffortClear(words), "invalid-input");
+  assert.equal(words[0], 99);
+  const detached = bytes(8);
+  structuredClone(detached.buffer, { transfer: [detached.buffer] });
+  assertError(() => bestEffortClear(detached), "invalid-input");
+  assertError(() => readIndependentProviderBytes(detached, 0, []));
 });

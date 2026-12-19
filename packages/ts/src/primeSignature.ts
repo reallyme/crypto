@@ -5,9 +5,8 @@
 import type { p256 } from "@noble/curves/nist.js";
 import { decodeEcdsaDerSignature, encodeEcdsaDerSignature } from "./encodeEcdsaDer.js";
 import { ReallyMeCryptoError } from "./errors.js";
-import { bestEffortClear } from "./memory.js";
 import { bindPrimeKeys } from "./primeKeys.js";
-import { ensureByteArray, ensureBytes } from "./validateBytes.js";
+import { bestEffortClear, ensureByteArray, ensureBytes } from "./validateBytes.js";
 import { ensureStandardSec1PublicKey } from "./validateSec1PublicKey.js";
 
 // Match the Rust vectors. Hash once and leave low-S conversion to callers
