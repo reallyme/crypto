@@ -16,8 +16,8 @@ import org.bouncycastle.asn1.sec.SECNamedCurves
  * operations such as base64url and JCS are delegated to `reallyme-codec` so the
  * package lanes do not drift from the Rust codec implementation.
  */
-public object ReallyMeJwk {
-    public fun toJwk(algorithm: ReallyMeJwkAlgorithm, publicKey: ByteArray): ReallyMeJwkDocument {
+internal object JwkProvider {
+    internal fun toJwk(algorithm: ReallyMeJwkAlgorithm, publicKey: ByteArray): ReallyMeJwkDocument {
         val spec = algorithm.spec
         if (publicKey.size != spec.publicKeyLength) {
             throw ReallyMeCryptoException.InvalidInput()
@@ -56,12 +56,12 @@ public object ReallyMeJwk {
         )
     }
 
-    public fun toJcs(jwk: ReallyMeJwkDocument): String =
+    internal fun toJcs(jwk: ReallyMeJwkDocument): String =
         codecOperation {
-            ReallyMeCodec.canonicalizeJson(jwkJson(jwk))
+            ReallyMeCodec.canonicalizeJson(JwkProtoJson.encode(checkedFields(jwk)))
         }
 
-    private fun jwkJson(jwk: ReallyMeJwkDocument): String {
+    internal fun checkedFields(jwk: ReallyMeJwkDocument): PublicJwkJsonFields {
         val spec = jwk.algorithm.spec
         val members = JwkNames.members(jwk.kty)
         if (
@@ -72,12 +72,10 @@ public object ReallyMeJwk {
         ) {
             throw ReallyMeCryptoException.InvalidInput()
         }
-        return JwkProtoJson.encode(jwk.jsonFields())
+        return jwk.jsonFields()
     }
 
-    public fun fromJwkJson(json: String): ReallyMeJwkKey = fromJwkObject(JwkProtoJson.decode(canonicalInput(json)))
-
-    private fun fromJwkObject(fields: PublicJwkJsonFields): ReallyMeJwkKey {
+    internal fun read(fields: PublicJwkJsonFields): ReallyMeJwkKey {
         if (!fields.hasKty()) throw ReallyMeCryptoException.InvalidInput()
         val kty = fields.kty
         val algorithmName =
@@ -125,11 +123,6 @@ public object ReallyMeJwk {
         val jwk = toJwk(algorithm, publicKey)
         return ReallyMeJwkKey(algorithm, publicKey, jwk)
     }
-
-    public fun fromJwksJson(json: String): List<ReallyMeJwkKey> =
-        JwkProtoJson.decodeSet(canonicalInput(json), JwkLimits.MAX_KEYS).keysList.map(::fromJwkObject)
-
-    public fun publicKeyBytes(jwk: ReallyMeJwkDocument): ByteArray = fromJwkJson(toJcs(jwk)).publicKey
 
     private fun algorithm(algorithmName: String): ReallyMeJwkAlgorithm =
         ReallyMeJwkAlgorithm.entries.firstOrNull { it.algorithmName == algorithmName }
@@ -179,7 +172,7 @@ public object ReallyMeJwk {
         return compressed
     }
 
-    private fun canonicalInput(json: String): String {
+    internal fun canonicalInput(json: String): String {
         // Count UTF-8 bytes without allocating a second, potentially oversized
         // copy. Reject unpaired UTF-16 surrogates before a codec can replace them.
         var remaining = JwkLimits.MAX_JSON_INPUT_BYTES

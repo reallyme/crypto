@@ -27,6 +27,7 @@ class JwksTest {
         val key = ReallyMeJwkDocument(ReallyMeJwkAlgorithm.ED25519, "OKP", "EdDSA", "sig", "Ed25519", "x", null, null)
         for (invalid in listOf(key.copy(alg = "ES256"), key.copy(y = "unexpected"))) {
             assertFailsWith<ReallyMeCryptoException.InvalidInput> { ReallyMeJwk.toJcs(invalid) }
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> { ReallyMeJwk.publicKeyBytes(invalid) }
         }
     }
 

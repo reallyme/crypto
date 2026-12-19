@@ -77,6 +77,9 @@ final class ReallyMeCryptoJwkTests: XCTestCase {
       XCTAssertThrowsError(try ReallyMeJwk.toJcs(key)) { error in
         XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
       }
+      XCTAssertThrowsError(try ReallyMeJwk.publicKeyBytes(from: key)) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+      }
     }
   }
 
@@ -95,6 +98,9 @@ final class ReallyMeCryptoJwkTests: XCTestCase {
     XCTAssertThrowsError(try ReallyMeJwk.toJcs(malformed)) { error in
       XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
     }
+    XCTAssertThrowsError(try ReallyMeJwk.publicKeyBytes(from: malformed)) { error in
+      XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+    }
   }
   func testJwkVectorsMatchPackageFacade() throws {
     try installReallyMeCodecProviderForTest()
@@ -111,6 +117,7 @@ final class ReallyMeCryptoJwkTests: XCTestCase {
 
       let jwk = try ReallyMeJwk.toJwk(algorithm: algorithm, publicKey: publicKey)
       XCTAssertEqual(try ReallyMeJwk.toJcs(jwk), vector.jwkJcs)
+      XCTAssertEqual(try ReallyMeJwk.publicKeyBytes(from: jwk), publicKey)
 
       let parsed = try ReallyMeJwk.fromJwkJson(Data(vector.jwkJcs.utf8))
       XCTAssertEqual(parsed.algorithm, algorithm)

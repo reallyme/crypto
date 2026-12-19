@@ -6,6 +6,7 @@ import { jwkAdmission, setMember } from "./generate_jwk_admission.mjs";
 import { jwkIdentifiers } from "./generate_jwk_identifiers.mjs";
 import { publicCodecs } from "./generate_sdk_algorithms.mjs";
 import { jwkProfiles, profileSources, rustAdmissionProfiles, rustSpecialization, sdkDescriptor, sdkMemberLookup } from "./generate_jwk_profiles.mjs";
+import { nativeJwkOperations } from "./generate_native_jwk.mjs";
 import { kotlinJwk } from "./generate_kotlin_jwk.mjs";
 import { format, header as rustHeader } from "./generate_rust_views.mjs";
 import { spawnSync } from "node:child_process";
@@ -355,6 +356,7 @@ export function jwkSdkViews(document, header, metadata = sdkDescriptor()) {
     "\n    const val MAX_CANONICAL_JCS_BYTES: Int = " + bytes + "\n    const val MAX_JSON_INPUT_BYTES: Int = " + input + "\n}\n";
   return new Map([
     ...jwkIdentifiers(document, profiles, notice),
+    ...nativeJwkOperations(document, notice, entries),
     ["packages/swift/Sources/ReallyMeCrypto/JwkDocument.swift", swift],
     ["packages/kotlin/src/main/kotlin/me/really/crypto/JwkDocument.kt", kotlin],
     ["packages/ts/src/jwk-contract.ts", ts.join("\n\n") + "\n"],

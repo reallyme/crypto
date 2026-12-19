@@ -634,6 +634,7 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
             assertEquals(vector.publicKeyLength, publicKey.size)
 
             val jwk = ReallyMeJwk.toJwk(algorithm, publicKey)
+            assertContentEquals(publicKey, ReallyMeJwk.publicKeyBytes(jwk))
             assertEquals(vector.jwkJcs, ReallyMeJwk.toJcs(jwk))
 
             val parsed = ReallyMeJwk.fromJwkJson(vector.jwkJcs)

@@ -1,0 +1,109 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+import { message } from "./generate_argon_views.mjs";
+
+// JSON presence must be checked before projecting optional protobuf strings.
+// Explicit null is allowed only on the three optional metadata members.
+export function nativeJwkOperations(document, notice, entries) {
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  const fields = message(files, "JsonWebKey", "algorithm:CryptoAlgorithmIdentifier public_key:BYTES canonical_jcs:BYTES");
+  const members = entries.slice(0, -1);
+  const [keys] = entries.at(-1);
+  const set = files.flatMap(file => file.messageType ?? []).find(type => type.name === "JsonWebKeySet");
+  if (set?.field?.length !== 1 || set.field[0].number !== 1 || set.field[0].name !== keys ||
+      set.field[0].label !== "LABEL_REPEATED" || set.field[0].typeName !== ".reallyme.crypto.v1.JsonWebKey") {
+    throw new TypeError("incompatible public key set");
+  }
+  const names = fields.slice(0, 2).map(field => field.name.replace(/_([a-z])/gu, (_, c) => c.toUpperCase()));
+  const args = bytes => names.map((name, index) => name + ": " + (index ? bytes : "ReallyMeJwkAlgorithm")).join(", ");
+  const swiftCall = names.map(name => name + ": " + name).join(", ");
+  const assign = members.map(([key]) => "      case JwkNames." + key + ": fields." + key + " = text").join("\n");
+  const allowed = members.map(([key]) =>
+    "    if fields.has" + key[0].toUpperCase() + key.slice(1) +
+    " && !allowed.contains(JwkNames." + key + ") { throw ReallyMeCryptoError.invalidInput }").join("\n");
+  const swift = notice + `import Foundation
+import ReallyMeCryptoProto
+import SwiftProtobuf
+
+/// Public JWK conversion. JSON and typed documents share the same key admission checks.
+public enum ReallyMeJwk {
+  public static func toJwk(${args("[UInt8]")}) throws(ReallyMeCryptoError) -> ReallyMeJwkDocument {
+    try JwkProvider.toJwk(${swiftCall})
+  }
+
+  public static func toJcs(_ jwk: ReallyMeJwkDocument) throws(ReallyMeCryptoError) -> String {
+    try JwkProvider.toJcs(jwk)
+  }
+
+  public static func publicKeyBytes(from jwk: ReallyMeJwkDocument) throws(ReallyMeCryptoError) -> [UInt8] {
+    try JwkProvider.read(JwkProvider.checkedFields(jwk)).publicKey
+  }
+
+  public static func fromJwkJson(_ data: Data) throws(ReallyMeCryptoError) -> ReallyMeJwkKey {
+    try decode(JwkProvider.canonicalJsonObject(data))
+  }
+
+  public static func fromJwksJson(_ data: Data) throws(ReallyMeCryptoError) -> [ReallyMeJwkKey] {
+    let object = try JwkProvider.canonicalJsonObject(data)
+    guard case .listValue(let keys) = object[JwkNames.${keys}]?.kind,
+      keys.values.count <= JwkLimits.maxKeys
+    else { throw ReallyMeCryptoError.invalidInput }
+    var result: [ReallyMeJwkKey] = []
+    result.reserveCapacity(keys.values.count)
+    for key in keys.values {
+      guard case .structValue(let entry) = key.kind else { throw ReallyMeCryptoError.invalidInput }
+      result.append(try decode(entry.fields))
+    }
+    return result
+  }
+
+  private static func decode(_ object: [String: Google_Protobuf_Value]) throws(ReallyMeCryptoError) -> ReallyMeJwkKey {
+    guard object.count <= JwkLimits.maxMembers,
+      JwkNames.privateMembers.isDisjoint(with: object.keys)
+    else { throw ReallyMeCryptoError.invalidInput }
+    var fields = ReallyMeProtoPublicJwkJsonFields()
+    for (name, value) in object {
+      if name.hasPrefix("x-") { continue }
+      if case .nullValue = value.kind, name == JwkNames.alg || name == JwkNames.usage || name == JwkNames.kid {
+        continue
+      }
+      guard case .stringValue(let text) = value.kind else { throw ReallyMeCryptoError.invalidInput }
+      switch name {
+${assign}
+      default: throw ReallyMeCryptoError.invalidInput
+      }
+    }
+    return try JwkProvider.read(fields)
+  }
+
+  static func checkMembers(_ fields: ReallyMeProtoPublicJwkJsonFields, allowed: Set<String>) throws(ReallyMeCryptoError) {
+${allowed}
+  }
+}
+`;
+  const kotlin = notice + `package me.really.crypto
+
+/** Typed documents and admitted public JSON share one protobuf reader. */
+public object ReallyMeJwk {
+    public fun toJwk(${args("ByteArray")}): ReallyMeJwkDocument =
+        JwkProvider.toJwk(${names.join(", ")})
+
+    public fun toJcs(jwk: ReallyMeJwkDocument): String = JwkProvider.toJcs(jwk)
+
+    public fun publicKeyBytes(jwk: ReallyMeJwkDocument): ByteArray =
+        JwkProvider.read(JwkProvider.checkedFields(jwk)).publicKey
+
+    public fun fromJwkJson(json: String): ReallyMeJwkKey =
+        JwkProvider.read(JwkProtoJson.decode(JwkProvider.canonicalInput(json)))
+
+    public fun fromJwksJson(json: String): List<ReallyMeJwkKey> =
+        JwkProtoJson.decodeSet(JwkProvider.canonicalInput(json), JwkLimits.MAX_KEYS).${keys}List.map(JwkProvider::read)
+}
+`;
+  return [
+    ["packages/swift/Sources/ReallyMeCrypto/JwkOperations.swift", swift],
+    ["packages/kotlin/src/main/kotlin/me/really/crypto/JwkOperations.kt", kotlin],
+  ];
+}

@@ -5,6 +5,7 @@
 import CryptoKit
 import Foundation
 import ReallyMeCodec
+import ReallyMeCryptoProto
 import SwiftProtobuf
 
 /// JWK conversion for package consumers.
@@ -12,8 +13,8 @@ import SwiftProtobuf
 /// Crypto owns key-shape validation and EC point conversion. Codec-specific
 /// operations such as base64url and JCS are delegated to `reallyme-codec` so the
 /// package lanes do not drift from the Rust codec implementation.
-public enum ReallyMeJwk {
-  public static func toJwk(
+enum JwkProvider {
+  static func toJwk(
     algorithm: ReallyMeJwkAlgorithm,
     publicKey: [UInt8]
   ) throws(ReallyMeCryptoError) -> ReallyMeJwkDocument {
@@ -55,8 +56,14 @@ public enum ReallyMeJwk {
     )
   }
 
-  public static func toJcs(_ jwk: ReallyMeJwkDocument) throws(ReallyMeCryptoError) -> String {
-    let json = try jwkJson(jwk)
+  static func toJcs(_ jwk: ReallyMeJwkDocument) throws(ReallyMeCryptoError) -> String {
+    let fields = try checkedFields(jwk)
+    let json: String
+    do {
+      json = try fields.jsonString()
+    } catch {
+      throw .invalidInput
+    }
     do {
       return try ReallyMeCryptoCodecProvider.requireCodec().canonicalizeJson(json)
     } catch {
@@ -64,7 +71,7 @@ public enum ReallyMeJwk {
     }
   }
 
-  private static func jwkJson(_ jwk: ReallyMeJwkDocument) throws(ReallyMeCryptoError) -> String {
+  static func checkedFields(_ jwk: ReallyMeJwkDocument) throws(ReallyMeCryptoError) -> ReallyMeProtoPublicJwkJsonFields {
     let spec = jwk.algorithm.spec
     let members = try JwkNames.members(for: jwk.kty)
     guard jwk.kty == spec.kty, jwk.crv == spec.crv, jwk.alg == spec.alg, jwk.keyUse == spec.keyUse,
@@ -74,134 +81,42 @@ public enum ReallyMeJwk {
     else {
       throw .invalidInput
     }
-    do {
-      return try jwk.jsonFields.jsonString()
-    } catch {
-      throw ReallyMeCryptoError.invalidInput
-    }
+    return jwk.jsonFields
   }
 
-  public static func fromJwkJson(_ data: Data) throws(ReallyMeCryptoError) -> ReallyMeJwkKey {
-    try fromJwkObject(canonicalJsonObject(data))
-  }
-
-  public static func fromJwksJson(_ data: Data) throws(ReallyMeCryptoError) -> [ReallyMeJwkKey] {
-    let object = try canonicalJsonObject(data)
-    guard
-      case .listValue(let keys) = object[JwkNames.keys]?.kind,
-      keys.values.count <= JwkLimits.maxKeys
-    else {
-      throw ReallyMeCryptoError.invalidInput
+  static func read(_ fields: ReallyMeProtoPublicJwkJsonFields) throws(ReallyMeCryptoError) -> ReallyMeJwkKey {
+    guard fields.hasKty, fields.kty == "AKP" ? fields.hasAlg : fields.hasCrv else {
+      throw .invalidInput
     }
-    var parsedKeys: [ReallyMeJwkKey] = []
-    parsedKeys.reserveCapacity(keys.values.count)
-    for key in keys.values {
-      guard case .structValue(let entry) = key.kind else {
-        throw ReallyMeCryptoError.invalidInput
-      }
-      parsedKeys.append(try fromJwkObject(entry.fields))
-    }
-    return parsedKeys
-  }
-
-  public static func publicKeyBytes(from jwk: ReallyMeJwkDocument) throws(ReallyMeCryptoError)
-    -> [UInt8]
-  {
-    return try fromJwkJson(Data(jwkJson(jwk).utf8)).publicKey
-  }
-
-  private static func fromJwkObject(_ object: [String: Google_Protobuf_Value])
-    throws(ReallyMeCryptoError)
-    -> ReallyMeJwkKey
-  {
-    guard JwkNames.privateMembers.isDisjoint(with: object.keys) else {
-      throw ReallyMeCryptoError.invalidInput
-    }
-    guard case .stringValue(let kty) = object[JwkNames.kty]?.kind else {
-      throw ReallyMeCryptoError.invalidInput
-    }
-    let algorithmName: String
-    if kty == "AKP" {
-      guard case .stringValue(let alg) = object[JwkNames.alg]?.kind else {
-        throw ReallyMeCryptoError.invalidInput
-      }
-      algorithmName = alg
-    } else {
-      guard case .stringValue(let crv) = object[JwkNames.crv]?.kind else {
-        throw ReallyMeCryptoError.invalidInput
-      }
-      algorithmName = crv
-    }
-
-    guard let algorithm = ReallyMeJwkAlgorithm(rawValue: algorithmName) else {
-      throw ReallyMeCryptoError.unsupportedAlgorithm
+    let selector = fields.kty == "AKP" ? fields.alg : fields.crv
+    guard let algorithm = ReallyMeJwkAlgorithm(rawValue: selector) else {
+      throw .unsupportedAlgorithm
     }
     let spec = algorithm.spec
-    let allowedMemberNames = try JwkNames.members(for: spec.kty)
-    guard object.count <= JwkLimits.maxMembers,
-      Set(object.keys).allSatisfy({
-        allowedMemberNames.contains($0) || $0 == JwkNames.kid || $0.hasPrefix("x-")
-      }),
-      optionalStringMemberMatches(object, name: JwkNames.kid)
-    else {
-      throw ReallyMeCryptoError.invalidInput
-    }
-    let metadataMatches =
-      optionalStringMemberMatches(object, name: JwkNames.alg, expected: spec.alg)
-      && optionalStringMemberMatches(object, name: JwkNames.usage, expected: spec.keyUse)
-    guard
-      kty == spec.kty,
-      metadataMatches
-    else {
-      throw ReallyMeCryptoError.invalidInput
-    }
+    let allowed = try JwkNames.members(for: spec.kty).union([JwkNames.kid])
+    try ReallyMeJwk.checkMembers(fields, allowed: allowed)
+    guard fields.kty == spec.kty,
+      !fields.hasAlg || fields.alg == spec.alg,
+      !fields.hasUsage || fields.usage == spec.keyUse
+    else { throw .invalidInput }
 
     let publicKey: [UInt8]
-    if spec.kty == "EC" {
-      guard
-        case .stringValue(let encodedX) = object[JwkNames.x]?.kind,
-        case .stringValue(let encodedY) = object[JwkNames.y]?.kind
-      else {
-        throw ReallyMeCryptoError.invalidInput
-      }
+    switch spec.kty {
+    case "EC":
+      guard fields.hasX, fields.hasY else { throw .invalidInput }
       publicKey = try compressEcPublicKey(
-        algorithm: algorithm,
-        x: Array(codecBase64urlDecode(encodedX)),
-        y: Array(codecBase64urlDecode(encodedY))
-      )
-    } else if spec.kty == "AKP" {
-      guard case .stringValue(let encodedPublicKey) = object[JwkNames.publicKey]?.kind else {
-        throw ReallyMeCryptoError.invalidInput
-      }
-      publicKey = Array(try codecBase64urlDecode(encodedPublicKey))
-    } else {
-      guard case .stringValue(let encodedPublicKey) = object[JwkNames.x]?.kind else {
-        throw ReallyMeCryptoError.invalidInput
-      }
-      publicKey = Array(try codecBase64urlDecode(encodedPublicKey))
-    }
-
-    guard publicKey.count == spec.publicKeyLength else {
-      throw ReallyMeCryptoError.invalidInput
+        algorithm: algorithm, x: codecBase64urlDecode(fields.x), y: codecBase64urlDecode(fields.y))
+    case "AKP":
+      guard fields.hasPublicKey else { throw .invalidInput }
+      publicKey = try codecBase64urlDecode(fields.publicKey)
+    case "OKP":
+      guard fields.hasX else { throw .invalidInput }
+      publicKey = try codecBase64urlDecode(fields.x)
+    default:
+      throw .unsupportedAlgorithm
     }
     let jwk = try toJwk(algorithm: algorithm, publicKey: publicKey)
     return ReallyMeJwkKey(algorithm: algorithm, publicKey: publicKey, jwk: jwk)
-  }
-
-  private static func optionalStringMemberMatches(
-    _ object: [String: Google_Protobuf_Value],
-    name: String,
-    expected: String? = nil
-  ) -> Bool {
-    guard let value = object[name] else {
-      return true
-    }
-    // Rust's optional metadata contract treats explicit null as absence.
-    switch value.kind {
-    case .nullValue: return true
-    case .stringValue(let text): return expected == nil || text == expected
-    default: return false
-    }
   }
 
   private static func decompressEcPublicKey(
@@ -257,7 +172,7 @@ public enum ReallyMeJwk {
     return compressed
   }
 
-  private static func canonicalJsonObject(_ data: Data) throws(ReallyMeCryptoError) -> [String:
+  static func canonicalJsonObject(_ data: Data) throws(ReallyMeCryptoError) -> [String:
     Google_Protobuf_Value]
   {
     guard data.count <= JwkLimits.maxJsonInputBytes, let json = String(data: data, encoding: .utf8) else {
@@ -288,6 +203,7 @@ public enum ReallyMeJwk {
 
   private static func codecBase64urlDecode(_ encoded: String) throws(ReallyMeCryptoError) -> [UInt8]
   {
+    guard encoded.utf8.count <= JwkLimits.maxCanonicalJcsBytes else { throw .invalidInput }
     do {
       return try ReallyMeCryptoCodecProvider.requireCodec().base64urlDecode(encoded)
     } catch {

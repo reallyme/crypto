@@ -66,6 +66,7 @@ const pinnedInputs = [
   { path: "scripts/generate_signing_owners.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_platform_handles.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_wire_error_owners.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_native_jwk.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_sdk_errors.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_prime_agreement.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_kdf_operations.mjs", maximumBytes: 524_288 },
