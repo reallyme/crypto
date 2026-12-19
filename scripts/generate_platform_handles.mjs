@@ -34,7 +34,14 @@ export function swiftPlatformHandles(document, options) {
   const verify = record("SignatureVerifyRequest", algorithm + " signature:BYTES message:BYTES public_key:BYTES");
   const agree = record("KeyAgreementDeriveSharedSecretRequest", handle + " peer_public_key:BYTES");
   record("KeyAgreementDeriveSharedSecretResult", algorithm + " shared_secret:BYTES");
-  const lines = [...header, "", "extension ReallyMeCrypto {"];
+  const lines = [...header, "", "import LocalAuthentication", "", "extension ReallyMeCrypto {"];
+  const fixed = new Map([
+    ["Signature", ["/// P-256 ECDSA with a non-exportable Keychain key. Signatures can vary between calls.",
+      "public enum ReallyMeP256SecureEnclaveEcdsa {"]],
+    ["KeyAgreement", ["/// Secure Enclave P-256 agreement. The default permits use while unlocked.",
+      "/// Supply an authenticated LAContext for a key bound to the current biometric set.",
+      "public enum ReallyMeP256SecureEnclaveEcdh {"]],
+  ]);
   const parameters = {
     private_key_handle: "privateKeyHandle: [UInt8]", application_tag: "tag: [UInt8]",
     policy: "accessControl: ReallyMeSecureEnclaveAccessControl = .userPresence",
@@ -54,27 +61,41 @@ export function swiftPlatformHandles(document, options) {
     }
     const args = inputs.map(field => {
       if (!Object.hasOwn(parameters, field.name)) throw new TypeError("unbound platform argument");
+      if (!signing && field.name === "policy") {
+        return "accessPolicy: ReallyMeSecureEnclaveEcdhAccessPolicy = .backgroundWhenUnlocked";
+      }
       return parameters[field.name];
     });
+    // The context is a live authorization object. Never encode it in a handle.
+    if (operation === "DERIVE_SHARED_SECRET") args.push("authenticationContext: LAContext? = nil");
     const labels = args.map(arg => arg.split(":")[0]);
+    const declarations = args.map(arg => "    " + arg).join(",\n");
+    const signature = "  ) throws(ReallyMeCryptoError)" + (result ? " -> " + result : "") + " {";
+    const call = labels.map(label => "      " + label + ": " + label).join(",\n");
+    const implementation = "perform" + method[0].toUpperCase() + method.slice(1);
+    fixed.get(family).push("  public static func " + method + "(", declarations, signature,
+      "    try " + implementation + "(", call, "    )", "  }", "");
     lines.push("  public static func " + name + "(",
-      "    _ algorithm: ReallyMe" + family + "Algorithm,", args.map(arg => "    " + arg).join(",\n"),
-      "  ) throws(ReallyMeCryptoError)" + (result ? " -> " + result : "") + " {",
+      "    _ algorithm: ReallyMe" + family + "Algorithm,", declarations,
+      signature,
       "    guard algorithm == ." + swiftCase(suite) + " else { throw ReallyMeCryptoError.unsupportedAlgorithm }",
       "    " + (result ? "return " : "") + "try ReallyMeP256SecureEnclave" + (signing ? "Ecdsa" : "Ecdh") +
-        "." + method + "(", labels.map(label => "      " + label + ": " + label).join(",\n"), "    )", "  }", "");
+        "." + method + "(", call, "    )", "  }", "");
   }
   for (const [family, suffix] of [["Signature", "Signing"], ["KeyAgreement", "KeyAgreement"]]) {
-    const inputs = generate.slice(3, 6).filter(field => field.name !== "policy" || family === "Signature");
+    const inputs = generate.slice(3, 6);
     emit(family, "GENERATE", "generateSecureEnclave" + suffix + "KeyPair", "generateKeyPair", inputs,
       "ReallyMe" + family + "HandleKeyPair");
     emit(family, "DELETE", "deleteSecureEnclave" + suffix + "Key", "deleteKey", remove, null);
   }
+  emit("KeyAgreement", "GET_PUBLIC_KEY", "deriveSecureEnclaveKeyAgreementPublicKey", "derivePublicKey", lookup, "[UInt8]");
   emit("Signature", "GET_PUBLIC_KEY", "deriveSecureEnclaveSigningPublicKey", "derivePublicKey", lookup, "[UInt8]");
   emit("Signature", "SIGN", "signWithPrivateKeyHandle", "sign", [sign[1], sign[0], sign[2]], "[UInt8]");
   emit("Signature", "VERIFY", "verifySecureEnclaveSignature", "verify", verify.slice(1), null);
   emit("KeyAgreement", "DERIVE_SHARED_SECRET", "deriveSharedSecretWithPrivateKeyHandle", "deriveSharedSecret",
     agree.toReversed(), "[UInt8]");
   lines.pop();
-  return [...lines, "}", ""].join("\n");
+  lines.push("}", "");
+  for (const group of fixed.values()) lines.push(...group.slice(0, -1), "}", "");
+  return lines.join("\n");
 }

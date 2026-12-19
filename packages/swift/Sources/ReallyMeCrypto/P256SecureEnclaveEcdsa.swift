@@ -14,13 +14,13 @@ import Security
 /// Security.framework using a non-exportable key and the caller-selected access
 /// control policy; they are not expected to match the deterministic Rust ECDSA
 /// test vectors byte-for-byte.
-public enum ReallyMeP256SecureEnclaveEcdsa {
+extension ReallyMeP256SecureEnclaveEcdsa {
   private static let lifecycleLock = NSLock()
 
-  public static func generateKeyPair(
+  static func performGenerateKeyPair(
     tag: [UInt8],
-    accessControl: ReallyMeSecureEnclaveAccessControl = .userPresence,
-    overwriteExisting: Bool = false
+    accessControl: ReallyMeSecureEnclaveAccessControl,
+    overwriteExisting: Bool
   ) throws(ReallyMeCryptoError) -> ReallyMeSignatureHandleKeyPair {
     try handleCodec.validate(tag)
     guard supportsSecureEnclaveSigning else {
@@ -53,16 +53,16 @@ public enum ReallyMeP256SecureEnclaveEcdsa {
     }
   }
 
-  public static func derivePublicKey(privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError)
+  static func performDerivePublicKey(privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError)
     -> [UInt8]
   {
     try compressedPublicKey(for: privateKey(for: privateKeyHandle, authenticationPrompt: nil))
   }
 
-  public static func sign(
+  static func performSign(
     message: [UInt8],
     privateKeyHandle: [UInt8],
-    authenticationPrompt: String? = nil
+    authenticationPrompt: String?
   ) throws(ReallyMeCryptoError) -> [UInt8] {
     let privateKey = try privateKey(
       for: privateKeyHandle,
@@ -96,7 +96,7 @@ public enum ReallyMeP256SecureEnclaveEcdsa {
     return try ReallyMeP256EcdsaSignature.normalizeDerLowS(bytes)
   }
 
-  public static func verify(
+  static func performVerify(
     signature: [UInt8],
     message: [UInt8],
     publicKey: [UInt8]
@@ -137,7 +137,7 @@ public enum ReallyMeP256SecureEnclaveEcdsa {
     }
   }
 
-  public static func deleteKey(privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError) {
+  static func performDeleteKey(privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError) {
     let tag = try decodePrivateKeyHandle(privateKeyHandle)
     lifecycleLock.lock()
     defer { lifecycleLock.unlock() }

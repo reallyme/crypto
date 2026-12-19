@@ -46,13 +46,13 @@ public struct ReallyMeP256SecureEnclaveEcdhKeyReference: Sendable {
 /// the passcode-and-current-biometric profile and provide the authenticated
 /// `LAContext` for each ECDH operation. Secure Enclave residency alone never
 /// implies user authentication.
-public enum ReallyMeP256SecureEnclaveEcdh {
+extension ReallyMeP256SecureEnclaveEcdh {
   private static let lifecycleLock = NSLock()
 
-  public static func generateKeyPair(
+  static func performGenerateKeyPair(
     tag: [UInt8],
-    accessPolicy: ReallyMeSecureEnclaveEcdhAccessPolicy = .backgroundWhenUnlocked,
-    overwriteExisting: Bool = false
+    accessPolicy: ReallyMeSecureEnclaveEcdhAccessPolicy,
+    overwriteExisting: Bool
   ) throws(ReallyMeCryptoError) -> ReallyMeKeyAgreementHandleKeyPair {
     try handleCodec.validate(tag)
     guard supportsSecureEnclaveKeyAgreement else {
@@ -123,7 +123,7 @@ public enum ReallyMeP256SecureEnclaveEcdh {
     }
   }
 
-  public static func derivePublicKey(privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError)
+  static func performDerivePublicKey(privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError)
     -> [UInt8]
   {
     let tag = try decodePrivateKeyHandle(privateKeyHandle)
@@ -147,10 +147,10 @@ public enum ReallyMeP256SecureEnclaveEcdh {
     try privateKeyExists(applicationTag: reference.applicationTag)
   }
 
-  public static func deriveSharedSecret(
+  static func performDeriveSharedSecret(
     publicKey: [UInt8],
     privateKeyHandle: [UInt8],
-    authenticationContext: LAContext? = nil
+    authenticationContext: LAContext?
   ) throws(ReallyMeCryptoError) -> [UInt8] {
     let tag = try decodePrivateKeyHandle(privateKeyHandle)
     let reference = ReallyMeP256SecureEnclaveEcdhKeyReference(
@@ -197,7 +197,7 @@ public enum ReallyMeP256SecureEnclaveEcdh {
     return bytes
   }
 
-  public static func deleteKey(privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError) {
+  static func performDeleteKey(privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError) {
     let tag = try decodePrivateKeyHandle(privateKeyHandle)
     let reference = ReallyMeP256SecureEnclaveEcdhKeyReference(
       storageTag: handleCodec.storageTag(for: tag))

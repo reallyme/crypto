@@ -257,7 +257,8 @@ extension ReallyMeCryptoTests {
     let tag = Array("me.really.crypto.tests.p256.authenticated.\(UUID().uuidString)".utf8)
     let keyPair: ReallyMeKeyAgreementHandleKeyPair
     do {
-      keyPair = try ReallyMeP256SecureEnclaveEcdh.generateKeyPair(
+      keyPair = try ReallyMeCrypto.generateSecureEnclaveKeyAgreementKeyPair(
+        .p256Ecdh,
         tag: tag,
         accessPolicy: .biometryCurrentSetWhenPasscodeSet,
         overwriteExisting: true

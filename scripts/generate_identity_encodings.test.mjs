@@ -274,6 +274,9 @@ test("signing owners require the exact import, generation and borrowed signing c
 test("platform handles reject drift in secret output policy and authentication prompts", () => {
   const options = descriptor.file.find(file => file.name.endsWith("/selectors.proto")).options;
   const changed = structuredClone(options);
+  const source = swiftPlatformHandles(descriptor, options);
+  assert.equal(source.match(/accessPolicy: accessPolicy/gu)?.length, 2);
+  assert.equal(source.match(/authenticationContext: authenticationContext/gu)?.length, 2);
   const policies = changed["[reallyme.crypto.sdk.v1.platform_key_contract]"];
   policies.find(item => item.operation.endsWith("_DERIVE_SHARED_SECRET")).producesSecretMaterial = false;
   assert.throws(() => swiftPlatformHandles(descriptor, changed), /incompatible platform handle policy/u);
