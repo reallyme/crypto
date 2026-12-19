@@ -328,6 +328,24 @@ test("platform handles reject drift in secret output policy and authentication p
   assert.throws(() => swiftPlatformHandles(drift, options), /incompatible native message/u);
 });
 
+test("hardware probes require a read-only empty query and repeated capability snapshots", () => {
+  const options = descriptor.file.find(file => file.name.endsWith("/selectors.proto")).options;
+  for (const name of ["CryptoPlatformKeyCapabilitiesResult", "PlatformKeyProviderCapability"]) {
+    const drift = structuredClone(descriptor);
+    const records = drift.file.flatMap(file => file.messageType ?? []);
+    const fields = records.find(record => record.name === name).field;
+    fields.at(-1).label = "LABEL_OPTIONAL";
+    for (const generate of [swiftPlatformHandles, androidPlatformHandles]) {
+      assert.throws(() => generate(drift, options), /incompatible native message/u);
+    }
+  }
+  const drift = structuredClone(descriptor);
+  const records = drift.file.flatMap(file => file.messageType ?? []);
+  records.find(record => record.name === "CryptoPlatformKeyCapabilitiesRequest").field =
+    records.find(record => record.name === "CryptoPlatformKeyDeleteRequest").field;
+  assert.throws(() => swiftPlatformHandles(drift, options), /incompatible native message/u);
+});
+
 test("HKDF v1 purpose labels and domain bytes are stable", () => {
   const purposes = descriptor.file.flatMap(file => file.enumType ?? []).find(type => type.name === "HkdfDomainKeyPurpose");
   assert.deepEqual(purposes.value.map(({name, number}) => [name, number]), [

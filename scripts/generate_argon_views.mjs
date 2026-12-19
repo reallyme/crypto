@@ -11,12 +11,13 @@ export function message(files, name, shape) {
   if (!record) throw new TypeError("missing native message " + name);
   const fields = record.field ?? [];
   const signature = fields.map((field, i) => {
-    if (field.number !== i + 1 || field.label !== "LABEL_OPTIONAL" ||
+    const repeated = field.label === "LABEL_REPEATED";
+    if (field.number !== i + 1 || (repeated ? field.proto3Optional : field.label !== "LABEL_OPTIONAL") ||
         (field.oneofIndex !== undefined) !== Boolean(field.proto3Optional)) {
       throw new TypeError("incompatible native message field");
     }
     const kind = field.typeName?.replace(/^\.reallyme\.crypto\.v1\./u, "") ?? field.type.slice(5);
-    return field.name + ":" + (field.proto3Optional ? "?" : "") + kind;
+    return field.name + ":" + (repeated ? "[]" : field.proto3Optional ? "?" : "") + kind;
   });
   if (shape !== signature.join(" ")) throw new TypeError("incompatible native message " + name);
   return fields;

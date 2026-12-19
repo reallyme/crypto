@@ -2,17 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import CryptoKit
 import ReallyMeCryptoProto
 
 extension ReallyMeCrypto {
-  /// Returns the platform-reported Secure Enclave capability without accessing keys
-  /// or prompting the user. Key operations still enforce their own hardware and
-  /// authentication policy.
-  public static func platformKeyCapabilities() -> ReallyMeProtoCryptoPlatformKeyCapabilitiesResult {
-    platformKeyCapabilities(secureEnclaveAvailable: SecureEnclave.isAvailable)
-  }
-
   static func platformKeyCapabilities(
     secureEnclaveAvailable: Bool
   ) -> ReallyMeProtoCryptoPlatformKeyCapabilitiesResult {

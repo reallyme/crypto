@@ -13,6 +13,12 @@ const algorithm = "algorithm:CryptoAlgorithmIdentifier";
 function platformContract(document, options, provider) {
   const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
   const record = (name, shape) => message(files, "CryptoPlatform" + name, shape);
+  record("KeyCapabilitiesRequest", "");
+  record("KeyCapabilitiesResult", "providers:[]PlatformKeyProviderCapability");
+  message(files, "PlatformKeyProviderCapability", "provider:PlatformKeyProvider security_level:PlatformKeySecurityLevel " +
+    "hardware_availability:PlatformKeyAvailability operations:[]PlatformKeyOperationCapability");
+  message(files, "PlatformKeyOperationCapability",
+    "operation:PlatformKeyCapabilityOperation compiled:BOOL availability:PlatformKeyAvailability");
   const keys = values(document, "PlatformKeyOperation");
   const purposes = values(document, "PlatformKeyPurpose");
   const capabilities = values(document, "PlatformKeyCapabilityOperation");
@@ -52,7 +58,12 @@ function platformContract(document, options, provider) {
 // CryptoKit PQ factories return native keys and never accept this handle.
 export function swiftPlatformHandles(document, options) {
   const {generate, lookup, remove, sign, verify, agree, validate} = platformContract(document, options, "APPLE_KEYCHAIN");
-  const lines = [...header, "", "import LocalAuthentication", "", "extension ReallyMeCrypto {"];
+  const lines = [...header, "", "import CryptoKit", "import LocalAuthentication", "import ReallyMeCryptoProto", "",
+    "extension ReallyMeCrypto {",
+    "  /// Queries device capabilities without accessing keys or prompting for authentication.",
+    "  public static func platformKeyCapabilities() -> ReallyMeProtoCryptoPlatformKeyCapabilitiesResult {",
+    "    platformKeyCapabilities(secureEnclaveAvailable: SecureEnclave.isAvailable)",
+    "  }", ""];
   const fixed = new Map([
     ["Signature", ["/// P-256 ECDSA with a non-exportable Keychain key. Signatures can vary between calls.",
       "public enum ReallyMeP256SecureEnclaveEcdsa {"]],
@@ -116,7 +127,6 @@ export function androidPlatformHandles(document, options) {
   const {generate, lookup, remove, sign, verify, agree, validate, record} =
     platformContract(document, options, "ANDROID_KEYSTORE");
   const attest = record("KeyAttestRequest", handle + " challenge:BYTES");
-  record("KeyCapabilitiesRequest", "");
   const lines = [...header, "", "package me.really.crypto", "",
     "import android.content.Context", "import android.os.Build",
     ...["CapabilitiesResult", "GetPublicKeyRequest", "GetPublicKeyResult"].map(type =>
