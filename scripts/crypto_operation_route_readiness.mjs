@@ -1297,7 +1297,7 @@ export const assertSignatureSemanticOwnership = ({
   const primeKeys = readText("packages/ts/src/primeKeys.ts");
   if (!/^export const ED25519_SECRET_KEY_LENGTH = 32;$/mu.test(widths) ||
       !seedImport.test(tsEd25519) ||
-      !tsEd25519.includes('import { ensureByteArray, ensureBytes } from "./validateBytes.js";') ||
+      !tsEd25519.includes('import { bestEffortClear, ensureByteArray, ensureBytes, readIndependentProviderBytes } from "./validateBytes.js";') ||
       !/\n  sign\(message, secretKey\) \{\s*ensureByteArray\(message\);\s*ensureBytes\(secretKey, ED25519_SECRET_KEY_LENGTH\);/u.test(tsEd25519) ||
       !/export const ensureBytes = [^{]+\{\s*if \(validatedLength\(value\) !== expectedLength\) \{\s*throw new ReallyMeCryptoError\("invalid-input"\);/u.test(readText("packages/ts/src/validateBytes.ts")) ||
       !identities.includes('import { ED25519_SECRET_KEY_LENGTH, ED25519_PUBLIC_KEY_LENGTH } from "./curveWidths.js";') ||

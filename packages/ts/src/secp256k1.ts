@@ -11,7 +11,7 @@ import {
 } from "./gen/curveWidths.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import type { ReallyMeSecp256k1 } from "./gen/identityProviders.js";
-import { ensureByteArray, ensureBytes } from "./validateBytes.js";
+import { bestEffortClear, ensureByteArray, ensureBytes, readIndependentProviderBytes } from "./validateBytes.js";
 
 /**
  * secp256k1 ECDSA backed by @noble/curves — the same pinned implementation
@@ -37,15 +37,17 @@ export const secp256k1Operations = Object.freeze<Pick<typeof ReallyMeSecp256k1, 
   sign(message, secretKey) {
     ensureByteArray(message);
     ensureBytes(secretKey, SECP256K1_SECRET_KEY_LENGTH);
+    const digest = hashMessage(message, [secretKey]);
     try {
-      // Hash exactly once ourselves; prehash: false stops noble from
-      // hashing the digest a second time.
-      return secp256k1.sign(sha256(message), secretKey, {
-        lowS: true,
-        prehash: false,
-      });
-    } catch {
-      throw new ReallyMeCryptoError("invalid-input");
+      let signature: Uint8Array;
+      try {
+        signature = secp256k1.sign(digest, secretKey, { lowS: true, prehash: false });
+      } catch {
+        throw new ReallyMeCryptoError("invalid-input");
+      }
+      return readIndependentProviderBytes(signature, SECP256K1_SIGNATURE_LENGTH, [digest, secretKey, message]);
+    } finally {
+      bestEffortClear(digest);
     }
   },
 
@@ -57,23 +59,36 @@ export const secp256k1Operations = Object.freeze<Pick<typeof ReallyMeSecp256k1, 
    */
   verify(signature, message, publicKey) {
     ensureBytes(signature, SECP256K1_SIGNATURE_LENGTH);
+    // Snapshot before any other argument can run a getter and resize the view.
+    const compact = new Uint8Array(signature);
     ensureByteArray(message);
     ensureBytes(publicKey, SECP256K1_COMPRESSED_PUBLIC_KEY_LENGTH);
+    let key: Uint8Array;
     try {
-      secp256k1.Point.fromBytes(publicKey);
+      key = new Uint8Array(publicKey);
+      secp256k1.Point.fromBytes(key);
     } catch {
       throw new ReallyMeCryptoError("invalid-input");
     }
+    const digest = hashMessage(message, [signature, publicKey]);
+    let valid: boolean;
     try {
-      const valid = secp256k1.verify(signature, sha256(message), publicKey, {
-        lowS: true,
-        prehash: false,
-      });
-      if (!valid) {
-        throw new ReallyMeCryptoError("invalid-signature");
-      }
+      valid = secp256k1.verify(compact, digest, key, { lowS: true, prehash: false });
     } catch {
       throw new ReallyMeCryptoError("invalid-signature");
+    } finally {
+      bestEffortClear(digest);
     }
+    if (!valid) throw new ReallyMeCryptoError("invalid-signature");
   },
 });
+
+function hashMessage(message: Uint8Array, inputs: readonly Uint8Array[]): Uint8Array {
+  let digest: Uint8Array;
+  try {
+    digest = sha256(message);
+  } catch {
+    throw new ReallyMeCryptoError("invalid-input");
+  }
+  return readIndependentProviderBytes(digest, sha256.outputLen, [message, ...inputs]);
+}

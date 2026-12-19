@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { bytesToNumberLE, concatBytes } from "@noble/curves/utils.js";
+import { bytesToNumberLE } from "@noble/curves/utils.js";
 import { sha512 } from "@noble/hashes/sha2.js";
 import {
   ED25519_SECRET_KEY_LENGTH,
@@ -12,7 +12,7 @@ import {
 } from "./gen/curveWidths.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import type { ReallyMeEd25519 } from "./gen/identityProviders.js";
-import { ensureByteArray, ensureBytes } from "./validateBytes.js";
+import { bestEffortClear, ensureByteArray, ensureBytes, readIndependentProviderBytes } from "./validateBytes.js";
 
 /**
  * Ed25519 signatures backed by @noble/curves — the same pinned implementation
@@ -28,11 +28,13 @@ export const ed25519Operations = Object.freeze<Pick<typeof ReallyMeEd25519, "sig
   sign(message, secretKey) {
     ensureByteArray(message);
     ensureBytes(secretKey, ED25519_SECRET_KEY_LENGTH);
+    let signature: Uint8Array;
     try {
-      return ed25519.sign(message, secretKey);
+      signature = ed25519.sign(message, secretKey);
     } catch {
       throw new ReallyMeCryptoError("invalid-input");
     }
+    return readIndependentProviderBytes(signature, ED25519_SIGNATURE_LENGTH, [message, secretKey]);
   },
 
   /**
@@ -42,18 +44,18 @@ export const ed25519Operations = Object.freeze<Pick<typeof ReallyMeEd25519, "sig
    */
   verify(signature, message, publicKey) {
     ensureBytes(signature, ED25519_SIGNATURE_LENGTH);
+    // Snapshot before any other argument can run a getter and resize the view.
+    const compact = new Uint8Array(signature);
     ensureByteArray(message);
     ensureBytes(publicKey, ED25519_PUBLIC_KEY_LENGTH);
-    let point: ReturnType<typeof ed25519.Point.fromBytes>;
+    // Read fixed-size snapshots once. Caller-defined slice methods must never
+    // select different bytes for point admission and challenge computation.
     try {
-      point = ed25519.Point.fromBytes(publicKey, false);
-    } catch {
-      throw new ReallyMeCryptoError("invalid-signature");
-    }
-    try {
-      const rBytes = signature.subarray(0, ED25519_PUBLIC_KEY_LENGTH);
+      const key = new Uint8Array(publicKey);
+      const point = ed25519.Point.fromBytes(key, false);
+      const rBytes = compact.subarray(0, ED25519_PUBLIC_KEY_LENGTH);
       const rPoint = ed25519.Point.fromBytes(rBytes, false);
-      const scalar = bytesToNumberLE(signature.subarray(ED25519_PUBLIC_KEY_LENGTH));
+      const scalar = bytesToNumberLE(compact.subarray(ED25519_PUBLIC_KEY_LENGTH));
       const order = ed25519.Point.Fn.ORDER;
       if (
         scalar >= order ||
@@ -66,7 +68,7 @@ export const ed25519Operations = Object.freeze<Pick<typeof ReallyMeEd25519, "sig
       }
       // Noble's ordinary verify uses a cofactored equation. Rust's verify_strict
       // compares the full Edwards equation, including any torsion component.
-      const challenge = bytesToNumberLE(sha512(concatBytes(rBytes, publicKey, message))) % order;
+      const challenge = challengeScalar(rBytes, key, message, order);
       if (!ed25519.Point.BASE.multiplyUnsafe(scalar).equals(rPoint.add(point.multiplyUnsafe(challenge)))) {
         throw new ReallyMeCryptoError("invalid-signature");
       }
@@ -75,3 +77,16 @@ export const ed25519Operations = Object.freeze<Pick<typeof ReallyMeEd25519, "sig
     }
   },
 });
+
+// Stream the transcript so verification never allocates a second message.
+function challengeScalar(r: Uint8Array, key: Uint8Array, message: Uint8Array, order: bigint): bigint {
+  const hash = sha512.create();
+  const digest = new Uint8Array(sha512.outputLen);
+  try {
+    hash.update(r).update(key).update(message).digestInto(digest);
+    return bytesToNumberLE(digest) % order;
+  } finally {
+    hash.destroy();
+    bestEffortClear(digest);
+  }
+}

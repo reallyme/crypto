@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
-  ReallyMeAead, ReallyMeAesKw, ReallyMeArgon2id, ReallyMeCryptoError,
+  ReallyMeEd25519, ReallyMeSecp256k1, ReallyMeAead, ReallyMeAesKw, ReallyMeArgon2id, ReallyMeCryptoError,
   ReallyMeHpke, ReallyMeKmac, ReallyMeMlDsa, ReallyMeMlKem, ReallyMeRsa,
   ReallyMeSlhDsa, ReallyMeXWing, bestEffortClear, createReallyMeCrypto, createReallyMeWasmProvider, installReallyMeWasmProvider,
 } from "../dist/index.js";
@@ -465,4 +465,40 @@ test("response transports validate the request before consulting the provider", 
   }
   assertError(() => responses.processOperationResponse(empty), "provider-failure");
   assert.equal(resolutions, 1);
+});
+
+test("signature verification reads the supplied bytes without calling caller slice methods", () => {
+  for (const api of [ReallyMeEd25519, ReallyMeSecp256k1]) {
+    const secret = new Uint8Array(32).fill(1);
+    const message = Uint8Array.of(1, 2, 3);
+    const key = api.derivePublicKey(secret);
+    const signature = api.sign(message, secret);
+    const original = new Uint8Array(signature);
+    let calls = 0;
+    signature.subarray = (...args) => {
+      calls++;
+      return original.subarray(...args);
+    };
+    api.verify(signature, message, key);
+    signature.fill(0);
+    assertError(() => api.verify(signature, message, key), "invalid-signature");
+    assert.equal(calls, 0);
+  }
+});
+
+test("signature snapshots precede metadata access on other arguments", () => {
+  for (const api of [ReallyMeEd25519, ReallyMeSecp256k1]) {
+    const secret = new Uint8Array(32).fill(1);
+    const message = Uint8Array.of(1, 2, 3);
+    const key = api.derivePublicKey(secret);
+    const signature = api.sign(message, secret);
+    Object.defineProperty(message, "length", {
+      get() {
+        signature.fill(0);
+        return 3;
+      },
+    });
+    api.verify(signature, message, key);
+    assert.deepEqual(signature, new Uint8Array(signature.length));
+  }
 });
