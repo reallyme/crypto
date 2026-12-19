@@ -16,7 +16,7 @@ buildscript {
         // Plugin classpaths resolve before application dependency constraints.
         resolutionStrategy.force(
             "com.google.code.gson:gson:2.15.0",
-            "com.google.errorprone:error_prone_annotations:2.53.0",
+            "com.google.errorprone:error_prone_annotations:2.54.0",
             "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0",
         )
     }

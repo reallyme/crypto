@@ -6,13 +6,13 @@ configurations.matching { it.name == "ktlint" || it.name == "ktlintRuleset" }.co
     // Keep the isolated lint tool on patched Guava and OpenTelemetry releases.
     resolutionStrategy.force(
         "com.google.guava:guava:33.8.0-jre",
-        "io.opentelemetry:opentelemetry-api:1.68.0",
-        "io.opentelemetry:opentelemetry-context:1.68.0",
+        "io.opentelemetry:opentelemetry-api:1.69.1",
+        "io.opentelemetry:opentelemetry-context:1.69.1",
     )
     resolutionStrategy.dependencySubstitution {
         // The Kotlin analysis API requests the archived LZ4 artifact.
         substitute(module("org.lz4:lz4-java"))
-            .using(module("at.yawk.lz4:lz4-java:1.15.0"))
+            .using(module("at.yawk.lz4:lz4-java:1.16.0"))
             .because("Use the maintained LZ4 implementation in the isolated ktlint tool")
     }
 }

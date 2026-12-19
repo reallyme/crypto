@@ -18,7 +18,7 @@ buildscript {
         // Plugin classpaths resolve before application dependency constraints.
         resolutionStrategy.force(
             "com.google.code.gson:gson:2.15.0",
-            "com.google.errorprone:error_prone_annotations:2.53.0",
+            "com.google.errorprone:error_prone_annotations:2.54.0",
             "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0",
         )
     }
@@ -84,8 +84,8 @@ configurations.configureEach {
     if (name == "androidLintTool" || name == "unified-test-platform-gradle-work-action") {
         for (coordinate in listOf(
             "com.google.guava:guava:33.8.0-jre",
-            "com.google.protobuf:protobuf-java:4.37.0",
-            "com.google.protobuf:protobuf-kotlin:4.37.0",
+            "com.google.protobuf:protobuf-java:4.37.1",
+            "com.google.protobuf:protobuf-kotlin:4.37.1",
         )) {
             project.dependencies.constraints
                 .add(name, coordinate)
