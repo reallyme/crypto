@@ -385,3 +385,14 @@ test("P-256 normalization rejects new encodings and changed output ownership in 
     assert.throws(() => primeSignatureBindings(changed, lane), TypeError);
   }
 });
+
+test("prime group imports reject scalar export fields, optional encodings and generation inputs", () => {
+  for (const suffix of ["ScalarImportRequest", "Element", "ScalarGenerateRequest"]) {
+    const changed = structuredClone(descriptor);
+    const fields = changed.file.flatMap(file => file.messageType ?? [])
+      .find(type => type.name === "CryptoPrimeGroup" + suffix).field;
+    if (suffix === "Element") fields[1].proto3Optional = true;
+    else fields.push({...fields[0], name: "private_bytes", type: "TYPE_BYTES", typeName: undefined, number: fields.length + 1});
+    assert.throws(() => nativeSignatures(changed, descriptor), /changed dispatch message|unexpected dispatch field/u);
+  }
+});

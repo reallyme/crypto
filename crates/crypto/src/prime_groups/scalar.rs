@@ -12,22 +12,7 @@ use super::{dh, ec, field, secret, CryptoError, GroupElement, PrimeGroup};
 const MAX_RANDOM_ATTEMPTS: usize =
     crypto_core::contract_constants::prime_groups::MAX_RANDOM_ATTEMPTS;
 
-/// Protected nonzero private scalar, bound to one standard subgroup.
-///
-/// ```compile_fail
-/// use reallyme_crypto::prime_groups::GroupScalar;
-/// fn fork(key: GroupScalar) { let _ = key.clone(); }
-/// ```
-/// ```compile_fail
-/// use reallyme_crypto::prime_groups::GroupScalar;
-/// fn disclose(key: GroupScalar) { let _ = format!("{key:?}"); }
-/// ```
-pub struct GroupScalar {
-    pub(super) group: PrimeGroup,
-    pub(super) bytes: SecretSlice<u8>,
-}
-
-impl ZeroizeOnDrop for GroupScalar {}
+include!("../gen/prime_group_scalar.rs");
 
 impl PrimeGroup {
     /// Import a canonical fixed-width scalar in 1..q. No modular reduction of
@@ -76,12 +61,6 @@ impl PrimeGroup {
 }
 
 impl GroupScalar {
-    /// The subgroup identity of this private owner.
-    #[must_use]
-    pub const fn group(&self) -> PrimeGroup {
-        self.group
-    }
-
     /// Supplied-base scalar multiplication, returning the complete point/value.
     /// Base validation and subgroup membership cannot be bypassed by callers.
     pub fn multiply(&self, base: &GroupElement) -> Result<GroupElement, CryptoError> {

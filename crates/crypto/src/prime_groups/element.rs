@@ -7,18 +7,7 @@ use zeroize::ZeroizeOnDrop;
 
 use super::{dh, ec, field, secret, CryptoError, PrimeGroup};
 
-/// Canonical, validated, nonidentity subgroup element with an erasing owner.
-///
-/// ```compile_fail
-/// use reallyme_crypto::prime_groups::GroupElement;
-/// fn disclose(point: GroupElement) { let _ = format!("{point:?}"); }
-/// ```
-pub struct GroupElement {
-    pub(super) group: PrimeGroup,
-    pub(super) bytes: SecretSlice<u8>,
-}
-
-impl ZeroizeOnDrop for GroupElement {}
+include!("../gen/prime_group_element.rs");
 
 impl PrimeGroup {
     /// Import an exact-width unsigned DH value or uncompressed SEC1 point.
@@ -78,19 +67,6 @@ impl PrimeGroup {
 }
 
 impl GroupElement {
-    /// Domain identity, retained across every group operation.
-    #[must_use]
-    pub const fn group(&self) -> PrimeGroup {
-        self.group
-    }
-
-    /// Explicit borrow of the canonical encoding. Intermediate points can be
-    /// secret; callers must not log or retain this borrow in unprotected owners.
-    #[must_use]
-    pub fn encoding(&self) -> &[u8] {
-        self.bytes.expose_secret()
-    }
-
     /// Key-agreement encoding: fixed-width x for EC, full fixed-width DH value.
     pub fn agreement_secret(&self) -> Result<SecretSlice<u8>, CryptoError> {
         let bytes = if self.group.is_elliptic_curve() {

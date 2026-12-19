@@ -43,3 +43,39 @@ pub fn describe_scalar(
         }),
     })
 }
+impl TryFrom<&CryptoPrimeGroupScalarImportRequest> for GroupScalar {
+    type Error = CryptoError;
+    fn try_from(request: &CryptoPrimeGroupScalarImportRequest) -> Result<Self, Self::Error> {
+        group(request.group.as_option())?.scalar(&request.scalar)
+    }
+}
+impl TryFrom<&CryptoPrimeGroupElement> for GroupElement {
+    type Error = CryptoError;
+    fn try_from(request: &CryptoPrimeGroupElement) -> Result<Self, Self::Error> {
+        group(request.group.as_option())?.element(&request.encoding)
+    }
+}
+impl TryFrom<&GroupElement> for CryptoPrimeGroupElement {
+    type Error = CryptoError;
+    fn try_from(value: &GroupElement) -> Result<Self, Self::Error> {
+        let mut output = Self {
+            group: MessageField::some(identifier(value.group())),
+            encoding: Vec::new().into(),
+        };
+        copy_bytes(&mut output.encoding, value.encoding())?;
+        Ok(output)
+    }
+}
+/// Generate a scalar in protected storage using OS entropy.
+pub fn generate_scalar(
+    request: &CryptoPrimeGroupScalarGenerateRequest,
+) -> Result<GroupScalar, CryptoError> {
+    generate_scalar_with_rng(request, &mut crate::key_random::SystemKeyRng)
+}
+/// Generate with an injected cryptographic entropy source.
+pub fn generate_scalar_with_rng(
+    request: &CryptoPrimeGroupScalarGenerateRequest,
+    rng: &mut impl crate::key_random::KeyRng,
+) -> Result<GroupScalar, CryptoError> {
+    group(request.group.as_option())?.random_scalar(rng)
+}

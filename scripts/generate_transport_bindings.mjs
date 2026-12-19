@@ -311,6 +311,7 @@ export function nativeSignatures(document, metadata) {
       lines.push("const _: fn(" + args + ") -> Result<" + result + ", CryptoError> = self::" + snake(method.name) + ";");
     }
     lines.push(...keyDescriptors(document, service, owner));
+    if (owner === "GroupScalar") primeOwners(document, outputs, lines);
     signingOwner(document, service, owner, outputs);
     outputs.set(snake(service.name.slice(0, -7)) + "_contract.rs", format(lines));
   }
@@ -333,4 +334,49 @@ export function nativeSignatures(document, metadata) {
       "const _: " + binding + " = self::" + method + ";"]));
   }
   return outputs;
+}
+
+// The scalar is import-only. Only elements may lend their encoding or
+// transfer a copy to a clearing protobuf owner.
+function primeOwners(document, outputs, lines) {
+  const read = contract(document);
+  const domain = "group:PrimeGroupIdentifier";
+  const [selector] = read("PrimeGroupScalarGenerateRequest", domain);
+  for (const scalar of [true, false]) {
+    const kind = scalar ? "Scalar" : "Element";
+    const owner = "Group" + kind;
+    const record = "PrimeGroup" + kind + (scalar ? "ImportRequest" : "");
+    const [group, bytes] = read(record, domain + (scalar ? " scalar" : " encoding"));
+    const wire = "Crypto" + record;
+    const visibility = scalar ? "" : "pub(super) ";
+    const doc = scalar ? "Protected nonzero private scalar, bound to one standard subgroup." :
+      "Canonical, validated, nonidentity subgroup element with an erasing owner.";
+    const denied = scalar ? ["key.clone()", "key.encoding()"] : [];
+    denied.push('format!("{key:?}")');
+    const storage = [...header, "/// " + doc, "///",
+      ...denied.flatMap(expression => ["/// ```compile_fail",
+        "/// use reallyme_crypto::prime_groups::" + owner + ";",
+        "/// fn disclose(key: " + owner + ") { let _ = " + expression + "; }", "/// ```"]),
+      "pub struct " + owner + " {", visibility + "group: PrimeGroup,", visibility + "bytes: SecretSlice<u8>,",
+      "}", "impl ZeroizeOnDrop for " + owner + " {}", "impl " + owner + " {",
+      "/// Domain identity retained across group operations.", "#[must_use]",
+      "pub const fn group(&self) -> PrimeGroup { self.group }"];
+    if (!scalar) storage.push("/// Borrow the canonical encoding. Intermediate elements can be secret.",
+      "#[must_use]", "pub fn " + bytes.name + "(&self) -> &[u8] { self.bytes.expose_secret() }");
+    outputs.set("prime_group_" + kind.toLowerCase() + ".rs", format([...storage, "}"]));
+    lines.push("impl TryFrom<&" + wire + "> for " + owner + " {", "type Error = CryptoError;",
+      "fn try_from(request: &" + wire + ") -> Result<Self, Self::Error> {",
+      "group(request." + group.name + ".as_option())?." + kind.toLowerCase() + "(&request." + bytes.name + ") } }");
+    if (!scalar) lines.push("impl TryFrom<&GroupElement> for " + wire + " {", "type Error = CryptoError;",
+      "fn try_from(value: &GroupElement) -> Result<Self, Self::Error> {", "let mut output = Self {",
+      group.name + ": MessageField::some(identifier(value.group())),", bytes.name + ": Vec::new().into(), };",
+      "copy_bytes(&mut output." + bytes.name + ", value." + bytes.name + "())?;", "Ok(output) } }");
+  }
+  lines.push("/// Generate a scalar in protected storage using OS entropy.",
+    "pub fn generate_scalar(request: &CryptoPrimeGroupScalarGenerateRequest) -> Result<GroupScalar, CryptoError> {",
+    "generate_scalar_with_rng(request, &mut crate::key_random::SystemKeyRng) }",
+    "/// Generate with an injected cryptographic entropy source.",
+    "pub fn generate_scalar_with_rng(request: &CryptoPrimeGroupScalarGenerateRequest,",
+    "rng: &mut impl crate::key_random::KeyRng) -> Result<GroupScalar, CryptoError> {",
+    "group(request." + selector.name + ".as_option())?.random_scalar(rng) }");
 }

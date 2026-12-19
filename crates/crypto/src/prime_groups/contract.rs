@@ -45,42 +45,6 @@ pub fn validate_dh_parameters(
         group: MessageField::some(identifier(group)),
     })
 }
-impl TryFrom<&CryptoPrimeGroupScalarImportRequest> for GroupScalar {
-    type Error = CryptoError;
-    fn try_from(request: &CryptoPrimeGroupScalarImportRequest) -> Result<Self, Self::Error> {
-        group(request.group.as_option())?.scalar(&request.scalar)
-    }
-}
-impl TryFrom<&CryptoPrimeGroupElement> for GroupElement {
-    type Error = CryptoError;
-    fn try_from(value: &CryptoPrimeGroupElement) -> Result<Self, Self::Error> {
-        group(value.group.as_option())?.element(&value.encoding)
-    }
-}
-impl TryFrom<&GroupElement> for CryptoPrimeGroupElement {
-    type Error = CryptoError;
-    fn try_from(value: &GroupElement) -> Result<Self, Self::Error> {
-        let mut output = Self {
-            group: MessageField::some(identifier(value.group())),
-            encoding: Vec::new().into(),
-        };
-        copy_bytes(&mut output.encoding, value.encoding())?;
-        Ok(output)
-    }
-}
-/// Generate a scalar in its existing secrecy owner using OS entropy.
-pub fn generate_scalar(
-    request: &CryptoPrimeGroupScalarGenerateRequest,
-) -> Result<GroupScalar, CryptoError> {
-    generate_scalar_with_rng(request, &mut crate::key_random::SystemKeyRng)
-}
-/// Generate with the existing injected cryptographic entropy boundary.
-pub fn generate_scalar_with_rng(
-    request: &CryptoPrimeGroupScalarGenerateRequest,
-    rng: &mut impl crate::key_random::KeyRng,
-) -> Result<GroupScalar, CryptoError> {
-    group(request.group.as_option())?.random_scalar(rng)
-}
 /// Supplied-base multiplication preserves native domain/subgroup checks.
 pub fn multiply(
     scalar: &GroupScalar,
