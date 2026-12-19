@@ -19,6 +19,8 @@ import { identityProviders, primeSignatureBindings } from "./generate_prime_agre
 import { latticeSuites, slhWidths } from "./generate_lattice_widths.mjs";
 import { androidPlatformHandles, swiftPlatformHandles } from "./generate_platform_handles.mjs";
 import { signingOwner } from "./generate_signing_owners.mjs";
+import { typescriptFacade } from "./generate_typescript_facade.mjs";
+import { kotlinFacade } from "./generate_kotlin_facade.mjs";
 import { swiftAsymmetricProviders } from "./generate_swift_facade.mjs";
 import { nativeSignatures, transportBindings } from "./generate_transport_bindings.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
@@ -597,6 +599,17 @@ test("managed cleanup rejects changed ownership, retention, export and erasure o
     delete drift[key][field];
     for (const lane of ["kotlin", "swift", "typescript"]) {
       assert.throws(() => managedCleanup(drift, lane), /invalid managed cleanup policy/u);
+    }
+  }
+});
+
+test("TypeScript and Kotlin reject cross-family selectors and unreviewed curve/digest pairs", () => {
+  for (const id of ["X25519", "ECDSA_P256_SHA512"]) {
+    const changed = structuredClone(descriptor);
+    const type = changed.file.flatMap(file => file.enumType ?? []).find(item => item.name === "SignatureAlgorithm");
+    type.value.push({ name: "SIGNATURE_ALGORITHM_" + id, number: 9999 });
+    for (const render of [typescriptFacade, kotlinFacade]) {
+      assert.throws(() => render(changed), { name: "TypeError", message: "unreviewed SDK provider " + id });
     }
   }
 });

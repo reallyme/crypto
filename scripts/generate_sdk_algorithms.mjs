@@ -11,7 +11,7 @@ import { header } from "./generate_rust_views.mjs";
 
 const families = ["Signature", "Hash", "Aead", "Kem", "KeyAgreement", "Mac", "Kdf", "KeyWrap"];
 
-function display(key) {
+export function display(key) {
   return label(key).replace("SECP256K1", "secp256k1").replace("SCHNORR", "Schnorr")
     .replace("PKCS1V15", "PKCS1v15").replace(/^P(\d+)-ECDH$/u, "P-$1-ECDH")
     .replace("ARGON2ID", "Argon2id").replace("KMAC-256", "KMAC256");

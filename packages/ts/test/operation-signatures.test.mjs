@@ -4,6 +4,7 @@
 
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { posix } from "node:path";
 import { test } from "node:test";
 import * as ts from "typescript/ast";
 import { API } from "typescript/sync";
@@ -36,16 +37,22 @@ function argumentsByMethod(root) {
 
 // Follow the facade's actual imports. Checking the contextual function
 // type alone would miss a swap between two identically typed arguments.
-function delegatedArguments(api, root) {
+function importsOf(root, file) {
   const imports = new Map();
-  const methods = new Map();
   for (const statement of root.statements) {
     if (!ts.isImportDeclaration(statement)) continue;
     const path = statement.moduleSpecifier.text.replace(/^\.\//u, "").replace(/\.js$/u, ".ts");
     for (const binding of statement.importClause?.namedBindings?.elements ?? []) {
-      imports.set(binding.name.getText(), path);
+      imports.set(binding.name.getText(), posix.join(posix.dirname(file), path));
     }
   }
+
+  return imports;
+}
+
+function delegatedArguments(api, root, file) {
+  const imports = importsOf(root, file);
+  const methods = argumentsByMethod(root);
 
   function add(name, params) {
     assert.equal(methods.has(name), false, name);
@@ -55,20 +62,52 @@ function delegatedArguments(api, root) {
   function follow(node) {
     if (ts.isSpreadAssignment(node)) {
       const factory = node.expression;
-      assert.equal(factory.expression.getText(), "bindOperationResponses");
-      signatures(api, imports.get(factory.expression.getText()), source => {
-        function response(property) {
-          if (ts.isPropertyAssignment(property)) {
-            const name = property.name.getText();
+      const binding = factory.expression.getText();
+      const path = imports.get(binding);
+      assert.deepEqual(factory.arguments.map(arg => arg.getText()), ["resolveWasmProvider"]);
+      signatures(api, path, source => {
+        const fn = source.statements.find(item => ts.isFunctionDeclaration(item) && item.name.getText() === binding);
+        const result = fn.body.statements.find(ts.isReturnStatement).expression;
+        assert.ok(ts.isObjectLiteralExpression(result));
+        for (const property of result.properties) {
+          const name = property.name.getText();
+          if (binding === "bindOperationResponses") {
             const callback = property.initializer.arguments[1];
             assert.equal(callback.body.expression.getText(), "provider." + name);
             assert.equal(callback.body.arguments.length, 1);
             assert.equal(callback.body.arguments[0].getText(), callback.parameters[1].name.getText());
             add(name, callback.parameters.slice(1));
+          } else if (binding === "bindAead") {
+            const call = property.body.statements.find(ts.isReturnStatement).expression;
+            assert.equal(call.expression.getText(), name);
+            assert.deepEqual(call.arguments.map(arg => arg.getText()),
+              ["resolve", ...property.parameters.map(arg => arg.name.getText())]);
+            add(name, property.parameters);
+          } else {
+            assert.equal(binding, "bindAsymmetricProvider");
+            const rsa = name === "verifyRsa";
+            const callback = property.initializer;
+            assert.equal(callback.parameters[0].getText(), "...args");
+            assert.equal(callback.body.expression.getText(), rsa ? name : "hpkeOperations." + name);
+            assert.deepEqual(callback.body.arguments.map(arg => arg.getText()),
+              rsa ? ["resolve", "...args"] : ["resolve", '"unsupported-algorithm"', "...args"]);
+            // The actual provider destructures the forwarded tuple. Check its
+            // element order even when every parameter has the same byte type.
+            const target = importsOf(source, path).get(rsa ? name : "hpkeOperations");
+            signatures(api, target, provider => {
+              function inspect(item) {
+                if ((ts.isMethodDeclaration(item) || ts.isVariableDeclaration(item)) && item.name.getText() === name) {
+                  const params = rsa ? item.initializer.parameters : item.parameters;
+                  const tuple = params.at(-1);
+                  assert.ok(tuple.dotDotDotToken && ts.isArrayBindingPattern(tuple.name));
+                  add(name, tuple.name.elements);
+                }
+                item.forEachChild(inspect);
+              }
+              inspect(provider);
+            });
           }
-          property.forEachChild(response);
         }
-        response(source);
       });
     } else if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
       const name = node.name.getText();
@@ -107,9 +146,9 @@ test("provider methods bind each buffer to the generated argument position", con
   context.after(() => api.close());
   const expected = signatures(api, "gen/operations.ts");
   assert.ok(expected.size > 0);
-  const actual = signatures(api, "cryptoFacadeSymmetric.ts", root => delegatedArguments(api, root));
-  for (const file of ["cryptoFacadeSymmetric.ts", "cryptoFacadeAsymmetric.ts"]) {
-    for (const [name, args] of signatures(api, file)) {
+  const actual = new Map();
+  for (const file of ["cryptoFacadeSymmetric.ts", "gen/cryptoFacadeAsymmetric.ts"]) {
+    for (const [name, args] of signatures(api, file, root => delegatedArguments(api, root, file))) {
       assert.equal(actual.has(name), false, name);
       actual.set(name, args);
     }

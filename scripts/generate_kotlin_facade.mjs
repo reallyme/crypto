@@ -6,7 +6,7 @@ import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { kotlinMethod } from "./generate_value_adapters.mjs";
 import { values } from "./generate_algorithm_views.mjs";
 import { header } from "./generate_rust_views.mjs";
-import { fixedSignatureMethods, sdkOperations } from "./generate_sdk_operations.mjs";
+import { fixedSignatureMethods, sdkOperations, sdkProvider } from "./generate_sdk_operations.mjs";
 
 function kotlinType(type) {
   return ({bytes: "ByteArray", uint32: "UInt", length: "Int", void: "Unit"})[type] ?? type;
@@ -14,29 +14,11 @@ function kotlinType(type) {
 
 const symmetric = "ReallyMeCryptoSymmetricFacade";
 
-function provider(key, method) {
-  // RSA needs a DER format, BIP340 signing needs auxiliary randomness,
-  // and SLH-DSA reconstruction takes three separate seed components.
-  if (key.startsWith("RSA_")) return null;
-  if (key === "BIP340_SCHNORR_SECP256K1_SHA256") return method === "sign" ? null : "Bip340Schnorr";
-  if (key.startsWith("SLH_DSA_")) return method === "deriveKeyPair" ? null : "SlhDsa";
-  if (key.startsWith("ML_DSA_")) return "MlDsa";
-  if (key.startsWith("ML_KEM_")) return "MlKem";
-  if (key === "X_WING_768") return "XWing";
-  if (key === "ED25519") return "Ed25519";
-  if (key === "X25519") return "X25519";
-  if (key === "ECDSA_SECP256K1_SHA256") return "Secp256k1";
-  const nist = /^ECDSA_(P256|P384|P521)_SHA\d+$/u.exec(key);
-  if (nist) return nist[1] + "Ecdsa";
-  if (/^P(256|384|521)_ECDH$/u.test(key)) return key.split("_")[0] + "Ecdh";
-  throw new TypeError("unreviewed Kotlin provider " + key);
-}
-
 function dispatch(document, family, method, args, result) {
   const type = family + "Algorithm";
   const groups = new Map();
   for (const key of values(document, type).keys()) {
-    const owner = provider(key, method);
+    const owner = sdkProvider(family, key, method);
     const keys = groups.get(owner) ?? [];
     keys.push("ReallyMe" + type + "." + key);
     groups.set(owner, keys);
@@ -195,7 +177,7 @@ export function kotlinFixedSignatures(document) {
     ["BIP340_SCHNORR_SECP256K1_SHA256", "BIP340_SCHNORR", "BIP-340 with x-only keys, a 32-byte message and explicit auxiliary randomness."],
   ]) {
     if (!algorithms.has(selector)) throw new TypeError("missing fixed signature selector " + selector);
-    const owner = provider(selector, "verify");
+    const owner = sdkProvider("Signature", selector, "verify");
     const bip = prefix === "BIP340_SCHNORR";
     const key = prefix === "SECP256K1" ? "COMPRESSED_PUBLIC_KEY_LENGTH" : "PUBLIC_KEY_LENGTH";
     const widths = ["SECRET_KEY_LENGTH", key, ...(bip ? ["MESSAGE_LENGTH", "AUX_RAND_LENGTH"] : []), "SIGNATURE_LENGTH"];

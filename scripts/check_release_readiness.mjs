@@ -1118,7 +1118,7 @@ assertContains("packages/ts/src/gen/cryptoFacade.ts", "ReallyMeCryptoProviders")
 assertContains("packages/ts/src/gen/cryptoFacade.ts", "resolveWasmProvider");
 assertContains("packages/ts/src/cryptoFacade.ts", "requireTrustedReallyMeWasmProvider(configuredProvider)");
 assertContains("packages/ts/src/cryptoFacadeSymmetric.ts", "deriveArgon2id");
-assertContains("packages/ts/src/cryptoFacadeAsymmetric.ts", "deriveKemKeyPair");
+assertContains("packages/ts/src/gen/cryptoFacadeAsymmetric.ts", "deriveKemKeyPair");
 assertContains("packages/ts/src/index.ts", "createReallyMeCrypto");
 assertContains("packages/ts/src/index.ts", "createReallyMeWasmProvider");
 assertContains("packages/ts/src/index.ts", "bestEffortClear");

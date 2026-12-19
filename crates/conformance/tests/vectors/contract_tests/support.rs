@@ -214,35 +214,33 @@ fn parse_proto_messages(proto: &str) -> BTreeMap<String, BTreeMap<String, String
     messages
 }
 
-fn collect_ts_crypto_facade_methods(source: &str) -> BTreeSet<String> {
+// Check the object consumers actually receive. A declared method in a
+// provider module does not prove that it is reachable from the facade.
+fn collect_ts_crypto_facade_methods(source: &str) -> Result<BTreeSet<String>, VectorTestError> {
+    let (_, body) = source
+        .split_once("return Object.freeze({")
+        .ok_or(VectorTestError::InvalidField)?;
+    let (bindings, _) = body
+        .split_once("});")
+        .ok_or(VectorTestError::InvalidField)?;
     let mut methods = BTreeSet::new();
-    let mut in_facade = false;
-
-    for line in source.lines() {
-        if line.trim() == ") => ({" {
-            in_facade = true;
-            continue;
-        }
-        if !in_facade {
-            continue;
-        }
-        if line.trim() == "} as const);" {
-            break;
-        }
-        if line.starts_with("  ") && !line.starts_with("    ") {
-            let trimmed = line.trim_start();
-            if let Some((name, _rest)) = trimmed.split_once('(') {
-                if name
-                    .chars()
-                    .all(|character| character.is_ascii_alphanumeric() || character == '_')
-                {
-                    methods.insert(name.to_owned());
-                }
-            }
+    for line in bindings.trim().lines() {
+        let (name, target) = line
+            .trim()
+            .strip_suffix(',')
+            .and_then(|binding| binding.split_once(": "))
+            .ok_or(VectorTestError::InvalidField)?;
+        let (owner, method) = target
+            .split_once('.')
+            .ok_or(VectorTestError::InvalidField)?;
+        if !matches!(owner, "symmetric" | "asymmetric")
+            || method != name
+            || !methods.insert(name.to_owned())
+        {
+            return Err(VectorTestError::InvalidField);
         }
     }
-
-    methods
+    Ok(methods)
 }
 
 fn assert_message_fields(

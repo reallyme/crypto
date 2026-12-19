@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "623198cabb96805967b19f9a87b4918c3cca11c9e954f432eba20e602ccbb991";
+  "3f758afad535ad751697fd3e614d2dbd21990bce02143ff80eb8b7a22124ad9c";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -42,17 +42,17 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_kotlin_jwk.mjs", "f41e94e8608b1933cd1d4617cdc5f4615ca72a11a44c47d10d37acf355e76be9"],
   ["scripts/generate_dispatch_proofs.mjs", "d216ba73920d1e62ca10e909619f3011bd667200c9ca88330ecf9bc97116e621"],
   ["scripts/generate_jwk_profiles.mjs", "571eb23f437649bc18aee439bdc805be8da7d383c676eb6321be30684aeafb2d"],
-  ["scripts/generate_sdk_algorithms.mjs", "2cde69d93f3c30c7764b781566bf6054bfee6e03f8201b1e631936b0f15821d7"],
+  ["scripts/generate_sdk_algorithms.mjs", "e2c55f6b6a45235a5d083c764ada237bc3a76464b400325769be468860d477eb"],
   ["scripts/generate_wasm_declarations.mjs", "11d8495069c98ecc97ae4f66d9f1b3857db92aeddb4fc03b6ec1132f51b6210c"],
   ["scripts/generate_value_adapters.mjs", "f078c31c6737915f23274273dc5b945ea836b5dec44ffdaaf352e1d8a275cab5"],
   ["scripts/generate_native_adapters.mjs", "0f67bfe77fda4a2ac30b570b7021112d7cd6762835edd4cc31a791b2ad87ad6f"],
   ["scripts/generate_policy_enums.mjs", "292f00a48f58676a05343eaf678eb036683e4066abba7f74dcdfbf65f9f1fe7a"],
   ["scripts/generate_jni_bindings.mjs", "df6c0636e4eb585a3d481ba798c6fba9b0610fad1cc99ede1bff192b7123fd9a"],
-  ["scripts/generate_kotlin_facade.mjs", "089ed386b88ce42658f5431d8f67babac15f362bc9345c1e5afcdb1c674d2065"],
+  ["scripts/generate_kotlin_facade.mjs", "dafffc9e183d8f2c6b03202d39170b809f52add633e5ec0e2f304358a8cbbbf6"],
   ["scripts/generate_random_views.mjs", "32b3a6453e65ceca608d3cf3132dc6a69a7fb02da6faf855c7a9d5e620c37df1"],
-  ["scripts/generate_sdk_operations.mjs", "2fae7fee6186361acf4e858ff138af64e13549c4dd046a5c632c7d38a45ab87a"],
+  ["scripts/generate_sdk_operations.mjs", "7e363e65c8bae8d0d2ea90afc6cede75cd44bc494e74dfd9f9b57dd7aa6be0c7"],
   ["scripts/generate_swift_facade.mjs", "03c23bda4e9c6f3b8cecce7c9d709e9c283880dfa6306c03c8f4000765e952dc"],
-  ["scripts/generate_typescript_facade.mjs", "2bdb89624330e05905de29a72c1c7db6736babc203bdf8d04aeaa73580645752"],
+  ["scripts/generate_typescript_facade.mjs", "d09f0329070aefcfd972d42519ab91e72fb6f360b0d458b045ae2ec5b9fe5df5"],
   ["scripts/generate_transport_bindings.mjs", "2ce15b4a40c31774c51af5a1da6cb1813ef336b7da756a2cf45dafead1b518ad"],
   ["scripts/generate_sdk_errors.mjs", "c441be82726a142d3bedd27400e6ad241fd889013b879f154ad4da6f07fb4eff"],
   ["scripts/generate_hpke_proofs.mjs", "cd9b42c09f7a60a56de645ee6b87f158c8d1602f09b5e825901e52ef48fb8512"],

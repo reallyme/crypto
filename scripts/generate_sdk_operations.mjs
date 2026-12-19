@@ -97,6 +97,28 @@ export function responseTransports(document) {
   return [["processOperationResponse", "request"], ["processOperationResponseJson", "requestJson"]];
 }
 
+export function sdkProvider(family, key, method) {
+  if (family === "Signature") {
+    // RSA needs a DER format, BIP340 signing needs auxiliary randomness,
+    // and SLH-DSA reconstruction takes three separate seed components.
+    if (key.startsWith("RSA_")) return null;
+    if (key === "BIP340_SCHNORR_SECP256K1_SHA256") return method === "sign" ? null : "Bip340Schnorr";
+    if (key.startsWith("SLH_DSA_")) return method === "deriveKeyPair" ? null : "SlhDsa";
+    if (key.startsWith("ML_DSA_")) return "MlDsa";
+    if (key === "ED25519") return "Ed25519";
+    if (key === "ECDSA_SECP256K1_SHA256") return "Secp256k1";
+    const nist = /^ECDSA_(P256_SHA256|P384_SHA384|P521_SHA512)$/u.exec(key);
+    if (nist) return nist[1].split("_")[0] + "Ecdsa";
+  } else if (family === "Kem") {
+    if (key.startsWith("ML_KEM_")) return "MlKem";
+    if (key === "X_WING_768") return "XWing";
+  } else if (family === "KeyAgreement") {
+    if (key === "X25519") return "X25519";
+    if (/^P(256|384|521)_ECDH$/u.test(key)) return key.split("_")[0] + "Ecdh";
+  }
+  throw new TypeError("unreviewed SDK provider " + key);
+}
+
 export function* sdkOperations(document) {
   const messages = new Map(document.file.filter(file => file.package === "reallyme.crypto.v1")
     .flatMap(file => file.messageType ?? []).map(message => [prefix + message.name, message]));

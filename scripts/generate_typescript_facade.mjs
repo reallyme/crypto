@@ -4,9 +4,9 @@
 
 import { bufferProjections, hashProfiles, slhOperations } from "./generate_buffer_bindings.mjs";
 import { label, values } from "./generate_algorithm_views.mjs";
-import { rsaDerEncodings } from "./generate_sdk_algorithms.mjs";
+import { display, rsaDerEncodings } from "./generate_sdk_algorithms.mjs";
 import { header } from "./generate_rust_views.mjs";
-import { responseTransports, sdkOperations } from "./generate_sdk_operations.mjs";
+import { responseTransports, sdkOperations, sdkProvider } from "./generate_sdk_operations.mjs";
 
 // Narrow the selector to the family admitted by each KDF operation. The
 // generated unions in algorithms.ts are subsets of the protobuf enum.
@@ -73,7 +73,7 @@ export function typescriptFacade(document) {
   const facade = [...header, "",
     'import type { ReallyMeCryptoFacade } from "./operations.js";',
     'import type { ReallyMeWasmProvider } from "./wasmProviderBindings.js";',
-    'import { createReallyMeAsymmetricFacade } from "../cryptoFacadeAsymmetric.js";',
+    'import { createReallyMeAsymmetricFacade } from "./cryptoFacadeAsymmetric.js";',
     'import { createReallyMeSymmetricFacade } from "../cryptoFacadeSymmetric.js";',
     'import { configuredProviderResolver } from "../cryptoFacade.js";',
     'import { requireReallyMeWasmProvider, wasmHost } from "../wasmProvider.js";', "",
@@ -94,7 +94,62 @@ export function typescriptFacade(document) {
     "/** Operations backed by the installed provider when required. */",
     "export const ReallyMeCrypto = createReallyMeCryptoFacade(requireReallyMeWasmProvider);", "",
   ].join("\n");
-  return new Map([["operations.ts", operations], ["cryptoFacade.ts", facade]]);
+  return new Map([["operations.ts", operations], ["cryptoFacade.ts", facade],
+    ["cryptoFacadeAsymmetric.ts", asymmetricFacade(document)]]);
+}
+
+// Use the same reviewed selector pairs as Kotlin. Unsupported requests must
+// fail before looking up the installed provider, even for untyped JS callers.
+function asymmetricFacade(document) {
+  const lines = [...header, "",
+    'import type { AsymmetricOperations } from "./operations.js";',
+    'import { ReallyMeBip340Schnorr } from "./bip340Schnorr.js";',
+    'import { ReallyMeEd25519, ReallyMeSecp256k1, ReallyMeX25519 } from "./identityProviders.js";',
+    'import { ReallyMeCryptoError } from "../errors.js";',
+    'import { bindAsymmetricProvider } from "./asymmetricProvider.js";',
+    'import { kemApi, postQuantumSignatureApi, ReallyMeMlDsa } from "./latticeApi.js";',
+    'import { ReallyMeP256Ecdh, ReallyMeP384Ecdh, ReallyMeP521Ecdh } from "./primeAgreement.js";',
+    'import { ReallyMeP256Ecdsa, ReallyMeP384Ecdsa, ReallyMeP521Ecdsa } from "./primeSignature.js";',
+    'import type { ReallyMeWasmProvider } from "../wasmProvider.js";',
+    "", "export const createReallyMeAsymmetricFacade = (",
+    "  resolveWasmProvider: () => ReallyMeWasmProvider,", "): AsymmetricOperations => ({"];
+  for (const { name, key, family, params } of sdkOperations(document)) {
+    if (!["Signature", "KeyAgreement", "Kem"].includes(family) || key === "rsa_verify") continue;
+    const args = params.map(([field]) => field);
+    const inputs = args.join(", ");
+    const method = name.replace(/(?:Kem|KeyAgreement)KeyPair$/u, "KeyPair");
+    if (key === "signature_derive_key_pair") {
+      lines.push("  // Import a high-entropy secret only. Use generateKeyPair for fresh keys.");
+    }
+    lines.push("  " + name + "(" + inputs + ") {");
+    if (key === "bip340_schnorr_sign") {
+      lines.push("    return ReallyMeBip340Schnorr.sign(" + inputs + ");");
+    } else if (family === "Kem") {
+      lines.push("    return kemApi(algorithm)." + method + "WithProvider(resolveWasmProvider(), " + inputs + ");");
+    } else {
+      lines.push("    switch (algorithm) {");
+      for (const id of values(document, family + "Algorithm").keys()) {
+        const owner = sdkProvider(family, id, name);
+        if (!owner || owner === "MlDsa" || owner === "SlhDsa") continue;
+        lines.push('      case "' + display(id) + '":',
+          "        return ReallyMe" + owner + "." + method + "(" + args.slice(1).join(", ") + ");");
+      }
+      lines.push("      default:");
+      if (family === "KeyAgreement") {
+        lines.push('        throw new ReallyMeCryptoError("unsupported-algorithm");');
+      } else {
+        const derive = key === "signature_derive_key_pair";
+        if (derive) lines.push("        // SLH-DSA requires three independent seed components.",
+          "        if (postQuantumSignatureApi(algorithm) !== ReallyMeMlDsa) {",
+          '          throw new ReallyMeCryptoError("unsupported-algorithm");', "        }");
+        const api = derive ? "ReallyMeMlDsa" : "postQuantumSignatureApi(algorithm)";
+        lines.push("        return " + api + "." + method + "WithProvider(resolveWasmProvider(), " + inputs + ");");
+      }
+      lines.push("    }");
+    }
+    lines.push("  },", "");
+  }
+  return [...lines, "  ...bindAsymmetricProvider(resolveWasmProvider),", "});", ""].join("\n");
 }
 
 // Both entry points use the same provider trust and memory checks. Only the
