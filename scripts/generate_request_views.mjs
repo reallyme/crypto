@@ -17,6 +17,7 @@ import { jwkTransforms, multikeyRoutes } from "./generate_jwk_views.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { hpkeSupport, policyEnums, primitiveSelectors, rsaEnums, shakeBindings } from "./generate_policy_enums.mjs";
 import { boundedInputs, dispatchAdapters, keyPairOperations, operationProofs, signerViews } from "./generate_dispatch_proofs.mjs";
+import { hpkeBackends } from "./generate_hpke_backends.mjs";
 import { hpkeProofs } from "./generate_hpke_proofs.mjs";
 import { dispatchViews as providerViews } from "./generate_dispatch_views.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
@@ -237,6 +238,9 @@ export function requestViews(document, pkg) {
   }
   if (!pkg || /^ml-(?:kem|dsa)-/u.test(pkg)) {
     for (const [file, content] of latticeProviders(document, pkg)) generatedFiles.set(file, content);
+  }
+  if (!pkg || pkg === "hpke") {
+    for (const [file, content] of hpkeBackends(sdkMetadata())) generatedFiles.set(outputRoot("hpke") + file, content);
   }
   for (const target of ["hpke", "crypto"]) {
     if (pkg && pkg !== target) continue;

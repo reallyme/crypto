@@ -8,22 +8,8 @@ use crate::error::HpkeError;
 #[cfg(feature = "backend-native")]
 use crate::identifiers::{HpkeAeadId, HpkeKdfId};
 use crate::identifiers::{HpkeComponentSupport, HpkeKemId, HpkeSuite};
-use crate::{
-    HPKE_SECP256K1_PRIVATE_KEY_LEN, HPKE_SECP256K1_PUBLIC_KEY_LEN, HPKE_X448_PRIVATE_KEY_LEN,
-    HPKE_X448_PUBLIC_KEY_LEN,
-};
 
-// ML-KEM encapsulation uses 32 bytes; P-256 reserves a 128-byte seed for
-// four scalar candidates, including the candidates not needed after success.
-pub(crate) const MLKEM768_P256_ENCAPSULATION_RANDOMNESS_LEN: usize = 160;
-
-#[derive(Clone, Copy)]
-pub(crate) struct KemParameters {
-    pub(crate) public_key_len: usize,
-    pub(crate) private_key_len: usize,
-    pub(crate) encapsulated_key_len: usize,
-    pub(crate) encapsulation_randomness_len: usize,
-}
+include!("gen/kem_parameters.rs");
 
 pub(crate) fn require_executable_suite(suite: HpkeSuite) -> Result<(), HpkeError> {
     if suite.kem.support() != HpkeComponentSupport::Executable {
@@ -61,88 +47,6 @@ pub(crate) fn require_export_suite(suite: HpkeSuite) -> Result<(), HpkeError> {
         return Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM);
     }
     Ok(())
-}
-
-pub(crate) fn kem_parameters(kem: HpkeKemId) -> Result<KemParameters, HpkeError> {
-    match kem {
-        HpkeKemId::DhKemP256HkdfSha256 => Ok(KemParameters {
-            public_key_len: 65,
-            private_key_len: 32,
-            encapsulated_key_len: 65,
-            encapsulation_randomness_len: 32,
-        }),
-        HpkeKemId::DhKemP384HkdfSha384 => Ok(KemParameters {
-            public_key_len: 97,
-            private_key_len: 48,
-            encapsulated_key_len: 97,
-            encapsulation_randomness_len: 48,
-        }),
-        HpkeKemId::DhKemP521HkdfSha512 => Ok(KemParameters {
-            public_key_len: 133,
-            private_key_len: 66,
-            encapsulated_key_len: 133,
-            encapsulation_randomness_len: 66,
-        }),
-        HpkeKemId::DhKemSecp256k1HkdfSha256 => Ok(KemParameters {
-            public_key_len: HPKE_SECP256K1_PUBLIC_KEY_LEN,
-            private_key_len: HPKE_SECP256K1_PRIVATE_KEY_LEN,
-            encapsulated_key_len: HPKE_SECP256K1_PUBLIC_KEY_LEN,
-            encapsulation_randomness_len: HPKE_SECP256K1_PRIVATE_KEY_LEN,
-        }),
-        HpkeKemId::DhKemX25519HkdfSha256 => Ok(KemParameters {
-            public_key_len: 32,
-            private_key_len: 32,
-            encapsulated_key_len: 32,
-            encapsulation_randomness_len: 32,
-        }),
-        HpkeKemId::DhKemX448HkdfSha512 => Ok(KemParameters {
-            public_key_len: HPKE_X448_PUBLIC_KEY_LEN,
-            private_key_len: HPKE_X448_PRIVATE_KEY_LEN,
-            encapsulated_key_len: HPKE_X448_PUBLIC_KEY_LEN,
-            encapsulation_randomness_len: HPKE_X448_PRIVATE_KEY_LEN,
-        }),
-        HpkeKemId::MlKem512 => Ok(KemParameters {
-            public_key_len: 800,
-            private_key_len: 64,
-            encapsulated_key_len: 768,
-            encapsulation_randomness_len: 32,
-        }),
-        HpkeKemId::MlKem768 => Ok(KemParameters {
-            public_key_len: 1_184,
-            private_key_len: 64,
-            encapsulated_key_len: 1_088,
-            encapsulation_randomness_len: 32,
-        }),
-        HpkeKemId::MlKem1024 => Ok(KemParameters {
-            public_key_len: 1_568,
-            private_key_len: 64,
-            encapsulated_key_len: 1_568,
-            encapsulation_randomness_len: 32,
-        }),
-        HpkeKemId::MlKem768P256 => Ok(KemParameters {
-            public_key_len: 1_249,
-            private_key_len: 32,
-            encapsulated_key_len: 1_153,
-            encapsulation_randomness_len: MLKEM768_P256_ENCAPSULATION_RANDOMNESS_LEN,
-        }),
-        HpkeKemId::MlKem1024P384 => Ok(KemParameters {
-            public_key_len: 1_665,
-            private_key_len: 32,
-            encapsulated_key_len: 1_665,
-            encapsulation_randomness_len: 80,
-        }),
-        HpkeKemId::XWing => Ok(KemParameters {
-            public_key_len: 1_216,
-            private_key_len: 32,
-            encapsulated_key_len: 1_120,
-            encapsulation_randomness_len: 64,
-        }),
-        HpkeKemId::DhKemCp256HkdfSha256
-        | HpkeKemId::DhKemCp384HkdfSha384
-        | HpkeKemId::DhKemCp521HkdfSha512
-        | HpkeKemId::DhKemX25519ElligatorHkdfSha256
-        | HpkeKemId::X25519Kyber768Draft00 => Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM),
-    }
 }
 
 #[cfg(feature = "backend-native")]
@@ -265,30 +169,4 @@ pub(crate) fn validate_export_length(
         return Err(HpkeError::PRIMITIVE_INVALID_LENGTH);
     }
     Ok(())
-}
-
-impl HpkeSuite {
-    /// Encoded public-key length for this suite's KEM.
-    pub fn public_key_len(self) -> Result<usize, HpkeError> {
-        require_executable_suite(self)?;
-        Ok(kem_parameters(self.kem)?.public_key_len)
-    }
-
-    /// Encoded private-key and deterministic IKM length for this suite's KEM.
-    pub fn private_key_len(self) -> Result<usize, HpkeError> {
-        require_executable_suite(self)?;
-        Ok(kem_parameters(self.kem)?.private_key_len)
-    }
-
-    /// Encapsulated-key length for this suite's KEM.
-    pub fn encapsulated_key_len(self) -> Result<usize, HpkeError> {
-        require_executable_suite(self)?;
-        Ok(kem_parameters(self.kem)?.encapsulated_key_len)
-    }
-
-    /// Randomness consumed by one sender encapsulation.
-    pub fn encapsulation_randomness_len(self) -> Result<usize, HpkeError> {
-        require_executable_suite(self)?;
-        Ok(kem_parameters(self.kem)?.encapsulation_randomness_len)
-    }
 }

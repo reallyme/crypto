@@ -9,6 +9,7 @@ import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { curveKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { protectedDigest } from "./generate_hash_operations.mjs";
+import { hpkeBackends } from "./generate_hpke_backends.mjs";
 import { hpkeProofs } from "./generate_hpke_proofs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { ecdsaDomains } from "./generate_domain_views.mjs";
@@ -196,4 +197,22 @@ test("HPKE protobuf adapters reject changed deterministic inputs and private des
     record.field.find(item => item.name === member).name = "private_key";
     assert.throws(() => hpkeProofs(changed, "hpke"), /changed dispatch message/u);
   }
+});
+
+test("HPKE capability and dispatch must agree on every reviewed backend", () => {
+  const outputs = hpkeBackends(descriptor);
+  const dispatch = outputs.get("dispatch.rs");
+  const support = outputs.get("availability.rs");
+  const gates = text => [...new Set([...text.matchAll(/feature = "([^"]+)"/gu)].map(match => match[1]))].sort();
+  assert.deepEqual(gates(support), gates(dispatch));
+  assert.equal(gates(dispatch).length, 20);
+  const [sealing, exporting] = dispatch.split("macro_rules! dispatch_export_aead");
+  assert.doesNotMatch(sealing, /ExportOnlyAead/u);
+  assert.match(exporting, /ExportOnlyAead/u);
+  const changed = structuredClone(descriptor);
+  const registry = changed.file.find(file => file.name.endsWith("/hpke_constants.proto"))
+    .options["[reallyme.crypto.contract.v1.hpke_registry]"];
+  const [first, second] = registry.nativeEnums[0].values;
+  [first.nativeVariant, second.nativeVariant] = [second.nativeVariant, first.nativeVariant];
+  assert.throws(() => hpkeBackends(changed), /HPKE backend binding changed/u);
 });
