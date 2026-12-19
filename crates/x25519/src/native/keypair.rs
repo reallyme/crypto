@@ -6,34 +6,10 @@ use crypto_core::CryptoError;
 use x25519_dalek::{PublicKey, StaticSecret};
 use zeroize::Zeroizing;
 
-/// Generate a 32-byte public key and a zeroizing private scalar.
-/// Entropy failures return a typed error without releasing partial key material.
-pub fn try_generate_x25519_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    let mut seed = Zeroizing::new([0_u8; 32]);
-    getrandom::fill(seed.as_mut_slice())
-        .map_err(|_| crypto_core::CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)?;
-    Ok(generate_x25519_keypair_from_seed(&seed))
-}
+include!("../gen/keypair.rs");
 
-/// Generate an X25519 keypair deterministically from a 32-byte seed.
-///
-/// The seed is used directly as the secret scalar (X25519 clamps at use time),
-/// so this is the derandomized counterpart to [`try_generate_x25519_keypair`]: it
-/// lets a caller supply its own CSPRNG output for cases that must stay
-/// reproducible — deterministic test vectors, or a caller-controlled entropy
-/// source. The same 32 seed bytes always yield the same keypair.
-///
-/// Returns:
-/// - public key: 32 bytes
-/// - secret key: the 32 seed bytes, in a zeroizing wrapper
-pub fn generate_x25519_keypair_from_seed(seed: &[u8; 32]) -> (Vec<u8>, Zeroizing<Vec<u8>>) {
-    let secret = StaticSecret::from(*seed);
-    let public = PublicKey::from(&secret);
-
-    let secret_bytes: Zeroizing<[u8; 32]> = Zeroizing::new(secret.to_bytes());
-
-    (
-        public.as_bytes().to_vec(),
-        Zeroizing::new(secret_bytes.to_vec()),
-    )
+fn public_from_seed(seed: &[u8; X25519_PRIVATE_KEY_LEN]) -> [u8; X25519_PUBLIC_KEY_LEN] {
+    // Clamping belongs to scalar multiplication. Return the original seed
+    // to the caller so importing it later reproduces the same keypair.
+    PublicKey::from(&StaticSecret::from(*seed)).to_bytes()
 }

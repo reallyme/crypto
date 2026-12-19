@@ -14,8 +14,8 @@ wasm_bindgen_test_configure!(run_in_browser);
 
 #[wasm_bindgen_test]
 fn wasm_lane_uses_package_owned_rust_key_agreement() {
-    let (alice_public, alice_secret) = generate_x25519_keypair_from_seed(&[0x41; 32]);
-    let (bob_public, bob_secret) = generate_x25519_keypair_from_seed(&[0x42; 32]);
+    let (alice_public, alice_secret) = generate_x25519_keypair_from_seed(&[0x41; 32]).unwrap();
+    let (bob_public, bob_secret) = generate_x25519_keypair_from_seed(&[0x42; 32]).unwrap();
 
     let alice_shared = derive_x25519_shared_secret(&alice_secret, &bob_public).unwrap();
     let bob_shared = derive_x25519_shared_secret(&bob_secret, &alice_public).unwrap();

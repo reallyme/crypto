@@ -27,11 +27,10 @@ impl SignatureAlgorithm for Ed25519Algo {
     fn derive_keypair(secret: &[u8]) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
-            let seed =
-                <&[u8; 32]>::try_from(secret).map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
-            return crate::algorithms::KeypairResultExt::into_algorithm_keypair(
-                crypto_ed25519::generate_ed25519_keypair_from_seed(seed),
-            );
+            let seed = secret
+                .try_into()
+                .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
+            return crypto_ed25519::generate_ed25519_keypair_from_seed(seed);
         }
 
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]

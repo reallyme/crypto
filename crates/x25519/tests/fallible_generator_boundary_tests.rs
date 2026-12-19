@@ -19,7 +19,8 @@ fn fallible_generator_returns_a_usable_keypair() {
     let (public, secret) = generate().expect("configured OS entropy");
     assert_eq!(public.len(), 32);
     assert_eq!(secret.len(), 32);
-    let (peer_public, peer_secret) = crypto_x25519::generate_x25519_keypair_from_seed(&[7u8; 32]);
+    let (peer_public, peer_secret) =
+        crypto_x25519::generate_x25519_keypair_from_seed(&[7u8; 32]).expect("valid seed");
     let shared =
         crypto_x25519::derive_x25519_shared_secret(&secret, &peer_public).expect("agreement");
     let peer_shared =

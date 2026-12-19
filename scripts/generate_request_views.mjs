@@ -11,7 +11,7 @@ import { bufferProjections, hashProfiles } from "./generate_buffer_bindings.mjs"
 import { latticeFacades, latticeProviders, slhProviders, xWingBindings } from "./generate_lattice_widths.mjs";
 import { keyWrapFacade } from "./generate_key_wrap_views.mjs";
 import { ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec1Provider, x448Bindings } from "./generate_curve_widths.mjs";
-import { curveKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
+import { curveKeypairs, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { jwkTransforms, multikeyRoutes } from "./generate_jwk_views.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
@@ -308,6 +308,9 @@ export function requestViews(document, pkg) {
         bip340Provider(bufferProjections(document), parseContractConstantsDescriptor(metadata).modules));
     }
     for (const provider of identities) {
+      if (provider !== "secp256k1") {
+        generatedFiles.set(outputRoot(provider) + "keypair.rs", seedKeypairs(document, metadata, provider));
+      }
       generatedFiles.set(outputRoot(provider) + "encoding.rs", identityEncodings(document, metadata, provider));
     }
     for (const curve of curves) {

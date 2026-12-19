@@ -14,7 +14,7 @@ wasm_bindgen_test_configure!(run_in_browser);
 
 #[wasm_bindgen_test]
 fn wasm_lane_uses_package_owned_rust_signing() {
-    let (public_key, secret_key) = generate_ed25519_keypair_from_seed(&[0x7c; 32]);
+    let (public_key, secret_key) = generate_ed25519_keypair_from_seed(&[0x7c; 32]).unwrap();
     let signature = sign_ed25519(&secret_key, b"message").unwrap();
 
     verify_ed25519(&public_key, b"message", &signature).unwrap();

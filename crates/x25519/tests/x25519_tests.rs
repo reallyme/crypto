@@ -46,7 +46,7 @@ fn keypair_sizes_are_correct() -> Result<(), CryptoError> {
 
 #[test]
 fn identity_encoding_rejects_noncanonical_field_elements() {
-    let (canonical, _) = generate_x25519_keypair_from_seed(&[7_u8; 32]);
+    let (canonical, _) = generate_x25519_keypair_from_seed(&[7_u8; 32]).expect("valid seed");
     assert_eq!(encode_public_key(&canonical), Ok(canonical.clone()));
     assert_eq!(decode_public_key(&canonical), Ok(canonical));
 
@@ -85,7 +85,8 @@ fn shared_secret_matches_both_sides() -> Result<(), CryptoError> {
 #[test]
 fn agreement_accepts_rfc7748_u_coordinate_aliases_without_accepting_them_as_identifiers(
 ) -> Result<(), CryptoError> {
-    let (_public_key, secret_key) = generate_x25519_keypair_from_seed(&[7_u8; 32]);
+    let (_public_key, secret_key) =
+        generate_x25519_keypair_from_seed(&[7_u8; 32]).expect("valid seed");
     let mut base_point = [0_u8; 32];
     base_point[0] = 9;
 
@@ -154,8 +155,8 @@ fn low_order_public_key_is_rejected() -> Result<(), CryptoError> {
 #[test]
 fn seeded_keypair_is_deterministic_and_correct_sizes() {
     let seed = [7u8; 32];
-    let (pk1, sk1) = generate_x25519_keypair_from_seed(&seed);
-    let (pk2, sk2) = generate_x25519_keypair_from_seed(&seed);
+    let (pk1, sk1) = generate_x25519_keypair_from_seed(&seed).expect("valid seed");
+    let (pk2, sk2) = generate_x25519_keypair_from_seed(&seed).expect("valid seed");
 
     // Same seed → same keypair (the whole point of the derandomized variant).
     assert_eq!(pk1, pk2);
@@ -166,14 +167,14 @@ fn seeded_keypair_is_deterministic_and_correct_sizes() {
     assert_eq!(sk1.as_slice(), &seed);
 
     // A different seed yields a different public key.
-    let (pk3, _sk3) = generate_x25519_keypair_from_seed(&[8u8; 32]);
+    let (pk3, _sk3) = generate_x25519_keypair_from_seed(&[8u8; 32]).expect("valid seed");
     assert_ne!(pk1, pk3);
 }
 
 #[test]
 fn seeded_keypairs_agree_on_shared_secret() -> Result<(), CryptoError> {
-    let (pk_a, sk_a) = generate_x25519_keypair_from_seed(&[1u8; 32]);
-    let (pk_b, sk_b) = generate_x25519_keypair_from_seed(&[2u8; 32]);
+    let (pk_a, sk_a) = generate_x25519_keypair_from_seed(&[1u8; 32]).expect("valid seed");
+    let (pk_b, sk_b) = generate_x25519_keypair_from_seed(&[2u8; 32]).expect("valid seed");
 
     let ss1 = derive_x25519_shared_secret(&sk_a, &pk_b)?;
     let ss2 = derive_x25519_shared_secret(&sk_b, &pk_a)?;

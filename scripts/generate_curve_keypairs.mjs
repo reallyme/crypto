@@ -201,3 +201,43 @@ pub fn ${provider}_ecdsa_jose_signature_to_der(raw: &[u8]) -> Result<Vec<u8>, Cr
     Ok(output)
 }`.split("\n")]);
 }
+
+// Both 25519 providers return the original seed. Expanding or reserializing
+// the signing key or agreement scalar would add a second secret-bearing copy.
+export function seedKeypairs(document, metadata, provider) {
+  const signing = provider === "ed25519";
+  const key = provider.toUpperCase();
+  if ((!signing && provider !== "x25519") || !values(document, "KeyAlgorithm").has(key) ||
+      !values(document, signing ? "SignatureAlgorithm" : "KeyAgreementAlgorithm").has(key)) {
+    throw new TypeError("unregistered 25519 keypair provider");
+  }
+  const read = byteReader(parseContractConstantsDescriptor(metadata).modules, key);
+  const seed = signing ? "ED25519_SEED_LENGTH" : "X25519_PRIVATE_KEY_LEN";
+  const point = signing ? "PUBLIC_KEY_LENGTH" : "X25519_PUBLIC_KEY_LEN";
+  if (read(seed) !== 32 || read(point) !== read(seed) || (signing && read("ED25519_SECRET_KEY_LEN") !== read(seed))) {
+    throw new TypeError("inconsistent 25519 keypair widths");
+  }
+  const {signature, generateAgreement, deriveAgreement} = bufferProjections(document);
+  const fresh = signing ? signature.generate_keypair : generateAgreement;
+  const derive = signing ? signature.generate_keypair_from_seed : deriveAgreement;
+  if (fresh.inputs.length || derive.inputs.join() !== "secret_key" ||
+      [fresh, derive].some(view => view.outputs.join() !== "public_key,secret_key")) {
+    throw new TypeError("incompatible 25519 keypair operation");
+  }
+  const name = "generate_" + provider + "_keypair";
+  const result = "Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError>";
+  return format([...header, "use crypto_core::contract_constants::" + provider + "::{" + seed + ", " + point + "};",
+    "/// Generate a fresh keypair, returning the seed in a clearing owner.",
+    "pub fn " + (signing ? "" : "try_") + name + "() -> " + result + " {",
+    signing ? "generate_ed25519_keypair_with_rng(&mut OsSecureRandom)" :
+      "let mut seed = Zeroizing::new([0; " + seed + "]); getrandom::fill(seed.as_mut_slice())" +
+      ".map_err(|_| CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)?; " + name + "_from_seed(&seed)", "}",
+    "/// Derive the public key and return a protected copy of the original seed.",
+    "/// The caller remains responsible for clearing the borrowed input.",
+    "pub fn " + name + "_from_seed(seed: &[u8; " + seed + "]) -> " + result + " {",
+    "let mut public_key = Vec::new(); let mut secret_key = Zeroizing::new(Vec::new());",
+    "public_key.try_reserve_exact(" + point + ").map_err(|_| CryptoError::BACKEND_INTERNAL)?;",
+    "secret_key.try_reserve_exact(" + seed + ").map_err(|_| CryptoError::BACKEND_INTERNAL)?;",
+    "public_key.extend_from_slice(&public_from_seed(seed));",
+    "secret_key.extend_from_slice(seed); Ok((" + derive.outputs.join(", ") + ")) }"]);
+}

@@ -16,26 +16,6 @@ use crypto_ed25519::{
     generate_ed25519_keypair, generate_ed25519_keypair_from_seed, sign_ed25519,
     validate_public_key_identity, verify_ed25519,
 };
-use zeroize::Zeroizing;
-
-type TestKeypair = (Vec<u8>, Zeroizing<Vec<u8>>);
-
-trait IntoTestKeypairResult {
-    fn into_test_result(self) -> Result<TestKeypair, CryptoError>;
-}
-
-impl IntoTestKeypairResult for TestKeypair {
-    fn into_test_result(self) -> Result<TestKeypair, CryptoError> {
-        Ok(self)
-    }
-}
-
-impl IntoTestKeypairResult for Result<TestKeypair, CryptoError> {
-    fn into_test_result(self) -> Result<TestKeypair, CryptoError> {
-        self
-    }
-}
-
 fn parse_vector_hex(contents: &str) -> String {
     contents
         .lines()
@@ -46,9 +26,7 @@ fn parse_vector_hex(contents: &str) -> String {
 
 #[test]
 fn identity_validation_rejects_torsion_and_noncanonical_encodings() {
-    let (public_key, _) = generate_ed25519_keypair_from_seed(&[7_u8; 32])
-        .into_test_result()
-        .expect("valid seed");
+    let (public_key, _) = generate_ed25519_keypair_from_seed(&[7_u8; 32]).expect("valid seed");
     assert_eq!(validate_public_key_identity(&public_key), Ok(()));
 
     let mut identity = [0_u8; 32];
@@ -74,7 +52,7 @@ fn identity_validation_rejects_torsion_and_noncanonical_encodings() {
 
 #[test]
 fn keygen_produces_correct_sizes() -> Result<(), CryptoError> {
-    let (pubkey, privkey) = generate_ed25519_keypair().into_test_result()?;
+    let (pubkey, privkey) = generate_ed25519_keypair()?;
     assert_eq!(pubkey.len(), 32);
     assert_eq!(privkey.len(), 32);
     Ok(())
@@ -83,8 +61,8 @@ fn keygen_produces_correct_sizes() -> Result<(), CryptoError> {
 #[test]
 fn seeded_keypair_is_deterministic_and_signs() -> Result<(), CryptoError> {
     let seed = [7u8; 32];
-    let (pubkey_a, privkey_a) = generate_ed25519_keypair_from_seed(&seed).into_test_result()?;
-    let (pubkey_b, privkey_b) = generate_ed25519_keypair_from_seed(&seed).into_test_result()?;
+    let (pubkey_a, privkey_a) = generate_ed25519_keypair_from_seed(&seed)?;
+    let (pubkey_b, privkey_b) = generate_ed25519_keypair_from_seed(&seed)?;
 
     assert_eq!(pubkey_a, pubkey_b);
     assert_eq!(privkey_a, privkey_b);
@@ -93,15 +71,14 @@ fn seeded_keypair_is_deterministic_and_signs() -> Result<(), CryptoError> {
     let signature = sign_ed25519(&privkey_a, b"seeded ed25519")?;
     verify_ed25519(&pubkey_a, b"seeded ed25519", &signature)?;
 
-    let (pubkey_c, _privkey_c) =
-        generate_ed25519_keypair_from_seed(&[8u8; 32]).into_test_result()?;
+    let (pubkey_c, _privkey_c) = generate_ed25519_keypair_from_seed(&[8u8; 32])?;
     assert_ne!(pubkey_a, pubkey_c);
     Ok(())
 }
 
 #[test]
 fn sign_and_verify_roundtrip() -> Result<(), CryptoError> {
-    let (pubkey, privkey) = generate_ed25519_keypair().into_test_result()?;
+    let (pubkey, privkey) = generate_ed25519_keypair()?;
     let msg = b"hello world";
 
     let sig = sign_ed25519(&privkey, msg)?;
@@ -111,7 +88,7 @@ fn sign_and_verify_roundtrip() -> Result<(), CryptoError> {
 
 #[test]
 fn verify_fails_for_modified_message() -> Result<(), CryptoError> {
-    let (pubkey, privkey) = generate_ed25519_keypair().into_test_result()?;
+    let (pubkey, privkey) = generate_ed25519_keypair()?;
     let msg = b"hello world";
     let sig = sign_ed25519(&privkey, msg)?;
 
@@ -123,7 +100,7 @@ fn verify_fails_for_modified_message() -> Result<(), CryptoError> {
 
 #[test]
 fn verify_fails_closed_for_modified_message() -> Result<(), CryptoError> {
-    let (pubkey, privkey) = generate_ed25519_keypair().into_test_result()?;
+    let (pubkey, privkey) = generate_ed25519_keypair()?;
     let sig = sign_ed25519(&privkey, b"hello world")?;
 
     verify_ed25519(&pubkey, b"hello world", &sig)?;
@@ -169,8 +146,8 @@ fn valid_length_cctv_keys_and_signatures_report_signature_failure() {
 
 #[test]
 fn signature_does_not_verify_under_different_key() -> Result<(), CryptoError> {
-    let (_pk1, sk1) = generate_ed25519_keypair().into_test_result()?;
-    let (pk2, _sk2) = generate_ed25519_keypair().into_test_result()?;
+    let (_pk1, sk1) = generate_ed25519_keypair()?;
+    let (pk2, _sk2) = generate_ed25519_keypair()?;
 
     let msg = b"hello world";
     let sig = sign_ed25519(&sk1, msg)?;
@@ -181,7 +158,7 @@ fn signature_does_not_verify_under_different_key() -> Result<(), CryptoError> {
 
 #[test]
 fn verify_fails_for_modified_signature() -> Result<(), CryptoError> {
-    let (pubkey, privkey) = generate_ed25519_keypair().into_test_result()?;
+    let (pubkey, privkey) = generate_ed25519_keypair()?;
     let msg = b"hello world";
 
     let mut sig = sign_ed25519(&privkey, msg)?;
@@ -193,7 +170,7 @@ fn verify_fails_for_modified_signature() -> Result<(), CryptoError> {
 
 #[test]
 fn invalid_signature_size_fails() -> Result<(), CryptoError> {
-    let (pubkey, _privkey) = generate_ed25519_keypair().into_test_result()?;
+    let (pubkey, _privkey) = generate_ed25519_keypair()?;
 
     let bad_sig = vec![0u8; 10]; // wrong size
     let result = verify_ed25519(&pubkey, b"msg", &bad_sig);
@@ -204,7 +181,7 @@ fn invalid_signature_size_fails() -> Result<(), CryptoError> {
 
 #[test]
 fn signatures_are_deterministic() -> Result<(), CryptoError> {
-    let (_pk, sk) = generate_ed25519_keypair().into_test_result()?;
+    let (_pk, sk) = generate_ed25519_keypair()?;
     let msg = b"same message";
 
     let sig1 = sign_ed25519(&sk, msg)?;
@@ -216,7 +193,7 @@ fn signatures_are_deterministic() -> Result<(), CryptoError> {
 
 #[test]
 fn expanded_private_key_is_rejected() -> Result<(), CryptoError> {
-    let (pubkey, privkey) = generate_ed25519_keypair().into_test_result()?;
+    let (pubkey, privkey) = generate_ed25519_keypair()?;
 
     let mut expanded = Vec::with_capacity(64);
     expanded.extend_from_slice(&privkey);

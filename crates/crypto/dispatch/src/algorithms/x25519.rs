@@ -17,9 +17,7 @@ impl X25519Algo {
     pub(crate) fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
-            return crate::algorithms::KeypairResultExt::into_algorithm_keypair(
-                crypto_x25519::try_generate_x25519_keypair(),
-            );
+            return crypto_x25519::try_generate_x25519_keypair();
         }
 
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
@@ -34,11 +32,10 @@ impl X25519Algo {
     ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
-            let seed =
-                <&[u8; 32]>::try_from(secret).map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
-            return crate::algorithms::KeypairResultExt::into_algorithm_keypair(
-                crypto_x25519::generate_x25519_keypair_from_seed(seed),
-            );
+            let seed = secret
+                .try_into()
+                .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
+            return crypto_x25519::generate_x25519_keypair_from_seed(seed);
         }
 
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]

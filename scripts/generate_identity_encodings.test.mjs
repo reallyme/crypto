@@ -7,7 +7,7 @@ import test from "node:test";
 import { bip340Operations, bip340Provider } from "./generate_bip340_bindings.mjs";
 import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
-import { curveKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
+import { curveKeypairs, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { protectedDigest } from "./generate_hash_operations.mjs";
 import { hpkeBackends } from "./generate_hpke_backends.mjs";
 import { hpkeProofs } from "./generate_hpke_proofs.mjs";
@@ -215,4 +215,14 @@ test("HPKE capability and dispatch must agree on every reviewed backend", () => 
   const [first, second] = registry.nativeEnums[0].values;
   [first.nativeVariant, second.nativeVariant] = [second.nativeVariant, first.nativeVariant];
   assert.throws(() => hpkeBackends(changed), /HPKE backend binding changed/u);
+});
+
+test("seed keypairs require a registered provider and both guarded output fields", () => {
+  const changed = structuredClone(descriptor);
+  const pair = changed.file.flatMap(file => file.messageType ?? []).find(item => item.name === "CryptoKeyPair");
+  pair.field.find(field => field.name === "secret_key").name = "private_key";
+  for (const provider of ["ed25519", "x25519"]) {
+    assert.throws(() => seedKeypairs(changed, descriptor, provider), TypeError);
+  }
+  assert.throws(() => seedKeypairs(descriptor, descriptor, "ed448"), /unregistered/u);
 });
