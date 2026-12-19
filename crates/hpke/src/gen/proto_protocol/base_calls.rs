@@ -41,3 +41,21 @@ impl P256BaseOpenInputs<'_> {
         )
     }
 }
+/// Fixed-profile bounds shared with native admission.
+pub fn p256_base_capabilities() -> Result<CryptoHpkeP256BaseCapabilities, HpkeError> {
+    Ok(CryptoHpkeP256BaseCapabilities {
+        suite: MessageField::some(HpkeSuiteIdentifier::try_from(
+            HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM,
+        )?),
+        info_max_length: u32::try_from(INFO_MAX_LEN)
+            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
+        plaintext_max_length: u32::try_from(PLAINTEXT_MAX_LEN)
+            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
+        public_key_length: u32::try_from(PUBLIC_KEY_LEN)
+            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
+        authentication_tag_length: u32::try_from(TAG_LEN)
+            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
+        empty_aad_only: true,
+        private_key_exportable: false,
+    })
+}

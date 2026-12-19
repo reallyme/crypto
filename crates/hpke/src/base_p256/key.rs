@@ -12,6 +12,16 @@ use super::{
 
 /// Validated recipient key with a public-key association and no private export.
 /// Private bytes live in a secrecy owner and are cleared when it is dropped.
+///
+/// ```compile_fail
+/// fn duplicate(value: &crypto_hpke::base_p256::P256RecipientKey) -> crypto_hpke::base_p256::P256RecipientKey { value.clone() }
+/// ```
+/// ```compile_fail
+/// fn serialize(value: &crypto_hpke::base_p256::P256RecipientKey) { let _ = serde_json::to_vec(value); }
+/// ```
+/// ```compile_fail
+/// fn disclose(value: &crypto_hpke::base_p256::P256RecipientKey) { let _ = format!("{value:?}"); }
+/// ```
 pub struct P256RecipientKey {
     private: SecretSlice<u8>,
     public: [u8; PUBLIC_KEY_LEN],

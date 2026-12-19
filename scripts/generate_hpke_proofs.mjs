@@ -43,6 +43,58 @@ function secretOutputs(read, selector, outputs) {
     "pub fn into_" + secret.name + "(self) -> Zeroizing<Vec<u8>> { self." + secret.name + ".into() } }"]);
 }
 
+// Recipient generation has no wire parameters. A new modifier, private
+// output or RNG field must be reviewed before any adapter can accept it.
+function recipientCalls(read) {
+  const [secret] = read("HpkeP256BaseRecipientImportRequest", "private_key");
+  read("HpkeP256BaseRecipientGenerateRequest", "");
+  const [association] = read("HpkeP256BasePublicKey", "public_key");
+  return [...header,
+    "/// The non-exportable native owner and its public-only descriptor.",
+    "pub type P256BaseRecipientOutput = (P256RecipientKey, CryptoHpkeP256BasePublicKey);",
+    "impl TryFrom<&P256RecipientKey> for CryptoHpkeP256BasePublicKey {",
+    "type Error = HpkeError;",
+    "fn try_from(recipient: &P256RecipientKey) -> Result<Self, Self::Error> {",
+    "let mut descriptor = Self::default();",
+    "copy_into(&mut descriptor." + association.name + ", recipient." + association.name + "())?;",
+    "Ok(descriptor) } }",
+    "/// Exact-width scalar awaiting native range validation.",
+    "#[derive(Zeroize, ZeroizeOnDrop)]",
+    "pub struct P256BaseRecipientImportInputs { " + secret.name + ": Zeroizing<[u8; PRIVATE_KEY_LEN]> }",
+    "impl P256BaseRecipientImportInputs {",
+    "/// Import the scalar and expose only its public association.",
+    "pub fn import(&self) -> Result<P256BaseRecipientOutput, HpkeError> {",
+    "with_public_descriptor(P256RecipientKey::import(self." + secret.name + ".as_slice())?) } }",
+    "/// Fresh fixed-profile generation with no serialized entropy source.",
+    "#[derive(Debug, Clone, Copy, PartialEq, Eq)]",
+    "pub struct P256BaseRecipientGenerateInputs;",
+    "impl TryFrom<&CryptoHpkeP256BaseRecipientGenerateRequest> for P256BaseRecipientGenerateInputs {",
+    "type Error = HpkeError;",
+    "fn try_from(_: &CryptoHpkeP256BaseRecipientGenerateRequest) -> Result<Self, Self::Error> { Ok(Self) } }",
+    "impl P256BaseRecipientGenerateInputs {",
+    "/// Generate with operating-system entropy.",
+    "pub fn generate(&self) -> Result<P256BaseRecipientOutput, HpkeError> {",
+    "with_public_descriptor(P256RecipientKey::generate()?) }",
+    "/// Borrow a caller-provided cryptographic entropy source.",
+    "pub fn generate_with_rng(&self, rng: &mut impl P256BaseRng) -> Result<P256BaseRecipientOutput, HpkeError> {",
+    "with_public_descriptor(P256RecipientKey::generate_with_rng(rng)?) } }"];
+}
+
+function baseCapabilities(read) {
+  const fields = read("HpkeP256BaseCapabilities",
+    "suite:.reallyme.crypto.v1.HpkeSuiteIdentifier info_max_length:TYPE_UINT32 plaintext_max_length:TYPE_UINT32 " +
+    "public_key_length:TYPE_UINT32 authentication_tag_length:TYPE_UINT32 empty_aad_only:TYPE_BOOL private_key_exportable:TYPE_BOOL");
+  const limits = fields.filter(field => field.type === "TYPE_UINT32").map(({name}) => {
+    const symbol = name === "authentication_tag_length" ? "TAG_LEN" : name.toUpperCase().replace(/_LENGTH$/u, "_LEN");
+    return name + ": u32::try_from(" + symbol + ").map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,";
+  });
+  return ["/// Fixed-profile bounds shared with native admission.",
+    "pub fn p256_base_capabilities() -> Result<CryptoHpkeP256BaseCapabilities, HpkeError> {",
+    "Ok(CryptoHpkeP256BaseCapabilities {",
+    "suite: MessageField::some(HpkeSuiteIdentifier::try_from(HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM)?),",
+    ...limits, "empty_aad_only: true, private_key_exportable: false, }) }"];
+}
+
 // Both crates must preserve the ownership of an HPKE result. An open returns
 // guarded plaintext, an export returns a secret owner and setup returns a
 // live, non-serializable context. Check the native types at compile time.
@@ -91,7 +143,8 @@ export function hpkeProofs(document, target) {
     const open = read("HpkeP256BaseOpenRequest", "encapsulated_key info ciphertext");
     const sealed = read("HpkeP256BaseSealedResult", "encapsulated_key ciphertext");
     read("HpkeP256BaseOpenResult", "plaintext");
-    outputs.set("proto_protocol/base_calls.rs", baseCalls(seal, open));
+    outputs.set("proto_protocol/base_calls.rs", [...baseCalls(seal, open), ...baseCapabilities(read)]);
+    outputs.set("proto_protocol/recipient_calls.rs", recipientCalls(read));
     outputs.set("proto_protocol/content_calls.rs", contentCalls(read));
     const slices = fields => fields.map(() => "&[u8]").join(", ");
     outputs.set("p256_base.rs", [...header,

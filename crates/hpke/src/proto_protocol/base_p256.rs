@@ -13,38 +13,12 @@ use crate::{HpkeError, HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM};
 use buffa::MessageField;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoHpkeP256BaseCapabilities, CryptoHpkeP256BaseOpenRequest, CryptoHpkeP256BaseOpenResult,
-    CryptoHpkeP256BasePublicKey, CryptoHpkeP256BaseSealRequest, CryptoHpkeP256BaseSealedResult,
-    HpkeSuiteIdentifier,
+    CryptoHpkeP256BaseSealRequest, CryptoHpkeP256BaseSealedResult, HpkeSuiteIdentifier,
 };
 
 const UNCOMPRESSED_POINT_PREFIX: u8 =
     crypto_core::contract_constants::hpke_internal::UNCOMPRESSED_POINT_PREFIX;
 
-/// Reports the existing compiled profile's public bounds without changing them.
-pub fn p256_base_capabilities() -> Result<CryptoHpkeP256BaseCapabilities, HpkeError> {
-    Ok(CryptoHpkeP256BaseCapabilities {
-        suite: MessageField::some(HpkeSuiteIdentifier::try_from(
-            HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM,
-        )?),
-        info_max_length: u32::try_from(INFO_MAX_LEN)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
-        plaintext_max_length: u32::try_from(PLAINTEXT_MAX_LEN)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
-        public_key_length: u32::try_from(PUBLIC_KEY_LEN)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
-        authentication_tag_length: u32::try_from(TAG_LEN)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
-        empty_aad_only: true,
-        private_key_exportable: false,
-    })
-}
-impl From<&P256RecipientKey> for CryptoHpkeP256BasePublicKey {
-    fn from(value: &P256RecipientKey) -> Self {
-        Self {
-            public_key: value.public_key().to_vec().into(),
-        }
-    }
-}
 include!("../gen/proto_protocol/base_calls.rs");
 
 impl<'a> TryFrom<&'a CryptoHpkeP256BaseSealRequest> for P256BaseSealInputs<'a> {

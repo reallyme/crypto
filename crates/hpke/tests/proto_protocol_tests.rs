@@ -485,7 +485,7 @@ mod base {
     #[cfg_attr(not(target_arch = "wasm32"), test)]
     fn fixed_profile_exposes_only_public_key_and_preserves_binary_info() {
         let recipient = P256RecipientKey::import(&[1; 32]).expect("native recipient owner");
-        let public = CryptoHpkeP256BasePublicKey::from(&recipient);
+        let public = CryptoHpkeP256BasePublicKey::try_from(&recipient).expect("public descriptor");
         assert_eq!(public.public_key, recipient.public_key());
         let caps = p256_base_capabilities().expect("compiled fixed profile");
         assert!(caps.empty_aad_only);

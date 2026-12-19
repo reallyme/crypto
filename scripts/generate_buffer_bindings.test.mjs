@@ -779,3 +779,14 @@ test("native key descriptors reject missing owner bindings and capability drift"
   record.field.find(field => field.name === "exposes_private_bytes").name = "exports_secret";
   assert.throws(() => nativeSignatures(changed, changed), /incompatible native message/u);
 });
+
+test("fixed-profile HPKE rejects new recipient modifiers, private outputs and changed bounds", () => {
+  for (const [name, field] of [["RecipientGenerateRequest", "rng_state"], ["RecipientImportRequest", "format"],
+    ["PublicKey", "private_key"], ["Capabilities", "export_policy"]]) {
+    const changed = structuredClone(document);
+    const record = changed.file.flatMap(file => file.messageType ?? []).find(type => type.name === "CryptoHpkeP256Base" + name);
+    const fields = record.field ??= [];
+    fields.push({name: field, number: fields.length + 1, label: "LABEL_OPTIONAL", type: "TYPE_BYTES"});
+    assert.throws(() => hpkeProofs(changed, "hpke"), /changed dispatch message/u);
+  }
+});
