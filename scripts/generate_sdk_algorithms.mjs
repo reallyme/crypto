@@ -169,9 +169,10 @@ function hpkeParameters(metadata, suites, lane = "typescript") {
     ...Array.from(declarations, ([symbol, value]) => "export const " + symbol + " = " + value + ";"), "",
     "export type HpkeSuiteConfig = Readonly<{", "  id: number;", "  publicKeyLength: number;",
     "  privateKeyLength: number;", "}>;", "",
-    "export const hpkeSuite = (suite: ReallyMeHpkeSuite): HpkeSuiteConfig => {", "  switch (suite) {",
+    "export const hpkeSuite = (", "  suite: ReallyMeHpkeSuite,",
+    '  failure: "invalid-input" | "unsupported-algorithm",', "): HpkeSuiteConfig => {", "  switch (suite) {",
     ...cases, "    default:", "      // Reject unknown JavaScript selectors before wasm-bindgen can truncate them.",
-    '      throw new ReallyMeCryptoError("invalid-input");', "  }", "};", ""].join("\n");
+    '      throw new ReallyMeCryptoError(failure);', "  }", "};", ""].join("\n");
 }
 
 export function rsaDerEncodings(document) {
@@ -450,17 +451,21 @@ function rsaParameters(document, metadata, signatures, lane) {
       "struct RsaPssSuite {", "  let messageHashSuite: UInt32", "  let mgf1HashSuite: UInt32", "  let saltLength: Int", "}",
       "", "extension ReallyMeRustCAbiRsa {");
   } else {
-    out.push('import type { ReallyMeSignatureAlgorithm } from "./algorithms.js";', "",
-      "export const RSA_PUBLIC_KEY_DER_MAX_LENGTH = " + der + ";", "export const RSA_SIGNATURE_MAX_LENGTH = " + signature + ";");
+    out.push('import { ReallyMeCryptoError } from "../errors.js";', 'import type { ReallyMeSignatureAlgorithm } from "./algorithms.js";', "",
+      "export const RSA_PUBLIC_KEY_DER_MAX_LENGTH = " + der + ";", "export const RSA_SIGNATURE_MAX_LENGTH = " + signature + ";", "",
+      "type RsaSuite = Readonly<{ hashSuite: number } |",
+      "  { messageHashSuite: number; mgf1HashSuite: number; saltLength: number }>;", "",
+      "export function rsaSuite(algorithm: ReallyMeSignatureAlgorithm): RsaSuite {",
+      "  switch (algorithm) {", ...pkcs, ...pss,
+      '    default: throw new ReallyMeCryptoError("unsupported-algorithm");', "  }", "}");
+    return ["rsaParameters.ts", out.join("\n") + "\n"];
   }
   for (const [method, type, cases] of [["pkcs1v15Suite", "RsaPkcs1v15Suite", pkcs], ["pssSuite", "RsaPssSuite", pss]]) {
     if (lane === "kotlin") out.push("", "internal fun " + method + "(algorithm: ReallyMeSignatureAlgorithm): " + type + "? =",
       "    when (algorithm) {", ...cases, "        else -> null", "    }");
     else if (lane === "swift") out.push("", "  func " + method + "(for algorithm: ReallyMeSignatureAlgorithm) -> " + type + "? {",
       "    switch algorithm {", ...cases, "    default:", "      return nil", "    }", "  }");
-    else out.push("", "export function " + method + "(algorithm: ReallyMeSignatureAlgorithm) {",
-      "  switch (algorithm) {", ...cases, "    default:", "      return undefined;", "  }", "}");
   }
   if (lane === "swift") out.push("}");
-  return [lane === "swift" ? "RsaParameters.swift" : lane === "kotlin" ? "RsaParameters.kt" : "rsaParameters.ts", out.join("\n") + "\n"];
+  return [lane === "swift" ? "RsaParameters.swift" : "RsaParameters.kt", out.join("\n") + "\n"];
 }

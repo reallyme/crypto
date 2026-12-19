@@ -14,7 +14,7 @@ import { androidPlatformHandles, swiftPlatformHandles } from "./generate_platfor
 import { swiftFacade, swiftSecp256k1 } from "./generate_swift_facade.mjs";
 import { swiftBip340, typescriptBip340 } from "./generate_bip340_bindings.mjs";
 import { kotlinArgon, swiftArgon, typescriptArgon } from "./generate_argon_views.mjs";
-import { latticeApi, typescriptFacade, typescriptResponses } from "./generate_typescript_facade.mjs";
+import { asymmetricProvider, latticeApi, typescriptFacade, typescriptResponses } from "./generate_typescript_facade.mjs";
 import { kotlinAead, platformGcm, swiftAead, typescriptAead } from "./generate_aead_bindings.mjs";
 import { bufferProjections, hashProfiles, nativeBufferBindings } from "./generate_buffer_bindings.mjs";
 import { keyWrapBindings, platformKeyWrap, typescriptKeyWrap } from "./generate_key_wrap_views.mjs";
@@ -113,6 +113,7 @@ export function sdkViews(document, lane) {
     files.set("argon2id.ts", typescriptArgon(document));
     files.set("bip340Schnorr.ts", typescriptBip340(bufferProjections(document)));
     files.set("operations.ts", typescriptFacade(document));
+    files.set("asymmetricProvider.ts", asymmetricProvider(document));
     files.set("operationResponse.ts", typescriptResponses(document));
     files.set("bundledWasmFunctions.ts", bundledWasmBindings(document));
     files.set("wasmModuleTypes.ts", wasmDeclarations(document));

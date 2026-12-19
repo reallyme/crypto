@@ -20,7 +20,10 @@ export type HpkeSuiteConfig = Readonly<{
   privateKeyLength: number;
 }>;
 
-export const hpkeSuite = (suite: ReallyMeHpkeSuite): HpkeSuiteConfig => {
+export const hpkeSuite = (
+  suite: ReallyMeHpkeSuite,
+  failure: "invalid-input" | "unsupported-algorithm",
+): HpkeSuiteConfig => {
   switch (suite) {
     case "DHKEM-P256-HKDF-SHA256-HKDF-SHA256-AES-256-GCM":
       return {
@@ -36,6 +39,6 @@ export const hpkeSuite = (suite: ReallyMeHpkeSuite): HpkeSuiteConfig => {
       };
     default:
       // Reject unknown JavaScript selectors before wasm-bindgen can truncate them.
-      throw new ReallyMeCryptoError("invalid-input");
+      throw new ReallyMeCryptoError(failure);
   }
 };

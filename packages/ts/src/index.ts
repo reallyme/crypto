@@ -12,8 +12,8 @@ export { ReallyMeAesKw } from "./gen/keyWrap.js";
 export { Argon2idKdfVersion } from "./proto/generated/reallyme/crypto/v1/crypto_pb.js";
 export { ReallyMeArgon2id } from "./gen/argon2id.js";
 export { ReallyMeBip340Schnorr } from "./gen/bip340Schnorr.js";
-export { HPKE_AEAD_TAG_LENGTH, HPKE_INFO_MAX_LENGTH, HPKE_P256_PRIVATE_KEY_LENGTH, HPKE_P256_PUBLIC_KEY_LENGTH, HPKE_X25519_PRIVATE_KEY_LENGTH, HPKE_X25519_PUBLIC_KEY_LENGTH, ReallyMeHpke, } from "./hpke.js";
-export type { ReallyMeHpkeSealedMessage as ReallyMeHpkeProviderSealedMessage } from "./hpke.js";
+export { HPKE_AEAD_TAG_LENGTH, HPKE_P256_PRIVATE_KEY_LENGTH, HPKE_P256_PUBLIC_KEY_LENGTH, HPKE_X25519_PRIVATE_KEY_LENGTH, HPKE_X25519_PUBLIC_KEY_LENGTH, } from "./gen/hpkeParameters.js";
+export { HPKE_INFO_MAX_LENGTH, ReallyMeHpke, ReallyMeRsa } from "./gen/asymmetricProvider.js";
 export { ReallyMeJwk } from "./gen/jwkOperations.js";
 export type {
   ReallyMeAkpJwk, ReallyMeEcJwk, ReallyMeJwk as ReallyMeJsonWebKey, ReallyMeJwkAlgorithm, ReallyMeOkpJwk,
@@ -121,7 +121,6 @@ export { ReallyMeP256Ecdh, ReallyMeP384Ecdh, ReallyMeP521Ecdh } from "./gen/prim
 export { ReallyMeP256Ecdsa, ReallyMeP384Ecdsa, ReallyMeP521Ecdsa } from "./gen/primeSignature.js";
 export { PBKDF2_MAX_INPUT_LENGTH, PBKDF2_MAX_ITERATIONS, PBKDF2_MAX_OUTPUT_LENGTH, PBKDF2_MIN_INPUT_LENGTH, PBKDF2_MIN_ITERATIONS, PBKDF2_MIN_OUTPUT_LENGTH, PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA256, PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA512 } from "./gen/pbkdf2Limits.js";
 export { ReallyMePbkdf2 } from "./gen/pbkdf2.js";
-export { ReallyMeRsa } from "./rsa.js";
 export { RSA_PUBLIC_KEY_DER_MAX_LENGTH, RSA_SIGNATURE_MAX_LENGTH } from "./gen/rsaParameters.js";
 export type { ReallyMeCryptoFacade, ReallyMeRsaPublicKeyDerEncoding } from "./gen/operations.js";
 export { createReallyMeWasmProvider, installReallyMeWasmProvider } from "./wasmProvider.js";

@@ -160,3 +160,48 @@ export function latticeApi(document) {
   }
   return lines.join("\n") + "\n";
 }
+
+// Bind all three entry paths to one provider implementation per operation.
+// Explicit providers must be authenticated even if their inputs are malformed.
+export function asymmetricProvider(document) {
+  const operations = new Map(sdkOperations(document).map(op => [op.key, op]));
+  const groups = [
+    ["Hpke", [["hpke_seal", "sealBase"], ["hpke_open", "openBase"]]],
+    ["Rsa", [["rsa_verify", "verify"]]],
+  ];
+  const lines = [...header, "",
+    'import { hpkeOperations } from "../hpke.js";',
+    'import { verifyRsa } from "../rsa.js";',
+    'import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";',
+    'import type { AsymmetricOperations } from "./operations.js";',
+    'import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./wireLimits.js";', "",
+    "// HPKE info uses the package resource limit, independent of the KEM.",
+    "export const HPKE_INFO_MAX_LENGTH = MAX_CRYPTO_PROTO_MESSAGE_BYTES;", ""];
+  const methods = [];
+  const bound = [];
+  for (const [group, names] of groups) {
+    if (group === "Rsa") lines.push("/** Verification only, for document interoperability. */");
+    lines.push("export const ReallyMe" + group + " = Object.freeze({");
+    for (const [key, direct] of names) {
+      const op = operations.get(key);
+      if (!op || op.family !== (group === "Rsa" ? "Signature" : group)) throw new TypeError("missing " + key);
+      const name = group === "Rsa" ? "verifyRsa" : op.name;
+      const signature = 'AsymmetricOperations["' + name + '"]';
+      const call = (resolve, failure) => (group === "Rsa" ? "verifyRsa(" + resolve :
+        "hpkeOperations." + name + "(" + resolve + ", " + JSON.stringify(failure)) + ", ...args)";
+      methods.push(JSON.stringify(name));
+      bound.push("    " + name + ": (...args) => " + call("resolve", "unsupported-algorithm") + ",");
+      lines.push("  " + direct + "(...args: Parameters<" + signature + ">): ReturnType<" + signature + "> {",
+        "    return " + call("requireReallyMeWasmProvider", "invalid-input") + ";", "  },",
+        "  " + direct + "WithProvider(provider: ReallyMeWasmProvider, ...args: Parameters<" + signature + ">): ReturnType<" + signature + "> {",
+        "    requireTrustedReallyMeWasmProvider(provider);",
+        "    return " + call("() => provider", "invalid-input") + ";", "  },");
+    }
+    lines.push("});", "");
+  }
+  lines.push("export function bindAsymmetricProvider(provider: () => ReallyMeWasmProvider):",
+    "  Pick<AsymmetricOperations, " + methods.join(" | ") + "> {",
+    "  const resolve = (): ReallyMeWasmProvider => requireTrustedReallyMeWasmProvider(provider());",
+    "  return {", ...bound, "  };", "}", "");
+  return lines.join("\n");
+}

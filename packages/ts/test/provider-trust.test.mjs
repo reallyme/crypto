@@ -296,3 +296,23 @@ test("caller cleanup ignores forged methods and clears only the supplied view", 
   assertError(() => bestEffortClear(detached), "invalid-input");
   assertError(() => readIndependentProviderBytes(detached, 0, []));
 });
+
+test("HPKE and RSA share selector admission before resolving a trusted provider", () => {
+  let resolutions = 0;
+  const api = createReallyMeCryptoFacade(() => {
+    resolutions += 1;
+    return {};
+  });
+  for (const unknown of ["__proto__", -1, undefined, "Ed25519"]) {
+    assertError(() => api.sealHpke(unknown, empty, empty, empty, empty), "unsupported-algorithm");
+    assertError(() => api.openHpke(unknown, empty, empty, empty, empty, empty), "unsupported-algorithm");
+    assertError(() => api.verifyRsa(unknown, empty, empty, empty, "SPKI"), "unsupported-algorithm");
+    assertError(() => ReallyMeHpke.sealBase(unknown, empty, empty, empty, empty), "invalid-input");
+    assertError(() => ReallyMeHpke.openBase(unknown, empty, empty, empty, empty, empty), "invalid-input");
+  }
+  assert.equal(resolutions, 0);
+  assertError(() => api.sealHpke(hpkeSuite, bytes(32), empty, empty, empty));
+  assertError(() => api.openHpke(hpkeSuite, bytes(32), bytes(32), empty, empty, bytes(16)));
+  assertError(() => api.verifyRsa("RSA-PKCS1v15-SHA256", bytes(256), empty, bytes(256), "SPKI"));
+  assert.equal(resolutions, 3);
+});

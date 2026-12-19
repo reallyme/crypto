@@ -7,11 +7,10 @@ import type { ReallyMeSignatureAlgorithm } from "./gen/algorithms.js";
 import { ReallyMeBip340Schnorr } from "./gen/bip340Schnorr.js";
 import { ReallyMeEd25519, ReallyMeSecp256k1, ReallyMeX25519 } from "./gen/identityProviders.js";
 import { ReallyMeCryptoError } from "./errors.js";
-import { ReallyMeHpke } from "./hpke.js";
+import { bindAsymmetricProvider } from "./gen/asymmetricProvider.js";
 import { kemApi, postQuantumSignatureApi, ReallyMeMlDsa } from "./gen/latticeApi.js";
 import { ReallyMeP256Ecdh, ReallyMeP384Ecdh, ReallyMeP521Ecdh } from "./gen/primeAgreement.js";
 import { ReallyMeP256Ecdsa, ReallyMeP384Ecdsa, ReallyMeP521Ecdsa } from "./gen/primeSignature.js";
-import { ReallyMeRsa } from "./rsa.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
 
 const SECP256K1_ECDSA: ReallyMeSignatureAlgorithm =
@@ -127,30 +126,6 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  verifyRsa(algorithm, signature, message, publicKeyDer, publicKeyEncoding) {
-    switch (algorithm) {
-      case "RSA-PKCS1v15-SHA1":
-      case "RSA-PKCS1v15-SHA256":
-      case "RSA-PKCS1v15-SHA384":
-      case "RSA-PKCS1v15-SHA512":
-      case "RSA-PSS-SHA1-MGF1-SHA1":
-      case "RSA-PSS-SHA256-MGF1-SHA256":
-      case "RSA-PSS-SHA384-MGF1-SHA384":
-      case "RSA-PSS-SHA512-MGF1-SHA512":
-        ReallyMeRsa.verifyWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          signature,
-          message,
-          publicKeyDer,
-          publicKeyEncoding,
-        );
-        return;
-      default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
-    }
-  },
-
   deriveSharedSecret(algorithm, publicKey, secretKey) {
     switch (algorithm) {
       case "X25519":
@@ -197,38 +172,5 @@ export const createReallyMeAsymmetricFacade = (
     return kemApi(algorithm).decapsulateWithProvider(resolveWasmProvider(), algorithm, ciphertext, secretKey);
   },
 
-  sealHpke(suite, recipientPublicKey, info, aad, plaintext) {
-    switch (suite) {
-      case "DHKEM-P256-HKDF-SHA256-HKDF-SHA256-AES-256-GCM":
-      case "DHKEM-X25519-HKDF-SHA256-HKDF-SHA256-CHACHA20-POLY1305":
-        return ReallyMeHpke.sealBaseWithProvider(
-          resolveWasmProvider(),
-          suite,
-          recipientPublicKey,
-          info,
-          aad,
-          plaintext,
-        );
-      default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
-    }
-  },
-
-  openHpke(suite, recipientSecretKey, encapsulatedKey, info, aad, ciphertext) {
-    switch (suite) {
-      case "DHKEM-P256-HKDF-SHA256-HKDF-SHA256-AES-256-GCM":
-      case "DHKEM-X25519-HKDF-SHA256-HKDF-SHA256-CHACHA20-POLY1305":
-        return ReallyMeHpke.openBaseWithProvider(
-          resolveWasmProvider(),
-          suite,
-          recipientSecretKey,
-          encapsulatedKey,
-          info,
-          aad,
-          ciphertext,
-        );
-      default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
-    }
-  },
+  ...bindAsymmetricProvider(resolveWasmProvider),
 });

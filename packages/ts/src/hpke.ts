@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import type { ReallyMeHpkeSealedMessage } from "./gen/sdk-models.js";
-import type { ReallyMeHpkeSuite } from "./gen/algorithms.js";
+import type { AsymmetricOperations } from "./gen/operations.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import {
   ensureByteArrayAtMost,
@@ -12,23 +12,8 @@ import {
   MAX_CRYPTO_INPUT_LENGTH,
   readIndependentByteArrayProperty,
 } from "./validateBytes.js";
-import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "./wasmProvider.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
 import { HPKE_AEAD_TAG_LENGTH, hpkeSuite, type HpkeSuiteConfig } from "./gen/hpkeParameters.js";
-
-export {
-  HPKE_AEAD_TAG_LENGTH,
-  HPKE_P256_PRIVATE_KEY_LENGTH,
-  HPKE_P256_PUBLIC_KEY_LENGTH,
-  HPKE_X25519_PRIVATE_KEY_LENGTH,
-  HPKE_X25519_PUBLIC_KEY_LENGTH,
-} from "./gen/hpkeParameters.js";
-
-// HKDF-based HPKE suites accept info beyond a u16 length; the package-wide
-// input limit is the resource boundary for this public parameter.
-export const HPKE_INFO_MAX_LENGTH = MAX_CRYPTO_INPUT_LENGTH;
-
-export type { ReallyMeHpkeSealedMessage } from "./gen/sdk-models.js";
 
 const readSealedMessage = (
   value: unknown,
@@ -51,29 +36,19 @@ const readSealedMessage = (
   return { encapsulatedKey, ciphertext };
 };
 
-const requirePlaintext = (
-  value: unknown,
-  expectedLength: number,
-  inputs: ReadonlyArray<Uint8Array>,
-): Uint8Array => {
-  return readIndependentProviderBytes(value, expectedLength, inputs);
-};
-
-export const ReallyMeHpke = {
-  sealBase(
-    suite: ReallyMeHpkeSuite,
-    recipientPublicKey: Uint8Array,
-    info: Uint8Array,
-    aad: Uint8Array,
-    plaintext: Uint8Array,
+export const hpkeOperations = Object.freeze({
+  sealHpke(
+    resolve: () => ReallyMeWasmProvider,
+    failure: "invalid-input" | "unsupported-algorithm",
+    ...[suite, recipientPublicKey, info, aad, plaintext]: Parameters<AsymmetricOperations["sealHpke"]>
   ): ReallyMeHpkeSealedMessage {
-    const config = hpkeSuite(suite);
+    const config = hpkeSuite(suite, failure);
     ensureBytes(recipientPublicKey, config.publicKeyLength);
-    ensureByteArrayAtMost(info, HPKE_INFO_MAX_LENGTH);
+    ensureByteArrayAtMost(info, MAX_CRYPTO_INPUT_LENGTH);
     ensureByteArrayAtMost(aad, MAX_CRYPTO_INPUT_LENGTH);
     ensureByteArrayAtMost(plaintext, MAX_CRYPTO_INPUT_LENGTH);
     return readSealedMessage(
-      requireReallyMeWasmProvider().hpkeSealBase(
+      resolve().hpkeSealBase(
         config.id,
         recipientPublicKey,
         info,
@@ -86,40 +61,15 @@ export const ReallyMeHpke = {
     );
   },
 
-  sealBaseWithProvider(
-    provider: ReallyMeWasmProvider,
-    suite: ReallyMeHpkeSuite,
-    recipientPublicKey: Uint8Array,
-    info: Uint8Array,
-    aad: Uint8Array,
-    plaintext: Uint8Array,
-  ): ReallyMeHpkeSealedMessage {
-    requireTrustedReallyMeWasmProvider(provider);
-    const config = hpkeSuite(suite);
-    ensureBytes(recipientPublicKey, config.publicKeyLength);
-    ensureByteArrayAtMost(info, HPKE_INFO_MAX_LENGTH);
-    ensureByteArrayAtMost(aad, MAX_CRYPTO_INPUT_LENGTH);
-    ensureByteArrayAtMost(plaintext, MAX_CRYPTO_INPUT_LENGTH);
-    return readSealedMessage(
-      provider.hpkeSealBase(config.id, recipientPublicKey, info, aad, plaintext),
-      config,
-      plaintext.length,
-      [recipientPublicKey, info, aad, plaintext],
-    );
-  },
-
-  openBase(
-    suite: ReallyMeHpkeSuite,
-    recipientSecretKey: Uint8Array,
-    encapsulatedKey: Uint8Array,
-    info: Uint8Array,
-    aad: Uint8Array,
-    ciphertext: Uint8Array,
+  openHpke(
+    resolve: () => ReallyMeWasmProvider,
+    failure: "invalid-input" | "unsupported-algorithm",
+    ...[suite, recipientSecretKey, encapsulatedKey, info, aad, ciphertext]: Parameters<AsymmetricOperations["openHpke"]>
   ): Uint8Array {
-    const config = hpkeSuite(suite);
+    const config = hpkeSuite(suite, failure);
     ensureBytes(recipientSecretKey, config.privateKeyLength);
     ensureBytes(encapsulatedKey, config.publicKeyLength);
-    ensureByteArrayAtMost(info, HPKE_INFO_MAX_LENGTH);
+    ensureByteArrayAtMost(info, MAX_CRYPTO_INPUT_LENGTH);
     ensureByteArrayAtMost(aad, MAX_CRYPTO_INPUT_LENGTH);
     ensureByteArrayAtMost(
       ciphertext,
@@ -128,8 +78,8 @@ export const ReallyMeHpke = {
     if (ciphertext.length < HPKE_AEAD_TAG_LENGTH) {
       throw new ReallyMeCryptoError("invalid-input");
     }
-    return requirePlaintext(
-      requireReallyMeWasmProvider().hpkeOpenBase(
+    return readIndependentProviderBytes(
+      resolve().hpkeOpenBase(
         config.id,
         recipientSecretKey,
         encapsulatedKey,
@@ -141,40 +91,4 @@ export const ReallyMeHpke = {
       [recipientSecretKey, encapsulatedKey, info, aad, ciphertext],
     );
   },
-
-  openBaseWithProvider(
-    provider: ReallyMeWasmProvider,
-    suite: ReallyMeHpkeSuite,
-    recipientSecretKey: Uint8Array,
-    encapsulatedKey: Uint8Array,
-    info: Uint8Array,
-    aad: Uint8Array,
-    ciphertext: Uint8Array,
-  ): Uint8Array {
-    requireTrustedReallyMeWasmProvider(provider);
-    const config = hpkeSuite(suite);
-    ensureBytes(recipientSecretKey, config.privateKeyLength);
-    ensureBytes(encapsulatedKey, config.publicKeyLength);
-    ensureByteArrayAtMost(info, HPKE_INFO_MAX_LENGTH);
-    ensureByteArrayAtMost(aad, MAX_CRYPTO_INPUT_LENGTH);
-    ensureByteArrayAtMost(
-      ciphertext,
-      MAX_CRYPTO_INPUT_LENGTH + HPKE_AEAD_TAG_LENGTH,
-    );
-    if (ciphertext.length < HPKE_AEAD_TAG_LENGTH) {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
-    return requirePlaintext(
-      provider.hpkeOpenBase(
-        config.id,
-        recipientSecretKey,
-        encapsulatedKey,
-        info,
-        aad,
-        ciphertext,
-      ),
-      ciphertext.length - HPKE_AEAD_TAG_LENGTH,
-      [recipientSecretKey, encapsulatedKey, info, aad, ciphertext],
-    );
-  },
-} as const;
+});
