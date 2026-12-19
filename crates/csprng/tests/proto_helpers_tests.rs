@@ -46,6 +46,12 @@ fn injected_generation_preserves_kind_length_and_protected_result() {
     let generated = owner
         .generate::<4>(&mut Deterministic)
         .expect("injected entropy");
+    // A valid generic result cannot satisfy a different request of the same purpose.
+    let shorter = RandomBytesRequest::try_from(&request(3)).expect("shorter request");
+    assert_eq!(
+        shorter.to_result(&generated).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_LENGTH)
+    );
     let wire = owner.to_result(&generated).expect("protected result");
     assert_eq!(wire.value, [0, 1, 2, 3]);
     assert_eq!(

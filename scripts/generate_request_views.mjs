@@ -126,7 +126,6 @@ function profiles() {
     ["pbkdf2/src/derive_key", "Pbkdf2Request", "CryptoPbkdf2StandardsDeriveRequest"],
     ["hkdf/src/derive", "DeriveRequest", "CryptoHkdfDeriveInputs"],
     ["concat-kdf/src/types", "JwaConcatKdfRequest", "CryptoJwaConcatKdfSha256DeriveRequest"],
-    ["csprng/src/proto_helpers", "RandomBytesRequest", "CryptoRandomBytesRequest"],
   ]);
 }
 
@@ -143,7 +142,7 @@ function projectField(field, contract, variant) {
       if (hpke) return ["suite", "HpkeSuite"];
     }
     const selector = {HpkeSuiteIdentifier: "HpkeSuite", CryptoArgon2idProfileIdentifier: "Argon2Profile",
-      CryptoPbkdf2PrfIdentifier: "Pbkdf2Prf", RngOutputKind: "RngOutputKind", CryptoHkdfSuiteIdentifier: "HkdfSuite"}[typeName.split(".").at(-1)];
+      CryptoPbkdf2PrfIdentifier: "Pbkdf2Prf", CryptoHkdfSuiteIdentifier: "HkdfSuite"}[typeName.split(".").at(-1)];
     if (selector) return [name, selector];
   }
   if (type === "TYPE_UINT32" || type === "TYPE_UINT64") {
@@ -188,9 +187,7 @@ export function requestViews(document, pkg) {
     const lines = [outputs.get(path) ?? generated];
     lines.push("/// Native inputs for `" + contract + "`.");
     if (contract.includes("Conformance")) lines.push('#[cfg(feature = "test-vectors")]');
-    const random = name === "RandomBytesRequest";
-    if (random) lines.push("#[derive(Clone, Copy, Debug, PartialEq, Eq)]");
-    lines.push("pub struct " + name + (random ? "" : "<'a>") + " {");
+    lines.push("pub struct " + name + "<'a> {");
     // HPKE contexts stay local, mutable and exclusive. The transport schema
     // intentionally contains no serialized context or process-global handle.
     if (module.endsWith("proto_protocol/content")) {
@@ -202,7 +199,7 @@ export function requestViews(document, pkg) {
       if (!projected) continue;
       const [member, kind] = projected;
       lines.push("    /// Native projection of `" + field.name + "`.");
-      lines.push("    " + (random ? "" : "pub ") + member + ": " + kind + ",");
+      lines.push("    pub " + member + ": " + kind + ",");
     }
     lines.push("}", "");
     outputs.set(path, lines.join("\n"));

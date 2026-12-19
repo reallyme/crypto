@@ -13,7 +13,14 @@ test("new entropy purposes require explicit width and ownership review", () => {
   const changed = structuredClone(document);
   const type = changed.file.flatMap(file => file.enumType ?? []).find(item => item.name === "RngOutputKind");
   type.value.push({name: "RNG_OUTPUT_KIND_NEW_SEED", number: 1140});
-  assert.throws(() => randomPolicy(changed), /review random output purposes/u);
+  for (const render of [randomPolicy, randomBindings, randomOperations, randomProducts]) {
+    assert.throws(() => render(changed), /review random output purposes/u);
+  }
+  // A replacement can keep the number of purposes unchanged.
+  type.value = type.value.filter(entry => entry.name !== "RNG_OUTPUT_KIND_ED25519_SEED");
+  for (const render of [randomPolicy, randomBindings, randomOperations, randomProducts]) {
+    assert.throws(() => render(changed), /review random output purposes/u);
+  }
 });
 
 test("fixed output generation and the C ABI reject changed purpose or output fields", () => {
