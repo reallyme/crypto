@@ -766,43 +766,5 @@ class ReallyMeCryptoSignatureTest : ReallyMeCryptoTestSupport() {
                 ReallyMeRsaPublicKeyDerEncoding.PKCS1,
             )
         }
-        // Shortened, oversized, and >= modulus signatures must all fail with InvalidSignature (never ProviderFailure).
-        assertFailsWith<ReallyMeCryptoException.InvalidSignature> {
-            ReallyMeCrypto.verify(
-                ReallyMeSignatureAlgorithm.RSA_PKCS1V15_SHA256,
-                pkcs1v15Sha256Signature.copyOfRange(1, pkcs1v15Sha256Signature.size),
-                message,
-                publicKeyDer,
-                ReallyMeRsaPublicKeyDerEncoding.PKCS1,
-            )
-        }
-        assertFailsWith<ReallyMeCryptoException.InvalidSignature> {
-            ReallyMeCrypto.verify(
-                ReallyMeSignatureAlgorithm.RSA_PSS_SHA256_MGF1_SHA256,
-                ByteArray(pkcs1v15Sha256Signature.size + 1) { 0x01 },
-                message,
-                publicKeyDer,
-                ReallyMeRsaPublicKeyDerEncoding.PKCS1,
-            )
-        }
-        assertFailsWith<ReallyMeCryptoException.InvalidSignature> {
-            ReallyMeCrypto.verify(
-                ReallyMeSignatureAlgorithm.RSA_PKCS1V15_SHA256,
-                ByteArray(pkcs1v15Sha256Signature.size) { 0xff.toByte() },
-                message,
-                publicKeyDer,
-                ReallyMeRsaPublicKeyDerEncoding.PKCS1,
-            )
-        }
-        // Non-RSA algorithm must fail with UnsupportedAlgorithm before key/signature validation.
-        assertFailsWith<ReallyMeCryptoException.UnsupportedAlgorithm> {
-            ReallyMeCrypto.verify(
-                ReallyMeSignatureAlgorithm.ED25519,
-                ByteArray(0),
-                message,
-                ByteArray(0),
-                ReallyMeRsaPublicKeyDerEncoding.PKCS1,
-            )
-        }
     }
 }

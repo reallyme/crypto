@@ -12,12 +12,6 @@ use crate::{X448_PRIVATE_KEY_LEN, X448_PUBLIC_KEY_LEN, X448_SHARED_SECRET_LEN};
 include!("gen/material.rs");
 
 impl X448PrivateKey {
-    /// Imports a fixed-size scalar by reference without copying it into a
-    /// temporary parameter array.
-    pub fn from_array_ref(scalar: &[u8; X448_PRIVATE_KEY_LEN]) -> Self {
-        Self::import(scalar)
-    }
-
     // Both input forms borrow a fixed array directly into the clearing
     // backend owner. The caller retains ownership of the original bytes.
     fn import(scalar: &[u8; X448_PRIVATE_KEY_LEN]) -> Self {

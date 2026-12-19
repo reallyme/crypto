@@ -7,9 +7,9 @@ import Security
 
 // The native key type retains CryptoKit's hardware boundary, including for
 // subsequent signing, decapsulation and device-bound key restoration.
-func makeEnclaveKey<Key>(
+func makeEnclaveKey<Key, E: Error>(
   _ policy: ReallyMeSecureEnclaveAccessControl,
-  create: (SecAccessControl) throws -> Key
+  create: (SecAccessControl) throws(E) -> Key
 ) throws(ReallyMeCryptoError) -> Key {
   guard SecureEnclave.isAvailable else { throw .unsupportedPlatform }
   guard let protection = SecAccessControlCreateWithFlags(

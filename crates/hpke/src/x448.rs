@@ -94,7 +94,7 @@ impl DhGroup for X448Group {
 
     fn public_key_from_private(private_key: &Self::PrivateKey) -> Self::PublicKey {
         crypto_core::with_sensitive_stack(|| {
-            let private_key = X448PrivateKey::from_array_ref(private_key);
+            let private_key = X448PrivateKey::from_array(**private_key);
             X448PublicKey::from(&private_key)
         })
     }
@@ -108,7 +108,8 @@ impl DhGroup for X448Group {
         public_key: &Self::PublicKey,
     ) -> Result<Self::RawSharedSecret, hpke::HpkeError> {
         crypto_core::with_sensitive_stack(|| {
-            let private_key = X448PrivateKey::from_array_ref(private_key);
+            let private_key = X448PrivateKey::from_bytes(private_key.as_slice())
+                .map_err(|_| hpke::HpkeError::EncapError)?;
             derive_x448_shared_secret(&private_key, *public_key)
                 .map_err(|_| hpke::HpkeError::EncapError)
         })

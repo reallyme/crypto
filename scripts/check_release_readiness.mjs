@@ -892,7 +892,7 @@ assertNotContains(
 );
 assertContains(
   "crates/ffi/src/kotlin_proto.rs",
-  "max_request_len.checked_add(1)",
+  "if request_len > max_request_len {",
 );
 assertContains(
   "crates/ffi/src/kotlin_proto.rs",
@@ -1512,9 +1512,10 @@ assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/Hmac.kt", "catc
 assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/JceProviders.kt", "cipherProviderName");
 assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/JceProviders.kt", "signatureProviderName");
 for (const curve of ["P256", "P384", "P521"]) {
-  assertContains(`packages/kotlin/src/main/kotlin/me/really/crypto/${curve}Ecdsa.kt`, "decodeCanonicalEcdsaDer(signature, domain.n, DER_SIGNATURE_MAX_LENGTH)");
-  assertContains(`packages/kotlin/src/main/kotlin/me/really/crypto/${curve}Ecdsa.kt`, "requireStandardSec1PublicKey(publicKey,");
+  assertContains(`packages/kotlin/src/main/kotlin/me/really/crypto/gen/${curve}Ecdsa.kt`, "PrimeEcdsa(");
 }
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/PrimeEcdsa.kt", "decodeCanonicalEcdsaDer(signature, domain.n, maxDerLength)");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/PrimeEcdsa.kt", "requireStandardSec1PublicKey(publicKey, compressedLength, uncompressedLength)");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/CanonicalEcdsaDer.kt", "catch (_: RuntimeException)");
 const aesKwSourcePath = "packages/kotlin/src/main/kotlin/me/really/crypto/AesKw.kt";
 const aesKwSource = scrubCommentsForAssertion(aesKwSourcePath, readText(aesKwSourcePath));
@@ -1533,10 +1534,14 @@ assertContains(
   "packages/kotlin/src/test/kotlin/me/really/crypto/ReallyMeCryptoSymmetricTest.kt",
   "pbkdf2IterationConversionEnforcesPublicWorkBounds",
 );
-for (const name of ["MlKem", "MlDsa", "SlhDsa", "Hpke", "XWing"]) {
-  assertContains(`packages/kotlin/src/main/kotlin/me/really/crypto/${name}.kt`, "ReallyMeRustProtocols");
-  assertNotContains(`packages/kotlin/src/main/kotlin/me/really/crypto/${name}.kt`, "org.bouncycastle");
+for (const path of [
+  "packages/kotlin/src/main/kotlin/me/really/crypto/PostQuantumProvider.kt",
+  "packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacade.kt",
+]) {
+  assertContains(path, "ReallyMeRustProtocols");
+  assertNotContains(path, "org.bouncycastle");
 }
+assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/PostQuantum.kt", "org.bouncycastle");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/RustProtocols.kt", "bytes.fill(0)");
 assertContains("crates/ffi/src/kotlin_protocol_support.rs", "Zeroizing");
 assertContains("crates/ffi/src/gen/kotlin_key_agreement.rs", "key_agreement::derive_shared_secret");
@@ -2448,7 +2453,7 @@ const primaryOperationBoundaryPolicy = {
       path: "packages/ts/src/gen/operationResponse.ts",
       processOperationNeedle: "export const processOperationResponse =",
       processOperationJsonNeedle: "export const processOperationResponseJson =",
-      binaryResponseNeedle: "provider.processOperationResponse(request)",
+      binaryResponseNeedle: "provider[method](request)",
     },
     {
       path: "packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift",
@@ -2534,7 +2539,11 @@ const repositoryPolicy = {
   },
   swiftSource: {
     roots: ["."],
-    generatedPrefixes: ["gen/swift"],
+    generatedPrefixes: [
+      "gen/swift",
+      "packages/swift/Sources/ReallyMeCrypto/gen",
+      "packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen",
+    ],
     configuration: {
       files: [
         {
@@ -2573,7 +2582,11 @@ const repositoryPolicy = {
   },
   kotlinSource: {
     roots: ["."],
-    generatedPrefixes: ["gen/kotlin"],
+    generatedPrefixes: [
+      "gen/kotlin",
+      "packages/kotlin/src/main/kotlin/me/really/crypto/gen",
+      "packages/kotlin-android/src/main/kotlin/me/really/crypto/gen",
+    ],
     houseStyle: {
       gradleBuildFiles: [
         "packages/kotlin/build.gradle.kts",

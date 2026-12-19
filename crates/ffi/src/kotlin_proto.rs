@@ -8,13 +8,21 @@
 //! remain in generated protobuf messages instead of being translated into a
 //! second JNI exception vocabulary.
 
-use crypto_proto::operation_response_wire::MAX_CRYPTO_OPERATION_RESPONSE_BYTES;
-use crypto_proto::wire::{MAX_CRYPTO_PROTO_JSON_BYTES, MAX_CRYPTO_PROTO_MESSAGE_BYTES};
+use crypto_proto::generated::proto::reallyme::crypto::v1::{
+    __buffa::oneof::crypto_operation_response::Outcome as CryptoOperationOutcome,
+    CryptoErrorReason, CryptoOperationResponse,
+};
+use crypto_proto::operation_response_wire::{
+    encode_operation_response_or_error, MAX_CRYPTO_OPERATION_RESPONSE_BYTES,
+};
+use crypto_proto::wire::{
+    CryptoWireError, CryptoWireErrorBranch, MAX_CRYPTO_PROTO_JSON_BYTES,
+    MAX_CRYPTO_PROTO_MESSAGE_BYTES,
+};
 use jni::objects::{JByteArray, JClass};
 use jni::sys::jbyteArray;
 use jni::{EnvUnowned, Outcome};
 use reallyme_crypto::operation_contract::{
-    oversized_request_error_response,
     process_operation_response as process_operation_response_request,
     process_operation_response_json as process_operation_response_json_request,
 };
@@ -71,6 +79,20 @@ fn process_operation_response<'local>(
             ptr::null_mut()
         }
     }
+}
+
+fn oversized_request_error_response() -> Zeroizing<Vec<u8>> {
+    let error = match CryptoWireError::try_new(
+        CryptoWireErrorBranch::Primitive,
+        CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
+    ) {
+        Ok(error) => error,
+        Err(_) => CryptoWireError::malformed_protobuf(),
+    };
+    let response = CryptoOperationResponse {
+        outcome: Some(CryptoOperationOutcome::Error(Box::new(error.to_proto()))),
+    };
+    encode_operation_response_or_error(&response)
 }
 
 fn throw_provider_failure<T>(env: &mut jni::Env<'_>) -> jni::errors::Result<T> {

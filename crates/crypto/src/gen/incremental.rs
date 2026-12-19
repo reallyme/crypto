@@ -6,11 +6,19 @@
 // source: reallyme/crypto/v1/crypto.proto
 fn require_drop_cleanup<T: ZeroizeOnDrop>() {}
 #[cfg(feature = "sha2")]
-const _: () = assert!(core::mem::needs_drop::<crate::sha2::Sha2_256Hasher>());
+const _: [(); 0] = [(); if core::mem::needs_drop::<crate::sha2::Sha2_256Hasher>() {
+    0
+} else {
+    1
+}];
 #[cfg(feature = "sha2")]
 const _: fn() = require_drop_cleanup::<crate::sha2::Sha2_256Hasher>;
 #[cfg(feature = "sha3")]
-const _: () = assert!(core::mem::needs_drop::<crate::sha3::Sha3_256Hasher>());
+const _: [(); 0] = [(); if core::mem::needs_drop::<crate::sha3::Sha3_256Hasher>() {
+    0
+} else {
+    1
+}];
 #[cfg(feature = "sha3")]
 const _: fn() = require_drop_cleanup::<crate::sha3::Sha3_256Hasher>;
 /// Caller-owned transcript. Only the inputs and final digest cross the wire.

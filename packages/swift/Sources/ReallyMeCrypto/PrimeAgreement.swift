@@ -5,8 +5,8 @@
 import CryptoKit
 
 enum PrimeAgreement {
-  static func sharedSecret(
-    length: Int, compute: () throws -> SharedSecret
+  static func sharedSecret<E: Error>(
+    length: Int, compute: () throws(E) -> SharedSecret
   ) throws(ReallyMeCryptoError) -> [UInt8] {
     let secret: SharedSecret
     do {

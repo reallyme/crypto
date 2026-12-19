@@ -6,10 +6,14 @@
 // source: reallyme/crypto/v1/crypto.proto
 const _: [(); HKDF_SHA384_PRK_LENGTH] = [(); core::mem::size_of::<sha2::digest::Output<Sha384>>()];
 // RFC 5869 encodes the block counter in a single octet.
-const _: () = assert!(matches!(
+const _: [(); 0] = [(); if matches!(
     HKDF_SHA384_PRK_LENGTH.checked_mul(255),
     Some(HKDF_SHA384_MAX_OUTPUT_LENGTH)
-));
+) {
+    0
+} else {
+    1
+}];
 pub(crate) fn validate_expansion(length: usize) -> Result<(), CryptoError> {
     if !(crypto_core::contract_constants::hkdf::HKDF_MIN_OUTPUT_LENGTH
         ..=HKDF_SHA384_MAX_OUTPUT_LENGTH)

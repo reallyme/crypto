@@ -2408,6 +2408,7 @@ dependencies = [
  "reallyme-crypto-ml-kem-1024",
  "reallyme-crypto-ml-kem-512",
  "reallyme-crypto-ml-kem-768",
+ "reallyme-crypto-proto",
  "reallyme-crypto-slh-dsa",
  "reallyme-crypto-x-wing",
  "wasm-bindgen",

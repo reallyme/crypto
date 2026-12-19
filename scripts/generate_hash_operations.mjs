@@ -65,7 +65,7 @@ function incrementalContext(contexts) {
     update.push(cfg, "State::" + variant + "(state) => { state.update(request.input.as_slice())?; state.processed_bytes() },");
     finish.push(cfg, "State::" + variant + "(state) => (" + algorithm +
       ", crypto_proto::SecretBytes::try_from_slice(state.finalize()?.as_bytes())?),");
-    cleanup.push(cfg, "const _: () = assert!(core::mem::needs_drop::<" + type + ">());",
+    cleanup.push(cfg, "const _: [(); 0] = [(); if core::mem::needs_drop::<" + type + ">() { 0 } else { 1 }];",
       cfg, "const _: fn() = require_drop_cleanup::<" + type + ">;");
   }
   return [...nativeHeader,

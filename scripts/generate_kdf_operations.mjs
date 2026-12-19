@@ -54,9 +54,9 @@ export function pbkdf2Provider(document) {
     "algorithm: Some(Algorithm::Kdf(match self.prf {", ...results, "})), }),",
     "derived_key: output.into_zeroizing().into(), }) } }"]);
   const iterations = [...header,
-    "const _: () = assert!(PBKDF2_STANDARD_MIN_ITERATIONS > 0 &&",
+    "const _: [(); 0] = [(); if PBKDF2_STANDARD_MIN_ITERATIONS > 0 &&",
     "PBKDF2_STANDARD_MIN_ITERATIONS < PBKDF2_MODERN_MIN_ITERATIONS &&",
-    "PBKDF2_MODERN_MIN_ITERATIONS <= PBKDF2_MAX_ITERATIONS);",
+    "PBKDF2_MODERN_MIN_ITERATIONS <= PBKDF2_MAX_ITERATIONS { 0 } else { 1 }];",
     "/// Validated work factor. Public protocols require the modern floor.",
     "#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub struct Pbkdf2Iterations { value: u32 }",
     "impl Pbkdf2Iterations {"];

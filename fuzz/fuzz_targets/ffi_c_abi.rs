@@ -61,7 +61,9 @@ fuzz_target!(|data: &[u8]| {
             aliased[..copy_len].copy_from_slice(&data[..copy_len]);
             let status =
                 rm_crypto_ed25519_decode_public_key(aliased.as_ptr(), 32, aliased.as_mut_ptr(), 32);
-            assert_eq!(status, CRYPTO_INVALID_ARGUMENT);
+            if status != CRYPTO_INVALID_ARGUMENT {
+                std::process::abort();
+            }
         }
 
         // Exercise AES-256-GCM decrypt C ABI with fuzzed ciphertext/tag.

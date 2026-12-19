@@ -259,7 +259,8 @@ const isCanonicalX25519Identity = (publicKey: Uint8Array): boolean => {
     || publicKey.subarray(1, -1).some((byte) => byte !== 0xff)
     || lowByte < 0xed;
   if (!canonical) return false;
-  return !CURVE25519_LOW_ORDER_POINTS.some((point) => bytesEqual(publicKey, point));
+  if (CURVE25519_LOW_ORDER_POINTS.some((point) => bytesEqual(publicKey, point))) return false;
+  return true;
 };
 
 const validateMlKemModulus = (ek: Uint8Array): void => {

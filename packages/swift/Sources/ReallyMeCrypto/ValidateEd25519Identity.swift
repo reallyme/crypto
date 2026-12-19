@@ -3,6 +3,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import Foundation
+#if canImport(os)
+  import os
+#else
+  import Synchronization
+#endif
 
 /// Identity-bearing Ed25519 envelopes must use the same point policy as Rust verification.
 /// CryptoKit accepts low-order and noncanonical encodings as public-key objects, so the
@@ -10,44 +15,66 @@ import Foundation
 enum ReallyMeEd25519Identity {
   private static let publicKeyLength = CurveWidths.ed25519PublicKeyLength
 
-  private final class ProviderCache: @unchecked Sendable {
-    private let lock = NSLock()
-    private var configuredLibrary: ReallyMeRustCAbiLibrary?
-    private var cachedPath: String?
-    private var cachedLibrary: ReallyMeRustCAbiLibrary?
+  private struct CacheState: Sendable {
+    var configuredLibrary: ReallyMeRustCAbiLibrary?
+    var cachedPath: String?
+    var cachedLibrary: ReallyMeRustCAbiLibrary?
+  }
+
+  private final class ProviderCache: Sendable {
+    #if canImport(os)
+      private let state = OSAllocatedUnfairLock<CacheState>(initialState: CacheState())
+    #else
+      private let state = Mutex<CacheState>(CacheState())
+    #endif
 
     func configure(_ library: ReallyMeRustCAbiLibrary) {
-      lock.lock()
-      defer { lock.unlock() }
-      configuredLibrary = library
+      state.withLock { current in
+        current.configuredLibrary = library
+      }
     }
 
     func resolve() throws(ReallyMeCryptoError) -> ReallyMeRustCAbiLibrary {
-      lock.lock()
-      defer { lock.unlock() }
-      if let configuredLibrary {
+      let snapshot = state.withLock { current in current }
+      if let configuredLibrary = snapshot.configuredLibrary {
         return configuredLibrary
       }
       #if REALLYME_CRYPTO_LINKED_FFI
-        if let cachedLibrary {
+        if let cachedLibrary = snapshot.cachedLibrary {
           return cachedLibrary
         }
         let library = try ReallyMeRustCAbiLibrary.bundledProvider()
-        cachedLibrary = library
-        return library
+        return state.withLock { current in
+          if let existing = current.configuredLibrary {
+            return existing
+          }
+          if let existing = current.cachedLibrary {
+            return existing
+          }
+          current.cachedLibrary = library
+          return library
+        }
       #else
         guard let path = ProcessInfo.processInfo.environment["REALLYME_CRYPTO_FFI_LIBRARY_PATH"],
           !path.isEmpty
         else {
           throw ReallyMeCryptoError.providerFailure
         }
-        if cachedPath == path, let cachedLibrary {
+        if snapshot.cachedPath == path, let cachedLibrary = snapshot.cachedLibrary {
           return cachedLibrary
         }
         let library = try ReallyMeRustCAbiLibrary(path: path)
-        cachedPath = path
-        cachedLibrary = library
-        return library
+        return state.withLock { current in
+          if let existing = current.configuredLibrary {
+            return existing
+          }
+          if current.cachedPath == path, let existing = current.cachedLibrary {
+            return existing
+          }
+          current.cachedPath = path
+          current.cachedLibrary = library
+          return library
+        }
       #endif
     }
   }

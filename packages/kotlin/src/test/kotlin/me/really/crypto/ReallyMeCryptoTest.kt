@@ -775,23 +775,13 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
 
     @Test
     fun multikeyRejectsMalformedInputs() {
-        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeMultikey.parse("")
+        for (malformed in listOf("", "uAAAA", "z0", "z2")) {
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeMultikey.parse(malformed)
+            }
         }
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeMultikey.parse("uAAAA")
-        }
-        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeMultikey.parse("z0")
-        }
-        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeMultikey.parse("z2")
-        }
-        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeMultikey.encode(
-                ReallyMeMulticodecKeyAlgorithm.ED25519_PUBLIC_KEY,
-                ByteArray(31),
-            )
+            ReallyMeMultikey.encode(ReallyMeMulticodecKeyAlgorithm.ED25519_PUBLIC_KEY, ByteArray(31))
         }
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
             ReallyMeMultikey.encode(ReallyMeMulticodecKeyAlgorithm.RSA_PUBLIC_KEY, ByteArray(0))
