@@ -142,3 +142,20 @@ export function* sdkOperations(document) {
     yield { name, family, key, params, inputs: fields, outputs, result: resultOwner(output, outputs, family) };
   }
 }
+
+// Both native SDKs expose the same signature inputs. Only the representation
+// of a returned key pair and the BIP-340 message label differ.
+export function fixedSignatureMethods({signature, bipInputs}, bip = false) {
+  const seed = signature.generate_keypair_from_seed;
+  return [
+    ["generateKeyPair", signature.generate_keypair.inputs, signature.generate_keypair.outputs],
+    ["deriveKeyPair", seed.inputs, seed.outputs],
+    ["derivePublicKey", seed.inputs, seed.outputs.slice(0, 1)],
+    ["sign", bip ? bipInputs : signature.sign.inputs, signature.sign.outputs],
+    ["verify", signature.verify.inputs, signature.verify.outputs],
+  ].map(([method, inputs, outputs]) => ({
+    method, outputs,
+    args: inputs.map(name => bip && name === "message" ? "message32" :
+      name.replace(/_([a-z])/gu, (_, letter) => letter.toUpperCase())),
+  }));
+}

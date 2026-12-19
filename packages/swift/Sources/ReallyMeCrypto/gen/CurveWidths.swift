@@ -39,4 +39,5 @@ enum CurveWidths {
   static let secp256k1SecretKeyLength = 32
   static let secp256k1CompressedPublicKeyLength = 33
   static let secp256k1SignatureLength = 64
+  static let secp256k1UncompressedPublicKeyLength = 65
 }

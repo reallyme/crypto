@@ -13,7 +13,7 @@ extension ReallyMeCryptoTests {
     var observedClearedCandidate = false
 
     XCTAssertThrowsError(
-      try ReallyMeSecp256k1.generateKeyPair(
+      try Secp256k1Provider.generateKeyPair(
         fillRandom: { output in
           output = candidate
           return true

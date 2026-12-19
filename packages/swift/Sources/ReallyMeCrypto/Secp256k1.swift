@@ -19,15 +19,15 @@ import Foundation
 ///   (BIP 0062).
 /// - `verify` accepts only the 64-byte compact form and fails closed with a
 ///   typed error for malformed inputs or signatures that do not verify.
-public enum ReallyMeSecp256k1 {
-  public static let secretKeyLength = CurveWidths.secp256k1SecretKeyLength
-  public static let compressedPublicKeyLength = CurveWidths.secp256k1CompressedPublicKeyLength
-  public static let signatureLength = CurveWidths.secp256k1SignatureLength
+enum Secp256k1Provider {
+  private static let secretKeyLength = CurveWidths.secp256k1SecretKeyLength
+  private static let compressedPublicKeyLength = CurveWidths.secp256k1CompressedPublicKeyLength
+  private static let signatureLength = CurveWidths.secp256k1SignatureLength
 
   /// Generates a random keypair. The secret key is sampled from the
   /// platform CSPRNG and rejection-sampled until libsecp256k1 accepts it as
   /// a valid scalar.
-  public static func generateKeyPair() throws(ReallyMeCryptoError) -> (
+  static func generateKeyPair() throws(ReallyMeCryptoError) -> (
     publicKey: [UInt8], secretKey: [UInt8]
   ) {
     let ctx = try makeContext(flags: UInt32(SECP256K1_CONTEXT_SIGN), randomize: true)
@@ -84,18 +84,8 @@ public enum ReallyMeSecp256k1 {
     didClear?(secretKey)
   }
 
-  /// Derives a secp256k1 ECDSA keypair from a 32-byte secret scalar.
-  public static func deriveKeyPair(secretKey: [UInt8]) throws(ReallyMeCryptoError) -> (
-    publicKey: [UInt8], secretKey: [UInt8]
-  ) {
-    (
-      publicKey: try derivePublicKey(secretKey: secretKey),
-      secretKey: secretKey
-    )
-  }
-
   /// Derives the 33-byte compressed SEC1 public key for a 32-byte secret.
-  public static func derivePublicKey(secretKey: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
+  static func derivePublicKey(secretKey: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
     guard secretKey.count == secretKeyLength else {
       throw ReallyMeCryptoError.invalidInput
     }
@@ -125,7 +115,7 @@ public enum ReallyMeSecp256k1 {
 
   /// Decompresses a 33-byte compressed SEC1 public key to 65-byte
   /// uncompressed SEC1 form for envelope formats such as JWK.
-  public static func decompressPublicKey(publicKey: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8]
+  static func decompressPublicKey(publicKey: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8]
   {
     guard publicKey.count == compressedPublicKeyLength else {
       throw ReallyMeCryptoError.invalidInput
@@ -138,7 +128,7 @@ public enum ReallyMeSecp256k1 {
       throw ReallyMeCryptoError.invalidInput
     }
 
-    var output = [UInt8](repeating: 0, count: 65)
+    var output = [UInt8](repeating: 0, count: CurveWidths.secp256k1UncompressedPublicKeyLength)
     var outputLength = output.count
     let serialized = withUnsafePointer(to: &parsedKey) { publicKeyPointer in
       secp256k1_ec_pubkey_serialize(
@@ -153,7 +143,7 @@ public enum ReallyMeSecp256k1 {
 
   /// Signs `message` with deterministic (RFC 6979) ECDSA over
   /// SHA-256(message), returning the 64-byte compact low-S signature.
-  public static func sign(message: [UInt8], secretKey: [UInt8]) throws(ReallyMeCryptoError)
+  static func sign(message: [UInt8], secretKey: [UInt8]) throws(ReallyMeCryptoError)
     -> [UInt8]
   {
     guard secretKey.count == secretKeyLength else {
@@ -190,7 +180,7 @@ public enum ReallyMeSecp256k1 {
   /// 33-byte compressed SEC1 public key.
   ///
   /// Throws on malformed input or any signature that does not verify.
-  public static func verify(
+  static func verify(
     signature: [UInt8],
     message: [UInt8],
     publicKey: [UInt8]

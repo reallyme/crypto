@@ -6,7 +6,7 @@ import { swiftAeadProfile } from "./generate_aead_bindings.mjs";
 import { values } from "./generate_algorithm_views.mjs";
 import { swiftCase } from "./generate_native_adapters.mjs";
 import { header } from "./generate_rust_views.mjs";
-import { sdkOperations } from "./generate_sdk_operations.mjs";
+import { fixedSignatureMethods, sdkOperations } from "./generate_sdk_operations.mjs";
 
 function swiftType(type) {
   return ({ bytes: "[UInt8]", uint32: "UInt32", length: "Int",
@@ -200,4 +200,37 @@ export function swiftFacade(document) {
   }
   lines.pop();
   return [...lines, "}", ""].join("\n");
+}
+
+export function swiftSecp256k1(document, views) {
+  if (!values(document, "SignatureAlgorithm").has("ECDSA_SECP256K1_SHA256") ||
+      !values(document, "KeyAlgorithm").has("SECP256K1") ||
+      views.affine.outputs.join(" ") !== "x y") throw new TypeError("missing secp256k1 operation");
+  const lines = [...header, "",
+    "/// SHA-256 ECDSA with compressed SEC1 keys and compact low-S signatures.",
+    "public enum ReallyMeSecp256k1 {"];
+  for (const field of ["SecretKey", "CompressedPublicKey", "Signature"]) {
+    lines.push("  public static let " + field[0].toLowerCase() + field.slice(1) +
+      "Length = CurveWidths.secp256k1" + field + "Length");
+  }
+  const methods = fixedSignatureMethods(views);
+  methods.push({method: "decompressPublicKey", args: views.affine.inputs.map(swiftName), outputs: ["sec1"]});
+  for (const {method, args, outputs} of methods) {
+    const result = outputs.length === 2 ? " -> (" + outputs.map(name => swiftName(name) + ": [UInt8]").join(", ") + ")" :
+      outputs.length ? " -> [UInt8]" : "";
+    const parameters = args.map(name => name + ": [UInt8]").join(", ");
+    const call = args.map(name => name + ": " + name).join(", ");
+    lines.push("");
+    if (method === "decompressPublicKey") lines.push("  /// Return the uncompressed SEC1 representation of a validated point.");
+    lines.push("  public static func " + method + "(" + parameters + ") throws(ReallyMeCryptoError)" + result + " {");
+    if (method === "deriveKeyPair") {
+      lines.push("    (publicKey: try derivePublicKey(secretKey: secretKey), secretKey: secretKey)");
+    } else lines.push("    try Secp256k1Provider." + method + "(" + call + ")");
+    lines.push("  }");
+  }
+  return [...lines, "}", ""].join("\n");
+}
+
+function swiftName(value) {
+  return value.replace(/_([a-z])/gu, (_, letter) => letter.toUpperCase());
 }

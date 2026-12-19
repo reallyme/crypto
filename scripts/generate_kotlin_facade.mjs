@@ -6,7 +6,7 @@ import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { kotlinMethod } from "./generate_value_adapters.mjs";
 import { values } from "./generate_algorithm_views.mjs";
 import { header } from "./generate_rust_views.mjs";
-import { sdkOperations } from "./generate_sdk_operations.mjs";
+import { fixedSignatureMethods, sdkOperations } from "./generate_sdk_operations.mjs";
 
 function kotlinType(type) {
   return ({bytes: "ByteArray", uint32: "UInt", length: "Int", void: "Unit"})[type] ?? type;
@@ -186,7 +186,7 @@ export function kotlinPostQuantum(document) {
 // Fixed suites share the signature operation shapes. BIP-340 selects the
 // dedicated sign request because its auxiliary randomness has no default.
 export function kotlinFixedSignatures(document) {
-  const {signature, bipInputs} = bufferProjections(document);
+  const views = bufferProjections(document);
   const lines = [...header, "", "package me.really.crypto"];
   const algorithms = values(document, "SignatureAlgorithm");
   for (const [selector, prefix, description] of [
@@ -202,16 +202,8 @@ export function kotlinFixedSignatures(document) {
     const source = bip ? "PrimitiveWidths" : "CurveWidths";
     lines.push("", "/** " + description + " */", "public object ReallyMe" + owner + " {",
       ...widths.map(width => "    public const val " + width + ": Int = " + source + "." + prefix + "_" + width));
-    const pair = "Pair<ByteArray, ByteArray>";
-    for (const [method, inputs, result] of [
-      ["generateKeyPair", signature.generate_keypair.inputs, pair],
-      ["deriveKeyPair", signature.generate_keypair_from_seed.inputs, pair],
-      ["derivePublicKey", signature.generate_keypair_from_seed.inputs, "ByteArray"],
-      ["sign", bip ? bipInputs : signature.sign.inputs, "ByteArray"],
-      ["verify", signature.verify.inputs, "Unit"],
-    ]) {
-      const args = inputs.map(name => bip && name === "message" ? "message32" :
-        name.replace(/_([a-z])/gu, (_, letter) => letter.toUpperCase()));
+    for (const {method, args, outputs} of fixedSignatureMethods(views, bip)) {
+      const result = ["Unit", "ByteArray", "Pair<ByteArray, ByteArray>"][outputs.length];
       const call = method === "deriveKeyPair" ?
         "deriveOwnedKeyPair(secretKey, SECRET_KEY_LENGTH, ::derivePublicKey)" :
         owner + "Provider." + method + "(" + args.join(", ") + ")";

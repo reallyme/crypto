@@ -8,6 +8,7 @@ import { bip340Operations, bip340Provider } from "./generate_bip340_bindings.mjs
 import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { compactOperations, curveKeypairs, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
+import { curveWidths } from "./generate_curve_widths.mjs";
 import { protectedDigest } from "./generate_hash_operations.mjs";
 import { hkdfMaterial } from "./generate_hkdf_views.mjs";
 import { hpkeBackends } from "./generate_hpke_backends.mjs";
@@ -294,4 +295,14 @@ test("HKDF v1 purpose labels and domain bytes are stable", () => {
   const tag = changed.file.flatMap(file => file.messageType ?? []).find(type => type.name === "CryptoHkdfDomainTag");
   tag.field[0].type = "TYPE_STRING";
   assert.throws(() => hkdfMaterial(changed), /incompatible native message CryptoHkdfDomainTag/u);
+});
+
+test("native secp256k1 buffers must match the fixed C ABI", () => {
+  for (const width of ["SECRET_KEY_LEN", "ECDSA_JOSE_SIGNATURE_LEN", "PUBLIC_KEY_COMPRESSED_LEN", "UNCOMPRESSED_PUBLIC_KEY_LEN"]) {
+    const changed = structuredClone(descriptor);
+    const modules = changed.file.flatMap(file => file.options?.["[reallyme.crypto.contract.v1.constant_registry]"]?.modules ?? []);
+    const constants = modules.find(item => item.nativeModule === "secp256k1").constants;
+    constants.find(item => item.nativeName === "SECP256K1_" + width).unsignedValue = "31";
+    assert.throws(() => curveWidths(changed, "swift"), /libsecp256k1 buffer widths/u);
+  }
 });

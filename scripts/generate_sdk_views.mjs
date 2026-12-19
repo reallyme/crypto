@@ -11,7 +11,7 @@ import { sdkOperations } from "./generate_sdk_operations.mjs";
 import { byteReader, kotlinStatus, pbkdf2Limits, primitiveWidths, swiftStatus } from "./generate_sdk_widths.mjs";
 import { kotlinFacade, kotlinFixedSignatures, kotlinPostQuantum } from "./generate_kotlin_facade.mjs";
 import { swiftPlatformHandles } from "./generate_platform_handles.mjs";
-import { swiftFacade } from "./generate_swift_facade.mjs";
+import { swiftFacade, swiftSecp256k1 } from "./generate_swift_facade.mjs";
 import { swiftBip340, typescriptBip340 } from "./generate_bip340_bindings.mjs";
 import { kotlinArgon, swiftArgon, typescriptArgon } from "./generate_argon_views.mjs";
 import { latticeApi, typescriptFacade, typescriptResponses } from "./generate_typescript_facade.mjs";
@@ -89,6 +89,7 @@ export function sdkViews(document, lane) {
   }
   if (lane === "swift") {
     files.set("CryptoFacadeOperations.swift", swiftFacade(document));
+    files.set("Secp256k1Operations.swift", swiftSecp256k1(document, bufferProjections(document)));
     files.set("AeadProviders.swift", swiftAead(document, bufferProjections(document)));
     files.set("RustCAbiStatus.swift", swiftStatus(metadata));
     files.set("SecureEnclavePolicies.swift", secureEnclavePolicies(metadata));

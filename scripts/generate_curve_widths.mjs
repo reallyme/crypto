@@ -60,6 +60,15 @@ export function curveWidths(metadata, lane) {
   widths.set("SECP256K1_SECRET_KEY_LENGTH", k("SECP256K1_SECRET_KEY_LEN"));
   widths.set("SECP256K1_COMPRESSED_PUBLIC_KEY_LENGTH", k("SECP256K1_PUBLIC_KEY_COMPRESSED_LEN"));
   widths.set("SECP256K1_SIGNATURE_LENGTH", k("SECP256K1_ECDSA_JOSE_SIGNATURE_LEN"));
+  // libsecp256k1 reads scalars and writes compact signatures without
+  // accepting buffer lengths. A mismatched descriptor is unsafe here.
+  const uncompressed = k("SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN");
+  if (widths.get("SECP256K1_SECRET_KEY_LENGTH") !== 32 ||
+      widths.get("SECP256K1_SIGNATURE_LENGTH") !== 64 ||
+      widths.get("SECP256K1_COMPRESSED_PUBLIC_KEY_LENGTH") !== 33 || uncompressed !== 65) {
+    throw new TypeError("incompatible libsecp256k1 buffer widths");
+  }
+  if (lane === "swift") widths.set("SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LENGTH", uncompressed);
   return renderWidths("Curve", widths, lane);
 }
 
