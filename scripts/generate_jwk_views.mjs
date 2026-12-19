@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { jwkAdmission, setMember } from "./generate_jwk_admission.mjs";
 import { jwkIdentifiers } from "./generate_jwk_identifiers.mjs";
 import { publicCodecs } from "./generate_sdk_algorithms.mjs";
 import { jwkProfiles, profileSources, rustAdmissionProfiles, rustSpecialization, sdkDescriptor } from "./generate_jwk_profiles.mjs";
@@ -172,11 +173,8 @@ export function jwkViews(document, header, metadata = sdkDescriptor()) {
   // Member admission and serialization must agree even when a protobuf
   // field has a separate JSON spelling. AKP still requires its algorithm
   // during projection, after the key family is known.
-  const setFields = fields("PublicJwksJsonFields");
-  if (setFields.length !== 1 || setFields[0].label !== "LABEL_REPEATED" ||
-      setFields[0].typeName !== ".reallyme.crypto.v1.PublicJwkJsonFields" ||
-      !/^[a-z]+$/u.test(setFields[0].jsonName)) throw new TypeError("invalid JWKS staging field");
-  lines.push(`const JWKS_MEMBER: &str = "${setFields[0].jsonName}";`,
+  const member = setMember(keys, fields("PublicJwksJsonFields"));
+  lines.push(`const JWKS_MEMBER: &str = "${member.jsonName}";`,
     "fn jwk_members(family: &str) -> Option<&'static [&'static str]> { match family {",
     ...allowedByFamily, "_ => None, }}",
     "fn jwk_member<'a>(fields: &'a mut crypto_proto::generated::proto::reallyme::crypto::v1::PublicJwkJsonFields,",
@@ -191,7 +189,7 @@ export function jwkViews(document, header, metadata = sdkDescriptor()) {
     ...rustJwkEncoders(profiles, banner),
     ...[...admission].map(([file, source]) => [file, formatView([...banner, ...source])]),
     ["protected_keys.rs", formatView([...banner, ...protectedKeys(variants)])],
-    ["read_jwk.rs", formatView([...banner, ...publicKeyReaders(readers)])],
+    ["read_jwk.rs", formatView([...banner, ...publicKeyReaders(readers), ...jwkAdmission(member)])],
   ]);
 }
 
@@ -254,7 +252,7 @@ function publicKeyReaders(readers) {
       "Ok(Jwk::" + type + "(key)) },");
     concrete.push("impl<'de> serde::Deserialize<'de> for " + native + " {",
       "fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {",
-      "match deserialize::read_key(d, Some(" + tag + "))? {",
+      "match read_key(d, Some(" + tag + "))? {",
       "Jwk::" + type + "(key) => Ok(key),",
       "_ => Err(serde::de::Error::custom(JwtError::PRIMITIVE_INVALID_PARAMETER)), } } }");
   }
@@ -268,7 +266,7 @@ function publicKeyReaders(readers) {
     "pub(crate) fn into_native(self) -> Result<Jwk, JwtError> { match self {", ...conversions, "} } }",
     "impl<'de> serde::Deserialize<'de> for Jwk {",
     "fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {",
-    "deserialize::read_key(d, None) } }", ...concrete];
+    "read_key(d, None) } }", ...concrete];
 }
 
 // The SDK projections expose only the public member set. An algorithm selector

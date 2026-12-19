@@ -135,12 +135,12 @@ impl<'a> BorrowedJwk<'a> {
 }
 impl<'de> serde::Deserialize<'de> for Jwk {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        deserialize::read_key(d, None)
+        read_key(d, None)
     }
 }
 impl<'de> serde::Deserialize<'de> for EcJwk {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        match deserialize::read_key(d, Some("EC"))? {
+        match read_key(d, Some("EC"))? {
             Jwk::Ec(key) => Ok(key),
             _ => Err(serde::de::Error::custom(
                 JwtError::PRIMITIVE_INVALID_PARAMETER,
@@ -150,7 +150,7 @@ impl<'de> serde::Deserialize<'de> for EcJwk {
 }
 impl<'de> serde::Deserialize<'de> for OkpJwk {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        match deserialize::read_key(d, Some("OKP"))? {
+        match read_key(d, Some("OKP"))? {
             Jwk::Okp(key) => Ok(key),
             _ => Err(serde::de::Error::custom(
                 JwtError::PRIMITIVE_INVALID_PARAMETER,
@@ -160,11 +160,37 @@ impl<'de> serde::Deserialize<'de> for OkpJwk {
 }
 impl<'de> serde::Deserialize<'de> for AkpJwk {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        match deserialize::read_key(d, Some("AKP"))? {
+        match read_key(d, Some("AKP"))? {
             Jwk::Akp(key) => Ok(key),
             _ => Err(serde::de::Error::custom(
                 JwtError::PRIMITIVE_INVALID_PARAMETER,
             )),
         }
+    }
+}
+fn read_key<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+    expected: Option<&'static str>,
+) -> Result<Jwk, D::Error> {
+    let fields = deserializer.deserialize_any(deserialize::JwkVisitor { expected })?;
+    BorrowedJwk::project(&fields)
+        .and_then(BorrowedJwk::into_native)
+        .map_err(serde::de::Error::custom)
+}
+impl<'de> serde::Deserialize<'de> for Jwks {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let fields = deserializer.deserialize_any(deserialize::SetVisitor)?;
+        let admitted = &fields.keys;
+        let mut keys = Vec::new();
+        keys.try_reserve_exact(admitted.len())
+            .map_err(|_| serde::de::Error::custom(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;
+        for key in admitted {
+            keys.push(
+                BorrowedJwk::project(key)
+                    .and_then(BorrowedJwk::into_native)
+                    .map_err(serde::de::Error::custom)?,
+            );
+        }
+        Self::new(keys).map_err(serde::de::Error::custom)
     }
 }

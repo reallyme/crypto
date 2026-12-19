@@ -1,0 +1,36 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+// The serialized public set and guarded JSON staging set have different
+// element types. They must agree on the collection's identity and spelling.
+export function setMember(keys, fields) {
+  const [member] = fields;
+  if (fields.length !== 1 || member.label !== "LABEL_REPEATED" || member.type !== "TYPE_MESSAGE" ||
+      member.typeName !== ".reallyme.crypto.v1.PublicJwkJsonFields" || member.name !== keys.name ||
+      member.number !== keys.number || member.jsonName !== keys.jsonName ||
+      !/^[a-z]+$/u.test(member.jsonName)) throw new TypeError("invalid JWKS staging field");
+  return member;
+}
+
+// Keep one projection from admitted protobuf fields for both the generic
+// and family-specific readers. Stage an entire set before copying any key.
+export function jwkAdmission(member) {
+  return [
+    "fn read_key<'de, D: serde::Deserializer<'de>>(deserializer: D, expected: Option<&'static str>) -> Result<Jwk, D::Error> {",
+    "let fields = deserializer.deserialize_any(deserialize::JwkVisitor { expected })?;",
+    "BorrowedJwk::project(&fields).and_then(BorrowedJwk::into_native).map_err(serde::de::Error::custom)",
+    "}",
+    "impl<'de> serde::Deserialize<'de> for Jwks {",
+    "fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {",
+    "let fields = deserializer.deserialize_any(deserialize::SetVisitor)?;",
+    "let admitted = &fields." + member.name + ";",
+    "let mut keys = Vec::new();",
+    "keys.try_reserve_exact(admitted.len()).map_err(|_| serde::de::Error::custom(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;",
+    "for key in admitted {",
+    "keys.push(BorrowedJwk::project(key).and_then(BorrowedJwk::into_native).map_err(serde::de::Error::custom)?);",
+    "}",
+    "Self::new(keys).map_err(serde::de::Error::custom)",
+    "}", "}",
+  ];
+}

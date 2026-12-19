@@ -16,7 +16,7 @@ use serde::{
     Deserialize, Deserializer,
 };
 
-use super::{BorrowedJwk, Jwk, Jwks, MAX_JWK_MEMBER_COUNT};
+use super::{BorrowedJwk, MAX_JWK_MEMBER_COUNT};
 use crate::JwtError;
 
 // This is a parser adapter, not another wire record. Its value is immediately
@@ -61,8 +61,8 @@ macro_rules! reject_scalar_values {
     };
 }
 
-struct JwkVisitor {
-    expected: Option<&'static str>,
+pub(super) struct JwkVisitor {
+    pub(super) expected: Option<&'static str>,
 }
 impl<'de> Visitor<'de> for JwkVisitor {
     type Value = PublicJwkJsonFields;
@@ -185,53 +185,26 @@ impl<'de> Deserialize<'de> for Keys {
         deserializer.deserialize_any(KeyVisitor).map(Self)
     }
 }
-impl<'de> Deserialize<'de> for Jwks {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        struct SetVisitor;
-        impl<'de> Visitor<'de> for SetVisitor {
-            type Value = PublicJwksJsonFields;
-            reject_scalar_values!();
-            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-                f.write_str("a public JWKS object")
-            }
-            fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Self::Value, M::Error> {
-                let mut set = None;
-                while let Some(Text(name)) = map.next_key::<Text>()? {
-                    if name.as_str() == super::JWKS_MEMBER {
-                        if set.is_some() {
-                            return Err(M::Error::custom(JwtError::PRIMITIVE_MALFORMED_JSON));
-                        }
-                        set = Some(map.next_value::<Keys>()?.0);
-                    } else {
-                        let _value = map.next_value::<buffa_types::sensitive::Value>()?;
-                    }
-                }
-                set.ok_or_else(|| M::Error::custom(JwtError::PRIMITIVE_MALFORMED_JSON))
-            }
-        }
-        let fields = deserializer.deserialize_any(SetVisitor)?;
-        // The visitor has admitted every key before any native allocation.
-        // Reserve once and keep each converted element in its clearing owner.
-        let mut keys = Vec::new();
-        keys.try_reserve_exact(fields.keys.len())
-            .map_err(|_| D::Error::custom(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;
-        for key in &fields.keys {
-            keys.push(
-                BorrowedJwk::project(key)
-                    .and_then(BorrowedJwk::into_native)
-                    .map_err(D::Error::custom)?,
-            );
-        }
-        Jwks::new(keys).map_err(D::Error::custom)
-    }
-}
 
-pub(super) fn read_key<'de, D: Deserializer<'de>>(
-    deserializer: D,
-    expected: Option<&'static str>,
-) -> Result<Jwk, D::Error> {
-    let fields = deserializer.deserialize_any(JwkVisitor { expected })?;
-    BorrowedJwk::project(&fields)
-        .and_then(BorrowedJwk::into_native)
-        .map_err(D::Error::custom)
+pub(super) struct SetVisitor;
+impl<'de> Visitor<'de> for SetVisitor {
+    type Value = PublicJwksJsonFields;
+    reject_scalar_values!();
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a public JWKS object")
+    }
+    fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Self::Value, M::Error> {
+        let mut set = None;
+        while let Some(Text(name)) = map.next_key::<Text>()? {
+            if name.as_str() == super::JWKS_MEMBER {
+                if set.is_some() {
+                    return Err(M::Error::custom(JwtError::PRIMITIVE_MALFORMED_JSON));
+                }
+                set = Some(map.next_value::<Keys>()?.0);
+            } else {
+                let _value = map.next_value::<buffa_types::sensitive::Value>()?;
+            }
+        }
+        set.ok_or_else(|| M::Error::custom(JwtError::PRIMITIVE_MALFORMED_JSON))
+    }
 }

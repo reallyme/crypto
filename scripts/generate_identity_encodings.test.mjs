@@ -152,3 +152,13 @@ test("explicit ECDSA providers reject unreviewed representations and curves", ()
   assert.throws(() => ecdsaDomains(descriptor, [{ suffix: "NIST_P999", variant: "P999" }]),
     /unreviewed ECDSA provider/u);
 });
+
+test("JWKS admission and serialization must use the same repeated field", async () => {
+  const { jwkViews } = await import("./generate_jwk_views.mjs");
+  for (const patch of [{ name: "other" }, { number: 2 }, { jsonName: "items" }]) {
+    const changed = structuredClone(descriptor);
+    const set = changed.file.flatMap(file => file.messageType ?? []).find(item => item.name === "PublicJwksJsonFields");
+    Object.assign(set.field[0], patch);
+    assert.throws(() => jwkViews(changed, "", descriptor), /invalid JWKS staging field/u);
+  }
+});
