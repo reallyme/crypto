@@ -230,7 +230,8 @@ export function pbkdf2Limits(metadata, lane, document, projection) {
     if (size !== hmac("HMAC_" + hash + "_TAG_LENGTH")) throw new TypeError("inconsistent PBKDF2 block size");
     if (lane !== "swift") limits.set(hash + "_OUTPUT_LENGTH", size);
   }
-  for (const key of ["MODERN_MIN_ITERATIONS", "MAX_ITERATIONS", "MAX_HMAC_EVALUATIONS"]) {
+  const recommendations = ["RECOMMENDED_MIN_ITERATIONS_SHA256", "RECOMMENDED_MIN_ITERATIONS_SHA512"];
+  for (const key of ["MODERN_MIN_ITERATIONS", "MAX_ITERATIONS", "MAX_HMAC_EVALUATIONS", ...recommendations]) {
     const entry = entries.find(field => field.name === "PBKDF2_" + key);
     const budget = key.endsWith("EVALUATIONS");
     const value = Number(entry?.value);
@@ -243,12 +244,23 @@ export function pbkdf2Limits(metadata, lane, document, projection) {
   if (limits.get("MAX_ITERATIONS") > limits.get("MAX_HMAC_EVALUATIONS")) {
     throw new TypeError("unreachable PBKDF2 work factor");
   }
+  for (const key of recommendations) {
+    const value = limits.get(key);
+    if (value < limits.get("MIN_ITERATIONS") || value > limits.get("MAX_ITERATIONS")) {
+      throw new TypeError("PBKDF2 recommendation outside accepted iteration bounds");
+    }
+  }
   const lines = [...header, ""];
   if (lane === "kotlin") lines.push("package me.really.crypto", "", "public object ReallyMePbkdf2 {");
   else if (lane === "swift") lines.push("public enum ReallyMePbkdf2 {");
   else if (lane !== "typescript") throw new TypeError("unsupported PBKDF2 lane");
   for (const [key, value] of limits) {
-    const count = key.endsWith("ITERATIONS");
+    const recommended = recommendations.includes(key);
+    const count = recommended || key.endsWith("ITERATIONS");
+    if (recommended) {
+      const indent = lane === "typescript" ? "" : lane === "swift" ? "  " : "    ";
+      lines.push(indent + "/** Suggested minimum for new password keys. Existing records use the admission floor. */");
+    }
     const budget = key.endsWith("EVALUATIONS");
     if (lane === "typescript") {
       lines.push("export const PBKDF2_" + key + " = " + value + ";");

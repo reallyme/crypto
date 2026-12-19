@@ -14,3 +14,7 @@ export const PBKDF2_SHA512_OUTPUT_LENGTH = 64;
 export const PBKDF2_MIN_ITERATIONS = 100000;
 export const PBKDF2_MAX_ITERATIONS = 10000000;
 export const PBKDF2_MAX_HMAC_EVALUATIONS = 20000000;
+/** Suggested minimum for new password keys. Existing records use the admission floor. */
+export const PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA256 = 600000;
+/** Suggested minimum for new password keys. Existing records use the admission floor. */
+export const PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA512 = 220000;

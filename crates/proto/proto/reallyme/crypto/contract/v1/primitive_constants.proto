@@ -64,6 +64,20 @@ option (constant_registry) = {
       unit: UNIT_ITERATIONS
       unsigned_value: 100000
     }
+    // Suggested work factors for new password keys. These must not raise the
+    // admission floor for existing records or conformance vectors.
+    constants: {
+      native_name: "PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA256"
+      native_type: NATIVE_TYPE_U32
+      unit: UNIT_ITERATIONS
+      unsigned_value: 600000
+    }
+    constants: {
+      native_name: "PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA512"
+      native_type: NATIVE_TYPE_U32
+      unit: UNIT_ITERATIONS
+      unsigned_value: 220000
+    }
     constants: {
       native_name: "PBKDF2_MAX_ITERATIONS"
       native_type: NATIVE_TYPE_U32

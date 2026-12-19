@@ -122,6 +122,14 @@ fn scalar_values_preserve_existing_primitive_parameters_and_limits() {
         100000u32
     );
     assert_eq!(
+        contract_constants::pbkdf2::PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA256,
+        600_000u32
+    );
+    assert_eq!(
+        contract_constants::pbkdf2::PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA512,
+        220_000u32
+    );
+    assert_eq!(
         contract_constants::pbkdf2::PBKDF2_SHA256_OUTPUT_LENGTH,
         32usize
     );

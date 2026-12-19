@@ -21,6 +21,10 @@ public object ReallyMePbkdf2 {
     /** Upper bound checked before provider dispatch. */
     public const val MAX_ITERATIONS: UInt = 10000000u
     internal const val MAX_HMAC_EVALUATIONS: Long = 20000000L
+    /** Suggested minimum for new password keys. Existing records use the admission floor. */
+    public const val RECOMMENDED_MIN_ITERATIONS_SHA256: UInt = 600000u
+    /** Suggested minimum for new password keys. Existing records use the admission floor. */
+    public const val RECOMMENDED_MIN_ITERATIONS_SHA512: UInt = 220000u
 
     public fun deriveHmacSha256(password: ByteArray, salt: ByteArray, iterations: UInt, outputLength: Int): ByteArray =
         Pbkdf2Provider.derive(ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA256, password, salt, iterations, outputLength)

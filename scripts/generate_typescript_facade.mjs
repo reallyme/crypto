@@ -33,6 +33,7 @@ export function typescriptFacade(document) {
     "  processOperationResponseJson: (requestJson: Uint8Array) => Uint8Array;",
   ];
   const asymmetric = [];
+  const bindings = [];
   for (const {name, key, params, family, result} of sdkOperations(document)) {
     const target = ["Signature", "KeyAgreement", "Kem", "Hpke"].includes(family) ? asymmetric : symmetric;
     const args = params.map(([field, type]) => {
@@ -41,6 +42,11 @@ export function typescriptFacade(document) {
       return field + ": " + selected;
     });
     const output = result === "bytes" ? "Uint8Array" : result;
+    if (key === "kdf_derive_key") {
+      // A bound digest consumes the selector. Keep the rest of the provider
+      // signature identical to the generic operation, including its result.
+      bindings.push("export type Pbkdf2Derive = (" + args.slice(1).join(", ") + ") => " + output + ";", "");
+    }
     if (output.startsWith("ReallyMe")) models.add(output);
     const method = key === "rsa_verify" ? "verifyRsa" : name;
     target.push("  " + method + ": (" + args.join(", ") + ") => " + output + ";");
@@ -53,6 +59,7 @@ export function typescriptFacade(document) {
     ...Array.from(encodings, ([name, id]) => "  " + name + ": " + id + ","),
     "});",
     "export type ReallyMeRsaPublicKeyDerEncoding = keyof typeof rsaDerEncodings;", "",
+    ...bindings,
     "export type SymmetricOperations = Readonly<{", ...symmetric, "}>;", "",
     "export type AsymmetricOperations = Readonly<{", ...asymmetric, "}>;", "",
     "export type ReallyMeCryptoFacade = SymmetricOperations & AsymmetricOperations;", "",

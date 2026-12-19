@@ -633,6 +633,10 @@ pub mod pbkdf2 {
     pub const PBKDF2_MIN_SALT_LENGTH: usize = 1;
     /// Exact iterations value declared by the schema.
     pub const PBKDF2_MODERN_MIN_ITERATIONS: u32 = 100000;
+    /// Exact iterations value declared by the schema.
+    pub const PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA256: u32 = 600000;
+    /// Exact iterations value declared by the schema.
+    pub const PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA512: u32 = 220000;
     /// Exact bytes value declared by the schema.
     pub const PBKDF2_SHA256_OUTPUT_LENGTH: usize = 32;
     /// Exact bytes value declared by the schema.

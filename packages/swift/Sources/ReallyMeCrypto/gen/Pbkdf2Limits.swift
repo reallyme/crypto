@@ -13,6 +13,10 @@ public enum ReallyMePbkdf2 {
   public static let minIterations: UInt32 = 100000
   public static let maxIterations: UInt32 = 10000000
   static let maxHmacEvaluations: UInt64 = 20000000
+  /** Suggested minimum for new password keys. Existing records use the admission floor. */
+  public static let recommendedMinIterationsSha256: UInt32 = 600000
+  /** Suggested minimum for new password keys. Existing records use the admission floor. */
+  public static let recommendedMinIterationsSha512: UInt32 = 220000
 
   public static func deriveHmacSha256(
     password: [UInt8],

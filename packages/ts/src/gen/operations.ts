@@ -15,6 +15,8 @@ export const rsaDerEncodings = Object.freeze({
 });
 export type ReallyMeRsaPublicKeyDerEncoding = keyof typeof rsaDerEncodings;
 
+export type Pbkdf2Derive = (password: Uint8Array, salt: Uint8Array, iterations: number, outputLength: number) => Uint8Array;
+
 export type SymmetricOperations = Readonly<{
   processOperationResponse: (request: Uint8Array) => Uint8Array;
   processOperationResponseJson: (requestJson: Uint8Array) => Uint8Array;

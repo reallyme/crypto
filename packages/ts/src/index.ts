@@ -118,8 +118,7 @@ export {
 } from "./gen/primitiveWidths.js";
 export { ReallyMeP256Ecdh, ReallyMeP384Ecdh, ReallyMeP521Ecdh } from "./gen/primeAgreement.js";
 export { ReallyMeP256Ecdsa, ReallyMeP384Ecdsa, ReallyMeP521Ecdsa } from "./gen/primeSignature.js";
-export { PBKDF2_MAX_INPUT_LENGTH, PBKDF2_MAX_ITERATIONS, PBKDF2_MAX_OUTPUT_LENGTH, PBKDF2_MIN_INPUT_LENGTH, PBKDF2_MIN_ITERATIONS, PBKDF2_MIN_OUTPUT_LENGTH, } from "./gen/pbkdf2Limits.js";
-export { PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA256, PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA512 } from "./pbkdf2.js";
+export { PBKDF2_MAX_INPUT_LENGTH, PBKDF2_MAX_ITERATIONS, PBKDF2_MAX_OUTPUT_LENGTH, PBKDF2_MIN_INPUT_LENGTH, PBKDF2_MIN_ITERATIONS, PBKDF2_MIN_OUTPUT_LENGTH, PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA256, PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA512 } from "./gen/pbkdf2Limits.js";
 export { ReallyMePbkdf2 } from "./gen/pbkdf2.js";
 export { ReallyMeSecp256k1 } from "./secp256k1.js";
 export { ReallyMeRsa } from "./rsa.js";

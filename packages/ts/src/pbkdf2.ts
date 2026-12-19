@@ -5,6 +5,7 @@
 import { pbkdf2 } from "@noble/hashes/pbkdf2.js";
 import type { sha256, sha512 } from "@noble/hashes/sha2.js";
 import { ReallyMeCryptoError } from "./errors.js";
+import type { Pbkdf2Derive } from "./gen/operations.js";
 import { ensureByteArray } from "./validateBytes.js";
 import {
   PBKDF2_MIN_INPUT_LENGTH,
@@ -16,18 +17,7 @@ import {
   PBKDF2_MAX_HMAC_EVALUATIONS,
 } from "./gen/pbkdf2Limits.js";
 
-/**
- * OWASP Password Storage Cheat Sheet minimum iteration counts for deriving a
- * *new* password key.
- * These stronger profile recommendations remain above the enforced public
- * baseline and should be selected when protocol latency budgets permit.
- */
-export const PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA256 = 600_000;
-export const PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA512 = 220_000;
-
-type Derive = (password: Uint8Array, salt: Uint8Array, iterations: number, outputLength: number) => Uint8Array;
-
-export function bindPbkdf2(hash: typeof sha256 | typeof sha512, expectedLength: number): Derive {
+export function bindPbkdf2(hash: typeof sha256 | typeof sha512, expectedLength: number): Pbkdf2Derive {
   return (password, salt, iterations, outputLength) => {
     const digestLength = hash.outputLen;
     if (digestLength !== expectedLength) throw new ReallyMeCryptoError("provider-failure");

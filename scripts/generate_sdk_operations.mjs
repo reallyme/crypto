@@ -110,6 +110,7 @@ export function* sdkOperations(document) {
     // Native buffers already verify the other byte permutations. The
     // remaining SDK calls also need stable positional order for native callers.
     const expected = {
+      kdf_derive_key: "algorithm password salt iterations output_length",
       rsa_verify: "algorithm signature message public_key_der public_key_encoding",
       argon2id_derive: "algorithm kdf_version secret salt",
       hkdf_derive: "algorithm input_key_material salt info output_length",

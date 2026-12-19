@@ -13,6 +13,7 @@ import test from "node:test";
 import { keyPairOperations } from "./generate_dispatch_proofs.mjs";
 import { aeadViews } from "./generate_aead_views.mjs";
 import { fixtureDescriptor, vectorViews } from "./generate_vector_views.mjs";
+import { typescriptFacade } from "./generate_typescript_facade.mjs";
 import { sdkRoots, sdkViews } from "./generate_sdk_views.mjs";
 import { nativeBufferBindings } from "./generate_buffer_bindings.mjs";
 import { keyWrapViews } from "./generate_key_wrap_views.mjs";
@@ -551,8 +552,19 @@ test("SDKs reject incompatible shared AEAD sizes and duplicate native error code
   assert.throws(() => swiftStatus(status), TypeError);
 });
 
+test("PBKDF2 bound providers reject swapped password and salt despite identical byte types", () => {
+  const changed = structuredClone(document);
+  const request = changed.file.flatMap(file => file.messageType ?? []).find(m => m.name === "CryptoKdfDeriveKeyRequest");
+  const password = request.field.find(field => field.name === "password");
+  const salt = request.field.find(field => field.name === "salt");
+  [password.number, salt.number] = [salt.number, password.number];
+  assert.throws(() => typescriptFacade(changed), /unexpected SDK argument order kdf_derive_key/u);
+});
+
 test("PBKDF2 work limits cannot diverge from the digest or input contracts", () => {
   for (const [name, value] of [["PBKDF2_SHA256_OUTPUT_LENGTH", "31"], ["PBKDF2_MAX_SALT_LENGTH", "4095"],
+    ["PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA256", "99999"],
+    ["PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA512", "10000001"],
     ["PBKDF2_MAX_HMAC_EVALUATIONS", "9999999"]]) {
     const changed = structuredClone(metadata);
     const file = changed.file.find(item => item.name.endsWith("/primitive_constants.proto"));
