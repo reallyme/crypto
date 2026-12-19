@@ -58,6 +58,11 @@ extension ReallyMeP256SecureEnclaveEcdh {
     }
     lifecycleLock.lock()
     defer { lifecycleLock.unlock() }
+    if overwriteExisting {
+      // Existing keys are removed only after the replacement key is created and validated.
+    } else if try privateKeyExists(tag: tag) {
+      throw ReallyMeCryptoError.invalidInput
+    }
     let applicationTag = handleCodec.storageTag(for: tag)
     let publicKey = try generateKeyLocked(
       applicationTag: applicationTag,
@@ -262,6 +267,10 @@ extension ReallyMeP256SecureEnclaveEcdh {
       keys.append(Unmanaged<SecKey>.fromOpaque(opaque).takeUnretainedValue())
     }
     return keys
+  }
+
+  private static func privateKeyExists(tag: [UInt8]) throws(ReallyMeCryptoError) -> Bool {
+    try !existingPrivateKeys(applicationTag: handleCodec.storageTag(for: tag)).isEmpty
   }
 
   private static func deleteKeyRef(_ key: SecKey) throws(ReallyMeCryptoError) {

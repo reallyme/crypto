@@ -7,6 +7,7 @@
     "code": {
       "workflow": "rust-ci.yml",
       "paths": [
+        "contracts/",
         "crates/",
         "packages/",
         "vectors/",
@@ -23,15 +24,21 @@
     "proto": {
       "workflow": "protobuf-ci.yml",
       "paths": [
+        "contracts/",
         "crates/proto/",
         "crates/hpke/",
         "gen/",
+        "packages/kotlin-android/src/main/kotlin/me/really/crypto/gen/",
+        "packages/kotlin/src/main/kotlin/me/really/crypto/gen/",
+        "packages/swift/Sources/ReallyMeCrypto/gen/",
+        "packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/",
         "packages/ts/src/proto/generated/"
       ]
     },
     "fuzz": {
       "workflow": "fuzz.yml",
       "paths": [
+        "contracts/",
         "crates/",
         "fuzz/",
         "vectors/"

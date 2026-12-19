@@ -28,10 +28,12 @@ extension ReallyMeP256SecureEnclaveEcdsa {
     }
     lifecycleLock.lock()
     defer { lifecycleLock.unlock() }
-    let existingKeys = try existingPrivateKeys(tag: tag)
-    if !existingKeys.isEmpty && !overwriteExisting {
+    if overwriteExisting {
+      // Existing keys are removed only after the replacement key is created and validated.
+    } else if try privateKeyExists(tag: tag) {
       throw ReallyMeCryptoError.invalidInput
     }
+    let existingKeys = overwriteExisting ? try existingPrivateKeys(tag: tag) : []
 
     // Generate and validate the replacement key before removing any prior key
     // so a transient Secure Enclave failure never destroys an existing key.
@@ -189,6 +191,10 @@ extension ReallyMeP256SecureEnclaveEcdsa {
       keys.append(Unmanaged<SecKey>.fromOpaque(opaque).takeUnretainedValue())
     }
     return keys
+  }
+
+  private static func privateKeyExists(tag: [UInt8]) throws(ReallyMeCryptoError) -> Bool {
+    try !existingPrivateKeys(tag: tag).isEmpty
   }
 
   private static func deleteKeyRef(_ key: SecKey) throws(ReallyMeCryptoError) {

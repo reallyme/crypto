@@ -42,6 +42,7 @@ const REQUIRED_JOB_NAMES = Object.freeze({
     "fmt, lint, test, wasm, package",
     "typescript package + browser conformance",
     "native sanitizer lanes",
+    "native sanitizer lanes (ubuntu-24.04)",
     "FFI release artifact and C sanitizer",
     "FFI pointer and panic boundary Miri tests",
     "swift package + vector conformance",
@@ -54,7 +55,7 @@ const REQUIRED_JOB_NAMES = Object.freeze({
     "Gate build tooling and conformance advisories / osv-scan",
   ],
   [CODEQL_WORKFLOW]: [
-    "Analyze actions", "Analyze javascript-typescript", "Analyze rust", "Analyze java-kotlin",
+    "Analyze actions", "Analyze javascript-typescript", "Analyze rust", "Analyze swift", "Analyze java-kotlin",
   ],
   "crates-package-preflight.yml": ["verify source SHA", "crates.io package preflight"],
   "swift-package-preflight.yml": ["verify source SHA", "swift package preflight"],

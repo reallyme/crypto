@@ -127,7 +127,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             platform: linux-x86_64
           - os: ubuntu-24.04-arm
             platform: linux-aarch64
@@ -135,7 +135,7 @@ jobs:
             platform: macos-x86_64
           - os: macos-15
             platform: macos-aarch64
-          - os: windows-latest
+          - os: windows-2022
             platform: windows-x86_64
     steps:
       - name: Checkout
@@ -189,7 +189,7 @@ jobs:
   kotlin-package:
     name: kotlin maven preflight
     needs: [verify-source-sha, jvm-native]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -315,7 +315,7 @@ jobs:
   android-package:
     name: android aar preflight
     needs: verify-source-sha
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -400,7 +400,7 @@ jobs:
   android-instrumented:
     name: android instrumented preflight api ${{ matrix.api }}
     needs: [verify-source-sha, android-package]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:

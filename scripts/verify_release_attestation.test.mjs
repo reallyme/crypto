@@ -134,6 +134,7 @@ test("release evidence requires every named code-check job", () => {
     "fmt, lint, test, wasm, package",
     "typescript package + browser conformance",
     "native sanitizer lanes",
+    "native sanitizer lanes (ubuntu-24.04)",
     "FFI release artifact and C sanitizer",
     "FFI pointer and panic boundary Miri tests",
     "swift package + vector conformance",
@@ -248,7 +249,7 @@ test("silent successful command does not require captured stdout", () => {
 });
 
 test("CodeQL release evidence requires wrapper validation, analysis, and production-source extraction", () => {
-  const names = ["Analyze actions", "Analyze javascript-typescript", "Analyze rust", "Analyze java-kotlin"];
+  const names = ["Analyze actions", "Analyze javascript-typescript", "Analyze rust", "Analyze swift", "Analyze java-kotlin"];
   const steps = [
     "Validate Gradle wrapper",
     "Initialize CodeQL",

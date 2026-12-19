@@ -3298,9 +3298,10 @@ assertContains(swiftPreflightWorkflow, "node scripts/run_pinned_release_readines
 assertSubstringsInOrder(swiftPreflightWorkflow, [
   "Build SwiftPM binary artifact",
   "Bind manifest to Swift release candidate",
+  "Verify generated SwiftPM manifest and release candidate",
+  "Test Swift package with linked binary target",
   "Verify published dependency metadata",
   "Upload Swift release candidate",
-  "Verify generated SwiftPM manifest and release candidate",
 ]);
 
 const swiftReleaseWorkflow = ".github/workflows/swift-package-release.yml";

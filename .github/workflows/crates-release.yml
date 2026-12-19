@@ -106,7 +106,7 @@ jobs:
   publish:
     name: publish crates
     needs: verify-release-sha
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: crates-io-release
     permissions:
       actions: read

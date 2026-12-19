@@ -98,7 +98,7 @@ test("fuzz, sanitizer and Miri jobs share the pinned nightly", () => {
       installations += 1;
     }
   }
-  assert.equal(installations, 4);
+  assert.equal(installations, 5);
   assert.equal(nightlies.size, 1);
   const [nightly] = nightlies;
   assert.ok(source("scripts/test_native_sanitizers.sh").includes(`:-${nightly}}`));

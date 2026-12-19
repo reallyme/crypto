@@ -85,6 +85,7 @@ jobs:
         uses: bufbuild/buf-action@37ac33d8960807670a6e9719080e885197b09cc6 # v1.7.0
         with:
           version: ${{ env.BUF_VERSION }}
+          checksum: e911a56bc976944429e4435e754a7bcd2431354e797be622eeed891611f2664c
           github_token: ${{ github.token }}
           setup_only: true
 
