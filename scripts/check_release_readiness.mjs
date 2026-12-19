@@ -1371,14 +1371,14 @@ assertContains(
 assertContains("packages/swift/Sources/ReallyMeCrypto/SealHpkeWithRustCAbi.swift", "withAuthenticatedPlaintext");
 assertContains("packages/swift/Sources/ReallyMeCrypto/WrapAesKwWithRustCAbi.swift", "bestEffortClear(&output)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/DeriveArgon2idWithRustCAbi.swift", "bestEffortClear(&derivedKey)");
-assertContains("packages/swift/Sources/ReallyMeCrypto/SignEd25519WithRustCAbi.swift", "bestEffortClear(&secretKey)");
+assertContains("packages/swift/Sources/ReallyMeCrypto/GenerateRustKeyPair.swift", "bestEffortClear(&secretKey)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/PrimeSignatureProvider.swift", "bestEffortClear(&secretKey)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/PrimeSignatureProvider.swift", "bestEffortClear(&returnedSecretKey)");
 assertContains(
   "packages/swift/Sources/ReallyMeCrypto/P256SecureEnclaveEcdh.swift",
   "kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave",
 );
-assertContains("packages/swift/Sources/ReallyMeCrypto/SignMlDsaWithRustCAbi.swift", "bestEffortClear(&returnedSecretKey)");
+assertContains("packages/swift/Sources/ReallyMeCrypto/GenerateRustKeyPair.swift", "bestEffortClear(&publicKey)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/SignSlhDsaWithRustCAbi.swift", "bestEffortClear(&secretKey)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/EncapsulateMlKemWithRustCAbi.swift", "bestEffortClear(&sharedSecret)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/EncapsulateXWingWithRustCAbi.swift", "bestEffortClear(&sharedSecret)");

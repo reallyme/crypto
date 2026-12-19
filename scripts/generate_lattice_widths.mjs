@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { swiftEd25519, swiftSeedOperations } from "./generate_swift_seed_providers.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { bufferProjections, slhOperations } from "./generate_buffer_bindings.mjs";
 import { format, header } from "./generate_rust_views.mjs";
@@ -301,7 +302,7 @@ export function latticeSuites(document, lane) {
       const method = {generate_keypair: "GenerateKeyPair", generate_keypair_from_seed: "DeriveKeyPair",
         sign: "Sign", verify: "Verify", encapsulate: "Encapsulate", decapsulate: "Decapsulate"}[key];
       if (!method) throw new TypeError("unreviewed lattice operation");
-      return {method, field: method[0].toLowerCase() + method.slice(1),
+      return {key, method, field: method[0].toLowerCase() + method.slice(1),
         loader: key === "generate_keypair_from_seed" ? "GenerateKeyPairFromSeed" : method};
     });
     if (kotlin) {
@@ -312,8 +313,9 @@ export function latticeSuites(document, lane) {
         "    when (algorithm) {", ...ids.map(id => "        " + algorithm + "." + id + " -> " + name + "Suite." + id),
         "        else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()", "    }", "");
     } else if (swift) {
-      const suite = "RustCAbi" + name + "Suite";
-      lines.push("struct " + suite + ": Sendable {", "  let publicKeyLength: Int", "  let " + output + ": Int",
+      const suite = family === "signature" ? "RustCAbiSignatureSuite" : "RustCAbiMlKemSuite";
+      const secret = family === "signature" ? "mlDsaSecretSeedLength" : "mlKemSecretKeyLength";
+      lines.push("struct " + suite + ": Sendable {", "  let publicKeyLength: Int", "  let secretKeyLength: Int", "  let " + output + ": Int",
         ...methods.map(({field, loader}) => "  let " + field + "Function: " + name + loader + "Function"),
         "}", "", "/// " + label(prefix) + " with compact seed keys and Rust C ABI operations.",
         "public struct ReallyMeRustCAbi" + name + ": Sendable {",
@@ -324,14 +326,20 @@ export function latticeSuites(document, lane) {
         const load = "try library.load" + member[0].toUpperCase() + member.slice(1);
         lines.push("    " + member + " = " + suite + "(",
           "      publicKeyLength: LatticeWidths." + member + "PublicKeyLength,",
+          "      secretKeyLength: LatticeWidths." + secret + ",",
           "      " + output + ": LatticeWidths." + member + output[0].toUpperCase() + output.slice(1) + ",",
           methods.map(({field, loader}) => "      " + field + "Function: " + load + loader + "()").join(",\n"),
           "    )");
       }
-      lines.push("  }", "", "  func rustSuite(for algorithm: " + algorithm + ") throws(ReallyMeCryptoError)",
+      lines.push("  }", "", "  private func rustSuite(for algorithm: " + algorithm + ") throws(ReallyMeCryptoError)",
         "    -> " + suite, "  {", "    switch algorithm {",
         ...ids.map(id => "    case ." + swiftCase(id) + ": return " + swiftCase(id)),
-        "    default: throw ReallyMeCryptoError.unsupportedAlgorithm", "    }", "  }", "}", "");
+        "    default: throw ReallyMeCryptoError.unsupportedAlgorithm", "    }", "  }",
+        ...swiftSeedOperations(methods, buffers[family], algorithm), "}", "");
+      if (family === "signature") {
+        if (!values(document, type).has("ED25519")) throw new TypeError("missing Ed25519 signature selector");
+        lines.push(...swiftEd25519(methods, buffers.signature));
+      }
     } else {
       const suite = name + "Suite";
       const stem = name[0].toLowerCase() + name.slice(1);

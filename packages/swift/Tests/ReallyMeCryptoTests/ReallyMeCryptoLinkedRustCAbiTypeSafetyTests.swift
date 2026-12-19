@@ -17,6 +17,25 @@ private typealias MatchingProcessFunction =
 private typealias MismatchedProcessFunction = @convention(c) () -> Int32
 
 final class ReallyMeCryptoLinkedRustCAbiTypeSafetyTests: XCTestCase {
+  func testKeyPairOutputRejectsPartialWritesBeforeTransfer() {
+    var transferred = false
+    XCTAssertThrowsError(
+      try rustKeyPair(
+        publicKeyLength: 3, secretKeyLength: 2,
+        result: { _, _ in transferred = true }
+      ) { publicBuffer, secretBuffer in
+        XCTAssertEqual(publicBuffer.count, 3)
+        XCTAssertEqual(secretBuffer.count, 2)
+        publicBuffer[0] = 1
+        secretBuffer[0] = 2
+        return ReallyMeRustCAbiStatus.invalidArgument
+      }
+    ) { error in
+      XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+    }
+    XCTAssertFalse(transferred)
+  }
+
   func testDynamicProcessorOwnsLibraryUntilCallbacksAreReleased() throws {
     guard let path = ProcessInfo.processInfo.environment["REALLYME_CRYPTO_FFI_LIBRARY_PATH"] else {
       throw XCTSkip("a runtime Rust provider is required")

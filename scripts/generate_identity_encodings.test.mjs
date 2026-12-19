@@ -10,6 +10,7 @@ import { parseContractConstantsDescriptor } from "./generate_contract_constants.
 import { curveKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { identityProviders } from "./generate_prime_agreement.mjs";
+import { latticeSuites } from "./generate_lattice_widths.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
 const descriptor = sdkDescriptor();
@@ -118,5 +119,18 @@ test("native identity providers require matching signature and agreement selecto
     const type = changed.file.flatMap(file => file.enumType ?? []).find(item => item.name === name);
     type.value.find(value => value.name === selector).name += "_UNREVIEWED";
     assert.throws(() => identityProviders(changed), /missing identity algorithm/u);
+  }
+});
+
+test("Swift seed providers require their selector and exact byte argument order", () => {
+  const changed = structuredClone(descriptor);
+  const type = changed.file.flatMap(file => file.enumType ?? []).find(item => item.name === "SignatureAlgorithm");
+  type.value = type.value.filter(value => value.name !== "SIGNATURE_ALGORITHM_ED25519");
+  assert.throws(() => latticeSuites(changed, "swift"), /missing Ed25519 signature selector/u);
+  for (const name of ["CryptoSignatureSignRequest", "CryptoKemDecapsulateRequest"]) {
+    const swapped = structuredClone(descriptor);
+    const fields = swapped.file.flatMap(file => file.messageType ?? []).find(item => item.name === name).field;
+    [fields[1].number, fields[2].number] = [fields[2].number, fields[1].number];
+    assert.throws(() => latticeSuites(swapped, "swift"), /invalid native request/u);
   }
 });
