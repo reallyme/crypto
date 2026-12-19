@@ -13,27 +13,6 @@ import {
 import { ReallyMeCryptoError } from "./errors.js";
 import { ensureByteArray } from "./validateBytes.js";
 
-/** Require one canonical prime-subgroup encoding for an Ed25519 identity. */
-export const validateEd25519PublicKeyIdentity = (publicKey: Uint8Array): void => {
-  ensureByteArray(publicKey);
-  if (publicKey.length !== ED25519_PUBLIC_KEY_LENGTH) {
-    throw new ReallyMeCryptoError("invalid-input");
-  }
-  try {
-    const point = ed25519.Point.fromBytes(publicKey, false);
-    const canonical = point.toBytes();
-    if (
-      !point.isTorsionFree() ||
-      point.isSmallOrder() ||
-      canonical.some((byte, index) => byte !== publicKey[index])
-    ) {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
-  } catch {
-    throw new ReallyMeCryptoError("invalid-input");
-  }
-};
-
 /**
  * Ed25519 signatures backed by @noble/curves — the same pinned implementation
  * the TypeScript conformance lane proves vectors against.

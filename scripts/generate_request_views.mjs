@@ -13,7 +13,7 @@ import { keyWrapFacade } from "./generate_key_wrap_views.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec1Provider } from "./generate_curve_widths.mjs";
 import { compactOperations, curveKeypairs, primeDerBindings, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
-import { formatSignatures, identityEncodings } from "./generate_identity_encodings.mjs";
+import { ed25519Identity, formatSignatures, identityEncodings } from "./generate_identity_encodings.mjs";
 import { jwkTransforms, multikeyRoutes } from "./generate_jwk_views.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { hpkeSupport, policyEnums, primitiveSelectors, rsaEnums, rsaSigningFacade, shakeBindings } from "./generate_policy_enums.mjs";
@@ -331,6 +331,7 @@ export function requestViews(document, pkg) {
       if (provider !== "secp256k1") {
         generatedFiles.set(outputRoot(provider) + "keypair.rs", seedKeypairs(document, metadata, provider));
       }
+      if (provider === "ed25519") generatedFiles.set(outputRoot(provider) + "identity.rs", ed25519Identity(document, metadata));
       generatedFiles.set(outputRoot(provider) + "encoding.rs", identityEncodings(document, metadata, provider));
     }
     for (const curve of curves) {

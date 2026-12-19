@@ -61,6 +61,11 @@ function validatedLength(value: unknown): number {
     // Detached views report zero length; validate the backing store before a
     // provider can confuse them with an intentionally empty message.
     Uint8Array.prototype.values.call(value);
+    // Shadowed metadata getters can resize a length-tracking view. Recheck
+    // the intrinsic width after the final caller-controlled property access.
+    if (lengthGetter?.call(value) !== length) {
+      throw new ReallyMeCryptoError("invalid-input");
+    }
     return length;
   } catch {
     throw new ReallyMeCryptoError("invalid-input");

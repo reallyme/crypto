@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
+import { ensureBytes } from "../dist/validateBytes.js";
 import { bindPrimeKeys } from "../dist/primeKeys.js";
 import { bindPrimeSignature } from "../dist/primeSignature.js";
 import { bindPrimeAgreement } from "../dist/primeAgreement.js";
@@ -18,6 +19,7 @@ import {
   ReallyMeDigest,
   ReallyMeEd25519,
   ReallyMeJwaConcatKdf,
+  ReallyMeJwk,
   ReallyMeP256Ecdh,
   ReallyMeP256Ecdsa,
   ReallyMeP384Ecdh,
@@ -525,5 +527,32 @@ test("verification snapshots nested errors and rejects unreviewed fields", () =>
     target.$unknown = [{ no: 999, wireType: 0, data: Uint8Array.of(1) }];
     assert.throws(() => verificationResultToProtoBytes(received), invalidInput);
     delete target.$unknown;
+  }
+});
+
+test("JWK validation never invokes caller-owned key slicing methods", () => {
+  const noncanonical = new Uint8Array(32).fill(0xff);
+  noncanonical[0] = 0xed;
+  noncanonical[31] = 0x7f;
+  let calls = 0;
+  noncanonical.subarray = () => {
+    calls += 1;
+    return Uint8Array.of(0);
+  };
+  assert.throws(() => ReallyMeJwk.toJwk("X25519", noncanonical), invalidInput);
+  assert.equal(calls, 0);
+});
+
+test("fixed-width validation rejects a resize during metadata inspection", () => {
+  for (const resized of [1, 33]) {
+    const storage = new ArrayBuffer(32, { maxByteLength: 33 });
+    const view = new Uint8Array(storage);
+    Object.defineProperty(view, "byteOffset", {
+      get() {
+        storage.resize(resized);
+        return 0;
+      },
+    });
+    assert.throws(() => ensureBytes(view, 32), invalidInput);
   }
 });

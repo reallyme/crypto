@@ -114,3 +114,21 @@ export function formatSignatures(document, target) {
   bindings.set("normalization_signatures.rs", format([...header, ...signatures]));
   return bindings;
 }
+
+// Identity validation is also used by metadata-only callers. It must
+// remain available without enabling signing or the native keypair backend.
+export function ed25519Identity(document, metadata) {
+  const operations = values(document, "PublicKeyFormatOperation");
+  if (!operations.has("VALIDATE_IDENTITY") || !values(document, "KeyAlgorithm").has("ED25519")) {
+    throw new TypeError("missing Ed25519 identity validation");
+  }
+  const {formatKey} = bufferProjections(document);
+  const read = byteReader(parseContractConstantsDescriptor(metadata).modules, "ED25519");
+  const width = read("PUBLIC_KEY_LENGTH");
+  if (width !== 32) throw new TypeError("inconsistent Ed25519 identity width");
+  return format([...header, "// selector: PublicKeyFormatOperation in reallyme/crypto/v1/native_formats.proto",
+    "const PUBLIC_KEY_LENGTH: usize = crypto_core::contract_constants::ed25519::PUBLIC_KEY_LENGTH;",
+    "const _: [(); " + width + "] = [(); PUBLIC_KEY_LENGTH];",
+    "const _: fn(" + formatKey.inputs.map(() => "&[u8]").join(", ") +
+    ") -> Result<(), CryptoError> = self::validate_public_key_identity;"]);
+}

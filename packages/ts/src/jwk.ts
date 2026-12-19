@@ -14,7 +14,7 @@ import {
   ReallyMeCodecError,
 } from "@reallyme/codec";
 import { ReallyMeCryptoError } from "./errors.js";
-import { validateEd25519PublicKeyIdentity } from "./ed25519.js";
+import { ed25519 } from "@noble/curves/ed25519.js";
 import type { ReallyMeJwkKey } from "./gen/sdk-models.js";
 import { ensureBytes } from "./validateBytes.js";
 
@@ -201,11 +201,25 @@ const canonicalJwkKey = (jwk: ReallyMeJwk): Readonly<{ key: ReallyMeJwkKey; jcs:
   }
 };
 
-const isCanonicalX25519Identity = (publicKey: Uint8Array): boolean => {
-  if (publicKey.length !== 32) {
-    return false;
+/** Require one canonical prime-subgroup encoding for an Ed25519 identity. */
+const validateEd25519PublicKeyIdentity = (publicKey: Uint8Array): void => {
+  try {
+    const point = ed25519.Point.fromBytes(publicKey, false);
+    const canonical = point.toBytes();
+    if (
+      !point.isTorsionFree() ||
+      point.isSmallOrder() ||
+      canonical.some((byte, index) => byte !== publicKey[index])
+    ) {
+      throw new ReallyMeCryptoError("invalid-input");
+    }
+  } catch {
+    throw new ReallyMeCryptoError("invalid-input");
   }
-  const highByte = publicKey[31];
+};
+
+const isCanonicalX25519Identity = (publicKey: Uint8Array): boolean => {
+  const highByte = publicKey.at(-1);
   const lowByte = publicKey[0];
   if (highByte === undefined || lowByte === undefined || highByte > 0x7f) {
     return false;
@@ -213,7 +227,7 @@ const isCanonicalX25519Identity = (publicKey: Uint8Array): boolean => {
   // RFC 7748 agreement accepts non-canonical u-coordinates. JWK identifiers
   // reject p through 2^255-1 so one field element has one encoding.
   return highByte !== 0x7f
-    || publicKey.subarray(1, 31).some((byte) => byte !== 0xff)
+    || publicKey.subarray(1, -1).some((byte) => byte !== 0xff)
     || lowByte < 0xed;
 };
 
@@ -221,9 +235,13 @@ export const jwkProvider = Object.freeze({
   canonicalJwkKey,
   withJwkBoundaryErrors,
 
-  toJwk(algorithm: ReallyMeJwkAlgorithm, publicKey: Uint8Array): ReallyMeJwk {
+  toJwk(algorithm: ReallyMeJwkAlgorithm, input: Uint8Array): ReallyMeJwk {
     const spec = jwkSpec(algorithm);
-    ensureBytes(publicKey, spec.publicKeyLength);
+    ensureBytes(input, spec.publicKeyLength);
+    // Read typed-array storage directly. Caller overrides must never influence
+    // point validation or change the bytes passed to the encoder afterwards.
+    const publicKey = new Uint8Array(spec.publicKeyLength);
+    publicKey.set(input);
     if (algorithm === "Ed25519") {
       validateEd25519PublicKeyIdentity(publicKey);
     }

@@ -13,7 +13,7 @@ import { protectedDigest } from "./generate_hash_operations.mjs";
 import { hkdfMaterial } from "./generate_hkdf_views.mjs";
 import { hpkeBackends } from "./generate_hpke_backends.mjs";
 import { hpkeProofs } from "./generate_hpke_proofs.mjs";
-import { formatSignatures, identityEncodings } from "./generate_identity_encodings.mjs";
+import { ed25519Identity, formatSignatures, identityEncodings } from "./generate_identity_encodings.mjs";
 import { ecdsaDomains } from "./generate_domain_views.mjs";
 import { identityProviders, primeSignatureBindings } from "./generate_prime_agreement.mjs";
 import { latticeSuites, slhWidths } from "./generate_lattice_widths.mjs";
@@ -408,4 +408,11 @@ test("prime group imports reject scalar export fields, optional encodings and ge
     else fields.push({...fields[0], name: "private_bytes", type: "TYPE_BYTES", typeName: undefined, number: fields.length + 1});
     assert.throws(() => nativeSignatures(changed, descriptor), /changed dispatch message|unexpected dispatch field/u);
   }
+});
+
+test("Ed25519 identity validation requires its own operation independently of assertion", () => {
+  const changed = structuredClone(descriptor);
+  const format = changed.file.flatMap(file => file.enumType ?? []).find(type => type.name === "PublicKeyFormatOperation");
+  format.value = format.value.filter(entry => entry.name !== "PUBLIC_KEY_FORMAT_OPERATION_VALIDATE_IDENTITY");
+  assert.throws(() => ed25519Identity(changed, descriptor), /missing Ed25519 identity/u);
 });
