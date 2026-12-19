@@ -50,48 +50,6 @@ impl Pbkdf2Iterations {
     }
 }
 
-/// Derived PBKDF2 output keying material.
-pub struct Pbkdf2Output {
-    bytes: Zeroizing<Vec<u8>>,
-}
-
-impl Zeroize for Pbkdf2Output {
-    fn zeroize(&mut self) {
-        self.bytes.zeroize();
-    }
-}
-
-// The inner owner already wipes the allocation on drop. Keeping this wrapper
-// free of its own `Drop` implementation permits a no-copy ownership transfer.
-impl ZeroizeOnDrop for Pbkdf2Output {}
-
-impl Pbkdf2Output {
-    #[cfg(any(feature = "native", feature = "wasm"))]
-    pub(crate) fn from_zeroizing(bytes: Zeroizing<Vec<u8>>) -> Self {
-        Self { bytes }
-    }
-
-    /// Borrows the derived bytes.
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-
-    /// Returns the derived byte length.
-    pub fn len(&self) -> usize {
-        self.bytes.len()
-    }
-
-    /// Returns whether this output is empty.
-    pub fn is_empty(&self) -> bool {
-        self.bytes.is_empty()
-    }
-
-    /// Consumes the output and returns an owned zeroizing buffer.
-    pub fn into_zeroizing(self) -> Zeroizing<Vec<u8>> {
-        self.bytes
-    }
-}
-
 impl core::fmt::Debug for Pbkdf2Output {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         write!(f, "Pbkdf2Output(len={})", self.len())

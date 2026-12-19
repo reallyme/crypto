@@ -40,7 +40,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_algorithm_views.mjs", "73813aa7285212f1f801cb6d1f7dbc4fc701393cfded86741fa90aef370fa05a"],
   ["scripts/generate_dispatch_views.mjs", "fd3ae9cd39758d3f937c989a40e111f394a2d853298c75ff91b35f2aaaa5fea3"],
   ["scripts/generate_kotlin_jwk.mjs", "f41e94e8608b1933cd1d4617cdc5f4615ca72a11a44c47d10d37acf355e76be9"],
-  ["scripts/generate_dispatch_proofs.mjs", "99204b1170315bd392087d1dc25e06de63829087675525747e30b9948f06e9d3"],
+  ["scripts/generate_dispatch_proofs.mjs", "42eaa31ac4264ec89fba31b48fd1c22a6aa29e1bf388ec9723aaec28307bfc6e"],
   ["scripts/generate_jwk_profiles.mjs", "aa4b2a94bde222649ab5076e1257e5fa4e1805bbf6d85f67fd81fde17ac37978"],
   ["scripts/generate_sdk_algorithms.mjs", "2e7f1ca667953eb8103e00081028c20c8f600bdaaeb06911bdbcb335b3ea6db4"],
   ["scripts/generate_wasm_declarations.mjs", "4bd0177b8b7ada4a4ef1ce4870e5c43365d35d2150ea1fb4c293685c97befe53"],

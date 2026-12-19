@@ -36,6 +36,33 @@ impl Pbkdf2Password {
         Ok(&self.bytes)
     }
 }
+/// Wipe-owned derived key material.
+#[derive(Zeroize, ZeroizeOnDrop)]
+pub struct Pbkdf2Output {
+    bytes: Zeroizing<Vec<u8>>,
+}
+impl Pbkdf2Output {
+    /// Borrows the derived key bytes.
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+    /// Length of the derived key in bytes.
+    pub fn len(&self) -> usize {
+        self.bytes.len()
+    }
+    /// Whether the output is empty.
+    pub fn is_empty(&self) -> bool {
+        self.bytes.is_empty()
+    }
+    #[cfg(any(feature = "native", feature = "wasm"))]
+    pub(crate) fn from_zeroizing(bytes: Zeroizing<Vec<u8>>) -> Self {
+        Self { bytes }
+    }
+    /// Transfers the clearing allocation without copying key bytes.
+    pub fn into_zeroizing(mut self) -> Zeroizing<Vec<u8>> {
+        core::mem::take(&mut self.bytes)
+    }
+}
 /// Clearing owner for the PBKDF2 salt.
 #[derive(Zeroize, ZeroizeOnDrop)]
 pub struct Pbkdf2Salt {

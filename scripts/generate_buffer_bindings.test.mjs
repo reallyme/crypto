@@ -28,7 +28,7 @@ import { digestBindings, providerCatalog, sdkViews } from "./generate_sdk_views.
 import { keyWrapBindings } from "./generate_key_wrap_views.mjs";
 import { nativeSignatures, responseSignatures, swiftBufferBindings, swiftSymbolRegistry } from "./generate_transport_bindings.mjs";
 import { kotlinFixedSignatures } from "./generate_kotlin_facade.mjs";
-import { operationProofs } from "./generate_dispatch_proofs.mjs";
+import { boundedInputs, operationProofs } from "./generate_dispatch_proofs.mjs";
 import { bufferProjections, nativeBufferBindings } from "./generate_buffer_bindings.mjs";
 
 const cwd = new URL("../", import.meta.url);
@@ -729,5 +729,17 @@ test("provider catalog rejects missing, ambiguous and unsafe registrations", () 
     const file = fixture.file.find(item => item.name.endsWith("/providers.proto"));
     change(file.enumType.find(type => type.name === "SdkProvider").value);
     assert.throws(() => providerCatalog(fixture, "swift"), /invalid SDK provider registration/u);
+  }
+});
+
+test("variable-width derived keys require guarded byte fields and transfer ownership", () => {
+  for (const [target, result] of [["pbkdf2", "CryptoKdfDeriveKeyResult"], ["kmac", "CryptoKmac256DeriveResult"]]) {
+    const source = boundedInputs(document, target);
+    assert.match(source, /Output \{\s+bytes: Zeroizing<Vec<u8>>/u);
+    assert.match(source, /core::mem::take/u);
+    const changed = structuredClone(document);
+    const message = changed.file.flatMap(file => file.messageType ?? []).find(type => type.name === result);
+    message.field.find(field => field.name === "derived_key").type = "TYPE_STRING";
+    assert.throws(() => boundedInputs(changed, target), /changed dispatch message/u);
   }
 });

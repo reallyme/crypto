@@ -35,35 +35,6 @@ pub use crypto_core::contract_constants::kmac::KMAC256_MAX_OUTPUT_LENGTH;
 
 include!("gen/inputs.rs");
 
-/// Output from KMAC256 key derivation.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct Kmac256Output {
-    bytes: Zeroizing<Vec<u8>>,
-}
-
-impl From<Kmac256Output> for Zeroizing<Vec<u8>> {
-    fn from(mut output: Kmac256Output) -> Self {
-        core::mem::take(&mut output.bytes)
-    }
-}
-
-impl Kmac256Output {
-    /// Borrows the derived key bytes.
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-
-    /// Returns the derived-key length in bytes.
-    pub fn len(&self) -> usize {
-        self.bytes.len()
-    }
-
-    /// Returns whether the output is empty.
-    pub fn is_empty(&self) -> bool {
-        self.bytes.is_empty()
-    }
-}
-
 /// Derives `output_length` bytes with KMAC256.
 ///
 /// `context` is the SP 800-185 KMAC input string `X`; `customization` is the

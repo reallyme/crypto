@@ -50,7 +50,7 @@ function binding(name, request, output, alias) {
 
 function owned(field) {
   if (field.name === "public_key_multikey") return "String";
-  return ["secret_key", "shared_secret", "plaintext"].includes(field.name) ? "Zeroizing<Vec<u8>>" : "Vec<u8>";
+  return ["secret_key", "shared_secret", "plaintext", "derived_key"].includes(field.name) ? "Zeroizing<Vec<u8>>" : "Vec<u8>";
 }
 
 export function dispatchProofs(document) {
@@ -291,13 +291,37 @@ export function boundedInputs(document, target) {
       "pub(crate) fn checked_bytes(&self) -> Result<&[u8], CryptoError> {",
       "Self::validate(&self.bytes)?; Ok(&self.bytes) } }");
   }
+  // Both variable-width KDF results transfer the allocation, even though
+  // their Rust conversion APIs differ. Never generate an unguarded owner.
+  function derivedOutput(result, type, transfer) {
+    const [, key] = read(result, "algorithm:AlgorithmIdentifier derived_key");
+    const storage = owned(key);
+    if (storage !== "Zeroizing<Vec<u8>>") throw new TypeError("unguarded derived key");
+    lines.push("/// Wipe-owned derived key material.",
+      "#[derive(Zeroize, ZeroizeOnDrop)]", "pub struct " + type + " { bytes: " + storage + " }",
+      "impl " + type + " {",
+      "/// Borrows the derived key bytes.", "pub fn as_bytes(&self) -> &[u8] { &self.bytes }",
+      "/// Length of the derived key in bytes.", "pub fn len(&self) -> usize { self.bytes.len() }",
+      "/// Whether the output is empty.", "pub fn is_empty(&self) -> bool { self.bytes.is_empty() }");
+    if (transfer === "method") {
+      lines.push('#[cfg(any(feature = "native", feature = "wasm"))]',
+        "pub(crate) fn from_zeroizing(bytes: " + storage + ") -> Self { Self { bytes } }",
+        "/// Transfers the clearing allocation without copying key bytes.",
+        "pub fn into_zeroizing(mut self) -> " + storage + " { core::mem::take(&mut self.bytes) } }");
+    } else {
+      lines.push("}", "impl From<" + type + "> for " + storage + " {",
+        "fn from(mut output: " + type + ") -> Self { core::mem::take(&mut output.bytes) } }");
+    }
+  }
   if (target === "pbkdf2") {
     const request = read("Pbkdf2StandardsDeriveRequest",
       "prf:Pbkdf2PrfIdentifier password salt iterations:TYPE_UINT32 output_length:TYPE_UINT32");
     owner(request[1], "Pbkdf2Password", "PBKDF2", "PASSWORD", ", _prf: Pbkdf2Prf");
+    derivedOutput("KdfDeriveKeyResult", "Pbkdf2Output", "method");
     owner(request[2], "Pbkdf2Salt", "PBKDF2", "SALT", ", _prf: Pbkdf2Prf");
   } else if (target === "kmac") {
     const request = read("Kmac256DeriveRequest", "algorithm:AlgorithmIdentifier key context customization output_length:TYPE_UINT32");
+    derivedOutput("Kmac256DeriveResult", "Kmac256Output", "from");
     owner(request[1], "Kmac256Key", "KMAC256", "PASSWORD");
   } else if (target === "hmac") {
     read("MacVerifyRequest", "algorithm:AlgorithmIdentifier tag key message");
