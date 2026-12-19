@@ -17,6 +17,14 @@ message ProviderRegistration {
   // Android adds these providers to the shared Kotlin package.
   bool android = 4;
   bool typescript = 5;
+  // Only providers loaded by the Swift host have linkage diagnostics.
+  repeated SwiftProviderDiagnostic swift_diagnostics = 6;
+}
+
+enum SwiftProviderDiagnostic {
+  SWIFT_PROVIDER_DIAGNOSTIC_UNSPECIFIED = 0;
+  SWIFT_PROVIDER_DIAGNOSTIC_BUNDLED_PROVIDER_NOT_LINKED = 1;
+  SWIFT_PROVIDER_DIAGNOSTIC_BUNDLED_PROVIDER_LOAD_FAILED = 2;
 }
 
 extend google.protobuf.EnumValueOptions {
@@ -80,6 +88,8 @@ enum SdkProvider {
 
   SDK_PROVIDER_RUST_C_ABI = 500 [(registration) = {
     label: "ReallyMe Rust C ABI"
+    swift_diagnostics: SWIFT_PROVIDER_DIAGNOSTIC_BUNDLED_PROVIDER_NOT_LINKED
+    swift_diagnostics: SWIFT_PROVIDER_DIAGNOSTIC_BUNDLED_PROVIDER_LOAD_FAILED
     swift: true
     kotlin: true
   }];

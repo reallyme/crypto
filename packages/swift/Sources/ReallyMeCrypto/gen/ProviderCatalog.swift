@@ -17,3 +17,35 @@ public enum ReallyMeCryptoProvider: String, CaseIterable, Sendable {
 public enum ReallyMeCryptoProviderCatalog {
   public static let compiledProviders: [ReallyMeCryptoProvider] = ReallyMeCryptoProvider.allCases
 }
+
+public enum ReallyMeRustCAbiProviderDiagnostic: Equatable, Sendable {
+  case bundledProviderNotLinked
+  case bundledProviderLoadFailed
+}
+
+/// An explicitly unconfigured provider, a loaded library, or a load failure.
+public struct ReallyMeCryptoProviders: Sendable {
+  public let rustCAbiLibrary: ReallyMeRustCAbiLibrary?
+  public let rustCAbiDiagnostic: ReallyMeRustCAbiProviderDiagnostic?
+
+  public init(rustCAbiLibrary: ReallyMeRustCAbiLibrary? = nil) {
+    self.rustCAbiLibrary = rustCAbiLibrary
+    self.rustCAbiDiagnostic = nil
+  }
+
+  public init(rustCAbiDiagnostic: ReallyMeRustCAbiProviderDiagnostic) {
+    self.rustCAbiLibrary = nil
+    self.rustCAbiDiagnostic = rustCAbiDiagnostic
+  }
+
+  public static var `default`: ReallyMeCryptoProviders { resolveBundledProvider() }
+}
+
+/// Routes operations through the providers selected for this instance.
+public struct ReallyMeCrypto: Sendable {
+  public let providers: ReallyMeCryptoProviders
+
+  public init(providers: ReallyMeCryptoProviders = .default) {
+    self.providers = providers
+  }
+}

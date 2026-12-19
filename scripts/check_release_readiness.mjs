@@ -1301,9 +1301,9 @@ assertContains(
   "packages/swift/Tests/ReallyMeCryptoTests/ReallyMeCryptoLinkedRustCAbiTypeSafetyTests.swift",
   "testDynamicProcessorOwnsLibraryUntilCallbacksAreReleased",
 );
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "public struct ReallyMeCryptoProviders");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "public enum ReallyMeRustCAbiProviderDiagnostic");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "rustCAbiDiagnostic");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/ProviderCatalog.swift", "public struct ReallyMeCryptoProviders");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/ProviderCatalog.swift", "public enum ReallyMeRustCAbiProviderDiagnostic");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/ProviderCatalog.swift", "rustCAbiDiagnostic");
 assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "bundledProviderNotLinked");
 assertNotContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift", "ReallyMeKemKeyPair: Equatable");
 assertNotContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift", "ReallyMeKeyAgreementKeyPair: Equatable");
@@ -1330,7 +1330,7 @@ assertNotContains(
   "ReallyMeHpkeSealedMessageProtoValue: Equatable",
 );
 assertContains(
-  "packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift",
+  "packages/swift/Sources/ReallyMeCrypto/gen/ProviderCatalog.swift",
   "public init(providers: ReallyMeCryptoProviders = .default)",
 );
 assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "ReallyMeRustCAbiLibrary.bundledProvider()");

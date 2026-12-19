@@ -26,6 +26,7 @@ import { kdfOperations, kmacProvider } from "./generate_kdf_operations.mjs";
 import { sdkErrorViews } from "./generate_sdk_errors.mjs";
 import { sha2Providers } from "./generate_typescript_facade.mjs";
 import { rustStatus, swiftStatus } from "./generate_sdk_widths.mjs";
+import { providerCatalog } from "./generate_sdk_views.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
 const descriptor = sdkDescriptor();
@@ -491,5 +492,21 @@ test("native error adapters require one exact failure mapping per transport stat
     for (const lane of ["kotlin", "swift"]) {
       assert.throws(() => sdkErrorViews(descriptor, metadata, lane), /native error mapping/u);
     }
+  }
+});
+
+test("Swift provider diagnostics require exclusive ownership and exhaustive registration", () => {
+  const key = "[reallyme.crypto.sdk.v1.registration]";
+  for (const mutate of [
+    item => { item.swift = false; },
+    item => { item.swiftDiagnostics.pop(); },
+    item => { item.swiftDiagnostics.push(item.swiftDiagnostics[0]); },
+    (item, other) => { other.swiftDiagnostics = item.swiftDiagnostics; },
+  ]) {
+    const drift = structuredClone(descriptor);
+    const providers = drift.file.flatMap(file => file.enumType ?? []).find(type => type.name === "SdkProvider").value;
+    const owner = providers.find(entry => entry.name === "SDK_PROVIDER_RUST_C_ABI");
+    mutate(owner.options[key], providers[1].options[key]);
+    assert.throws(() => providerCatalog(drift, "swift"), /Swift diagnostic/u);
   }
 });

@@ -287,6 +287,47 @@ export function digestBindings(document, metadata, lane) {
 
 // The manifest independently checks these display labels against real routes.
 // Keep provider names safe for literal emission in all four target languages.
+// A live library and a failed load are mutually exclusive. Only the host
+// resolves the library. The catalog determines which provider can report faults.
+function swiftProviderContext(file, values, key) {
+  const owners = values.filter(entry => entry.options?.[key]?.swiftDiagnostics?.length);
+  const owner = owners[0];
+  const prefix = "SWIFT_PROVIDER_DIAGNOSTIC_";
+  const diagnostics = file.enumType.find(type => type.name === "SwiftProviderDiagnostic")?.value;
+  if (owners.length !== 1 || owner.name !== "SDK_PROVIDER_RUST_C_ABI" || !owner.options[key].swift ||
+      diagnostics?.[0]?.name !== prefix + "UNSPECIFIED" || diagnostics[0].number !== 0) {
+    throw new TypeError("invalid Swift diagnostic owner");
+  }
+  const cases = new Set(diagnostics.slice(1).map(entry => entry.name));
+  const names = owner.options[key].swiftDiagnostics.map(name => {
+    if (!name.startsWith(prefix) || !cases.delete(name)) throw new TypeError("invalid Swift diagnostic");
+    return swiftCase(name.slice(prefix.length));
+  });
+  if (cases.size || new Set(names).size !== names.length) throw new TypeError("incomplete Swift diagnostics");
+  const property = swiftCase(owner.name.slice("SDK_PROVIDER_".length));
+  const type = "ReallyMe" + property[0].toUpperCase() + property.slice(1);
+  return [
+    "public enum " + type + "ProviderDiagnostic: Equatable, Sendable {",
+    ...names.map(name => "  case " + name), "}", "",
+    "/// An explicitly unconfigured provider, a loaded library, or a load failure.",
+    "public struct ReallyMeCryptoProviders: Sendable {",
+    "  public let " + property + "Library: " + type + "Library?",
+    "  public let " + property + "Diagnostic: " + type + "ProviderDiagnostic?", "",
+    "  public init(" + property + "Library: " + type + "Library? = nil) {",
+    "    self." + property + "Library = " + property + "Library",
+    "    self." + property + "Diagnostic = nil", "  }", "",
+    "  public init(" + property + "Diagnostic: " + type + "ProviderDiagnostic) {",
+    "    self." + property + "Library = nil",
+    "    self." + property + "Diagnostic = " + property + "Diagnostic", "  }", "",
+    "  public static var `default`: ReallyMeCryptoProviders { resolveBundledProvider() }", "}", "",
+    "/// Routes operations through the providers selected for this instance.",
+    "public struct ReallyMeCrypto: Sendable {",
+    "  public let providers: ReallyMeCryptoProviders", "",
+    "  public init(providers: ReallyMeCryptoProviders = .default) {",
+    "    self.providers = providers", "  }", "}", "",
+  ];
+}
+
 export function providerCatalog(metadata, lane) {
   const path = "reallyme/crypto/sdk/v1/providers.proto";
   const file = metadata.file.find(item => item.name === path);
@@ -331,6 +372,7 @@ export function providerCatalog(metadata, lane) {
       ...entries.map(([member, value]) => '  case ' + member + ' = "' + value + '"'), "}", "",
       "public enum ReallyMeCryptoProviderCatalog {",
       "  public static let compiledProviders: [ReallyMeCryptoProvider] = ReallyMeCryptoProvider.allCases", "}", "");
+    lines.push(...swiftProviderContext(file, values, key));
     return ["ProviderCatalog.swift", lines.join("\n")];
   }
   const android = lane === "android";

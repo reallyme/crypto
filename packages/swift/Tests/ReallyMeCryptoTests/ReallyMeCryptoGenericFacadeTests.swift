@@ -56,6 +56,15 @@ extension ReallyMeCryptoTests {
     )
   }
 
+  func testExplicitProviderStatesKeepDiagnosticsSeparateFromLoadedLibraries() {
+    let disabled = ReallyMeCryptoProviders()
+    XCTAssertNil(disabled.rustCAbiLibrary)
+    XCTAssertNil(disabled.rustCAbiDiagnostic)
+    let failed = ReallyMeCryptoProviders(rustCAbiDiagnostic: .bundledProviderLoadFailed)
+    XCTAssertNil(failed.rustCAbiLibrary)
+    XCTAssertEqual(failed.rustCAbiDiagnostic, .bundledProviderLoadFailed)
+  }
+
   func testDefaultProviderReportsBundledRustCAbiState() {
     let providers = ReallyMeCryptoProviders.default
 
