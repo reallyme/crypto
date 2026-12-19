@@ -1369,6 +1369,7 @@ test("explicit crypto provider facade exercises representative WASM-backed famil
 });
 
 test("provider catalog is explicit", () => {
+  assert.equal(Object.isFrozen(compiledProviders), true);
   assert.deepEqual(
     [...compiledProviders],
     ["@noble/curves", "@noble/hashes", "ReallyMe Rust WASM"],

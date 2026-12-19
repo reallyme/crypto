@@ -1,0 +1,90 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.crypto.sdk.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// Compiled providers are package capabilities. Actual device support and
+// algorithm routing still require runtime admission by the selected backend.
+message ProviderRegistration {
+  string label = 1;
+  bool swift = 2;
+  bool kotlin = 3;
+  // Android adds these providers to the shared Kotlin package.
+  bool android = 4;
+  bool typescript = 5;
+}
+
+extend google.protobuf.EnumValueOptions {
+  optional ProviderRegistration registration = 51019;
+}
+
+// Declaration order determines the stable display order within each SDK.
+enum SdkProvider {
+  SDK_PROVIDER_UNSPECIFIED = 0;
+  SDK_PROVIDER_CRYPTO_KIT = 100 [(registration) = {
+    label: "CryptoKit"
+    swift: true
+  }];
+  SDK_PROVIDER_SECURE_ENCLAVE_KEYCHAIN = 110 [(registration) = {
+    label: "Secure Enclave/Keychain"
+    swift: true
+  }];
+  SDK_PROVIDER_C_SECP256K1 = 120 [(registration) = {
+    label: "CSecp256k1"
+    swift: true
+  }];
+  SDK_PROVIDER_DIGEST = 130 [(registration) = {
+    label: "Digest"
+    swift: true
+  }];
+
+  SDK_PROVIDER_KOTLIN_JDK_STDLIB = 200 [(registration) = {
+    label: "Kotlin/JDK stdlib"
+    kotlin: true
+  }];
+  SDK_PROVIDER_JCA_JCE = 210 [(registration) = {
+    label: "JCA/JCE"
+    kotlin: true
+  }];
+  SDK_PROVIDER_BOUNCY_CASTLE = 220 [(registration) = {
+    label: "BouncyCastle"
+    kotlin: true
+  }];
+  SDK_PROVIDER_LIBSECP256K1 = 230 [(registration) = {
+    label: "Bitcoin Core libsecp256k1"
+    kotlin: true
+  }];
+
+  SDK_PROVIDER_ANDROID_KEYSTORE = 300 [(registration) = {
+    label: "Android Keystore"
+    android: true
+  }];
+  SDK_PROVIDER_STRONGBOX = 310 [(registration) = {
+    label: "StrongBox"
+    android: true
+  }];
+
+  SDK_PROVIDER_NOBLE_CURVES = 400 [(registration) = {
+    label: "@noble/curves"
+    typescript: true
+  }];
+  SDK_PROVIDER_NOBLE_HASHES = 410 [(registration) = {
+    label: "@noble/hashes"
+    typescript: true
+  }];
+
+  SDK_PROVIDER_RUST_C_ABI = 500 [(registration) = {
+    label: "ReallyMe Rust C ABI"
+    swift: true
+    kotlin: true
+  }];
+  SDK_PROVIDER_RUST_WASM = 510 [(registration) = {
+    label: "ReallyMe Rust WASM"
+    typescript: true
+  }];
+}

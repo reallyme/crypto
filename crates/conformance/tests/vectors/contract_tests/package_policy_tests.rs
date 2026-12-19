@@ -277,10 +277,10 @@ fn sdk_readmes_document_required_provider_initialization() -> Result<(), VectorT
 
 #[test]
 fn provider_catalogs_name_explicit_provider_sets() -> Result<(), VectorTestError> {
-    let swift = read_repo_file("packages/swift/Sources/ReallyMeCrypto/ProviderCatalog.swift")?;
+    let swift = read_repo_file("packages/swift/Sources/ReallyMeCrypto/gen/ProviderCatalog.swift")?;
     let kotlin =
-        read_repo_file("packages/kotlin/src/main/kotlin/me/really/crypto/ProviderCatalog.kt")?;
-    let ts = read_repo_file("packages/ts/src/providerCatalog.ts")?;
+        read_repo_file("packages/kotlin/src/main/kotlin/me/really/crypto/gen/ProviderCatalog.kt")?;
+    let ts = read_repo_file("packages/ts/src/gen/providerCatalog.ts")?;
 
     // Post-quantum on Swift routes through the ReallyMe Rust C ABI per
     // provider_manifest.json, so no Swift-native PQ package (SwiftKyber/

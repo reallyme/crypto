@@ -176,16 +176,17 @@ fn every_manifest_algorithm_has_required_lanes_and_explicit_fallback() {
 fn manifest_providers_are_present_in_package_catalogs() {
     let root = workspace_root();
     let manifest = load_manifest(&root);
-    let swift_catalog =
-        quoted_strings(&root.join("packages/swift/Sources/ReallyMeCrypto/ProviderCatalog.swift"));
+    let swift_catalog = quoted_strings(
+        &root.join("packages/swift/Sources/ReallyMeCrypto/gen/ProviderCatalog.swift"),
+    );
     let kotlin_catalog = quoted_strings(
-        &root.join("packages/kotlin/src/main/kotlin/me/really/crypto/ProviderCatalog.kt"),
+        &root.join("packages/kotlin/src/main/kotlin/me/really/crypto/gen/ProviderCatalog.kt"),
     );
     let mut kotlin_android_catalog = kotlin_catalog.clone();
     kotlin_android_catalog.extend(quoted_strings(&root.join(
-        "packages/kotlin-android/src/main/kotlin/me/really/crypto/AndroidProviderCatalog.kt",
+        "packages/kotlin-android/src/main/kotlin/me/really/crypto/gen/AndroidProviderCatalog.kt",
     )));
-    let typescript_catalog = quoted_strings(&root.join("packages/ts/src/providerCatalog.ts"));
+    let typescript_catalog = quoted_strings(&root.join("packages/ts/src/gen/providerCatalog.ts"));
 
     for algorithm in resolved_algorithms(&manifest) {
         let lanes = algorithm

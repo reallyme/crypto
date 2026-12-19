@@ -24,7 +24,7 @@ import { concatSdk, kmacSdk } from "./generate_concat_views.mjs";
 import { kdfOperations } from "./generate_kdf_operations.mjs";
 import { hkdfMaterial } from "./generate_hkdf_views.mjs";
 import { p256Containers, primeAgreementBindings, primeSignatureBindings } from "./generate_prime_agreement.mjs";
-import { digestBindings, sdkViews } from "./generate_sdk_views.mjs";
+import { digestBindings, providerCatalog, sdkViews } from "./generate_sdk_views.mjs";
 import { keyWrapBindings } from "./generate_key_wrap_views.mjs";
 import { nativeSignatures, responseSignatures, swiftBufferBindings, swiftSymbolRegistry } from "./generate_transport_bindings.mjs";
 import { kotlinFixedSignatures } from "./generate_kotlin_facade.mjs";
@@ -703,4 +703,21 @@ test("Argon2id SDK bindings reject unknown profiles and swapped secret and salt 
   const salt = request.field.find(field => field.name === "salt");
   [secret.name, salt.name] = [salt.name, secret.name];
   assert.throws(() => typescriptArgon(swapped), /incompatible native message/u);
+});
+
+test("provider catalog rejects missing, ambiguous and unsafe registrations", () => {
+  const key = "[reallyme.crypto.sdk.v1.registration]";
+  for (const change of [
+    values => { delete values[1].options[key]; },
+    values => { values[1].options[key].label = values[2].options[key].label; },
+    values => { values[1].options[key].label = 'bad"label'; },
+    values => { values[1].options[key].swift = false; },
+    values => { values[1].options[key].android = values[1].options[key].kotlin = true; },
+    values => { values[1].number = values[2].number; },
+  ]) {
+    const fixture = structuredClone(document);
+    const file = fixture.file.find(item => item.name.endsWith("/providers.proto"));
+    change(file.enumType.find(type => type.name === "SdkProvider").value);
+    assert.throws(() => providerCatalog(fixture, "swift"), /invalid SDK provider registration/u);
+  }
 });

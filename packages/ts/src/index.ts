@@ -42,8 +42,8 @@ export {
 export { ReallyMeMlDsa } from "./gen/latticeApi.js";
 export { ReallyMeSlhDsa } from "./gen/latticeApi.js";
 export { SLH_DSA_SHA2_128S_KEYGEN_SEED_LENGTH, SLH_DSA_SHA2_128S_PUBLIC_KEY_LENGTH, SLH_DSA_SHA2_128S_SECRET_KEY_LENGTH, SLH_DSA_SHA2_128S_SIGNATURE_LENGTH, } from "./gen/slhDsaParameters.js";
-export { compiledProviders, REALLYME_CRYPTO_PROVIDERS } from "./providerCatalog.js";
-export type { ReallyMeCryptoProvider } from "./providerCatalog.js";
+export { compiledProviders, REALLYME_CRYPTO_PROVIDERS } from "./gen/providerCatalog.js";
+export type { ReallyMeCryptoProvider } from "./gen/providerCatalog.js";
 export { createReallyMeCrypto, ReallyMeCrypto } from "./cryptoFacade.js";
 export type { ReallyMeCryptoProviders, ReallyMeHpkeSealedMessage, ReallyMeKeyAgreementKeyPair, ReallyMeKemEncapsulation, ReallyMeKemKeyPair, ReallyMeSignatureKeyPair, } from "./cryptoFacade.js";
 export { ReallyMeDigest } from "./gen/digest.js";

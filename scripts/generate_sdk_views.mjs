@@ -5,6 +5,7 @@
 import { swiftSymbolRegistry, transportBindings } from "./generate_transport_bindings.mjs";
 import { bundledWasmBindings, wasmDeclarations, wasmProviderBindings } from "./generate_wasm_declarations.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
+import { swiftCase } from "./generate_native_adapters.mjs";
 import { label } from "./generate_algorithm_views.mjs";
 import { sdkOperations } from "./generate_sdk_operations.mjs";
 import { byteReader, kotlinStatus, pbkdf2Limits, primitiveWidths, swiftStatus } from "./generate_sdk_widths.mjs";
@@ -40,6 +41,8 @@ export function sdkViews(document, lane) {
   const metadata = sdkDescriptor();
   const banner = header.slice(0, 4).join("\n") + "\n";
   const files = new Map(algorithmSources(document, metadata, lane));
+  const [catalog, source] = providerCatalog(metadata, lane);
+  files.set(catalog, source);
   const options = metadata.file.find(file => file.name === "reallyme/crypto/sdk/v1/selectors.proto").options;
   if (lane === "kotlin") {
     files.set("PostQuantum.kt", kotlinPostQuantum(document));
@@ -263,4 +266,63 @@ export function digestBindings(document, metadata, lane) {
       '    case "' + label(key) + '": return ReallyMeDigest.' + method + "(bytes);"),
     '    default: throw new ReallyMeCryptoError("unsupported-algorithm");', "  }", "};", "");
   return ["digest.ts", out.join("\n")];
+}
+
+// The manifest independently checks these display labels against real routes.
+// Keep provider names safe for literal emission in all four target languages.
+export function providerCatalog(metadata, lane) {
+  const path = "reallyme/crypto/sdk/v1/providers.proto";
+  const file = metadata.file.find(item => item.name === path);
+  const values = file?.enumType?.find(item => item.name === "SdkProvider")?.value;
+  const key = "[reallyme.crypto.sdk.v1.registration]";
+  if (values?.[0]?.name !== "SDK_PROVIDER_UNSPECIFIED" || values[0].number !== 0 || values[0].options?.[key]) {
+    throw new TypeError("invalid provider sentinel");
+  }
+  const labels = new Set(), numbers = new Set(), names = new Set();
+  const entries = [];
+  for (const {name, number, options} of values.slice(1)) {
+    const item = options?.[key];
+    if (!/^SDK_PROVIDER_[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u.test(name) ||
+        !Number.isInteger(number) || number <= 0 || numbers.has(number) ||
+        typeof item?.label !== "string" || !/^[@A-Za-z0-9][A-Za-z0-9 /-]*$/u.test(item.label) ||
+        labels.has(item.label) || (item.android && item.kotlin) ||
+        ![item.swift, item.kotlin, item.android, item.typescript].includes(true)) {
+      throw new TypeError("invalid SDK provider registration");
+    }
+    numbers.add(number);
+    labels.add(item.label);
+    if (item[lane] !== true) continue;
+    const id = name.slice("SDK_PROVIDER_".length);
+    const member = lane === "swift" ? swiftCase(id) : id;
+    if (names.has(member)) throw new TypeError("duplicate SDK provider name");
+    names.add(member);
+    entries.push([member, item.label]);
+  }
+  if (!entries.length) throw new TypeError("empty SDK provider catalog");
+  const lines = [...header.slice(0, -1), "// source: " + path, ""];
+  if (lane === "typescript") {
+    lines.push("/** Providers compiled into the TypeScript package. */",
+      "export const REALLYME_CRYPTO_PROVIDERS = Object.freeze([",
+      ...entries.map(([, value]) => '  "' + value + '",'), "] as const);", "",
+      "export type ReallyMeCryptoProvider = (typeof REALLYME_CRYPTO_PROVIDERS)[number];",
+      "export const compiledProviders: readonly ReallyMeCryptoProvider[] = REALLYME_CRYPTO_PROVIDERS;", "");
+    return ["providerCatalog.ts", lines.join("\n")];
+  }
+  if (lane === "swift") {
+    lines.push("/// Providers compiled into the Swift package.",
+      "public enum ReallyMeCryptoProvider: String, CaseIterable, Sendable {",
+      ...entries.map(([member, value]) => '  case ' + member + ' = "' + value + '"'), "}", "",
+      "public enum ReallyMeCryptoProviderCatalog {",
+      "  public static let compiledProviders: [ReallyMeCryptoProvider] = ReallyMeCryptoProvider.allCases", "}", "");
+    return ["ProviderCatalog.swift", lines.join("\n")];
+  }
+  const android = lane === "android";
+  const type = android ? "ReallyMeAndroidCryptoProvider" : "ReallyMeCryptoProvider";
+  const property = android ? "compiledHardwareProviders" : "compiledProviders";
+  lines.push("package me.really.crypto", "",
+    "public enum class " + type + "(public val providerName: String) {",
+    ...entries.map(([member, value]) => '    ' + member + '("' + value + '"),'), "}", "",
+    "public object " + type + "Catalog {",
+    "    public val " + property + ": List<" + type + "> = " + type + ".entries", "}", "");
+  return [android ? "AndroidProviderCatalog.kt" : "ProviderCatalog.kt", lines.join("\n")];
 }

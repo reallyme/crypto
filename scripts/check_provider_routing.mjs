@@ -27,13 +27,13 @@ const allowedFallbacks = new Set([
 ]);
 
 const laneCatalogPaths = {
-  swift: ["packages/swift/Sources/ReallyMeCrypto/ProviderCatalog.swift"],
-  kotlin_jvm: ["packages/kotlin/src/main/kotlin/me/really/crypto/ProviderCatalog.kt"],
+  swift: ["packages/swift/Sources/ReallyMeCrypto/gen/ProviderCatalog.swift"],
+  kotlin_jvm: ["packages/kotlin/src/main/kotlin/me/really/crypto/gen/ProviderCatalog.kt"],
   kotlin_android: [
-    "packages/kotlin/src/main/kotlin/me/really/crypto/ProviderCatalog.kt",
-    "packages/kotlin-android/src/main/kotlin/me/really/crypto/AndroidProviderCatalog.kt",
+    "packages/kotlin/src/main/kotlin/me/really/crypto/gen/ProviderCatalog.kt",
+    "packages/kotlin-android/src/main/kotlin/me/really/crypto/gen/AndroidProviderCatalog.kt",
   ],
-  typescript_wasm: ["packages/ts/src/providerCatalog.ts"],
+  typescript_wasm: ["packages/ts/src/gen/providerCatalog.ts"],
 };
 
 const laneAlgorithmPaths = {
