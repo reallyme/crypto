@@ -814,8 +814,12 @@ export const assertMacSemanticOwnership = ({
   }
 
   const typeScriptHmac = readText("packages/ts/src/hmac.ts");
-  if (!typeScriptHmac.includes("expectedTag.fill(0)")) {
-    fail("MAC TypeScript HMAC verification must clear its temporary expected tag");
+  const cleanups = typeScriptHmac.replace(/^[ \t]*\/\/.*$/gmu, "").matchAll(
+    /finally\s*\{\s*bestEffortClear\((expectedTag|supplied)\);\s*\}/gu,
+  );
+  const cleared = new Set(Array.from(cleanups, (match) => match[1]));
+  for (const name of ["expectedTag", "supplied"]) {
+    if (!cleared.has(name)) fail(`MAC TypeScript HMAC verification must clear ${name} in finally`);
   }
 
   const swiftHmac = readText("packages/swift/Sources/ReallyMeCrypto/Hmac.swift");
@@ -1293,7 +1297,9 @@ export const assertSignatureSemanticOwnership = ({
   const primeKeys = readText("packages/ts/src/primeKeys.ts");
   if (!/^export const ED25519_SECRET_KEY_LENGTH = 32;$/mu.test(widths) ||
       !seedImport.test(tsEd25519) ||
-      !/\n  sign\([^}]*if\s*\(secretKey\.length !== ED25519_SECRET_KEY_LENGTH\)\s*\{\s*throw new ReallyMeCryptoError\("invalid-input"\);/u.test(tsEd25519) ||
+      !tsEd25519.includes('import { ensureByteArray, ensureBytes } from "./validateBytes.js";') ||
+      !/\n  sign\(message, secretKey\) \{\s*ensureByteArray\(message\);\s*ensureBytes\(secretKey, ED25519_SECRET_KEY_LENGTH\);/u.test(tsEd25519) ||
+      !/export const ensureBytes = [^{]+\{\s*if \(validatedLength\(value\) !== expectedLength\) \{\s*throw new ReallyMeCryptoError\("invalid-input"\);/u.test(readText("packages/ts/src/validateBytes.ts")) ||
       !identities.includes('import { ED25519_SECRET_KEY_LENGTH, ED25519_PUBLIC_KEY_LENGTH } from "./curveWidths.js";') ||
       !identities.includes("const ed25519Keys = bindPrimeKeys(ed25519, {\n  secret: ED25519_SECRET_KEY_LENGTH,") ||
       !/export const ReallyMeEd25519:[^}]*derivePublicKey: ed25519Keys\.derivePublicKey,/u.test(identities) ||

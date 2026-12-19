@@ -84,7 +84,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],
   ["scripts/native_buffa_readiness.mjs", "e658cd0418bd8400ea8ebdc23a0c97ee4f28f3cb2e4406fdc7ada84201e3f164"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
-  ["scripts/crypto_operation_route_readiness.mjs", "d62af047d0e74c9e710ecc8c054338ff8d7287f0339690f52da59fd409aebf89"],
+  ["scripts/crypto_operation_route_readiness.mjs", "d1dca8a6652babc08d2914dbc988aa3160e70d6bf150b0cb37a24997d47a61ea"],
   ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],
   ["scripts/release-readiness/tooling-compatibility.mjs", "d85475e125c45bdf95dd048f87c6695172a59a4045f4df07e3dd3e1d35394a51"],
   ["scripts/verify_release_attestation.mjs", "a1b6977f3ebe60c96680b6de5c3ad52a7ea3f946a5d779bb1256ca661649797e"],
