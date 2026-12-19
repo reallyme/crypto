@@ -160,6 +160,17 @@ extension ReallyMeCryptoTests {
     ) { error in
       XCTAssertEqual(error as? ReallyMeCryptoError, .invalidSignature)
     }
+
+    // Compact 64-byte signatures with r >= n or s >= n must also return invalidSignature.
+    for outOfRange in [curveOrder + Array(signature[32...]), Array(signature[..<32]) + curveOrder] {
+      XCTAssertThrowsError(
+        try ReallyMeSecp256k1.verify(
+          signature: outOfRange, message: message, publicKey: Self.vectorPublicKey
+        )
+      ) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidSignature)
+      }
+    }
   }
 
   func testSecp256k1GenerateKeyPairRoundTrip() throws {

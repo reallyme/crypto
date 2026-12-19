@@ -28,24 +28,30 @@ extension ReallyMeP256SecureEnclaveEcdsa {
     }
     lifecycleLock.lock()
     defer { lifecycleLock.unlock() }
-    if overwriteExisting {
-      try deleteKey(tag: tag)
-    } else if try privateKeyExists(tag: tag) {
+    let existingKeys = try existingPrivateKeys(tag: tag)
+    if !existingKeys.isEmpty && !overwriteExisting {
       throw ReallyMeCryptoError.invalidInput
     }
 
+    // Generate and validate the replacement key before removing any prior key
+    // so a transient Secure Enclave failure never destroys an existing key.
     let privateKey = try createPrivateKey(tag: tag, accessControl: accessControl)
     do {
       let publicKey = try compressedPublicKey(for: privateKey)
+      let handle = try encodePrivateKeyHandle(tag: tag)
+      for oldKey in existingKeys {
+        try deleteKeyRef(oldKey)
+      }
       return ReallyMeSignatureHandleKeyPair(
         publicKey: publicKey,
-        privateKeyHandle: try encodePrivateKeyHandle(tag: tag)
+        privateKeyHandle: handle
       )
     } catch let generationError {
       // Key generation is permanent. If any post-generation validation
-      // fails, remove the entry so callers never inherit an orphaned key.
+      // fails, remove only the newly created entry so callers never lose
+      // a prior key or inherit an orphaned key.
       do {
-        try deleteKey(tag: tag)
+        try deleteKeyRef(privateKey)
       } catch {
         throw ReallyMeCryptoError.providerFailure
       }
@@ -128,6 +134,8 @@ extension ReallyMeP256SecureEnclaveEcdsa {
         &error
       )
       guard valid else {
+        // Release the CoreFoundation error returned by Security.framework.
+        _ = error?.takeRetainedValue()
         throw ReallyMeCryptoError.invalidSignature
       }
     } catch let error as ReallyMeCryptoError {
@@ -145,11 +153,53 @@ extension ReallyMeP256SecureEnclaveEcdsa {
   }
 
   private static var supportsSecureEnclaveSigning: Bool {
-    #if targetEnvironment(simulator)
-      return false
-    #else
-      return true
-    #endif
+    SecureEnclave.isAvailable
+  }
+
+  private static func existingPrivateKeys(tag: [UInt8]) throws(ReallyMeCryptoError) -> [SecKey] {
+    try handleCodec.validate(tag)
+    let keychainTag = handleCodec.storageTag(for: tag)
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassKey,
+      kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+      kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave,
+      kSecAttrApplicationTag as String: Data(keychainTag),
+      kSecReturnRef as String: true,
+      kSecMatchLimit as String: kSecMatchLimitAll,
+    ]
+    var items: CFTypeRef?
+    let status = SecItemCopyMatching(query as CFDictionary, &items)
+    if status == errSecItemNotFound {
+      return []
+    }
+    guard status == errSecSuccess else {
+      throw mapSecurityStatus(status)
+    }
+    guard let array = items as? [Any] else {
+      throw ReallyMeCryptoError.providerFailure
+    }
+    var keys: [SecKey] = []
+    keys.reserveCapacity(array.count)
+    for element in array {
+      let cfElement = element as CFTypeRef
+      guard CFGetTypeID(cfElement) == SecKeyGetTypeID() else {
+        throw ReallyMeCryptoError.providerFailure
+      }
+      let opaque = Unmanaged.passUnretained(cfElement).toOpaque()
+      keys.append(Unmanaged<SecKey>.fromOpaque(opaque).takeUnretainedValue())
+    }
+    return keys
+  }
+
+  private static func deleteKeyRef(_ key: SecKey) throws(ReallyMeCryptoError) {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassKey,
+      kSecValueRef as String: key,
+    ]
+    let status = SecItemDelete(query as CFDictionary)
+    guard status == errSecSuccess || status == errSecItemNotFound else {
+      throw mapSecurityStatus(status)
+    }
   }
 
   private static func createPrivateKey(

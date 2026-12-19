@@ -75,7 +75,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_lattice_widths.mjs", "a45fc26801109254328e10cd50a3693fbbc0267347b4217021a9370a358fffb7"],
   ["scripts/generate_json_admission.mjs", "d6a000fef055e0748a62f6d54a0cf8e416077b6a93dd440b3dfbd058d6a22305"],
   ["scripts/generate_curve_widths.mjs", "5752fb7b1b45c6e928c25469f36853d4a3ba6c395c758b465a8f593a97d3636a"],
-  ["scripts/generate_sdk_widths.mjs", "cb0a4e42c108f245c208f48924512bbbb538803bd43bda8648cb1cd0b35f49e4"],
+  ["scripts/generate_sdk_widths.mjs", "7991c9ab98e48d7d74e4d68859615b711c5cf81be1f730a8c9da03cb1ee0a98b"],
   ["scripts/generate_wire_limits.mjs", "0489a3a4c41545453e1890aac89170bf967560cb11fab45cf1d9d7d5576d6e90"],
   ["scripts/generate_jwk_identifiers.mjs", "f4dd0a58777035b7cb68980db92fbed0499086de2462ff43e4caf9593b1e7acb"],
   ["scripts/generate_aead_bindings.mjs", "de9fa8a3c6dae6d9d4cd8e3c7488d98323db372ee60fff3554a6ff1df8dbd339"],

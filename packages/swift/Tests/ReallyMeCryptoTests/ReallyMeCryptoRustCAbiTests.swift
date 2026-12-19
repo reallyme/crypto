@@ -51,7 +51,8 @@ final class ReallyMeCryptoRustCAbiTests: XCTestCase {
       base64 += String(repeating: "=", count: 4 - remainder)
     }
     guard let decoded = Data(base64Encoded: base64) else {
-      throw XCTSkip("invalid base64url test fixture")
+      XCTFail("invalid base64url test fixture: \(encoded)")
+      throw ReallyMeCryptoError.invalidInput
     }
     return [UInt8](decoded)
   }

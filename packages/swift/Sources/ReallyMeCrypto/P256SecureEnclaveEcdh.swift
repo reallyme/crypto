@@ -58,14 +58,11 @@ extension ReallyMeP256SecureEnclaveEcdh {
     }
     lifecycleLock.lock()
     defer { lifecycleLock.unlock() }
-    if overwriteExisting {
-      try deleteKey(tag: tag)
-    } else if try privateKeyExists(tag: tag) {
-      throw ReallyMeCryptoError.invalidInput
-    }
+    let applicationTag = handleCodec.storageTag(for: tag)
     let publicKey = try generateKeyLocked(
-      applicationTag: handleCodec.storageTag(for: tag),
-      accessPolicy: accessPolicy
+      applicationTag: applicationTag,
+      accessPolicy: accessPolicy,
+      overwriteExisting: overwriteExisting
     )
     return ReallyMeKeyAgreementHandleKeyPair(
       publicKey: publicKey,
@@ -87,33 +84,37 @@ extension ReallyMeP256SecureEnclaveEcdh {
     }
     lifecycleLock.lock()
     defer { lifecycleLock.unlock() }
-    if overwriteExisting {
-      try deleteKey(applicationTag: reference.applicationTag)
-    } else if try privateKeyExists(applicationTag: reference.applicationTag) {
-      throw ReallyMeCryptoError.invalidInput
-    }
-
     return try generateKeyLocked(
       applicationTag: reference.applicationTag,
-      accessPolicy: accessPolicy
+      accessPolicy: accessPolicy,
+      overwriteExisting: overwriteExisting
     )
   }
 
   private static func generateKeyLocked(
     applicationTag: [UInt8],
-    accessPolicy: ReallyMeSecureEnclaveEcdhAccessPolicy
+    accessPolicy: ReallyMeSecureEnclaveEcdhAccessPolicy,
+    overwriteExisting: Bool
   ) throws(ReallyMeCryptoError) -> [UInt8] {
+    let existingKeys = try existingPrivateKeys(applicationTag: applicationTag)
+    if !existingKeys.isEmpty && !overwriteExisting {
+      throw ReallyMeCryptoError.invalidInput
+    }
     let privateKey = try createPrivateKey(
       applicationTag: applicationTag,
       accessPolicy: accessPolicy
     )
     do {
-      return try compressedPublicKey(for: privateKey)
+      let publicKey = try compressedPublicKey(for: privateKey)
+      for oldKey in existingKeys {
+        try deleteKeyRef(oldKey)
+      }
+      return publicKey
     } catch let generationError {
-      // Key generation is permanent. If any post-generation validation
-      // fails, remove the entry so callers never inherit an orphaned key.
+      // Key generation is permanent. Remove only the newly created entry so
+      // callers never lose a prior key or inherit an orphaned key.
       do {
-        try deleteKey(applicationTag: applicationTag)
+        try deleteKeyRef(privateKey)
       } catch {
         throw ReallyMeCryptoError.providerFailure
       }
@@ -175,20 +176,34 @@ extension ReallyMeP256SecureEnclaveEcdh {
     let peerPublicKey = try secKeyPublicKey(fromCompressedP256: publicKey)
     var error: Unmanaged<CFError>?
     guard
-      let secret = SecKeyCopyKeyExchangeResult(
+      let cfSecret = SecKeyCopyKeyExchangeResult(
         privateKey,
         SecKeyAlgorithm.ecdhKeyExchangeStandard,
         peerPublicKey,
         [:] as CFDictionary,
         &error
-      ) as Data?
+      )
     else {
       throw mapKeychainError(error)
     }
-    // Security.framework owns the transient `Data`; this wrapper clears the
-    // mutable Swift copy it creates before any validation error return.
-    var bytes = Array(secret)
-    guard bytes.count == sharedSecretLength else {
+    // Copy directly out of the CoreFoundation buffer into an explicitly
+    // clearable byte array without creating an extra unwiped Swift Data copy.
+    guard CFDataGetLength(cfSecret) == sharedSecretLength,
+      let rawPointer = CFDataGetBytePtr(cfSecret)
+    else {
+      throw ReallyMeCryptoError.providerFailure
+    }
+    var bytes = [UInt8](repeating: 0, count: sharedSecretLength)
+    bytes.withUnsafeMutableBufferPointer { destination in
+      if let base = destination.baseAddress {
+        base.update(from: rawPointer, count: sharedSecretLength)
+      }
+    }
+    var acc: UInt8 = 0
+    for byte in bytes {
+      acc |= byte
+    }
+    guard acc != 0 else {
       ReallyMeCryptoMemory.bestEffortClear(&bytes)
       throw ReallyMeCryptoError.providerFailure
     }
@@ -211,11 +226,53 @@ extension ReallyMeP256SecureEnclaveEcdh {
   }
 
   private static var supportsSecureEnclaveKeyAgreement: Bool {
-    #if targetEnvironment(simulator)
-      return false
-    #else
-      return true
-    #endif
+    SecureEnclave.isAvailable
+  }
+
+  private static func existingPrivateKeys(applicationTag: [UInt8]) throws(ReallyMeCryptoError)
+    -> [SecKey]
+  {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassKey,
+      kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+      kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave,
+      kSecAttrApplicationTag as String: Data(applicationTag),
+      kSecReturnRef as String: true,
+      kSecMatchLimit as String: kSecMatchLimitAll,
+    ]
+    var items: CFTypeRef?
+    let status = SecItemCopyMatching(query as CFDictionary, &items)
+    if status == errSecItemNotFound {
+      return []
+    }
+    guard status == errSecSuccess else {
+      throw mapSecurityStatus(status)
+    }
+    guard let array = items as? [Any] else {
+      throw ReallyMeCryptoError.providerFailure
+    }
+    var keys: [SecKey] = []
+    keys.reserveCapacity(array.count)
+    for element in array {
+      let cfElement = element as CFTypeRef
+      guard CFGetTypeID(cfElement) == SecKeyGetTypeID() else {
+        throw ReallyMeCryptoError.providerFailure
+      }
+      let opaque = Unmanaged.passUnretained(cfElement).toOpaque()
+      keys.append(Unmanaged<SecKey>.fromOpaque(opaque).takeUnretainedValue())
+    }
+    return keys
+  }
+
+  private static func deleteKeyRef(_ key: SecKey) throws(ReallyMeCryptoError) {
+    let query: [String: Any] = [
+      kSecClass as String: kSecClassKey,
+      kSecValueRef as String: key,
+    ]
+    let status = SecItemDelete(query as CFDictionary)
+    guard status == errSecSuccess || status == errSecItemNotFound else {
+      throw mapSecurityStatus(status)
+    }
   }
 
   private static func createPrivateKey(

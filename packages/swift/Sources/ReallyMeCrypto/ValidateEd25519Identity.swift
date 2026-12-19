@@ -10,21 +10,59 @@ import Foundation
 enum ReallyMeEd25519Identity {
   private static let publicKeyLength = CurveWidths.ed25519PublicKeyLength
 
+  private final class ProviderCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var configuredLibrary: ReallyMeRustCAbiLibrary?
+    private var cachedPath: String?
+    private var cachedLibrary: ReallyMeRustCAbiLibrary?
+
+    func configure(_ library: ReallyMeRustCAbiLibrary) {
+      lock.lock()
+      defer { lock.unlock() }
+      configuredLibrary = library
+    }
+
+    func resolve() throws(ReallyMeCryptoError) -> ReallyMeRustCAbiLibrary {
+      lock.lock()
+      defer { lock.unlock() }
+      if let configuredLibrary {
+        return configuredLibrary
+      }
+      #if REALLYME_CRYPTO_LINKED_FFI
+        if let cachedLibrary {
+          return cachedLibrary
+        }
+        let library = try ReallyMeRustCAbiLibrary.bundledProvider()
+        cachedLibrary = library
+        return library
+      #else
+        guard let path = ProcessInfo.processInfo.environment["REALLYME_CRYPTO_FFI_LIBRARY_PATH"],
+          !path.isEmpty
+        else {
+          throw ReallyMeCryptoError.providerFailure
+        }
+        if cachedPath == path, let cachedLibrary {
+          return cachedLibrary
+        }
+        let library = try ReallyMeRustCAbiLibrary(path: path)
+        cachedPath = path
+        cachedLibrary = library
+        return library
+      #endif
+    }
+  }
+
+  private static let cache = ProviderCache()
+
+  static func configureProvider(_ library: ReallyMeRustCAbiLibrary) {
+    cache.configure(library)
+  }
+
   static func validate(_ publicKey: [UInt8]) throws(ReallyMeCryptoError) {
     guard publicKey.count == publicKeyLength else {
       throw ReallyMeCryptoError.invalidInput
     }
-    let library: ReallyMeRustCAbiLibrary
-    #if REALLYME_CRYPTO_LINKED_FFI
-      library = try ReallyMeRustCAbiLibrary.bundledProvider()
-    #else
-      // Source-tree tests exercise the same ABI through their explicitly built library.
-      guard let path = ProcessInfo.processInfo.environment["REALLYME_CRYPTO_FFI_LIBRARY_PATH"]
-      else {
-        throw ReallyMeCryptoError.providerFailure
-      }
-      library = try ReallyMeRustCAbiLibrary(path: path)
-    #endif
+    let library = try cache.resolve()
     let decode = try library.loadEd25519DecodePublicKey()
     var decoded = [UInt8](repeating: 0, count: publicKeyLength)
     defer {

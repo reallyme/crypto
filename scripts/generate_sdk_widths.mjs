@@ -230,12 +230,11 @@ function nativePbkdf2(document, projection, lane) {
     if (lane === "swift") {
       const mac = "hmacSha" + hash.slice(3);
       methods.push("", "  public static func " + method + "(",
-        parameters.join(",\n"), "  ) throws(ReallyMeCryptoError) -> [UInt8] {", "    try derive(",
-        ...names.map(name => "      " + name + ": " + name + ","),
-        "      hashLength: PrimitiveWidths." + mac + "TagLength,",
-        "      authenticate: { (key, message) throws(ReallyMeCryptoError) in",
-        "        try ReallyMeHmac.authenticate(." + mac + ", key: key, message: message)",
-        "      }", "    )", "  }");
+        parameters.join(",\n"), "  ) throws(ReallyMeCryptoError) -> [UInt8] {",
+        "    try deriveStandard(",
+        "      ." + mac + ",",
+        ...names.map((name, index) => "      " + name + ": " + name + (index + 1 < names.length ? "," : "")),
+        "    )", "  }");
       continue;
     }
     const call = "Pbkdf2Provider.derive(ReallyMeKdfAlgorithm." + selector + ", " + names.join(", ") + ")";

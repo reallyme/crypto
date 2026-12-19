@@ -200,7 +200,7 @@ enum Secp256k1Provider {
 
     var parsedSignature = secp256k1_ecdsa_signature()
     guard secp256k1_ecdsa_signature_parse_compact(ctx, &parsedSignature, signature) == 1 else {
-      throw ReallyMeCryptoError.invalidInput
+      throw ReallyMeCryptoError.invalidSignature
     }
 
     let digest = Array(SHA256.hash(data: Data(message)))

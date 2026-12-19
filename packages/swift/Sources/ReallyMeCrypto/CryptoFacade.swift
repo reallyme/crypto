@@ -22,6 +22,7 @@ extension ReallyMeCrypto {
     guard let library = providers.rustCAbiLibrary else {
       throw ReallyMeCryptoError.providerFailure
     }
+    ReallyMeEd25519Identity.configureProvider(library)
     return library
   }
 }

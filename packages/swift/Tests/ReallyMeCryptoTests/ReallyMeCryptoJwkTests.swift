@@ -190,12 +190,13 @@ final class ReallyMeCryptoJwkTests: XCTestCase {
     try installReallyMeCodecProviderForTest()
     var publicKey = [UInt8](repeating: 0xff, count: 32)
     publicKey[31] = 0x7f
-    publicKey[0] = 0xec
+    publicKey[0] = 0xeb
     XCTAssertEqual(
       try ReallyMeJwk.toJwk(algorithm: .x25519, publicKey: publicKey).crv,
       "X25519")
 
-    for lowByte in 0xed...0xff {
+    // p - 1 (0xec) is a Curve25519 low-order point; 0xed..0xff are non-canonical >= p.
+    for lowByte in 0xec...0xff {
       publicKey[0] = UInt8(lowByte)
       XCTAssertThrowsError(try ReallyMeJwk.toJwk(algorithm: .x25519, publicKey: publicKey)) {
         error in
@@ -205,6 +206,20 @@ final class ReallyMeCryptoJwkTests: XCTestCase {
         error in
         XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
       }
+    }
+
+    // Off-curve P-256/secp256k1 and non-reduced ML-KEM encodings must be rejected by Multikey.
+    var badEc = [UInt8](repeating: 0xff, count: 33)
+    badEc[0] = 0x02
+    for alg: ReallyMeMulticodecKeyAlgorithm in [.p256PublicKey, .secp256k1PublicKey] {
+      XCTAssertThrowsError(try ReallyMeMultikey.encode(alg, publicKey: badEc)) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+      }
+    }
+    let badMlKem = [UInt8](repeating: 0xff, count: 1184)
+    XCTAssertThrowsError(try ReallyMeMultikey.encode(.mlKem768PublicKey, publicKey: badMlKem)) {
+      error in
+      XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
     }
   }
 

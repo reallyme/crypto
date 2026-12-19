@@ -24,15 +24,12 @@ public enum ReallyMePbkdf2 {
     iterations: UInt32,
     outputLength: Int
   ) throws(ReallyMeCryptoError) -> [UInt8] {
-    try derive(
+    try deriveStandard(
+      .hmacSha256,
       password: password,
       salt: salt,
       iterations: iterations,
-      outputLength: outputLength,
-      hashLength: PrimitiveWidths.hmacSha256TagLength,
-      authenticate: { (key, message) throws(ReallyMeCryptoError) in
-        try ReallyMeHmac.authenticate(.hmacSha256, key: key, message: message)
-      }
+      outputLength: outputLength
     )
   }
 
@@ -42,15 +39,12 @@ public enum ReallyMePbkdf2 {
     iterations: UInt32,
     outputLength: Int
   ) throws(ReallyMeCryptoError) -> [UInt8] {
-    try derive(
+    try deriveStandard(
+      .hmacSha512,
       password: password,
       salt: salt,
       iterations: iterations,
-      outputLength: outputLength,
-      hashLength: PrimitiveWidths.hmacSha512TagLength,
-      authenticate: { (key, message) throws(ReallyMeCryptoError) in
-        try ReallyMeHmac.authenticate(.hmacSha512, key: key, message: message)
-      }
+      outputLength: outputLength
     )
   }
 }
