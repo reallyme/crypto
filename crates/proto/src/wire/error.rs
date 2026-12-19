@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::limits::CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT;
+use super::CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT;
 use crate::error_types::CryptoError;
 
 include!("../generated/wire_error.rs");

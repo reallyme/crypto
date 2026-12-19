@@ -5,6 +5,7 @@
 import { create, fromBinary, toBinary, toJson } from "@bufbuild/protobuf";
 import { CodeGeneratorRequestSchema, CodeGeneratorResponseSchema, FileDescriptorSetSchema } from "@bufbuild/protobuf/wkt";
 import { contractOutputs } from "../../../scripts/generate_error_contract.mjs";
+import { responseAdmission } from "../../../scripts/generate_wire_limits.mjs";
 import { jsonAdmission } from "../../../scripts/generate_json_admission.mjs";
 import { publicFacade } from "../../../scripts/generate_protobuf.mjs";
 import { format, header } from "../../../scripts/generate_rust_views.mjs";
@@ -39,9 +40,10 @@ try {
   } else if (request.parameter.startsWith("sdk=")) {
     output = sdkViews(document, request.parameter.slice(4));
   } else if (request.parameter === "contract") {
-    const { rust, wireRust, constantsRust } = contractOutputs();
+    const { rust, wireRust, constantsRust, constantsContract } = contractOutputs();
     output = new Map([
       ["json_admission.rs", jsonAdmission(document)],
+      ["response_admission.rs", responseAdmission(document, constantsContract)],
       ["public.rs", format([publicFacade(document)])],
       ["error_contract.rs", rust],
       ["wire_error.rs", wireRust],

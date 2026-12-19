@@ -22,7 +22,7 @@ import { jwkProfiles, sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { jwkSdkViews, jwkTransforms, jwkViews } from "./generate_jwk_views.mjs";
 import { facadeViews } from "./generate_facade_views.mjs";
 import { jsonAdmission } from "./generate_json_admission.mjs";
-import { wireLimits } from "./generate_wire_limits.mjs";
+import { responseAdmission, wireLimits } from "./generate_wire_limits.mjs";
 import { androidKeystore, curveWidths, secureEnclaveHandles } from "./generate_curve_widths.mjs";
 import { latticeFacades, latticeWidths, slhWidths } from "./generate_lattice_widths.mjs";
 import { policyEnums, primitiveSelectors } from "./generate_policy_enums.mjs";
@@ -128,6 +128,7 @@ test("all borrowed operations, JWK owners and SDK views match the compiled descr
   const generated = new Map([
     ...requestViews(document),
     ["crates/proto/src/generated/json_admission.rs", jsonAdmission(document)],
+    ["crates/proto/src/generated/response_admission.rs", responseAdmission(document)],
     ...Array.from(wasmExports(document), ([path, source]) => ["crates/wasm/src/gen/" + path, source]),
     ...Array.from(jwkViews(document, header, metadata), ([path, source]) => ["crates/jwk/src/gen/" + path, source]),
   ]);

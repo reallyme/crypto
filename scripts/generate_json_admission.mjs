@@ -44,7 +44,10 @@ export function jsonAdmission(document, metadata = sdkDescriptor()) {
     arms.push('b"' + key + '" => Some(JsonOperationPolicy::' + policy + '),');
   }
   if (approved.size) throw new TypeError("missing reviewed operation");
-  return format([...header, "", "#[derive(Clone, Copy, Debug, PartialEq, Eq)]",
+  return format([...header, "",
+    "const _: fn(&[u8]) -> Result<" + request.name + ", CryptoWireError> = self::decode_operation_request;",
+    "const _: fn(&[u8]) -> Result<" + request.name + ", CryptoWireError> = self::decode_operation_request_json;",
+    "", "#[derive(Clone, Copy, Debug, PartialEq, Eq)]",
     "enum JsonOperationPolicy { Allowed, SecretBearing }", "",
     "fn classify_json_operation(key: &[u8]) -> Option<JsonOperationPolicy> {",
     "match key {", ...arms, "_ => None,", "}", "}", "",

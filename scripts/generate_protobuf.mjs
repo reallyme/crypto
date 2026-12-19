@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { responseAdmission } from "./generate_wire_limits.mjs";
 import { jsonAdmission } from "./generate_json_admission.mjs";
 import { fixtureDescriptor, vectorViews } from "./generate_vector_views.mjs";
 import { aeadViews } from "./generate_aead_views.mjs";
@@ -91,6 +92,7 @@ function main() {
     // The Rust-only lane consumes the same descriptor generator without
     // requiring the TypeScript protoc transport or npm installation.
     writeFileSync(resolve(root, "crates/proto/src/generated/json_admission.rs"), jsonAdmission(document));
+    writeFileSync(resolve(root, "crates/proto/src/generated/response_admission.rs"), responseAdmission(document));
     const fixtures = resolve(root, "crates/conformance/src/bin/gen_vectors/gen");
     mkdirSync(fixtures, { recursive: true });
     writeFileSync(resolve(fixtures, "models.rs"), vectorViews(document, fixtureDescriptor()));

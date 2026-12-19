@@ -54,9 +54,11 @@ export function assertNativeBuffaReadiness(context, policy) {
   for (const name of ["reallyme-buffa-descriptor", "reallyme-buffa-types"]) {
     assertContains("crates/proto/Cargo.toml", `package = "${name}", version = "^${policy.buffaVersion}", default-features = false`);
   }
-  for (const path of ["wire/codec.rs", "operation_response_wire.rs", "guarded_view.rs"]) {
+  for (const path of ["wire/codec.rs", "guarded_view.rs"]) {
     assertContains(`crates/proto/src/${path}`, ".reject_unknown_fields()");
   }
+  assertContains("crates/proto/src/operation_response_wire.rs", "let response = decode_response_message(bytes)?;");
+  assertContains("crates/proto/src/wire/codec.rs", "decode_protobuf_with_limit(bytes, MAX_CRYPTO_OPERATION_RESPONSE_BYTES)");
   // The error envelope shares the bounded decoder with the operation codec.
   assertContains("crates/proto/src/wire/error.rs",
     "super::codec::decode_protobuf_with_limit::<ProtoCryptoError>(\n            bytes,\n            CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT,");

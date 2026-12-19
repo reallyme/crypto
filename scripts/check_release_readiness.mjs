@@ -846,7 +846,7 @@ assertNotContains(
   "crates/proto/proto/reallyme/crypto/v1/crypto.proto",
   "service CryptoService",
 );
-assertContains("crates/proto/src/wire/limits.rs", "CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT");
+assertContains("crates/proto/src/generated/contract_constants.rs", "CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT");
 assertContains("crates/proto/src/wire/codec.rs", "with_unknown_field_limit");
 assertContains("crates/proto/src/operation_response_wire.rs", "Zeroizing<Vec<u8>>");
 assertContains(
@@ -2090,7 +2090,10 @@ assertContains("crates/proto/src/generated/wire_error.rs", "CryptoWireErrorBranc
 assertNotContains("crates/proto/src/wire/mod.rs", "CryptoProtoResult");
 assertContains("crates/proto/src/generated/wire_error.rs", "reason_code");
 assertContains("crates/proto/src/operation_response_wire.rs", "Zeroizing<Vec<u8>>");
-assertContains("crates/proto/src/operation_response_wire.rs", "validate_operation_response");
+assertNotContains("crates/proto/src/operation_response_wire.rs", "serde_json::Value");
+assertContains("crates/proto/src/operation_response_wire.rs", 'include!("generated/response_admission.rs");');
+assertContains("crates/proto/src/operation_response_wire.rs", "validate_operation_response(&response)?;");
+assertContains("crates/proto/src/operation_response_wire.rs", ".and_then(validate_result)");
 assertContains("crates/proto/src/operation_response_wire.rs", "CryptoOperationResponse");
 assertContains("crates/proto/src/generated/wire_error.rs", "pub use crate::error_types::CryptoErrorBranch as CryptoWireErrorBranch;");
 assertContains("crates/proto/src/generated/wire_error.rs", "pub fn try_new");
@@ -2109,15 +2112,15 @@ assertContains(
   ") -> Result<Zeroizing<Vec<u8>>, CryptoWireError>",
 );
 assertContains("crates/proto/src/operation_response_wire.rs", "decode_operation_response");
-assertContains("crates/proto/src/operation_response_wire.rs", "with_unknown_field_limit");
-assertContains("crates/proto/src/operation_response_wire.rs", "with_max_message_size");
-assertContains("crates/proto/src/generated/wire_error.rs", "CryptoError::PRIMITIVE_MALFORMED_PROTOBUF");
-assertContains("crates/proto/src/wire/codec.rs", "CryptoError::PRIMITIVE_MALFORMED_JSON");
+assertContains("crates/proto/src/operation_response_wire.rs", "let response = decode_response_message(bytes)?;");
+assertContains("crates/proto/src/wire/codec.rs", "with_max_message_size(max_bytes)");
+assertContains("crates/proto/src/wire/error.rs", "CryptoError::PRIMITIVE_MALFORMED_PROTOBUF");
+assertContains("crates/proto/src/operation_request_wire.rs", "CryptoError::PRIMITIVE_MALFORMED_JSON");
 assertContains(
   "crates/proto/src/wire/codec.rs",
   "CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED",
 );
-assertContains("crates/proto/src/wire/limits.rs", "MAX_CRYPTO_PROTO_MESSAGE_BYTES");
+assertContains("crates/proto/src/generated/contract_constants.rs", "MAX_CRYPTO_PROTO_MESSAGE_BYTES");
 assertContains("crates/crypto/core/src/error/taxonomy.rs", "crypto_proto::error_types");
 assertNotContains("crates/crypto/core/src/error/taxonomy.rs", "pub enum CryptoError");
 assertContains(
@@ -2266,7 +2269,7 @@ for (const suite of ["ml_kem_512", "ml_kem_768", "ml_kem_1024", "ml_dsa_44", "ml
   assertContains("crates/ffi/src/gen/" + suite + ".rs", "key_encoding::validate_" + suite + "_public_key");
 }
 assertContains(
-  "crates/proto/src/operation_response_wire.rs",
+  "crates/proto/src/generated/response_admission.rs",
   "pub const MAX_CRYPTO_OPERATION_RESPONSE_BYTES",
 );
 assertContains(
@@ -2406,9 +2409,9 @@ const primaryOperationBoundaryPolicy = {
   protoReadme: "crates/proto/README.md",
   protoCargo: "crates/proto/Cargo.toml",
   wirePath: "crates/crypto/src/operation_contract/boundary.rs",
-  codecPath: "crates/proto/src/operation_response_wire.rs",
+  codecPath: "crates/proto/src/wire/codec.rs",
   binaryResponseNeedle: "CryptoOperationResponse",
-  requiredCodecNeedles: ["MAX_CRYPTO_OPERATION_RESPONSE_BYTES"],
+  requiredCodecNeedles: ["decode_protobuf_with_limit(bytes, MAX_CRYPTO_OPERATION_RESPONSE_BYTES)", ".reject_unknown_fields()"],
   forbiddenCodecNeedles: ["serde_json::Value"],
   allowServices: false,
   sdkAdapters: [
@@ -3114,6 +3117,10 @@ assertContains(
 assertContains("crates/p256/abi/p256_abi.h", "P256_SIGNATURE_DER_MAX_LEN       72");
 assertContains(
   "packages/swift/Sources/ReallyMeCrypto/P256SecureEnclaveEcdsa.swift",
+  "signature.count <= signatureDerMaxLength",
+);
+assertContains(
+  "packages/swift/Sources/ReallyMeCrypto/gen/SecureEnclaveHandles.swift",
   "signatureDerMaxLength = CurveWidths.p256EcdsaDerSignatureMaxLength",
 );
 assertContains(

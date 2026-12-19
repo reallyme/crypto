@@ -286,6 +286,34 @@ fn operation_response_codec_rejects_absent_semantic_oneofs() {
 }
 
 #[test]
+fn response_decoder_keeps_its_envelope_budget_and_rejects_unknown_fields() {
+    use reallyme_crypto_proto::operation_response_wire::{
+        decode_operation_response, MAX_CRYPTO_OPERATION_RESPONSE_BYTES,
+    };
+    use reallyme_crypto_proto::wire::CryptoWireError;
+
+    // A present hash result, followed by the same payload with an unknown
+    // field inside the result. Unknown fields must be rejected before Buffa
+    // discards them, even when the semantic oneofs are present.
+    assert!(decode_operation_response(&[0x0a, 2, 0x0a, 0]).is_ok());
+    assert_eq!(
+        decode_operation_response(&[0x0a, 5, 0x0a, 0, 0xa0, 6, 1]).err(),
+        Some(CryptoWireError::malformed_protobuf())
+    );
+    let bytes = vec![0; MAX_CRYPTO_OPERATION_RESPONSE_BYTES + 1];
+    assert_eq!(
+        decode_operation_response(&bytes[..MAX_CRYPTO_OPERATION_RESPONSE_BYTES]).err(),
+        Some(CryptoWireError::malformed_protobuf())
+    );
+    assert_eq!(
+        decode_operation_response(&bytes)
+            .err()
+            .map(CryptoWireError::reason),
+        Some(CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)
+    );
+}
+
+#[test]
 fn operation_response_codec_rejects_inconsistent_verification_status() {
     use buffa::MessageField;
     use reallyme_crypto_proto::operation_response_wire::{
@@ -300,28 +328,32 @@ fn operation_response_codec_rejects_inconsistent_verification_status() {
         CryptoVerificationStatus::CRYPTO_VERIFICATION_STATUS_UNSPECIFIED,
         CryptoVerificationStatus::CRYPTO_VERIFICATION_STATUS_ERROR,
     ] {
-        let verification = CryptoVerificationResult {
-            algorithm: MessageField::some(algorithm.clone()),
-            status: EnumValue::from(status),
-            error: MessageField::none(),
-        };
-        let response = CryptoOperationResponse {
-            outcome: Some(CryptoOperationOutcome::Result(Box::new(
-                CryptoOperationResult {
-                    result: Some(CryptoOperationResultBranch::SignatureVerify(Box::new(
-                        verification,
-                    ))),
-                },
-            ))),
-        };
-        assert_eq!(
-            encode_operation_response(&response).err(),
-            Some(CryptoWireError::malformed_protobuf())
-        );
-        assert_eq!(
-            decode_operation_response(&response.encode_to_vec()).err(),
-            Some(CryptoWireError::malformed_protobuf())
-        );
+        for branch in [
+            CryptoOperationResultBranch::MacVerify,
+            CryptoOperationResultBranch::SignatureVerify,
+            CryptoOperationResultBranch::RsaVerify,
+        ] {
+            let verification = CryptoVerificationResult {
+                algorithm: MessageField::some(algorithm.clone()),
+                status: EnumValue::from(status),
+                error: MessageField::none(),
+            };
+            let response = CryptoOperationResponse {
+                outcome: Some(CryptoOperationOutcome::Result(Box::new(
+                    CryptoOperationResult {
+                        result: Some(branch(Box::new(verification))),
+                    },
+                ))),
+            };
+            assert_eq!(
+                encode_operation_response(&response).err(),
+                Some(CryptoWireError::malformed_protobuf())
+            );
+            assert_eq!(
+                decode_operation_response(&response.encode_to_vec()).err(),
+                Some(CryptoWireError::malformed_protobuf())
+            );
+        }
     }
 }
 

@@ -3,37 +3,17 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Wire helpers for the generated operation response contract.
-//!
-//! `CryptoOperationResponse` is the primary 0.3.0 operation boundary.
-//! Executable adapters return this contract directly; no opaque alternate
-//! result envelope is part of the API.
 
-use buffa::{DecodeOptions, Enumeration};
-
-use crate::contract_constants::proto_wire::{
-    CRYPTO_PROTO_RECURSION_LIMIT, CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT,
-    MAX_CRYPTO_OPERATION_RESPONSE_OVERHEAD_BYTES,
-};
 use crate::generated::proto::reallyme::crypto::v1::{
     __buffa::oneof::crypto_operation_response::Outcome as CryptoOperationOutcome,
     __buffa::oneof::crypto_operation_result::Result as CryptoOperationResultBranch,
     CryptoOperationResponse, CryptoVerificationResult, CryptoVerificationStatus,
 };
-use crate::wire::{encode_protobuf_with_limit, CryptoWireError, MAX_CRYPTO_PROTO_MESSAGE_BYTES};
+use crate::wire::{decode_response_message, encode_protobuf_with_limit, CryptoWireError};
+use buffa::Enumeration;
 use zeroize::Zeroizing;
 
-/// Maximum accepted encoded size for `CryptoOperationResponse`.
-///
-/// This mirrors `MAX_CRYPTO_PROTO_MESSAGE_BYTES` plus the fixed wrapper
-/// overhead reserved by the operation response contract.
-pub const MAX_CRYPTO_OPERATION_RESPONSE_BYTES: usize = match MAX_CRYPTO_PROTO_MESSAGE_BYTES
-    .checked_add(MAX_CRYPTO_OPERATION_RESPONSE_OVERHEAD_BYTES)
-{
-    Some(maximum) => maximum,
-    // Both operands are fixed compile-time constants. Capping at the base
-    // message limit remains fail-closed if their types ever become smaller.
-    None => MAX_CRYPTO_PROTO_MESSAGE_BYTES,
-};
+include!("generated/response_admission.rs");
 
 /// Encodes a generated operation response under the canonical response-size
 /// limit shared by every executable adapter.
@@ -58,31 +38,18 @@ pub fn encode_operation_response_or_error(
 
 /// Decodes an untrusted binary `CryptoOperationResponse`.
 pub fn decode_operation_response(bytes: &[u8]) -> Result<CryptoOperationResponse, CryptoWireError> {
-    if bytes.len() > MAX_CRYPTO_OPERATION_RESPONSE_BYTES {
-        return Err(resource_limit_error());
-    }
-    let response = DecodeOptions::new()
-        .with_recursion_limit(CRYPTO_PROTO_RECURSION_LIMIT)
-        .with_unknown_field_limit(CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT)
-        .reject_unknown_fields()
-        .with_max_message_size(MAX_CRYPTO_OPERATION_RESPONSE_BYTES)
-        .decode_from_slice(bytes)
-        .map_err(|_| CryptoWireError::malformed_protobuf())?;
+    let response = decode_response_message(bytes)?;
     validate_operation_response(&response)?;
     Ok(response)
 }
 
 fn validate_operation_response(response: &CryptoOperationResponse) -> Result<(), CryptoWireError> {
     match response.outcome.as_ref() {
-        Some(CryptoOperationOutcome::Result(result)) => match result.result.as_ref() {
-            Some(CryptoOperationResultBranch::MacVerify(verification))
-            | Some(CryptoOperationResultBranch::SignatureVerify(verification))
-            | Some(CryptoOperationResultBranch::RsaVerify(verification)) => {
-                validate_verification_result(verification)
-            }
-            Some(_) => Ok(()),
-            None => Err(CryptoWireError::malformed_protobuf()),
-        },
+        Some(CryptoOperationOutcome::Result(result)) => result
+            .result
+            .as_ref()
+            .ok_or_else(CryptoWireError::malformed_protobuf)
+            .and_then(validate_result),
         Some(CryptoOperationOutcome::Error(error)) => {
             CryptoWireError::try_from(error.as_ref()).map(|_| ())
         }
@@ -124,8 +91,4 @@ fn error_response(error: CryptoWireError) -> CryptoOperationResponse {
     CryptoOperationResponse {
         outcome: Some(CryptoOperationOutcome::Error(Box::new(error.to_proto()))),
     }
-}
-
-fn resource_limit_error() -> CryptoWireError {
-    CryptoWireError::from_native(crate::error_types::CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)
 }

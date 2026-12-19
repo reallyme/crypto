@@ -6,9 +6,11 @@ use buffa::{DecodeOptions, Message};
 use zeroize::{ZeroizeOnDrop, Zeroizing};
 
 use super::error::CryptoWireError;
-use super::limits::{
+use crate::contract_constants::proto_wire::{
     CRYPTO_PROTO_RECURSION_LIMIT, CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT, MAX_CRYPTO_PROTO_MESSAGE_BYTES,
 };
+use crate::generated::proto::reallyme::crypto::v1::CryptoOperationResponse;
+use crate::operation_response_wire::MAX_CRYPTO_OPERATION_RESPONSE_BYTES;
 
 /// Encodes a generated message directly into bounded clearing storage.
 pub fn encode_protobuf<M: Message>(message: &M) -> Result<Zeroizing<Vec<u8>>, CryptoWireError> {
@@ -48,6 +50,14 @@ fn resource_limit() -> CryptoWireError {
 /// generated types intentionally cannot retain unknown fields for later checks.
 pub fn decode_protobuf<M: Message>(bytes: &[u8]) -> Result<M, CryptoWireError> {
     decode_protobuf_with_limit(bytes, MAX_CRYPTO_PROTO_MESSAGE_BYTES)
+}
+
+// The response envelope has its own overhead allowance. Keep the generic
+// limit override private to this module and the standalone error decoder.
+pub(crate) fn decode_response_message(
+    bytes: &[u8],
+) -> Result<CryptoOperationResponse, CryptoWireError> {
+    decode_protobuf_with_limit(bytes, MAX_CRYPTO_OPERATION_RESPONSE_BYTES)
 }
 
 pub(super) fn decode_protobuf_with_limit<M: Message>(

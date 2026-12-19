@@ -426,7 +426,7 @@ export function contractOutputs() {
     { cwd: root, input: renderWireError(contract) });
   const constantsRust = command("rustfmt", ["--edition", "2021", "--emit", "stdout"],
     { cwd: root, input: renderContractConstants(constantsContract) });
-  return { rust, wireRust, constantsRust, hpkeRust };
+  return { rust, wireRust, constantsRust, hpkeRust, constantsContract };
 }
 
 function main() {
