@@ -7,7 +7,7 @@ import test from "node:test";
 import { bip340Operations, bip340Provider } from "./generate_bip340_bindings.mjs";
 import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
-import { compactOperations, curveKeypairs, primeDerBindings, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
+import { compactOperations, curveKeypairs, primeDerBindings, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode, stackBindings } from "./generate_curve_keypairs.mjs";
 import { curveWidths } from "./generate_curve_widths.mjs";
 import { protectedDigest } from "./generate_hash_operations.mjs";
 import { hkdfMaterial } from "./generate_hkdf_views.mjs";
@@ -627,5 +627,40 @@ test("JWK encoder exports follow admitted profiles in both Rust packages", () =>
     assert.match(before, /mldsa44_public_key_to_jwk, mldsa44_public_key_to_jwk_jcs/u);
     assert.doesNotMatch(after, /mldsa44_public_key_to_jwk/u);
     assert.match(after, /mldsa65_public_key_to_jwk, mldsa65_public_key_to_jwk_jcs/u);
+  }
+});
+
+test("retired stack profiles preserve the measured boundaries and HPKE backend choices", () => {
+  const core = stackBindings(descriptor);
+  assert.match(core, /not\(target_arch = "wasm32"\)\)\]\nconst SENSITIVE_STACK_BYTES: usize = 65536;/u);
+  assert.match(core, /cfg\(target_arch = "wasm32"\)\]\nconst SENSITIVE_STACK_BYTES: usize = 196608;/u);
+  assert.match(core, /const SENSITIVE_LARGE_STACK_BYTES: usize = 196608;/u);
+  assert.equal(core.match(/#\[inline\(never\)\]\npub fn with_sensitive_(?:large_)?stack<R>/gu)?.length, 2);
+  const hpke = hpkeBackends(descriptor).get("kem_stack.rs");
+  const routes = new Map([...hpke.matchAll(/HpkeKemId::(\w+) => (?:crypto_core::)?(\w+)\(/gu)]
+    .map(([, id, method]) => [id, method]));
+  assert.equal(routes.size, 17);
+  for (const [name, method] of routes) {
+    const expected = /^DhKemC?p256/iu.test(name) ? "with_sensitive_stack"
+      : /^(DhKemC?P(?:384|521)|MlKem(?:768P256|1024P384))/iu.test(name) ? "with_sensitive_large_stack" : "operation";
+    assert.equal(method, expected, name);
+  }
+});
+
+test("retired stack profiles reject missing, conflicting and smaller curve budgets", () => {
+  for (const change of [
+    small => { delete small.nativeBytes; },
+    small => { small.wasmBytes = small.nativeBytes; },
+    (small, large) => { large.nativeBytes = small.nativeBytes; },
+    (small, large) => { large.curves.pop(); },
+    (small, large) => { small.curves.push(large.curves[0]); },
+    (small, large) => { [small.curves[0], large.curves[0]] = [large.curves[0], small.curves[0]]; },
+  ]) {
+    const changed = structuredClone(descriptor);
+    const file = changed.file.find(item => item.name.endsWith("/native_operations.proto"));
+    change(file.options["[reallyme.crypto.sdk.v1.standard_stack]"], file.options["[reallyme.crypto.sdk.v1.large_stack]"]);
+    assert.throws(() => stackBindings(changed), /retired stack/u);
+    assert.throws(() => nistAgreement(descriptor, changed, "p256"), /retired stack/u);
+    assert.throws(() => hpkeBackends(changed), /retired stack/u);
   }
 });

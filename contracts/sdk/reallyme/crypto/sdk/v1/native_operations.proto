@@ -9,6 +9,32 @@ package reallyme.crypto.sdk.v1;
 import "google/protobuf/descriptor.proto";
 import "reallyme/crypto/v1/crypto.proto";
 
+// Build-only cleanup policy. Both standalone NIST providers and the
+// corresponding HPKE backends must reserve the same retired-stack region.
+// Depth and register coverage are verified independently on optimized code.
+message RetiredStackProfile {
+  uint32 native_bytes = 1;
+  uint32 wasm_bytes = 2;
+  repeated reallyme.crypto.v1.KeyAlgorithm curves = 3;
+}
+
+extend google.protobuf.FileOptions {
+  RetiredStackProfile standard_stack = 51022;
+  RetiredStackProfile large_stack = 51023;
+}
+
+option (standard_stack) = {
+  native_bytes: 65536
+  wasm_bytes: 196608
+  curves: KEY_ALGORITHM_P256
+};
+option (large_stack) = {
+  native_bytes: 196608
+  wasm_bytes: 196608
+  curves: KEY_ALGORITHM_P384
+  curves: KEY_ALGORITHM_P521
+};
+
 // Build-time native signatures only. A borrowed key stays with its provider
 // and never becomes a field in the request or a remotely invocable handle.
 extend google.protobuf.MethodOptions {

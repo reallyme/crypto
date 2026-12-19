@@ -48,7 +48,7 @@ mod seal;
 #[cfg(feature = "kem-secp256k1")]
 mod secp256k1;
 #[cfg(feature = "backend-native")]
-#[path = "clear_kem_stack.rs"]
+#[path = "gen/kem_stack.rs"]
 mod sensitive_stack;
 #[cfg(feature = "backend-native")]
 mod setup_receiver;

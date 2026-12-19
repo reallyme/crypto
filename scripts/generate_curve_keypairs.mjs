@@ -11,19 +11,75 @@ import { byteReader } from "./generate_sdk_widths.mjs";
 
 // All four providers expose a compressed SEC1 point and the original raw
 // scalar. Only the backend and retired-stack budgets differ between curves.
-const providers = new Map([
-  ["p256", ["p256", "with_sensitive_stack"]],
-  ["p384", ["p384", "with_sensitive_large_stack"]],
-  ["p521", ["p521", "with_sensitive_large_stack"]],
-  ["secp256k1", ["k256", null]],
-]);
+const providers = new Map([["p256", "p256"], ["p384", "p384"], ["p521", "p521"], ["secp256k1", "k256"]]);
+const stackSource = "reallyme/crypto/sdk/v1/native_operations.proto";
+
+// This budget belongs to the compiler and backend, never to a wire caller.
+// The optimized machine-code checks independently verify actual coverage.
+export function stackProfiles(metadata) {
+  const options = metadata.file.find(file => file.name === stackSource)?.options;
+  const standard = options?.["[reallyme.crypto.sdk.v1.standard_stack]"];
+  const large = options?.["[reallyme.crypto.sdk.v1.large_stack]"];
+  const methods = new Map();
+  for (const [profile, method] of [[standard, "with_sensitive_stack"], [large, "with_sensitive_large_stack"]]) {
+    if (!profile?.curves?.length || ![profile.nativeBytes, profile.wasmBytes].every(size =>
+      Number.isSafeInteger(size) && size > 0 && size % 1024 === 0)) throw new TypeError("invalid retired stack profile");
+    for (const curve of profile.curves) {
+      if (methods.has(curve)) throw new TypeError("duplicate retired stack curve");
+      methods.set(curve, method);
+    }
+  }
+  if (standard.nativeBytes >= large.nativeBytes || standard.wasmBytes !== large.wasmBytes ||
+      large.nativeBytes !== large.wasmBytes || methods.size !== 3 ||
+      methods.get("KEY_ALGORITHM_P256") !== "with_sensitive_stack" ||
+      ["P384", "P521"].some(key => methods.get("KEY_ALGORITHM_" + key) !== "with_sensitive_large_stack")) {
+    throw new TypeError("unreviewed retired stack profile");
+  }
+  return { standard, large, methods };
+}
+
+export function stackBindings(metadata) {
+  const { standard, large } = stackProfiles(metadata);
+  return format([...header, "// source: " + stackSource,
+    '#[cfg(not(target_arch = "wasm32"))]', "const SENSITIVE_STACK_BYTES: usize = " + standard.nativeBytes + ";",
+    '#[cfg(target_arch = "wasm32")]', "const SENSITIVE_STACK_BYTES: usize = " + standard.wasmBytes + ";",
+    "const SENSITIVE_LARGE_STACK_BYTES: usize = " + large.nativeBytes + ";", "",
+    "/// Execute a bounded synchronous backend operation, then clear retired stack.",
+    "///",
+    "/// Inputs should be borrowed and secret outputs must retain their clearing",
+    "/// owners. This supplements owner-based cleanup; it does not clear live caller",
+    "/// frames, heap allocations, other threads, or aborted computations. On x86,",
+    "/// x86-64, AArch64, and ARM Linux and Android, it also clears volatile",
+    "/// general-purpose and vector registers; ABI-preserved registers, WebAssembly",
+    "/// host registers, and registers on other ARM operating systems remain outside",
+    "/// that boundary. Stack coverage requires optimized-code and stack-depth",
+    "/// verification for the target, compiler, profile, and backend being shipped.",
+    "/// Unwinding runs the same cleanup. Runtime exception state and arbitrary panic",
+    "/// payloads remain owned by the runtime or caller and need their own policy.",
+    "/// Clearing reserves " + standard.nativeBytes / 1024 + " KiB on native targets and " + large.wasmBytes / 1024 + " KiB on WASM below this",
+    "/// frame after the backend returns. Callers must provision additional space",
+    "/// for their live frames and backend work.",
+    "#[inline(never)]",
+    "pub fn with_sensitive_stack<R>(operation: impl FnOnce() -> R) -> R {",
+    "    with_stack::<SENSITIVE_STACK_BYTES, R>(operation)",
+    "}",
+    "",
+    "/// Execute a bounded synchronous operation with larger backend frames,",
+    "/// then clear retired stack. The coverage limits of [`with_sensitive_stack`] apply here as well.",
+    "/// Clearing reserves " + large.wasmBytes / 1024 + " KiB below this frame after the backend returns.",
+    "#[inline(never)]",
+    "pub fn with_sensitive_large_stack<R>(operation: impl FnOnce() -> R) -> R {",
+    "    with_stack::<SENSITIVE_LARGE_STACK_BYTES, R>(operation)",
+    "}"]);
+}
 
 export function curveKeypairs(document, metadata, provider) {
   const key = provider.toUpperCase();
   if (!providers.has(provider) || !values(document, "KeyAlgorithm").has(key)) {
     throw new TypeError("unregistered SEC1 keypair provider");
   }
-  const [backend, stack] = providers.get(provider);
+  const backend = providers.get(provider);
+  const stack = stackProfiles(metadata).methods.get("KEY_ALGORITHM_" + key);
   const read = byteReader(parseContractConstantsDescriptor(metadata).modules, key);
   const scalar = key + "_SECRET_KEY_LEN";
   const point = key + "_PUBLIC_KEY_COMPRESSED_LEN";
@@ -70,7 +126,7 @@ export function curveKeypairs(document, metadata, provider) {
 // The standalone secp256k1 contract has a different peer-key policy.
 export function nistAgreement(document, metadata, provider) {
   const key = provider.toUpperCase();
-  const stack = providers.get(provider)?.[1];
+  const stack = stackProfiles(metadata).methods.get("KEY_ALGORITHM_" + key);
   if (!stack || !values(document, "KeyAgreementAlgorithm").has(key + "_ECDH")) {
     throw new TypeError("unregistered NIST agreement provider");
   }

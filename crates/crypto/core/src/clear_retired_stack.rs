@@ -7,44 +7,7 @@
 #[path = "clear_retired_stack/registers.rs"]
 mod registers;
 
-// This is a stack-use budget, not a key or field width. Backend and compiler
-// changes require checking the optimized call paths against this budget.
-#[cfg(not(target_arch = "wasm32"))]
-const SENSITIVE_STACK_BYTES: usize = 65_536;
-// The WASM backend retains larger software-arithmetic and initialization frames.
-#[cfg(target_arch = "wasm32")]
-const SENSITIVE_STACK_BYTES: usize = 196_608;
-// Larger curves retain public table-initialization frames; hybrid KEMs also
-// retain post-quantum frames. Both need the larger backend budget.
-const SENSITIVE_LARGE_STACK_BYTES: usize = 196_608;
-
-/// Execute a bounded synchronous backend operation, then clear retired stack.
-///
-/// Inputs should be borrowed and secret outputs must retain their clearing
-/// owners. This supplements owner-based cleanup; it does not clear live caller
-/// frames, heap allocations, other threads, or aborted computations. On x86,
-/// x86-64, AArch64, and ARM Linux and Android, it also clears volatile
-/// general-purpose and vector registers; ABI-preserved registers, WebAssembly
-/// host registers, and registers on other ARM operating systems remain outside
-/// that boundary. Stack coverage requires optimized-code and stack-depth
-/// verification for the target, compiler, profile, and backend being shipped.
-/// Unwinding runs the same cleanup. Runtime exception state and arbitrary panic
-/// payloads remain owned by the runtime or caller and need their own policy.
-/// Clearing reserves 64 KiB on native targets and 192 KiB on WASM below this
-/// frame after the backend returns. Callers must provision additional space
-/// for their live frames and backend work.
-#[inline(never)]
-pub fn with_sensitive_stack<R>(operation: impl FnOnce() -> R) -> R {
-    with_stack::<SENSITIVE_STACK_BYTES, R>(operation)
-}
-
-/// Execute a bounded synchronous operation with larger backend frames,
-/// then clear retired stack. The coverage limits of [`with_sensitive_stack`] apply here as well.
-/// Clearing reserves 192 KiB below this frame after the backend returns.
-#[inline(never)]
-pub fn with_sensitive_large_stack<R>(operation: impl FnOnce() -> R) -> R {
-    with_stack::<SENSITIVE_LARGE_STACK_BYTES, R>(operation)
-}
+include!("gen/stack.rs");
 
 #[inline(never)]
 fn with_stack<const BYTES: usize, R>(operation: impl FnOnce() -> R) -> R {

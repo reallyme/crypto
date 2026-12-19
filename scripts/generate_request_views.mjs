@@ -12,7 +12,7 @@ import { latticeFacades, latticeProviders, slhProviders, xWingBindings } from ".
 import { keyWrapFacade } from "./generate_key_wrap_views.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec1Provider } from "./generate_curve_widths.mjs";
-import { compactOperations, curveKeypairs, primeDerBindings, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
+import { compactOperations, curveKeypairs, primeDerBindings, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode, stackBindings } from "./generate_curve_keypairs.mjs";
 import { ed25519Identity, formatSignatures, identityEncodings } from "./generate_identity_encodings.mjs";
 import { jwkTransforms, multikeyRoutes } from "./generate_jwk_views.mjs";
 import { jwkExports, jwkProfiles, sdkDescriptor } from "./generate_jwk_profiles.mjs";
@@ -347,6 +347,7 @@ export function requestViews(document, pkg) {
     }
     if (!pkg || pkg === "crypto/core") {
       const root = outputRoot("crypto/core");
+      generatedFiles.set(root + "stack.rs", stackBindings(metadata));
       generatedFiles.set(root + "open_record.rs", openRecordBindings(document, metadata));
       generatedFiles.set(root + "sec1_encodings.rs", sec1Bindings(document, metadata));
     }

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
+import { stackProfiles } from "./generate_curve_keypairs.mjs";
 import { parseHpkeConstantsDescriptor } from "./generate_hpke_constants.mjs";
 import { format, header } from "./generate_rust_views.mjs";
 import { byteReader } from "./generate_sdk_widths.mjs";
@@ -149,5 +150,27 @@ export function hpkeBackends(metadata) {
     dispatch.push(...dispatcher(kind + "_aead", "aead", aead, ", $kdf:ty, $kem:ty", impl => impl + ", $kdf, $kem"));
   }
   return new Map([["availability.rs", format(support)], ["dispatch.rs", dispatch.join("\n")],
-    ["kem_parameters.rs", kemSizes(kem, scalarModules)]]);
+    ["kem_parameters.rs", kemSizes(kem, scalarModules)], ["kem_stack.rs", kemStack(metadata, kem)]]);
+}
+
+// Compressed and ordinary DHKEM use the same standalone curve profile.
+// Hybrid operations retain lattice frames too, even for the smaller P-256.
+function kemStack(metadata, kem) {
+  const { methods } = stackProfiles(metadata);
+  const lines = [...header, "// source: reallyme/crypto/sdk/v1/native_operations.proto", "",
+    "use crate::{HpkeError, HpkeKemId};", "",
+    "pub(crate) fn with_kem_stack<Kem: hpke::Kem, R>(",
+    "operation: impl FnOnce() -> Result<R, HpkeError>,", ") -> Result<R, HpkeError> {",
+    "// Bind to the backend type so no smaller runtime branch survives specialization.",
+    "match HpkeKemId::try_from(Kem::KEM_ID)? {"];
+  const direct = new Set(["DhKemSecp256k1HkdfSha256", "DhKemX25519HkdfSha256", "DhKemX448HkdfSha512",
+    "DhKemX25519ElligatorHkdfSha256", "X25519Kyber768Draft00", "MlKem512", "MlKem768", "MlKem1024", "XWing"]);
+  for (const {valueName, variant} of kem) {
+    const curve = /^HPKE_KEM_ID_DHKEM_C?(P256_HKDF_SHA256|P384_HKDF_SHA384|P521_HKDF_SHA512)$/u.exec(valueName);
+    const method = curve ? methods.get("KEY_ALGORITHM_" + curve[1].split("_")[0])
+      : ["MlKem768P256", "MlKem1024P384"].includes(variant) ? "with_sensitive_large_stack" : undefined;
+    if (!method && !direct.has(variant)) throw new TypeError("unreviewed HPKE stack provider");
+    lines.push("HpkeKemId::" + variant + " => " + (method ? "crypto_core::" + method + "(operation)" : "operation()") + ",");
+  }
+  return format([...lines, "}", "}"]);
 }
