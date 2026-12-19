@@ -9,8 +9,7 @@ import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { ReallyMeCryptoError } from "../errors.js";
 import { ensureByteArrayAtMost, MAX_CRYPTO_INPUT_LENGTH } from "../validateBytes.js";
 import { checkedList } from "../validateList.js";
-import { capabilityFields, requireIdentifier } from "../protoValues.js";
-import { consistentVerification } from "./providerFamily.js";
+import { consistentVerification, matchesFamily, requireIdentifier } from "./providerFamily.js";
 import { cryptoErrorToProto, cryptoWireErrorToProto, validatedWireError } from "./wireErrors.js";
 import { providerSupportStatusFromProto, providerSupportStatusToProto, type ReallyMeProviderCapability } from "./sdk-models.js";
 import {
@@ -56,28 +55,56 @@ export function verificationErrorToProto(
   });
 }
 
+// Read each supplied field once. Even an SDK error thrown by a caller's getter
+// is untrusted and must not determine the reported status.
+function capabilityInput<T>(read: () => T): T {
+  try { return read(); } catch { throw new ReallyMeCryptoError("invalid-input"); }
+}
+
 export function providerCapabilityToProto(value: ReallyMeProviderCapability): CryptoProviderCapability {
-  return create(CryptoProviderCapabilitySchema, {
-    ...capabilityFields(value),
-    status: providerSupportStatusToProto(value.status),
+  return capabilityInput(() => {
+    const algorithm = requireIdentifier(value.algorithm);
+    const { family, usesRust, providerNames, status } = value;
+    if (!matchesFamily(algorithm, family) || typeof usesRust !== "boolean") {
+      throw new ReallyMeCryptoError("invalid-input");
+    }
+    return create(CryptoProviderCapabilitySchema, {
+      algorithm: algorithm, family, usesRust,
+      providerNames: checkedList(providerNames, name => {
+        if (typeof name !== "string") throw new ReallyMeCryptoError("invalid-input");
+        return name;
+      }),
+      status: providerSupportStatusToProto(status),
+    });
   });
 }
 
 export function providerCapabilitySetToProto(value: ReadonlyArray<ReallyMeProviderCapability>): CryptoProviderCapabilitySet {
-  return create(CryptoProviderCapabilitySetSchema, {
+  return capabilityInput(() => create(CryptoProviderCapabilitySetSchema, {
     capabilities: checkedList(value, providerCapabilityToProto),
-  });
+  }));
 }
 
 export function providerCapabilityFromProto(value: CryptoProviderCapability): ReallyMeProviderCapability {
-  return {
-    ...capabilityFields(value),
-    status: providerSupportStatusFromProto(value.status),
-  };
+  return capabilityInput(() => {
+    const algorithm = requireIdentifier(value.algorithm);
+    const { family, usesRust, providerNames, status } = value;
+    if (!matchesFamily(algorithm, family) || typeof usesRust !== "boolean") {
+      throw new ReallyMeCryptoError("invalid-input");
+    }
+    return {
+      algorithm: algorithm, family, usesRust,
+      providerNames: checkedList(providerNames, name => {
+        if (typeof name !== "string") throw new ReallyMeCryptoError("invalid-input");
+        return name;
+      }),
+      status: providerSupportStatusFromProto(status),
+    };
+  });
 }
 
 export function providerCapabilitySetFromProto(value: CryptoProviderCapabilitySet): ReadonlyArray<ReallyMeProviderCapability> {
-  return checkedList(value?.capabilities, providerCapabilityFromProto);
+  return capabilityInput(() => checkedList(value?.capabilities, providerCapabilityFromProto));
 }
 
 export function verificationResultToProtoBytes(value: CryptoVerificationResult): Uint8Array {

@@ -576,3 +576,41 @@ test("HMAC verifies an owned fixed-width tag and leaves the caller's tag intact"
     assert.equal(reads, 2);
   }
 });
+
+test("capability projections contain errors from record and collection access", () => {
+  const { algorithm } = signatureKeyPairToProto("Ed25519", {
+    publicKey: new Uint8Array([1]), secretKey: new Uint8Array([2]),
+  });
+  const input = { algorithm, family: CryptoAlgorithmFamily.SIGNATURE, providerNames: ["rust"], usesRust: true, status: "supported" };
+  const wire = providerCapabilityToProto(input);
+  for (const failure of [new RangeError("caller"), new ReallyMeCryptoError("provider-failure")]) {
+    const fail = () => { throw failure; };
+    for (const key of Object.keys(input)) {
+      const record = Object.defineProperty({ ...input }, key, { get: fail });
+      const message = Object.defineProperty({ ...wire }, key, { get: fail });
+      assert.throws(() => providerCapabilityToProto(record), invalidInput);
+      assert.throws(() => providerCapabilityFromProto(message), invalidInput);
+    }
+    assert.throws(() => providerCapabilitySetFromProto({ get capabilities() { return fail(); } }), invalidInput);
+    const trapped = new Proxy([input], { getOwnPropertyDescriptor: fail });
+    assert.throws(() => providerCapabilitySetToProto(trapped), invalidInput);
+    assert.throws(() => providerCapabilityToProto({ ...input, providerNames: trapped }), invalidInput);
+  }
+});
+
+test("HPKE identifiers snapshot each component and reject gaps in sparse enum values", () => {
+  const suite = { kem: 32, kdf: 1, aead: 1 };
+  const identifier = value => ({ algorithm: { case: "hpkeSuite", value } });
+  for (const field of Object.keys(suite)) {
+    let reads = 0;
+    const input = Object.defineProperty({ ...suite }, field, {
+      get() { return ++reads === 1 ? suite[field] : 0; },
+    });
+    const result = verificationResultToProto(identifier(input), true);
+    assert.equal(result.algorithm.algorithm.value[field], suite[field]);
+    assert.equal(reads, 1);
+    for (const invalid of [0, 9, "1", NaN]) {
+      assert.throws(() => verificationResultToProto(identifier({ ...suite, [field]: invalid }), true), invalidInput);
+    }
+  }
+});

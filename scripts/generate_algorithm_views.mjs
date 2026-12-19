@@ -239,3 +239,48 @@ export function hmacProviders(document, views, readWidth) {
   }
   return new Map([["tag_length.rs", format(widths)], ["providers.rs", format(providers)]]);
 }
+
+// Project only the exact oneof alternatives reviewed by all three SDKs.
+// Read each field once so a getter cannot replace a validated selector.
+export function typescriptIdentifier(branches) {
+  const schemas = new Set(["CryptoAlgorithmIdentifierSchema"]);
+  const cases = [];
+  for (const {field, suite, leaves} of branches) {
+    schemas.add(field.kind + "Schema");
+    cases.push('      case "' + field.key + '": {');
+    if (suite) {
+      const names = leaves.map(leaf => leaf.key).join(", ");
+      cases.push("        const { " + names + ", $unknown } = value;",
+        '        if ($unknown?.length) throw new ReallyMeCryptoError("invalid-input");');
+      for (const leaf of leaves) {
+        schemas.add(leaf.kind + "Schema");
+        cases.push("        requireSelector(" + leaf.kind + "Schema, " + leaf.key + ");");
+      }
+      cases.push("        const snapshot = create(" + field.kind + "Schema, { " + names + " });");
+    } else {
+      cases.push("        requireSelector(" + field.kind + "Schema, value);");
+    }
+    cases.push("        return create(CryptoAlgorithmIdentifierSchema, {",
+      "          algorithm: { case: kind, " + (suite ? "value: snapshot" : "value") + " },",
+      "        });", "      }");
+  }
+  return [
+    'import { create, type DescEnum } from "@bufbuild/protobuf";',
+    'import { ReallyMeCryptoError } from "../errors.js";',
+    "import {", "  CryptoAlgorithmFamily, CryptoVerificationStatus,",
+    "  type CryptoAlgorithmIdentifier, type CryptoVerificationResult,",
+    ...[...schemas].sort().map(schema => "  " + schema + ","),
+    '} from "../proto/generated/reallyme/crypto/v1/crypto_pb.js";', "",
+    "// Sparse enum numbers reserve space for future suites.",
+    "function requireSelector(schema: DescEnum, code: unknown): void {",
+    "  if (code === 0 || !schema.values.some(entry => entry.number === code)) {",
+    '    throw new ReallyMeCryptoError("invalid-input");', "  }", "}", "",
+    "export function requireIdentifier(identifier: CryptoAlgorithmIdentifier | undefined): CryptoAlgorithmIdentifier {",
+    "  try {", "    const selected = identifier?.algorithm;",
+    '    if (!selected || identifier?.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");',
+    "    const { case: kind, value } = selected;",
+    "    switch (kind) {", ...cases, "    }", "  } catch {",
+    '    throw new ReallyMeCryptoError("invalid-input");', "  }",
+    '  throw new ReallyMeCryptoError("invalid-input");', "}",
+  ];
+}

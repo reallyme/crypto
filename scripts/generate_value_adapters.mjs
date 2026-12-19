@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { typescriptIdentifier } from "./generate_algorithm_views.mjs";
+
 const lower = name => name[0].toLowerCase() + name.slice(1);
 
 // The facade owns copies of decoded fields. protobuf-es may retain slices of
@@ -200,7 +202,8 @@ export function selectorChecks(records, document, statuses) {
   const swiftFamily = ["func matchesFamily(",
     "  _ value: ReallyMeProtoCryptoAlgorithmIdentifier, _ family: ReallyMeProtoCryptoAlgorithmFamily",
     ") -> Bool {", "  switch value.algorithm {"];
-  const ts = ['import { CryptoAlgorithmFamily, CryptoVerificationStatus, type CryptoAlgorithmIdentifier, type CryptoVerificationResult } from "../proto/generated/reallyme/crypto/v1/crypto_pb.js";',
+  const branches = [];
+  const ts = [
     "", "export const matchesFamily = (value: CryptoAlgorithmIdentifier, family: CryptoAlgorithmFamily): boolean => {",
     "  switch (value.algorithm.case) {"];
   const kt = ["internal fun declaredIdentifier(value: CryptoAlgorithmIdentifier): Boolean =",
@@ -222,6 +225,7 @@ export function selectorChecks(records, document, statuses) {
       ts.push('    case "' + field.key + '": return family === CryptoAlgorithmFamily.' + suffix + ';');
     }
     const leaves = suite ? records.get(field.kind) : [field];
+    branches.push({ field, suite, leaves });
     const checks = leaves.map(leaf => {
       const path = "value." + field.key + (suite ? "." + leaf.key : "") + "Value";
       const selected = "selected" + (suite ? "." + leaf.key : "");
@@ -241,7 +245,7 @@ export function selectorChecks(records, document, statuses) {
   swift.push(...swiftFamily, "  default: return false", "  }", "}", "");
   ts.push("    default: return false;", "  }", "};", "");
   const verification = verificationChecks(statuses);
-  return {kt: kt.concat(verification.kt), swift: swift.concat(verification.swift), ts: ts.concat(verification.ts)};
+  return {kt: kt.concat(verification.kt), swift: swift.concat(verification.swift), ts: typescriptIdentifier(branches).concat(ts, verification.ts)};
 }
 
 // Mirror the wire contract in both directions. A new status needs an
@@ -275,15 +279,14 @@ function verificationChecks(statuses) {
 export function statusAdapters(records) {
   const [set] = records.get("CryptoProviderCapabilitySet");
   const [algorithm, status, error] = records.get("CryptoVerificationResult");
-  const support = records.get(set.kind).find(field => field.kind === "CryptoProviderSupportStatus");
+  const [identifier, family, support, names, rust] = records.get(set.kind);
   const item = set.kind.replace(/^Crypto/u, "ReallyMe");
   const lines = [
     'import { create, fromBinary, toBinary } from "@bufbuild/protobuf";',
     'import { ReallyMeCryptoError } from "../errors.js";',
     'import { ensureByteArrayAtMost, MAX_CRYPTO_INPUT_LENGTH } from "../validateBytes.js";',
     'import { checkedList } from "../validateList.js";',
-    'import { capabilityFields, requireIdentifier } from "../protoValues.js";',
-    'import { consistentVerification } from "./providerFamily.js";',
+    'import { consistentVerification, matchesFamily, requireIdentifier } from "./providerFamily.js";',
     'import { cryptoErrorToProto, cryptoWireErrorToProto, validatedWireError } from "./wireErrors.js";',
     'import { providerSupportStatusFromProto, providerSupportStatusToProto, type ' + item + ' } from "./sdk-models.js";',
     "import {",
@@ -315,19 +318,31 @@ export function statusAdapters(records) {
       "    " + algorithm.key + ": requireIdentifier(algorithm),", "    " + status.key + ": " + outcome + ",",
       ...(failure ? ["    " + error.key + ": cryptoErrorToProto(error),"] : []), "  });", "}", "");
   }
+  lines.push("// Read each supplied field once. Even an SDK error thrown by a caller's getter",
+    "// is untrusted and must not determine the reported status.",
+    "function capabilityInput<T>(read: () => T): T {",
+    '  try { return read(); } catch { throw new ReallyMeCryptoError("invalid-input"); }', "}", "");
   for (const encode of [true, false]) {
     const direction = encode ? "ToProto" : "FromProto";
     const [input, output] = encode ? [item, set.kind] : [set.kind, item];
     const collection = type => type === item ? "ReadonlyArray<" + item + ">" : set.kind + "Set";
     lines.push("export function providerCapability" + direction + "(value: " + input + "): " + output + " {",
-      "  return " + (encode ? "create(" + output + "Schema, " : "") + "{",
-      "    ...capabilityFields(value),",
-      "    " + support.key + ": providerSupportStatus" + direction + "(value." + support.key + "),",
-      "  }" + (encode ? ");" : ";"), "}", "",
+      "  return capabilityInput(() => {",
+      "    const algorithm = requireIdentifier(value." + identifier.key + ");",
+      "    const { " + [family, rust, names, support].map(field => field.key).join(", ") + " } = value;",
+      "    if (!matchesFamily(algorithm, " + family.key + ") || typeof " + rust.key + ' !== "boolean") {',
+      '      throw new ReallyMeCryptoError("invalid-input");', "    }",
+      "    return " + (encode ? "create(" + output + "Schema, " : "") + "{",
+      "      " + identifier.key + ": algorithm, " + family.key + ", " + rust.key + ",",
+      "      " + names.key + ": checkedList(" + names.key + ", name => {",
+      '        if (typeof name !== "string") throw new ReallyMeCryptoError("invalid-input");',
+      "        return name;", "      }),",
+      "      " + support.key + ": providerSupportStatus" + direction + "(" + support.key + "),",
+      "    }" + (encode ? ");" : ";"), "  });", "}", "",
       "export function providerCapabilitySet" + direction + "(value: " + collection(input) + "): " + collection(output) + " {",
-      ...(encode ? ["  return create(" + collection(output) + "Schema, {",
-        "    " + set.key + ": checkedList(value, providerCapabilityToProto),", "  });"] :
-        ["  return checkedList(value?." + set.key + ", providerCapabilityFromProto);"]), "}", "");
+      ...(encode ? ["  return capabilityInput(() => create(" + collection(output) + "Schema, {",
+        "    " + set.key + ": checkedList(value, providerCapabilityToProto),", "  }));"] :
+        ["  return capabilityInput(() => checkedList(value?." + set.key + ", providerCapabilityFromProto));"]), "}", "");
   }
   appendBinaryAdapters(lines, [
     ["verificationResult", "CryptoVerificationResult", "CryptoVerificationResult", "validateVerification", "validateVerification"],
