@@ -2072,6 +2072,7 @@ assertContains("crates/ffi/src/operation_response.rs", "fn process_request(");
 assertContains("crates/ffi/src/operation_response.rs", "let mut result = process(request);");
 assertContains("crates/ffi/src/operation_response.rs", "result.zeroize();");
 assertNotContains("crates/ffi/src/status.rs", "CRYPTO_PROTO_ERROR");
+assertNotContains("crates/ffi/src/gen/status.rs", "CRYPTO_PROTO_ERROR");
 assertNotContains("crates/ffi/abi/reallyme_crypto_ffi.h", "RM_CRYPTO_PROTO_ERROR");
 assertNotContains("crates/ffi/abi/reallyme_crypto_ffi.h", "RM_CRYPTO_PROTO_OP_");
 assertNotContains("crates/ffi/abi/reallyme_crypto_ffi.h", "rm_crypto_process_proto");

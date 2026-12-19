@@ -5,7 +5,7 @@
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { values } from "./generate_algorithm_views.mjs";
 import { kotlinMethod } from "./generate_value_adapters.mjs";
-import { header } from "./generate_rust_views.mjs";
+import { format, header } from "./generate_rust_views.mjs";
 
 export function byteReader(modules, family) {
   const fields = modules.find(module => module.name === family.toLowerCase())?.constants;
@@ -160,6 +160,33 @@ export function kotlinStatus(metadata) {
     "public enum class ReallyMeNativeStatus(public val code: Int) {",
     ...Array.from(entries).sort((a, b) => a[1] - b[1]).map(([key, code]) => "    " + key + "(" + code + "),"), "}", "",
   ].join("\n");
+}
+
+// Numeric values and signedness come from the same registry as Swift.
+// Require a description for each new native failure before exposing it.
+export function rustStatus(metadata) {
+  const entries = nativeStatuses(metadata, "ffi_status", "CRYPTO_", -1);
+  const descriptions = new Map([
+    ["AUTHENTICATION_FAILED", "AEAD tag verification (decryption authentication) failed"],
+    ["BUFFER_TOO_SMALL", "The caller-provided output buffer was too small for the result"],
+    ["INTERNAL_ERROR", "An unexpected internal failure, including a caught panic"],
+    ["INVALID_ARGUMENT", "A pointer/length argument was invalid, null where required, or malformed"],
+    ["INVALID_CIPHERTEXT", "The ciphertext was malformed or had an invalid length"],
+    ["INVALID_KEY", "A supplied key had the wrong length or otherwise failed validation"],
+    ["INVALID_SIGNATURE", "The signature was structurally invalid or did not verify"],
+    ["OK", "Operation succeeded"],
+  ]);
+  const lines = [...header.slice(0, -1), "// source: reallyme/crypto/contract/v1/adapter_constants.proto",
+    "/// Signed 32-bit C ABI status (`rm_crypto_status_t`). Success is zero and failures are negative.",
+    "pub type CryptoStatus = i32;"];
+  for (const [key, code] of entries) {
+    if (!descriptions.has(key)) throw new TypeError("unreviewed native status");
+    lines.push("/// " + descriptions.get(key) + " (`" + code + "`).",
+      "pub use crypto_core::contract_constants::ffi_status::CRYPTO_" + key + ";");
+    descriptions.delete(key);
+  }
+  if (descriptions.size) throw new TypeError("missing native status");
+  return format(lines);
 }
 
 export function swiftStatus(metadata) {

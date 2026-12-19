@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "1600d48f2f43e58681277b95e0cfee06c092ffca99b38b9283fddaa4cf8d3cbd";
+  "504f3391c11e8bc47cecadb433938ce900cff89ec6680c99e8c52074048c54e7";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -75,11 +75,11 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_lattice_widths.mjs", "a45fc26801109254328e10cd50a3693fbbc0267347b4217021a9370a358fffb7"],
   ["scripts/generate_json_admission.mjs", "d6a000fef055e0748a62f6d54a0cf8e416077b6a93dd440b3dfbd058d6a22305"],
   ["scripts/generate_curve_widths.mjs", "483ee165c0223e25ddb308aea7a29f6ba963dd20af3e9e837a1a86ae79fdc674"],
-  ["scripts/generate_sdk_widths.mjs", "e73d99250bb42599cba35d94f369fc0837d2cf845ec11bff4c7fc48dd3263219"],
+  ["scripts/generate_sdk_widths.mjs", "b6744b36a27e3fc06d7c3ade1b1f5663a8ba455dbf1770d94993c8d7d6dd3072"],
   ["scripts/generate_wire_limits.mjs", "0489a3a4c41545453e1890aac89170bf967560cb11fab45cf1d9d7d5576d6e90"],
   ["scripts/generate_jwk_identifiers.mjs", "f4dd0a58777035b7cb68980db92fbed0499086de2462ff43e4caf9593b1e7acb"],
   ["scripts/generate_aead_bindings.mjs", "c7b00892890089fca0449b262fc83efdb5de4773486687a1b1b533e4bd9a5a0f"],
-  ["scripts/generate_buffer_bindings.mjs", "d7f7d985947c1089582ddd987ae264f8a0fbd0339c2b5d6cd8b286b84d354c6e"],
+  ["scripts/generate_buffer_bindings.mjs", "fbb911836aeb34dd21e2ef5d62342a64f0615dc81f1c1fa5312ba66af4eb291c"],
   ["scripts/check_local_proto_tools.mjs", "3f1dc5ec8bead4194323253597ce00aea41a4dd206f81b36c65ea7151e2e3c8c"],
   ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],
   ["scripts/native_buffa_readiness.mjs", "d7f78d997cd706f204f112b270c1275bd9e1351aedc044cb2aff7883ef8ae159"],

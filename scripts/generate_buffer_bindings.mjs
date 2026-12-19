@@ -6,7 +6,7 @@ import { bip340Operations } from "./generate_bip340_bindings.mjs";
 import { swiftBufferBindings, transportBindings } from "./generate_transport_bindings.mjs";
 import { compareAbi } from "./generate_compare_views.mjs";
 import { randomBindings } from "./generate_random_views.mjs";
-import { abiWidths } from "./generate_sdk_widths.mjs";
+import { abiWidths, rustStatus } from "./generate_sdk_widths.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { jniBindings } from "./generate_jni_bindings.mjs";
 import { aeadBindings } from "./generate_aead_bindings.mjs";
@@ -381,7 +381,6 @@ function curveBindings(document, views, swift, files, lane) {
     if (lane === "ffi") files.set(module + ".rs", format(lines));
   }
 }
-
 export function nativeBufferBindings(document, lane, registry = []) {
   if (lane !== "ffi" && lane !== "swift") throw new TypeError("unsupported native lane");
   const views = bufferProjections(document);
@@ -463,13 +462,15 @@ export function nativeBufferBindings(document, lane, registry = []) {
     emit(action + "_public_key", {...views.formatKey, inputs: [xOnly]}, "curve_buffers::convert_public_key",
       ["reallyme_crypto::operations::key_encoding::" + action + "_bip340_schnorr_public_key"], false);
   }
-  if (lane === "ffi") files.set("bip340_schnorr.rs", format(bip));
   curveBindings(document, views, swift, files, lane);
   compactCurveBindings(document, views, keys, swift, files, lane);
   aeadBindings(document, views, swift, files, lane, emitter);
   slhBindings(document, views, swift, files, lane);
   if (lane === "ffi") {
-    for (const [module, fields] of abiWidths(sdkDescriptor())) {
+    files.set("bip340_schnorr.rs", format(bip));
+    const metadata = sdkDescriptor();
+    files.set("status.rs", rustStatus(metadata));
+    for (const [module, fields] of abiWidths(metadata)) {
       const lines = [...header];
       for (const {symbol, source} of fields) {
         lines.push("/// C ABI " + (source.endsWith("_ITERATIONS") ? "iteration limit." : "size in bytes."),

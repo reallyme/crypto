@@ -23,6 +23,7 @@ import { swiftAsymmetricProviders } from "./generate_swift_facade.mjs";
 import { nativeSignatures, transportBindings } from "./generate_transport_bindings.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { kdfOperations, kmacProvider } from "./generate_kdf_operations.mjs";
+import { rustStatus, swiftStatus } from "./generate_sdk_widths.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
 const descriptor = sdkDescriptor();
@@ -426,4 +427,21 @@ test("KMAC primitive and facade reject a context and customization swap", () => 
   for (const render of [kmacProvider, kdfOperations]) {
     assert.throws(() => render(changed), /CryptoKmac256DeriveRequest/u);
   }
+});
+
+test("Rust and Swift C statuses agree on width, sign and distinct success", () => {
+  const changed = structuredClone(descriptor);
+  const file = changed.file.find(item => item.name.endsWith("/adapter_constants.proto"));
+  const registry = file.options["[reallyme.crypto.contract.v1.constant_registry]"];
+  const codes = registry.modules.find(module => module.nativeModule === "ffi_status").constants;
+  const key = codes.find(code => code.nativeName === "CRYPTO_INVALID_KEY");
+  for (const value of ["-1", "0", "1"]) {
+    key.signedValue = value;
+    for (const render of [rustStatus, swiftStatus]) assert.throws(() => render(changed), TypeError);
+  }
+  key.signedValue = "-2147483649";
+  for (const render of [rustStatus, swiftStatus]) assert.throws(() => render(changed), {code: "constants-overflow"});
+  key.signedValue = "-2";
+  key.nativeName = "CRYPTO_PROTO_ERROR";
+  assert.throws(() => rustStatus(changed), /unreviewed native status/u);
 });
