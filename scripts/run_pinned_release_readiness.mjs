@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "348eec4aebf376ce89661b0dba83c8aeb2771e9bc431b32949bdcba0575e5468";
+  "1600d48f2f43e58681277b95e0cfee06c092ffca99b38b9283fddaa4cf8d3cbd";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -51,7 +51,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_kotlin_facade.mjs", "089ed386b88ce42658f5431d8f67babac15f362bc9345c1e5afcdb1c674d2065"],
   ["scripts/generate_random_views.mjs", "32b3a6453e65ceca608d3cf3132dc6a69a7fb02da6faf855c7a9d5e620c37df1"],
   ["scripts/generate_sdk_operations.mjs", "2fae7fee6186361acf4e858ff138af64e13549c4dd046a5c632c7d38a45ab87a"],
-  ["scripts/generate_swift_facade.mjs", "21e950db82eed4238f79a7420e81f3e852e3b588369db10ec8261255059c546c"],
+  ["scripts/generate_swift_facade.mjs", "0ad58858a96eb574d55d38195a219e83c0c225c014abe7a64dc5f5d1989fdd8d"],
   ["scripts/generate_typescript_facade.mjs", "129af8cdfa1511342d873a2427e54f6e67c59c1c9c2e0a29a71f3846a5d159dd"],
   ["scripts/generate_transport_bindings.mjs", "8929d51bcb541e0f54801da3d056e497c7442c897821a0d9b0e9a930f3ce2af7"],
   ["scripts/generate_sdk_errors.mjs", "8cd210b28f6deecc53b9870371b4d757badee4adc7d768cee5220aea2a359767"],
@@ -84,7 +84,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],
   ["scripts/native_buffa_readiness.mjs", "d7f78d997cd706f204f112b270c1275bd9e1351aedc044cb2aff7883ef8ae159"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
-  ["scripts/crypto_operation_route_readiness.mjs", "386496ecfaa84c88149e51e5ad48ce40d12da9fde706d2fa7dab9314d8bf2e76"],
+  ["scripts/crypto_operation_route_readiness.mjs", "1ec32452043129f31dc9ee3ff2c1065525a3fcbc98d0e54dcff5dbca550153ab"],
   ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],
   ["scripts/release-readiness/tooling-compatibility.mjs", "d85475e125c45bdf95dd048f87c6695172a59a4045f4df07e3dd3e1d35394a51"],
   ["scripts/verify_release_attestation.mjs", "a1b6977f3ebe60c96680b6de5c3ad52a7ea3f946a5d779bb1256ca661649797e"],

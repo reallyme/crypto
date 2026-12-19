@@ -683,6 +683,7 @@ export const assertNoHandWrittenStructuredJsonContract = ({ readText, fail, sour
     "packages/ts/src/cryptoFacade.ts",
     "packages/ts/src/wasmProvider.ts",
     "packages/swift/Sources/ReallyMeCrypto/OperationResponse.swift",
+    "packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift",
     "packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacade.kt",
     "packages/kotlin/src/main/kotlin/me/really/crypto/OperationResponse.kt",
     ...listSourceFiles("crates/crypto/src/operation_contract", ".rs", fail),

@@ -2439,7 +2439,7 @@ const primaryOperationBoundaryPolicy = {
       binaryResponseNeedle: "provider.processOperationResponse(request)",
     },
     {
-      path: "packages/swift/Sources/ReallyMeCrypto/OperationResponse.swift",
+      path: "packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift",
       processOperationNeedle: "public func processOperationResponse(",
       processOperationJsonNeedle: "public func processOperationResponseJson(",
       binaryResponseNeedle: "ReallyMeRustCAbiOperationResponseProcessor(library: library)",

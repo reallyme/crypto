@@ -69,28 +69,3 @@ struct ReallyMeRustCAbiOperationResponseProcessor {
     return output
   }
 }
-
-extension ReallyMeCrypto {
-  /// Executes one binary generated `CryptoOperationRequest`.
-  ///
-  /// The returned bytes are always a binary `CryptoOperationResponse` with a
-  /// generated `CryptoOperationResult` or generated `CryptoError` outcome.
-  public func processOperationResponse(_ request: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
-    let library = try requireRustCAbiLibrary()
-    return try ReallyMeRustCAbiOperationResponseProcessor(library: library)
-      .processOperationResponse(request)
-  }
-
-  /// Executes a permitted non-secret generated ProtoJSON request.
-  ///
-  /// JSON is request-only; secret-bearing selectors fail before value
-  /// deserialization. Returned bytes use the same binary response as
-  /// `processOperationResponse(_:)`.
-  public func processOperationResponseJson(_ requestJson: [UInt8]) throws(ReallyMeCryptoError)
-    -> [UInt8]
-  {
-    let library = try requireRustCAbiLibrary()
-    return try ReallyMeRustCAbiOperationResponseProcessor(library: library)
-      .processOperationResponseJson(requestJson)
-  }
-}

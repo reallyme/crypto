@@ -6,7 +6,8 @@ import { swiftAeadProfile } from "./generate_aead_bindings.mjs";
 import { values } from "./generate_algorithm_views.mjs";
 import { swiftCase } from "./generate_native_adapters.mjs";
 import { header } from "./generate_rust_views.mjs";
-import { fixedSignatureMethods, sdkOperations } from "./generate_sdk_operations.mjs";
+import { pbkdf2Suites } from "./generate_sdk_widths.mjs";
+import { fixedSignatureMethods, responseTransports, sdkOperations } from "./generate_sdk_operations.mjs";
 
 function swiftType(type) {
   return ({ bytes: "[UInt8]", uint32: "UInt32", length: "Int",
@@ -16,10 +17,6 @@ function swiftType(type) {
 // Provider selection must precede library lookup. In particular an unsupported
 // request must fail identically whether or not a Rust provider is installed.
 function route(key, id) {
-  if (key === "kdf_derive_key") {
-    if (id === "ARGON2ID") return "profile";
-    return /^PBKDF2_HMAC_SHA(256|512)$/u.test(id) ? "local" : "unsupported";
-  }
   if (key === "aead_seal" || key === "aead_open") {
     return swiftAeadProfile(id).owner;
   }
@@ -83,7 +80,7 @@ function staticSignature(document, key, name, declarations, output, args, librar
 }
 
 function invoke(target, name, args) {
-  if (target === "unsupported" || target === "profile") return ["throw ReallyMeCryptoError.unsupportedAlgorithm"];
+  if (target === "unsupported") return ["throw ReallyMeCryptoError.unsupportedAlgorithm"];
   if (target === "secp") {
     return ["let pair = try ReallyMeSecp256k1.deriveKeyPair(secretKey: secretKey)",
       "return ReallyMeSignatureKeyPair(publicKey: pair.publicKey, secretKey: pair.secretKey)"];
@@ -93,7 +90,7 @@ function invoke(target, name, args) {
 }
 
 function body(document, {key, family}, name, args) {
-  if (family === "Aead" || family === "Signature" || key === "kdf_derive_key") {
+  if (family === "Aead" || family === "Signature") {
     const groups = new Map();
     for (const id of values(document, family + "Algorithm").keys()) {
       const target = route(key, id);
@@ -146,6 +143,27 @@ export function swiftFacade(document) {
     const declarations = fields.map(([field, type]) => (unlabeled(field) ? "_ " : "") + field + ": " + swiftType(type));
     const args = fields.map(([field]) => unlabeled(field) ? field : field + ": " + field);
     const output = result === "void" ? "" : " -> " + swiftType(result);
+    if (operation.family === "Mac" || key === "hkdf_derive" || key === "kdf_derive_key") {
+      lines.push("  public static func " + operation.name + "(", "    " + declarations.join(",\n    "),
+        "  ) throws(ReallyMeCryptoError)" + output + " {");
+      if (key === "kdf_derive_key") {
+        // Static and instance calls must admit precisely the same PBKDF2 profiles.
+        const suites = new Map(pbkdf2Suites(document).map(({selector, method}) => [selector, method]));
+        lines.push("    switch algorithm {");
+        for (const id of values(document, "KdfAlgorithm").keys()) {
+          const method = suites.get(id);
+          lines.push("    case ." + swiftCase(id) + ":");
+          if (method) lines.push("      return try ReallyMePbkdf2." + method + "(",
+            "        " + args.slice(1).join(",\n        "), "      )");
+          else lines.push("      throw ReallyMeCryptoError.unsupportedAlgorithm");
+        }
+        lines.push("    }");
+      } else {
+        const owner = operation.family === "Mac" ? "ReallyMeHmac" : "ReallyMeHkdf";
+        lines.push("    try " + owner + "." + operation.name + "(", "      " + args.join(",\n      "), "    )");
+      }
+      lines.push("  }", "");
+    }
     if (operation.family === "KeyAgreement") {
       const pair = key === "key_agreement_derive_key_pair";
       if (!pair && key !== "key_agreement_derive_shared_secret") throw new TypeError("unbound agreement method");
@@ -197,6 +215,15 @@ export function swiftFacade(document) {
         ...body(document, operation, name, args).flatMap(line => line.split("\n")).map(line => "    " + line),
         "  }", "");
     }
+  }
+  for (const [method, input] of responseTransports(document)) {
+    lines.push(input === "request" ? "  /// Execute a binary CryptoOperationRequest." :
+      "  /// Execute a permitted non-secret ProtoJSON request. Secret-bearing selectors fail before value decoding.",
+      "  /// Returns a binary CryptoOperationResponse containing the generated result or error.",
+      "  public func " + method + "(_ " + input + ": [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {",
+      "    let library = try requireRustCAbiLibrary()",
+      "    return try ReallyMeRustCAbiOperationResponseProcessor(library: library)",
+      "      ." + method + "(" + input + ")", "  }", "");
   }
   lines.pop();
   return [...lines, "}", ""].join("\n");

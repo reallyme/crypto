@@ -80,6 +80,18 @@ extension ReallyMeCrypto {
     }
   }
 
+  public static func authenticate(
+    _ algorithm: ReallyMeMacAlgorithm,
+    key: [UInt8],
+    message: [UInt8]
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
+    try ReallyMeHmac.authenticate(
+      algorithm,
+      key: key,
+      message: message
+    )
+  }
+
   public func authenticate(
     _ algorithm: ReallyMeMacAlgorithm,
     key: [UInt8],
@@ -87,6 +99,20 @@ extension ReallyMeCrypto {
   ) throws(ReallyMeCryptoError) -> [UInt8] {
     return try Self.authenticate(
       algorithm,
+      key: key,
+      message: message
+    )
+  }
+
+  public static func verifyMac(
+    _ algorithm: ReallyMeMacAlgorithm,
+    tag: [UInt8],
+    key: [UInt8],
+    message: [UInt8]
+  ) throws(ReallyMeCryptoError) {
+    try ReallyMeHmac.verifyMac(
+      algorithm,
+      tag: tag,
       key: key,
       message: message
     )
@@ -106,7 +132,7 @@ extension ReallyMeCrypto {
     )
   }
 
-  public func deriveKey(
+  public static func deriveKey(
     _ algorithm: ReallyMeKdfAlgorithm,
     password: [UInt8],
     salt: [UInt8],
@@ -114,24 +140,49 @@ extension ReallyMeCrypto {
     outputLength: Int
   ) throws(ReallyMeCryptoError) -> [UInt8] {
     switch algorithm {
-    case .hkdfSha256,
-      .hkdfSha384,
-      .hkdfSha512,
-      .jwaConcatKdfSha256,
-      .kmac256:
+    case .hkdfSha256:
+      throw ReallyMeCryptoError.unsupportedAlgorithm
+    case .hkdfSha384:
+      throw ReallyMeCryptoError.unsupportedAlgorithm
+    case .hkdfSha512:
       throw ReallyMeCryptoError.unsupportedAlgorithm
     case .argon2id:
       throw ReallyMeCryptoError.unsupportedAlgorithm
-    case .pbkdf2HmacSha256,
-      .pbkdf2HmacSha512:
-      return try Self.deriveKey(
-        algorithm,
+    case .pbkdf2HmacSha256:
+      return try ReallyMePbkdf2.deriveHmacSha256(
         password: password,
         salt: salt,
         iterations: iterations,
         outputLength: outputLength
       )
+    case .pbkdf2HmacSha512:
+      return try ReallyMePbkdf2.deriveHmacSha512(
+        password: password,
+        salt: salt,
+        iterations: iterations,
+        outputLength: outputLength
+      )
+    case .jwaConcatKdfSha256:
+      throw ReallyMeCryptoError.unsupportedAlgorithm
+    case .kmac256:
+      throw ReallyMeCryptoError.unsupportedAlgorithm
     }
+  }
+
+  public func deriveKey(
+    _ algorithm: ReallyMeKdfAlgorithm,
+    password: [UInt8],
+    salt: [UInt8],
+    iterations: UInt32,
+    outputLength: Int
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
+    return try Self.deriveKey(
+      algorithm,
+      password: password,
+      salt: salt,
+      iterations: iterations,
+      outputLength: outputLength
+    )
   }
 
   public func deriveArgon2idKey(
@@ -144,6 +195,22 @@ extension ReallyMeCrypto {
       secret: secret,
       salt: salt,
       rustCAbiLibrary: requireRustCAbiLibrary()
+    )
+  }
+
+  public static func deriveHkdf(
+    _ algorithm: ReallyMeKdfAlgorithm,
+    inputKeyMaterial: [UInt8],
+    salt: [UInt8],
+    info: [UInt8],
+    outputLength: Int
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
+    try ReallyMeHkdf.deriveHkdf(
+      algorithm,
+      inputKeyMaterial: inputKeyMaterial,
+      salt: salt,
+      info: info,
+      outputLength: outputLength
     )
   }
 
@@ -1149,5 +1216,21 @@ extension ReallyMeCrypto {
       ciphertext: ciphertext,
       rustCAbiLibrary: requireRustCAbiLibrary()
     )
+  }
+
+  /// Execute a binary CryptoOperationRequest.
+  /// Returns a binary CryptoOperationResponse containing the generated result or error.
+  public func processOperationResponse(_ request: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
+    let library = try requireRustCAbiLibrary()
+    return try ReallyMeRustCAbiOperationResponseProcessor(library: library)
+      .processOperationResponse(request)
+  }
+
+  /// Execute a permitted non-secret ProtoJSON request. Secret-bearing selectors fail before value decoding.
+  /// Returns a binary CryptoOperationResponse containing the generated result or error.
+  public func processOperationResponseJson(_ requestJson: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
+    let library = try requireRustCAbiLibrary()
+    return try ReallyMeRustCAbiOperationResponseProcessor(library: library)
+      .processOperationResponseJson(requestJson)
   }
 }
