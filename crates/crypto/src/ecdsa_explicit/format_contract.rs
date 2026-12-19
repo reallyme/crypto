@@ -113,24 +113,7 @@ pub fn import_p256_private(
     let format = container_format(request.format)?;
     #[cfg(feature = "native")]
     {
-        let scalar = match format {
-            P256KeyContainerFormat::P256_KEY_CONTAINER_FORMAT_PKCS8_DER => {
-                crypto_p256::private_key_from_pkcs8_der(&request.document)?
-            }
-            P256KeyContainerFormat::P256_KEY_CONTAINER_FORMAT_SEC1_DER => {
-                crypto_p256::private_key_from_sec1_der(&request.document)?
-            }
-            P256KeyContainerFormat::P256_KEY_CONTAINER_FORMAT_PKCS8_PEM => {
-                crypto_p256::private_key_from_pkcs8_pem(pem(&request.document)?)?
-            }
-            P256KeyContainerFormat::P256_KEY_CONTAINER_FORMAT_SEC1_PEM => {
-                crypto_p256::private_key_from_sec1_pem(pem(&request.document)?)?
-            }
-            P256KeyContainerFormat::P256_KEY_CONTAINER_FORMAT_PRIVATE_PEM => {
-                crypto_p256::private_key_from_pem(pem(&request.document)?)?
-            }
-            _ => return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER),
-        };
+        let scalar = parse_private_container(format, &request.document)?;
         EcdsaKey::import(EcdsaCurve::P256, scalar.as_slice())
     }
     #[cfg(not(feature = "native"))]
@@ -147,15 +130,7 @@ pub fn import_p256_public(
     let format = container_format(request.format)?;
     #[cfg(feature = "native")]
     {
-        let public = Zeroizing::new(match format {
-            P256KeyContainerFormat::P256_KEY_CONTAINER_FORMAT_SPKI_DER => {
-                crypto_p256::public_key_from_spki_der(&request.document)?
-            }
-            P256KeyContainerFormat::P256_KEY_CONTAINER_FORMAT_SPKI_PEM => {
-                crypto_p256::public_key_from_spki_pem(pem(&request.document)?)?
-            }
-            _ => return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER),
-        });
+        let public = Zeroizing::new(parse_public_container(format, &request.document)?);
         crate::format_contract::p256_public(public.as_slice())
     }
     #[cfg(not(feature = "native"))]
@@ -194,3 +169,4 @@ fn signature(bytes: &[u8]) -> Result<CryptoNativeSignatureResult, CryptoError> {
 }
 
 include!("../gen/ecdsa_format_contract.rs");
+include!("../gen/p256_containers.rs");

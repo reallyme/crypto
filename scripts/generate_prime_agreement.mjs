@@ -5,7 +5,8 @@
 import { bufferProjections, primeSignatureProfiles } from "./generate_buffer_bindings.mjs";
 import { values } from "./generate_algorithm_views.mjs";
 import { kotlinMethod } from "./generate_value_adapters.mjs";
-import { header } from "./generate_rust_views.mjs";
+import { format, header } from "./generate_rust_views.mjs";
+import { message } from "./generate_argon_views.mjs";
 
 // Only curves with both a key selector and a reviewed native provider may
 // project compressed SEC1 operations. bufferProjections checks field order.
@@ -311,4 +312,48 @@ function typescriptSignature(document, signature, normalize) {
     lines.push("};");
   }
   return new Map([["primeSignature.ts", lines.join("\n") + "\n"]]);
+}
+
+// Keep the protected scalar and the compressed public point on distinct
+// routes. A new container requires an explicit choice of parser and owner.
+export function p256Containers(document, target) {
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  for (const kind of ["Private", "Public"]) {
+    const [format, input] = message(files, "CryptoP256" + kind + "KeyContainerImportRequest",
+      "format:P256KeyContainerFormat document:BYTES");
+    if (format.type !== "TYPE_ENUM" || input.type !== "TYPE_BYTES") throw new TypeError("invalid P256 container fields");
+  }
+  message(files, "CryptoP256CompressedPublicKeyRequest", "");
+  const entries = files.flatMap(file => file.enumType ?? []).find(type => type.name === "P256KeyContainerFormat")?.value;
+  const prefix = "P256_KEY_CONTAINER_FORMAT_";
+  const expected = new Set(["PKCS8_DER", "SEC1_DER", "SPKI_DER", "PKCS8_PEM", "SEC1_PEM", "SPKI_PEM", "PRIVATE_PEM"]);
+  if (entries?.[0]?.name !== prefix + "UNSPECIFIED" || entries[0].number !== 0 ||
+      new Set(entries.map(entry => entry.number)).size !== entries.length) throw new TypeError("invalid P256 container enum");
+  const signatures = [...header, "type ImportedScalar = Zeroizing<[u8; P256_SECRET_KEY_LEN]>;"];
+  const routes = {private: [], public: []};
+  for (const {name} of entries.slice(1)) {
+    const key = name.slice(prefix.length);
+    if (!name.startsWith(prefix) || !expected.delete(key)) throw new TypeError("unreviewed P256 container");
+    const pem = key.endsWith("_PEM");
+    const owner = key.startsWith("SPKI_") ? "public" : "private";
+    const method = owner + "_key_from_" + (key === "PRIVATE_PEM" ? "pem" : key.toLowerCase());
+    const type = owner === "private" ? "ImportedScalar" : "[u8; P256_PUBLIC_KEY_COMPRESSED_LEN]";
+    signatures.push("const _: fn(" + (pem ? "&str" : "&[u8]") + ") -> Result<" + type + ", CryptoError> = self::" + method + ";");
+    const argument = pem ? "pem(document)?" : "document";
+    routes[owner].push("P256KeyContainerFormat::" + name + " => crypto_p256::" + method + "(" + argument + "),");
+  }
+  if (expected.size) throw new TypeError("missing P256 container");
+  signatures.push("const _: fn(&[u8; P256_SECRET_KEY_LEN]) -> Result<[u8; P256_PUBLIC_KEY_COMPRESSED_LEN], CryptoError> = self::compressed_public_key_from_private_key;");
+  if (target === "p256") return new Map([["container_signatures.rs", format(signatures)]]);
+  const lines = [...header,
+    "const _: fn(&CryptoP256PrivateKeyContainerImportRequest) -> Result<EcdsaKey, CryptoError> = self::import_p256_private;"];
+  for (const [owner, arms] of Object.entries(routes)) {
+    const length = "crypto_core::contract_constants::p256::P256_" +
+      (owner === "private" ? "SECRET_KEY_LEN" : "PUBLIC_KEY_COMPRESSED_LEN");
+    const bytes = "[u8; " + length + "]";
+    const output = owner === "private" ? "Zeroizing<" + bytes + ">" : bytes;
+    lines.push('#[cfg(feature = "native")]', "fn parse_" + owner + "_container(format: P256KeyContainerFormat, document: &[u8]) -> Result<" + output + ", CryptoError> {",
+      "match format {", ...arms, "_ => Err(CryptoError::PRIMITIVE_INVALID_PARAMETER),", "}", "}");
+  }
+  return new Map([["p256_containers.rs", format(lines)]]);
 }

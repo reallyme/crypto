@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { p256Containers } from "./generate_prime_agreement.mjs";
 import { responseSignatures } from "./generate_transport_bindings.mjs";
 import { hkdfMaterial } from "./generate_hkdf_views.mjs";
 import { randomOperations, randomPolicy, randomProducts } from "./generate_random_views.mjs";
@@ -242,6 +243,10 @@ export function requestViews(document, pkg) {
   }
   for (const target of ["pbkdf2", "hmac", "kmac"]) {
     if (!pkg || target === pkg) generatedFiles.set(outputRoot(target) + "inputs.rs", boundedInputs(document, target));
+  }
+  for (const target of ["crypto", "p256"]) {
+    if (pkg && target !== pkg) continue;
+    for (const [name, source] of p256Containers(document, target)) generatedFiles.set(outputRoot(target) + name, source);
   }
   for (const [target, render] of [["crypto", responseSignatures], ["pbkdf2", pbkdf2Provider], ["x448", x448Bindings], ["hmac", doc => hmacProviders(doc, bufferProjections(doc))], ["hpke", hpkeSupport], ["rsa", rsaEnums], ["crypto", doc => policyEnums(doc, sdkMetadata())], ["crypto", latticeFacades], ["crypto", aeadFacades], ["crypto", doc => primeFacades(doc, sdkMetadata())], ["crypto", keyWrapFacade], ["crypto", keyEncodingBindings], ["crypto", keyPairOperations], ["crypto", randomOperations], ["argon2id", argonViews], ["concat-kdf", concatViews], ["constant-time", compareViews], ["crypto", compareOperations], ["crypto", kdfOperations], ["hkdf", hkdfMaterial], ["crypto/core", algorithmViews], ["crypto/core", randomPolicy], ["csprng", randomProducts], ["crypto/dispatch", providerViews], ["crypto/signer", signerViews]]) {
     if (pkg && target !== pkg) continue;

@@ -22,7 +22,7 @@ import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { concatSdk, kmacSdk } from "./generate_concat_views.mjs";
 import { kdfOperations } from "./generate_kdf_operations.mjs";
 import { hkdfMaterial } from "./generate_hkdf_views.mjs";
-import { primeAgreementBindings, primeSignatureBindings } from "./generate_prime_agreement.mjs";
+import { p256Containers, primeAgreementBindings, primeSignatureBindings } from "./generate_prime_agreement.mjs";
 import { digestBindings, sdkViews } from "./generate_sdk_views.mjs";
 import { keyWrapBindings } from "./generate_key_wrap_views.mjs";
 import { responseSignatures, swiftBufferBindings, swiftSymbolRegistry } from "./generate_transport_bindings.mjs";
@@ -649,5 +649,19 @@ test("response transports reject mismatched result and error tags before generat
     for (const render of [responseSignatures, wasmDeclarations, typescriptFacade, typescriptResponses]) {
       assert.throws(() => render(changed), /unexpected operation response/u);
     }
+  }
+});
+
+test("P256 container providers reject new formats, duplicate IDs and changed document fields", () => {
+  for (const mutate of [
+    (entries) => entries.push({name: "P256_KEY_CONTAINER_FORMAT_NEW_PEM", number: 240}),
+    (entries) => { entries[2].number = entries[1].number; },
+    (entries) => entries.pop(),
+    (_, types) => { types.find(type => type.name === "CryptoP256PrivateKeyContainerImportRequest").field[1].type = "TYPE_STRING"; },
+  ]) {
+    const changed = structuredClone(document);
+    const entries = changed.file.flatMap(file => file.enumType ?? []).find(type => type.name === "P256KeyContainerFormat").value;
+    mutate(entries, changed.file.flatMap(file => file.messageType ?? []));
+    for (const target of ["p256", "crypto"]) assert.throws(() => p256Containers(changed, target), /P256/u);
   }
 });

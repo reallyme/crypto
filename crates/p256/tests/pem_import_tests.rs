@@ -53,6 +53,7 @@ fn imports_pkcs8_private_key_pem() {
     )
     .unwrap();
 
+    assert!(private_key_from_sec1_pem(pem.as_str()).is_err());
     let imported = private_key_from_pkcs8_pem(pem.as_str()).unwrap();
     let imported_via_auto = private_key_from_pem(pem.as_str()).unwrap();
     let (public_from_raw, _) = generate_p256_keypair_from_secret_key(&scalar).unwrap();
@@ -65,6 +66,7 @@ fn imports_pkcs8_private_key_pem() {
 
 #[test]
 fn rejects_wrong_pem_labels() {
+    assert!(private_key_from_pem(SPKI_PUBLIC_KEY_PEM).is_err());
     assert!(private_key_from_pkcs8_pem(SEC1_PRIVATE_KEY_PEM).is_err());
     assert!(private_key_from_sec1_pem(SPKI_PUBLIC_KEY_PEM).is_err());
     assert!(public_key_from_spki_pem(SEC1_PRIVATE_KEY_PEM).is_err());
