@@ -16,7 +16,7 @@ export { HPKE_AEAD_TAG_LENGTH, HPKE_P256_PRIVATE_KEY_LENGTH, HPKE_P256_PUBLIC_KE
 export { HPKE_INFO_MAX_LENGTH, ReallyMeHpke, ReallyMeRsa } from "./gen/asymmetricProvider.js";
 export { ReallyMeJwk } from "./gen/jwkOperations.js";
 export type {
-  ReallyMeAkpJwk, ReallyMeEcJwk, ReallyMeJwk as ReallyMeJsonWebKey, ReallyMeJwkAlgorithm, ReallyMeOkpJwk,
+  ReallyMeAkpJwk, ReallyMeEcJwk, ReallyMeJwkAlgorithm, ReallyMeOkpJwk,
 } from "./gen/jwk-contract.js";
 export type { ReallyMeJwkKey, ReallyMeJwks, ReallyMeJwksKeySet } from "./gen/sdk-models.js";
 export {
@@ -127,6 +127,6 @@ export { PBKDF2_MAX_INPUT_LENGTH, PBKDF2_MAX_ITERATIONS, PBKDF2_MAX_OUTPUT_LENGT
 export { ReallyMePbkdf2 } from "./gen/pbkdf2.js";
 export { RSA_PUBLIC_KEY_DER_MAX_LENGTH, RSA_SIGNATURE_MAX_LENGTH } from "./gen/rsaParameters.js";
 export type { ReallyMeCryptoFacade, ReallyMeRsaPublicKeyDerEncoding } from "./gen/operations.js";
-export { createReallyMeWasmProvider, installReallyMeWasmProvider } from "./wasmProvider.js";
+export { createReallyMeWasmProvider, installReallyMeWasmProvider } from "./gen/cryptoFacade.js";
 export type { ReallyMeWasmProvider } from "./gen/wasmProviderBindings.js";
 export { ReallyMeXWing } from "./gen/latticeApi.js";

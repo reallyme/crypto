@@ -19,7 +19,8 @@ import {
   ReallyMeSecp256k1,
   ReallyMeX25519,
 } from "../dist/index.js";
-import { createReallyMeWasmProvider, createWasmProviderFromModule } from "../dist/wasmProvider.js";
+import { createReallyMeWasmProvider } from "../dist/index.js";
+import { createWasmProviderFromModule } from "../dist/wasmProvider.js";
 import {
   CryptoOperationRequestSchema,
   CryptoOperationResponseSchema,

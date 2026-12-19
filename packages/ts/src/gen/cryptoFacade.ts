@@ -10,7 +10,12 @@ import type { ReallyMeWasmProvider } from "./wasmProviderBindings.js";
 import { createReallyMeAsymmetricFacade } from "../cryptoFacadeAsymmetric.js";
 import { createReallyMeSymmetricFacade } from "../cryptoFacadeSymmetric.js";
 import { configuredProviderResolver } from "../cryptoFacade.js";
-import { requireReallyMeWasmProvider } from "../wasmProvider.js";
+import { requireReallyMeWasmProvider, wasmHost } from "../wasmProvider.js";
+
+/** Bind an initialized package module without changing the global provider. */
+export const createReallyMeWasmProvider: (module: unknown) => ReallyMeWasmProvider = wasmHost.createReallyMeWasmProvider;
+/** Install the package provider once. Invalid modules leave the slot available. */
+export const installReallyMeWasmProvider: (module: unknown) => void = wasmHost.installReallyMeWasmProvider;
 
 export type ReallyMeCryptoProviders = Readonly<{ wasmProvider?: ReallyMeWasmProvider }>;
 

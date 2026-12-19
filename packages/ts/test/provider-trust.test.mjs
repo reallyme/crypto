@@ -8,7 +8,7 @@ import { test } from "node:test";
 import {
   ReallyMeAead, ReallyMeAesKw, ReallyMeArgon2id, ReallyMeCryptoError,
   ReallyMeHpke, ReallyMeKmac, ReallyMeMlDsa, ReallyMeMlKem, ReallyMeRsa,
-  ReallyMeSlhDsa, ReallyMeXWing, bestEffortClear, createReallyMeCrypto, createReallyMeWasmProvider,
+  ReallyMeSlhDsa, ReallyMeXWing, bestEffortClear, createReallyMeCrypto, createReallyMeWasmProvider, installReallyMeWasmProvider,
 } from "../dist/index.js";
 import { createWasmProviderFromModule } from "../dist/wasmProvider.js";
 import { createReallyMeCryptoFacade } from "../dist/gen/cryptoFacade.js";
@@ -326,4 +326,24 @@ test("isolated facades reject inherited, accessor and throwing provider options"
   }
   assert.equal(reads, 0);
   assert.ok(Object.isFrozen(createReallyMeCrypto(Object.create(null))));
+});
+
+test("a module getter cannot install a provider inside a failed installation", () => {
+  let nestedFailure;
+  const invalid = {
+    ...wasmProviderModule,
+    get aes128GcmOpen() {
+      try {
+        installReallyMeWasmProvider(wasmProviderModule);
+      } catch (error) {
+        nestedFailure = error;
+      }
+      return undefined;
+    },
+  };
+  assertError(() => installReallyMeWasmProvider(invalid), "provider-failure");
+  assert.ok(nestedFailure instanceof ReallyMeCryptoError);
+  assert.equal(nestedFailure.code, "provider-failure");
+  installReallyMeWasmProvider(wasmProviderModule);
+  assertError(() => installReallyMeWasmProvider(wasmProviderModule), "provider-failure");
 });

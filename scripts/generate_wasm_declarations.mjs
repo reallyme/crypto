@@ -348,13 +348,31 @@ function responseExports(signatures) {
 
 // Only package-owned functions can populate the trusted provider. The
 // generated list excludes initialization and all test-vector entry points.
-export function bundledWasmBindings(document) {
+export function bundledWasmBindings(document, metadata) {
+  const key = "[reallyme.crypto.sdk.v1.registration]";
+  const registrations = metadata.file.find(file => file.name === "reallyme/crypto/sdk/v1/providers.proto")
+    .enumType.find(type => type.name === "SdkProvider").value;
+  const hosts = registrations.filter(entry => entry.options?.[key]?.wasmOpenProbe !== undefined);
+  const host = hosts[0]?.options[key];
+  const algorithm = host?.wasmOpenProbe?.match(/^AEAD_ALGORITHM_(.+)$/u)?.[1];
+  if (hosts.length !== 1 || hosts[0].name !== "SDK_PROVIDER_RUST_WASM" ||
+      !host.typescript || !values(document, "AeadAlgorithm").has(algorithm)) {
+    throw new TypeError("invalid WASM probe registration");
+  }
+  const probe = wasmName(algorithm) + "Open";
   const names = [];
-  render(document, name => names.push("  " + name + ","));
+  let arity;
+  render(document, (name, parameters) => {
+    names.push("  " + name + ",");
+    if (name === probe && parameters.every(([, type]) => type === bytes)) arity = parameters.length;
+  });
+  if (!arity) throw new TypeError("missing WASM probe signature");
   return [...header, "", 'import type { ReallyMeWasmProvider } from "./wasmProviderBindings.js";',
     "import {", ...names, '} from "../wasm/reallyme_crypto_wasm.js";', "",
     "export const bundledWasmFunctions = Object.freeze({", ...names,
-    "}) satisfies ReallyMeWasmProvider;", ""].join("\n");
+    "}) satisfies ReallyMeWasmProvider;", "",
+    "export const wasmProbe = " + JSON.stringify(probe) + ";",
+    "export const probeInputs = () => [" + Array(arity).fill("new Uint8Array(0)").join(", ") + "];", ""].join("\n");
 }
 
 // Emit the actual wasm-bindgen functions from the same parameter order as

@@ -118,7 +118,7 @@ export function sdkViews(document, lane) {
     files.set("sha2Providers.ts", sha2Providers(document, byteReader(parseContractConstantsDescriptor(metadata).modules, "hmac")));
     files.set("asymmetricProvider.ts", asymmetricProvider(document));
     files.set("operationResponse.ts", typescriptResponses(document));
-    files.set("bundledWasmFunctions.ts", bundledWasmBindings(document));
+    files.set("bundledWasmFunctions.ts", bundledWasmBindings(document, metadata));
     files.set("wasmModuleTypes.ts", wasmDeclarations(document));
     files.set("wasmProviderBindings.ts", wasmProviderBindings(document, metadata));
   }

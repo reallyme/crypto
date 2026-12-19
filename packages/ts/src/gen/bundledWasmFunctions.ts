@@ -127,3 +127,6 @@ export const bundledWasmFunctions = Object.freeze({
   rsaVerifyPkcs1v15,
   rsaVerifyPss,
 }) satisfies ReallyMeWasmProvider;
+
+export const wasmProbe = "aes128GcmOpen";
+export const probeInputs = () => [new Uint8Array(0), new Uint8Array(0), new Uint8Array(0), new Uint8Array(0)];

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { ReallyMeCryptoError } from "./errors.js";
-import { bundledWasmFunctions } from "./gen/bundledWasmFunctions.js";
+import { bundledWasmFunctions, probeInputs, wasmProbe } from "./gen/bundledWasmFunctions.js";
 import { verifyBundledWasmModule } from "./verifyBundledWasmModule.js";
 import { bindWasmProvider, wasmErrorCode } from "./gen/wasmProviderBindings.js";
 import type { ReallyMeWasmProvider, WasmArgument, WasmCallable } from "./gen/wasmProviderBindings.js";
@@ -65,7 +65,7 @@ export const createWasmProviderFromModule = (module: unknown): ReallyMeWasmProvi
 };
 
 /** Build a provider only from the package-owned and initialized WASM module. */
-export const createReallyMeWasmProvider = (module: unknown): ReallyMeWasmProvider => {
+const createReallyMeWasmProvider = (module: unknown): ReallyMeWasmProvider => {
   const providerModule = requireObject(module);
   // Static named imports keep the package-owned glue in the bundler graph.
   // Compare every callable before global installation so a structural copy
@@ -76,12 +76,7 @@ export const createReallyMeWasmProvider = (module: unknown): ReallyMeWasmProvide
   try {
     // A data-independent call rejects an uninitialized WASM instance before
     // the install-once slot becomes visible to package-global facades.
-    requireFunction(bundledWasmFunctions, "aes128GcmOpen")(
-      new Uint8Array(0),
-      new Uint8Array(0),
-      new Uint8Array(0),
-      new Uint8Array(0),
-    );
+    requireFunction(bundledWasmFunctions, wasmProbe)(...probeInputs());
   } catch (error: unknown) {
     if (error instanceof ReallyMeCryptoError && error.code === "invalid-input") {
       const provider = Object.freeze(createWasmProviderFromModule(bundledWasmFunctions));
@@ -105,12 +100,22 @@ export const requireTrustedReallyMeWasmProvider = (provider: unknown): ReallyMeW
   return provider;
 };
 
-export const installReallyMeWasmProvider = (module: unknown): void => {
-  if (installedProvider !== undefined) {
+// Descriptor traps and module getters can call back into installation before
+// validation finishes. Reserve the slot without exposing a partial provider.
+let installing = false;
+const installReallyMeWasmProvider = (module: unknown): void => {
+  if (installedProvider !== undefined || installing) {
     throw new ReallyMeCryptoError("provider-failure");
   }
-  installedProvider = createReallyMeWasmProvider(module);
+  installing = true;
+  try {
+    installedProvider = createReallyMeWasmProvider(module);
+  } finally {
+    installing = false;
+  }
 };
+
+export const wasmHost = Object.freeze({ createReallyMeWasmProvider, installReallyMeWasmProvider });
 
 export const requireReallyMeWasmProvider = (): ReallyMeWasmProvider => {
   if (installedProvider === undefined) {

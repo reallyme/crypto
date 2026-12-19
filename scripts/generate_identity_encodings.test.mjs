@@ -26,6 +26,7 @@ import { kdfOperations, kmacProvider } from "./generate_kdf_operations.mjs";
 import { sdkErrorViews } from "./generate_sdk_errors.mjs";
 import { sha2Providers } from "./generate_typescript_facade.mjs";
 import { rustStatus, swiftStatus } from "./generate_sdk_widths.mjs";
+import { bundledWasmBindings } from "./generate_wasm_declarations.mjs";
 import { providerCatalog } from "./generate_sdk_views.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
@@ -508,5 +509,21 @@ test("Swift provider diagnostics require exclusive ownership and exhaustive regi
     const owner = providers.find(entry => entry.name === "SDK_PROVIDER_RUST_C_ABI");
     mutate(owner.options[key], providers[1].options[key]);
     assert.throws(() => providerCatalog(drift, "swift"), /Swift diagnostic/u);
+  }
+});
+
+test("WASM initialization requires one registered AEAD probe on the TypeScript host", () => {
+  const key = "[reallyme.crypto.sdk.v1.registration]";
+  for (const mutate of [
+    item => { item.typescript = false; },
+    item => { delete item.wasmOpenProbe; },
+    item => { item.wasmOpenProbe = "AEAD_ALGORITHM_UNSPECIFIED"; },
+    (item, other) => { other.wasmOpenProbe = item.wasmOpenProbe; },
+  ]) {
+    const drift = structuredClone(descriptor);
+    const providers = drift.file.flatMap(file => file.enumType ?? []).find(type => type.name === "SdkProvider").value;
+    const owner = providers.find(entry => entry.name === "SDK_PROVIDER_RUST_WASM");
+    mutate(owner.options[key], providers[1].options[key]);
+    assert.throws(() => bundledWasmBindings(descriptor, drift), /invalid WASM probe registration/u);
   }
 });

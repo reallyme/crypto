@@ -7,6 +7,7 @@ syntax = "proto3";
 package reallyme.crypto.sdk.v1;
 
 import "google/protobuf/descriptor.proto";
+import "reallyme/crypto/v1/crypto.proto";
 
 // Compiled providers are package capabilities. Actual device support and
 // algorithm routing still require runtime admission by the selected backend.
@@ -19,6 +20,8 @@ message ProviderRegistration {
   bool typescript = 5;
   // Only providers loaded by the Swift host have linkage diagnostics.
   repeated SwiftProviderDiagnostic swift_diagnostics = 6;
+  // The package probes initialization with an empty, invalid AEAD open request.
+  optional reallyme.crypto.v1.AeadAlgorithm wasm_open_probe = 7;
 }
 
 enum SwiftProviderDiagnostic {
@@ -95,6 +98,7 @@ enum SdkProvider {
   }];
   SDK_PROVIDER_RUST_WASM = 510 [(registration) = {
     label: "ReallyMe Rust WASM"
+    wasm_open_probe: AEAD_ALGORITHM_AES_128_GCM
     typescript: true
   }];
 }
