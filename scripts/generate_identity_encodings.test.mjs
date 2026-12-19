@@ -424,7 +424,8 @@ test("P-256 normalization rejects new encodings and changed output ownership in 
 });
 
 test("prime group imports reject scalar export fields, optional encodings and generation inputs", () => {
-  for (const suffix of ["ScalarImportRequest", "Element", "ScalarGenerateRequest", "MultiplyRequest", "LinearCombinationRequest", "DomainRequest"]) {
+  for (const suffix of ["ScalarImportRequest", "Element", "ScalarGenerateRequest", "MultiplyRequest", "LinearCombinationRequest", "DomainRequest",
+    "FieldValue", "ReduceToFieldRequest"]) {
     const changed = structuredClone(descriptor);
     const fields = changed.file.flatMap(file => file.messageType ?? [])
       .find(type => type.name === "CryptoPrimeGroup" + suffix).field;
@@ -554,5 +555,21 @@ test("process provider bindings reject missing or duplicate installation policie
     for (const lane of ["swift", "typescript"]) {
       assert.throws(() => providerCatalog(drift, lane), /invalid process provider contract/u);
     }
+  }
+});
+
+test("explicit DH parameters retain their wire order and optional presence", () => {
+  for (const name of ["p", "g", "q", "j"]) {
+    const drift = structuredClone(descriptor);
+    const request = drift.file.flatMap(file => file.messageType ?? [])
+      .find(type => type.name === "CryptoPrimeGroupDhParametersValidationRequest");
+    const field = request.field.find(item => item.name === name);
+    if (field.proto3Optional) {
+      delete field.oneofIndex;
+      delete field.proto3Optional;
+    } else {
+      field.name = name === "p" ? "g" : "p";
+    }
+    assert.throws(() => nativeSignatures(drift, descriptor), /incompatible native message/u);
   }
 });

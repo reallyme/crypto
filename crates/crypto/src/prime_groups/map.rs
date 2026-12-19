@@ -11,13 +11,9 @@ use zeroize::Zeroizing;
 
 use super::{field, secret, CryptoError, GroupElement, PrimeGroup};
 
-impl PrimeGroup {
-    /// Constant-time reduction of a bounded unsigned input modulo the field
-    /// characteristic. The returned encoding has the field's exact byte width.
-    pub fn reduce_to_field(self, input: &[u8]) -> Result<SecretSlice<u8>, CryptoError> {
-        self.reduce_into(input, secret::copy)
-    }
+include!("../gen/prime_group_field.rs");
 
+impl PrimeGroup {
     pub(super) fn reduce_into<T>(
         self,
         input: &[u8],
@@ -33,7 +29,7 @@ impl PrimeGroup {
     /// EC uses the affine Icart encoding in ICAO Doc 9303 Part 11 Appendix B.2
     /// (p = 3 mod 4). DH uses cofactor exponentiation x^((p-1)/q). Inputs at
     /// exceptional Icart denominators and identity outputs fail closed.
-    pub fn encode_field(self, input: &[u8]) -> Result<GroupElement, CryptoError> {
+    fn encode_canonical_field(self, input: &[u8]) -> Result<GroupElement, CryptoError> {
         if input.len() != self.field_len() {
             return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
         }

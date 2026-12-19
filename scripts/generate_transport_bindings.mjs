@@ -342,6 +342,7 @@ function primeOwners(document, outputs, lines) {
   const read = contract(document);
   const domain = "group:PrimeGroupIdentifier";
   const [selector] = read("PrimeGroupScalarGenerateRequest", domain);
+  fieldAndParameterBindings(document, outputs, lines, read, domain);
   for (const scalar of [true, false]) {
     const kind = scalar ? "Scalar" : "Element";
     const owner = "Group" + kind;
@@ -427,4 +428,48 @@ function elementBindings(read, domain, lines) {
     "/// Fixed-width x coordinate for EC or the complete DH encoding, in clearing storage.",
     "pub fn agreement_secret(&self) -> Result<SecretSlice<u8>, CryptoError> { secret::copy(self.agreement_bytes()?) } }",
   ];
+}
+
+// Preserve optional parameter presence and wire order across both interfaces.
+// In particular, a present empty q or j must reach the native validator.
+function fieldAndParameterBindings(document, outputs, lines, read, domain) {
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  const request = "CryptoPrimeGroupDhParametersValidationRequest";
+  const [group, ...parameters] = message(files, request,
+    "group:CryptoPrimeGroupIdentifier p:BYTES g:BYTES q:?BYTES j:?BYTES");
+  const [result] = read("PrimeGroupDhParametersValidationResult", domain);
+  const args = parameters.map(field => field.name + (field.proto3Optional ? ": Option<&[u8]>" : ": &[u8]"));
+  const values = parameters.map(field => field.proto3Optional ? "request." + field.name + ".as_deref()" : "&request." + field.name);
+  outputs.set("prime_group_parameters.rs", format([...header, "impl PrimeGroup {",
+    "/// Validate minimal unsigned big-endian DH parameters for this built-in group.",
+    "///",
+    "/// Exact `p` and `g` identify the registered subgroup even when `q` is absent.",
+    "/// A supplied `q` must match; a supplied `j` must equal `(p - 1) / q`, using",
+    "/// the built-in order whether or not `q` was supplied. Present-empty values,",
+    "/// sign padding and elliptic-curve groups are rejected. Protocol strength",
+    "/// and acceptance remain caller policy; no caller-defined group is admitted.",
+    "pub fn validate_dh_parameters(self, " + args.join(", ") + ") -> Result<(), CryptoError> {",
+    "self.validate_parameters(" + parameters.map(field => field.name).join(", ") + ") } }"]));
+  lines.push("/// Validate explicit parameters against a built-in domain, preserving optional inputs.",
+    "pub fn validate_dh_parameters(request: &" + request + ") -> Result<CryptoPrimeGroupDhParametersValidationResult, CryptoError> {",
+    "let group = group(request." + group.name + ".as_option())?;",
+    "group.validate_dh_parameters(" + values.join(", ") + ")?;",
+    "Ok(CryptoPrimeGroupDhParametersValidationResult { " + result.name + ": MessageField::some(identifier(group)) }) }");
+  const [source, input] = read("PrimeGroupReduceToFieldRequest", domain + " input");
+  const [target, value] = read("PrimeGroupFieldValue", domain + " value");
+  outputs.set("prime_group_field.rs", format([...header, "impl PrimeGroup {",
+    "/// Reduce a bounded unsigned input into an exact-width clearing owner.",
+    "pub fn reduce_to_field(self, " + input.name + ": &[u8]) -> Result<SecretSlice<u8>, CryptoError> {",
+    "self.reduce_into(" + input.name + ", secret::copy) }",
+    "/// Encode a canonical nonzero field value. Exceptional inputs and identity outputs are rejected.",
+    "pub fn encode_field(self, " + value.name + ": &[u8]) -> Result<GroupElement, CryptoError> {",
+    "self.encode_canonical_field(" + value.name + ") } }"]));
+  lines.push("/// Reduce directly into the clearing output field.",
+    "pub fn reduce_to_field(request: &CryptoPrimeGroupReduceToFieldRequest) -> Result<CryptoPrimeGroupFieldValue, CryptoError> {",
+    "let group = group(request." + source.name + ".as_option())?;",
+    "Ok(CryptoPrimeGroupFieldValue { " + target.name + ": MessageField::some(identifier(group)),",
+    value.name + ": group.reduce_into(&request." + input.name + ", crypto_proto::SecretBytes::try_from_slice)?, }) }",
+    "/// Consume the same canonical field representation emitted by reduction.",
+    "pub fn encode_field(request: &CryptoPrimeGroupFieldValue) -> Result<GroupElement, CryptoError> {",
+    "group(request." + target.name + ".as_option())?.encode_field(&request." + value.name + ") }");
 }

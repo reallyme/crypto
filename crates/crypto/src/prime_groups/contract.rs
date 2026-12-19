@@ -29,22 +29,6 @@ fn identifier(value: PrimeGroup) -> CryptoPrimeGroupIdentifier {
         group: ProtoGroup::from(value).into(),
     }
 }
-/// Validate explicit canonical DH parameters using the selected built-in domain.
-/// Optional bytes are borrowed exactly; presence never implies acceptance.
-pub fn validate_dh_parameters(
-    request: &CryptoPrimeGroupDhParametersValidationRequest,
-) -> Result<CryptoPrimeGroupDhParametersValidationResult, CryptoError> {
-    let group = group(request.group.as_option())?;
-    group.validate_dh_parameters(
-        &request.p,
-        &request.g,
-        request.q.as_deref(),
-        request.j.as_deref(),
-    )?;
-    Ok(CryptoPrimeGroupDhParametersValidationResult {
-        group: MessageField::some(identifier(group)),
-    })
-}
 /// Supplied-base multiplication preserves native domain/subgroup checks.
 pub fn multiply(
     scalar: &GroupScalar,
@@ -75,20 +59,6 @@ pub fn linear_combination(
             .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
     )?;
     group(request.group.as_option())?.linear_combination(&request.coefficient, &base, &offset)
-}
-/// Return the exact-width field value in its clearing protobuf owner.
-pub fn reduce_to_field(
-    request: &CryptoPrimeGroupReduceToFieldRequest,
-) -> Result<CryptoPrimeGroupFieldValue, CryptoError> {
-    let group = group(request.group.as_option())?;
-    Ok(CryptoPrimeGroupFieldValue {
-        group: MessageField::some(identifier(group)),
-        value: group.reduce_into(&request.input, crypto_proto::SecretBytes::try_from_slice)?,
-    })
-}
-/// Existing field encoding owns all canonical/nonzero/domain validation.
-pub fn encode_field(request: &CryptoPrimeGroupFieldValue) -> Result<GroupElement, CryptoError> {
-    group(request.group.as_option())?.encode_field(&request.value)
 }
 /// Read only standard domain metadata; no user parameters select arithmetic.
 pub fn domain(

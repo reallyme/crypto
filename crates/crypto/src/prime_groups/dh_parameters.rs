@@ -7,6 +7,8 @@ use zeroize::Zeroizing;
 
 use super::{field, CryptoError, PrimeGroup};
 
+include!("../gen/prime_group_parameters.rs");
+
 fn canonical(value: &[u8], maximum: usize) -> Result<(), CryptoError> {
     if value.is_empty() || value.len() > maximum {
         return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
@@ -18,14 +20,7 @@ fn canonical(value: &[u8], maximum: usize) -> Result<(), CryptoError> {
 }
 
 impl PrimeGroup {
-    /// Validate minimal unsigned big-endian DH parameters for this built-in group.
-    ///
-    /// Exact `p` and `g` identify the registered subgroup even when `q` is absent.
-    /// A supplied `q` must match; a supplied `j` must equal `(p - 1) / q`, using
-    /// the built-in order whether or not `q` was supplied. Present-empty values,
-    /// sign padding and elliptic-curve groups are rejected. Protocol strength
-    /// and acceptance remain caller policy; no caller-defined group is admitted.
-    pub fn validate_dh_parameters(
+    fn validate_parameters(
         self,
         p: &[u8],
         g: &[u8],

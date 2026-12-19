@@ -43,6 +43,35 @@ pub fn describe_scalar(
         }),
     })
 }
+/// Validate explicit parameters against a built-in domain, preserving optional inputs.
+pub fn validate_dh_parameters(
+    request: &CryptoPrimeGroupDhParametersValidationRequest,
+) -> Result<CryptoPrimeGroupDhParametersValidationResult, CryptoError> {
+    let group = group(request.group.as_option())?;
+    group.validate_dh_parameters(
+        &request.p,
+        &request.g,
+        request.q.as_deref(),
+        request.j.as_deref(),
+    )?;
+    Ok(CryptoPrimeGroupDhParametersValidationResult {
+        group: MessageField::some(identifier(group)),
+    })
+}
+/// Reduce directly into the clearing output field.
+pub fn reduce_to_field(
+    request: &CryptoPrimeGroupReduceToFieldRequest,
+) -> Result<CryptoPrimeGroupFieldValue, CryptoError> {
+    let group = group(request.group.as_option())?;
+    Ok(CryptoPrimeGroupFieldValue {
+        group: MessageField::some(identifier(group)),
+        value: group.reduce_into(&request.input, crypto_proto::SecretBytes::try_from_slice)?,
+    })
+}
+/// Consume the same canonical field representation emitted by reduction.
+pub fn encode_field(request: &CryptoPrimeGroupFieldValue) -> Result<GroupElement, CryptoError> {
+    group(request.group.as_option())?.encode_field(&request.value)
+}
 impl TryFrom<&CryptoPrimeGroupScalarImportRequest> for GroupScalar {
     type Error = CryptoError;
     fn try_from(request: &CryptoPrimeGroupScalarImportRequest) -> Result<Self, Self::Error> {
