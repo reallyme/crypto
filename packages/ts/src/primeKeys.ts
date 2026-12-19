@@ -2,24 +2,29 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import type { p256 } from "@noble/curves/nist.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { bestEffortClear } from "./memory.js";
 import { ensureBytes, readIndependentProviderBytes } from "./validateBytes.js";
 
 export function bindPrimeKeys(
-  curve: typeof p256,
-  widths: Readonly<{ secret: number; compressed: number }>,
+  curve: Readonly<{
+    utils: Readonly<{ randomSecretKey: () => Uint8Array }>;
+    getPublicKey: (secretKey: Uint8Array, compressed?: boolean) => Uint8Array;
+  }>,
+  widths: Readonly<{ secret: number; compressed: number } | { secret: number; publicKey: number }>,
 ) {
   function derivePublicKey(secretKey: Uint8Array): Uint8Array {
     ensureBytes(secretKey, widths.secret);
     let publicKey: Uint8Array;
     try {
-      publicKey = curve.getPublicKey(secretKey, true);
+      publicKey = "compressed" in widths
+        ? curve.getPublicKey(secretKey, true)
+        : curve.getPublicKey(secretKey);
     } catch {
       throw new ReallyMeCryptoError("invalid-input");
     }
-    return readIndependentProviderBytes(publicKey, widths.compressed, [secretKey]);
+    const length = "compressed" in widths ? widths.compressed : widths.publicKey;
+    return readIndependentProviderBytes(publicKey, length, [secretKey]);
   }
 
   return {

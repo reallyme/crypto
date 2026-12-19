@@ -1288,13 +1288,15 @@ export const assertSignatureSemanticOwnership = ({
   const tsEd25519 = readText("packages/ts/src/ed25519.ts");
   const widths = readText("packages/ts/src/gen/curveWidths.ts");
   const seedImport = /^import \{[^{}]*\bED25519_SECRET_KEY_LENGTH\s*,[^{}]*\} from "\.\/gen\/curveWidths\.js";$/mu;
-  const checksSeed = method => {
-    const start = tsEd25519.indexOf("\n  " + method + "(");
-    const end = tsEd25519.indexOf("\n  },", start);
-    return start >= 0 && end > start && /if\s*\(secretKey\.length !== ED25519_SECRET_KEY_LENGTH\)\s*\{\s*throw new ReallyMeCryptoError\("invalid-input"\);/u.test(tsEd25519.slice(start, end));
-  };
+  const identities = readText("packages/ts/src/gen/identityProviders.ts");
+  const primeKeys = readText("packages/ts/src/primeKeys.ts");
   if (!/^export const ED25519_SECRET_KEY_LENGTH = 32;$/mu.test(widths) ||
-      !seedImport.test(tsEd25519) || !checksSeed("derivePublicKey") || !checksSeed("sign")) {
+      !seedImport.test(tsEd25519) ||
+      !/\n  sign\([^}]*if\s*\(secretKey\.length !== ED25519_SECRET_KEY_LENGTH\)\s*\{\s*throw new ReallyMeCryptoError\("invalid-input"\);/u.test(tsEd25519) ||
+      !identities.includes('import { ED25519_SECRET_KEY_LENGTH, ED25519_PUBLIC_KEY_LENGTH } from "./curveWidths.js";') ||
+      !identities.includes("const ed25519Keys = bindPrimeKeys(ed25519, {\n  secret: ED25519_SECRET_KEY_LENGTH,") ||
+      !/export const ReallyMeEd25519:[^}]*derivePublicKey: ed25519Keys\.derivePublicKey,/u.test(identities) ||
+      !/function derivePublicKey\([^{]+\{\s*ensureBytes\(secretKey, widths\.secret\);/u.test(primeKeys)) {
     fail("packages/ts/src/ed25519.ts must retain the signature Ed25519 32-byte seed contract");
   }
 

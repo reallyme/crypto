@@ -79,7 +79,7 @@ export {
   X25519_SECRET_KEY_LENGTH,
   X25519_SHARED_SECRET_LENGTH,
 } from "./gen/curveWidths.js";
-export { ReallyMeEd25519 } from "./ed25519.js";
+export { ReallyMeEd25519, ReallyMeSecp256k1, ReallyMeX25519 } from "./gen/identityProviders.js";
 export { HKDF_MAX_INPUT_LENGTH, HKDF_MAX_OUTPUT_LENGTH, HKDF_MIN_INPUT_KEY_MATERIAL_LENGTH, HKDF_MIN_OUTPUT_LENGTH, } from "./gen/primitiveWidths.js";
 export { ReallyMeKmac } from "./gen/kmac.js";
 export { JWA_CONCAT_KDF_MAX_INFO_LENGTH, JWA_CONCAT_KDF_MAX_OUTPUT_LENGTH, JWA_CONCAT_KDF_MAX_SHARED_SECRET_LENGTH, JWA_CONCAT_KDF_MIN_OUTPUT_LENGTH, JWA_CONCAT_KDF_SHA256_DIGEST_LENGTH, } from "./gen/primitiveWidths.js";
@@ -121,11 +121,9 @@ export { ReallyMeP256Ecdh, ReallyMeP384Ecdh, ReallyMeP521Ecdh } from "./gen/prim
 export { ReallyMeP256Ecdsa, ReallyMeP384Ecdsa, ReallyMeP521Ecdsa } from "./gen/primeSignature.js";
 export { PBKDF2_MAX_INPUT_LENGTH, PBKDF2_MAX_ITERATIONS, PBKDF2_MAX_OUTPUT_LENGTH, PBKDF2_MIN_INPUT_LENGTH, PBKDF2_MIN_ITERATIONS, PBKDF2_MIN_OUTPUT_LENGTH, PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA256, PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA512 } from "./gen/pbkdf2Limits.js";
 export { ReallyMePbkdf2 } from "./gen/pbkdf2.js";
-export { ReallyMeSecp256k1 } from "./secp256k1.js";
 export { ReallyMeRsa } from "./rsa.js";
 export { RSA_PUBLIC_KEY_DER_MAX_LENGTH, RSA_SIGNATURE_MAX_LENGTH } from "./gen/rsaParameters.js";
 export type { ReallyMeCryptoFacade, ReallyMeRsaPublicKeyDerEncoding } from "./gen/operations.js";
-export { ReallyMeX25519 } from "./x25519.js";
 export { createReallyMeWasmProvider, installReallyMeWasmProvider } from "./wasmProvider.js";
 export type { ReallyMeWasmProvider } from "./wasmProvider.js";
 export { ReallyMeXWing } from "./gen/latticeApi.js";

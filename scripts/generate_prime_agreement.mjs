@@ -357,3 +357,61 @@ export function p256Containers(document, target) {
   }
   return new Map([["p256_containers.rs", format(lines)]]);
 }
+
+// These native identities use the same key-pair ownership rules as the
+// NIST providers. Project only the operations enabled by each selector.
+export function identityProviders(document) {
+  const {signature, deriveAgreement, agreement} = bufferProjections(document);
+  const keys = values(document, "KeyAlgorithm");
+  const selectors = values(document, "SignatureAlgorithm");
+  const agreements = values(document, "KeyAgreementAlgorithm");
+  const profiles = [
+    ["Ed25519", "ED25519"],
+    ["Secp256k1", "ECDSA_SECP256K1_SHA256"],
+    ["X25519", "X25519"],
+  ];
+  const lines = [...header, "",
+    'import { ed25519, x25519 } from "@noble/curves/ed25519.js";',
+    'import { secp256k1 } from "@noble/curves/secp256k1.js";',
+    'import { bindPrimeKeys } from "../primeKeys.js";',
+    'import type { ReallyMeSignatureKeyPair, ReallyMeKeyAgreementKeyPair } from "./sdk-models.js";'];
+  const types = [];
+  const emitted = new Set();
+  const bindings = [];
+  const method = (name, view, result) => {
+    const inputs = view.inputs.map(field => field.replace(/_([a-z])/gu, (_, c) => c.toUpperCase()) + ": Uint8Array");
+    return "  " + name + ": (" + inputs.join(", ") + ") => " + result + ";";
+  };
+  for (const [name, selector] of profiles) {
+    const key = name.toUpperCase();
+    const provider = name.toLowerCase();
+    const exchange = key === "X25519";
+    const sec1 = key === "SECP256K1";
+    if (!keys.has(key) || !(exchange ? agreements : selectors).has(selector)) {
+      throw new TypeError("missing identity algorithm " + key);
+    }
+    const pair = exchange ? "ReallyMeKeyAgreementKeyPair" : "ReallyMeSignatureKeyPair";
+    const derive = exchange ? deriveAgreement : signature.generate_keypair_from_seed;
+    if (derive.outputs.join() !== "public_key,secret_key") throw new TypeError("invalid identity key pair");
+    const secret = key + "_SECRET_KEY_LENGTH";
+    const point = key + (sec1 ? "_COMPRESSED" : "") + "_PUBLIC_KEY_LENGTH";
+    lines.push(`import { ${provider}Operations } from "../${provider}.js";`,
+      `import { ${secret}, ${point} } from "./curveWidths.js";`);
+    const type = exchange ? "Agreement" : "Signature";
+    if (!emitted.has(type)) {
+      emitted.add(type);
+      types.push("", "type " + type + " = Readonly<{",
+        "  generateKeyPair: () => " + pair + ";",
+        method("deriveKeyPair", derive, pair), method("derivePublicKey", derive, "Uint8Array"),
+        ...(exchange ? [method("deriveSharedSecret", agreement, "Uint8Array")] :
+          [method("sign", signature.sign, "Uint8Array"), method("verify", signature.verify, "void")]), "}>;");
+    }
+    bindings.push("", `const ${provider}Keys = bindPrimeKeys(${provider}, {`,
+      "  secret: " + secret + ",", "  " + (sec1 ? "compressed" : "publicKey") + ": " + point + ",", "});",
+      "", `export const ReallyMe${name}: ${type} = Object.freeze({`,
+      ...["generateKeyPair", "deriveKeyPair", "derivePublicKey"].map(op => `  ${op}: ${provider}Keys.${op},`),
+      ...(exchange ? ["deriveSharedSecret"] : ["sign", "verify"]).map(op => `  ${op}: ${provider}Operations.${op},`),
+      "});");
+  }
+  return [...lines, ...types, ...bindings, ""].join("\n");
+}

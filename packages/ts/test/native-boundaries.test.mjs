@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
+import { bindPrimeKeys } from "../dist/primeKeys.js";
 import { bindPrimeSignature } from "../dist/primeSignature.js";
 import { bindPrimeAgreement } from "../dist/primeAgreement.js";
 import { bindArgon2id } from "../dist/gen/argon2id.js";
@@ -387,10 +388,10 @@ test("generated prime curve exports expose only their declared operations", () =
   const keys = ["generateKeyPair", "deriveKeyPair", "derivePublicKey"];
   const signatures = [...keys, "sign", "verify"];
   const normalization = ["normalizeDerSignatureLowS", "normalizeJoseSignatureLowS"];
-  for (const api of [ReallyMeP256Ecdh, ReallyMeP384Ecdh, ReallyMeP521Ecdh]) {
+  for (const api of [ReallyMeX25519, ReallyMeP256Ecdh, ReallyMeP384Ecdh, ReallyMeP521Ecdh]) {
     assert.deepEqual(Reflect.ownKeys(api).sort(), [...keys, "deriveSharedSecret"].sort());
   }
-  for (const api of [ReallyMeP384Ecdsa, ReallyMeP521Ecdsa]) {
+  for (const api of [ReallyMeEd25519, ReallyMeSecp256k1, ReallyMeP384Ecdsa, ReallyMeP521Ecdsa]) {
     assert.deepEqual(Reflect.ownKeys(api).sort(), [...signatures].sort());
   }
   assert.deepEqual(Reflect.ownKeys(ReallyMeP256Ecdsa).sort(), [...signatures, ...normalization].sort());
@@ -465,4 +466,23 @@ test("Argon2id rejects invalid profiles and byte ranges before resolving a provi
     assert.throws(() => derive(version, secret, disguisedSalt), invalidInput);
   }
   assert.equal(resolutions, 0);
+});
+
+test("identity key generation clears rejected secrets without wiping imported keys", () => {
+  for (const widths of [{ secret: 32, publicKey: 32 }, { secret: 32, compressed: 33 }]) {
+    for (const getPublicKey of [
+      () => { throw new RangeError(); },
+      () => new Uint8Array(31),
+      secret => secret.subarray(),
+    ]) {
+      const secret = new Uint8Array(32).fill(7);
+      const keys = bindPrimeKeys({ utils: { randomSecretKey: () => secret }, getPublicKey }, widths);
+      assert.throws(() => keys.generateKeyPair(), error =>
+        error instanceof ReallyMeCryptoError && error.code === "provider-failure");
+      assert.deepEqual(secret, new Uint8Array(32));
+      const input = new Uint8Array(32).fill(9);
+      assert.throws(() => keys.deriveKeyPair(input), ReallyMeCryptoError);
+      assert.deepEqual(input, new Uint8Array(32).fill(9));
+    }
+  }
 });

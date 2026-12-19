@@ -545,6 +545,8 @@ assert.throws(
 
 for (const [path, original, replacement] of [
   ["packages/ts/src/gen/curveWidths.ts", "ED25519_SECRET_KEY_LENGTH = 32;", "ED25519_SECRET_KEY_LENGTH = 64;"],
+  ["packages/ts/src/gen/identityProviders.ts", "secret: ED25519_SECRET_KEY_LENGTH", "secret: 64"],
+  ["packages/ts/src/primeKeys.ts", "ensureBytes(secretKey, widths.secret)", "ensureBytes(secretKey, 64)"],
   ["packages/ts/src/ed25519.ts", "./gen/curveWidths.js", "./other.js"],
   ["packages/ts/src/ed25519.ts", "secretKey.length !== ED25519_SECRET_KEY_LENGTH", "secretKey.length !== 64"],
 ]) {

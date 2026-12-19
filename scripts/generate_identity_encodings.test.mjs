@@ -9,6 +9,7 @@ import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { curveKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
+import { identityProviders } from "./generate_prime_agreement.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
 const descriptor = sdkDescriptor();
@@ -104,5 +105,18 @@ test("JOSE bindings require both encoding selectors and matching scalar widths",
     const module = modules.find(item => item.nativeModule === provider);
     module.constants.find(item => item.nativeName.endsWith("_ECDSA_JOSE_SIGNATURE_LEN")).unsignedValue = "63";
     assert.throws(() => signatureTranscode(descriptor, changed, provider), /inconsistent JOSE width/u);
+  }
+});
+
+test("native identity providers require matching signature and agreement selectors", () => {
+  for (const [name, selector] of [
+    ["SignatureAlgorithm", "SIGNATURE_ALGORITHM_ED25519"],
+    ["SignatureAlgorithm", "SIGNATURE_ALGORITHM_ECDSA_SECP256K1_SHA256"],
+    ["KeyAgreementAlgorithm", "KEY_AGREEMENT_ALGORITHM_X25519"],
+  ]) {
+    const changed = structuredClone(descriptor);
+    const type = changed.file.flatMap(file => file.enumType ?? []).find(item => item.name === name);
+    type.value.find(value => value.name === selector).name += "_UNREVIEWED";
+    assert.throws(() => identityProviders(changed), /missing identity algorithm/u);
   }
 });

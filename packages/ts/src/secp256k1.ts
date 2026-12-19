@@ -28,38 +28,7 @@ import { ensureByteArray } from "./validateBytes.js";
  *   high-S twin, and throws `invalid-signature` for a well-formed-but-wrong
  *   signature so callers cannot accidentally ignore a failed check.
  */
-export const ReallyMeSecp256k1 = {
-  /** Generates a random keypair: 33-byte compressed public, 32-byte secret. */
-  generateKeyPair(): { publicKey: Uint8Array; secretKey: Uint8Array } {
-    const secretKey = secp256k1.utils.randomSecretKey();
-    return {
-      publicKey: secp256k1.getPublicKey(secretKey, true),
-      secretKey,
-    };
-  },
-
-  /** Derives the secp256k1 ECDSA keypair from a 32-byte secret scalar. */
-  deriveKeyPair(secretKey: Uint8Array): { publicKey: Uint8Array; secretKey: Uint8Array } {
-    return {
-      publicKey: this.derivePublicKey(secretKey),
-      // Buffer.slice() aliases its input; the returned key must own its bytes.
-      secretKey: new Uint8Array(secretKey),
-    };
-  },
-
-  /** Derives the 33-byte compressed SEC1 public key for a 32-byte secret. */
-  derivePublicKey(secretKey: Uint8Array): Uint8Array {
-    ensureByteArray(secretKey);
-    if (secretKey.length !== SECP256K1_SECRET_KEY_LENGTH) {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
-    try {
-      return secp256k1.getPublicKey(secretKey, true);
-    } catch {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
-  },
-
+export const secp256k1Operations = {
   /**
    * Signs `message` with deterministic (RFC 6979) ECDSA over
    * SHA-256(message), returning the 64-byte compact low-S signature.

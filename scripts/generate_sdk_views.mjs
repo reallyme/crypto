@@ -16,7 +16,7 @@ import { latticeApi, typescriptFacade, typescriptResponses } from "./generate_ty
 import { kotlinAead, platformGcm, swiftAead } from "./generate_aead_bindings.mjs";
 import { bufferProjections, hashProfiles, nativeBufferBindings } from "./generate_buffer_bindings.mjs";
 import { keyWrapBindings, platformKeyWrap, typescriptKeyWrap } from "./generate_key_wrap_views.mjs";
-import { primeAgreementBindings, primeSignatureBindings } from "./generate_prime_agreement.mjs";
+import { identityProviders, primeAgreementBindings, primeSignatureBindings } from "./generate_prime_agreement.mjs";
 import { androidKeystore, curveWidths, secureEnclaveHandles, secureEnclavePolicies } from "./generate_curve_widths.mjs";
 import { latticeSuites, latticeWidths, slhWidths } from "./generate_lattice_widths.mjs";
 import { sdkErrorViews } from "./generate_sdk_errors.mjs";
@@ -99,6 +99,7 @@ export function sdkViews(document, lane) {
     for (const [name, source] of primeAgreementBindings(document, lane)) files.set(name, source);
     files.set("keyWrap.ts", typescriptKeyWrap(document, bufferProjections(document)));
     for (const [name, source] of primeSignatureBindings(document, lane)) files.set(name, source);
+    files.set("identityProviders.ts", identityProviders(document));
     files.set("latticeApi.ts", latticeApi(document));
     files.set("argon2id.ts", typescriptArgon(document));
     files.set("operations.ts", typescriptFacade(document));

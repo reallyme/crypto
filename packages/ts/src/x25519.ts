@@ -19,38 +19,7 @@ import { ensureByteArray } from "./validateBytes.js";
  * not apply HKDF implicitly because HPKE, MLS, and ratchets label transcripts
  * differently.
  */
-export const ReallyMeX25519 = {
-  /** Generates a random X25519 keypair: 32-byte public key, 32-byte secret. */
-  generateKeyPair(): { publicKey: Uint8Array; secretKey: Uint8Array } {
-    const secretKey = x25519.utils.randomSecretKey();
-    return {
-      publicKey: x25519.getPublicKey(secretKey),
-      secretKey,
-    };
-  },
-
-  /** Derives the X25519 keypair from a 32-byte secret. */
-  deriveKeyPair(secretKey: Uint8Array): { publicKey: Uint8Array; secretKey: Uint8Array } {
-    return {
-      publicKey: this.derivePublicKey(secretKey),
-      // Buffer.slice() aliases its input; the returned key must own its bytes.
-      secretKey: new Uint8Array(secretKey),
-    };
-  },
-
-  /** Derives the 32-byte X25519 public key from a 32-byte secret. */
-  derivePublicKey(secretKey: Uint8Array): Uint8Array {
-    ensureByteArray(secretKey);
-    if (secretKey.length !== X25519_SECRET_KEY_LENGTH) {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
-    try {
-      return x25519.getPublicKey(secretKey);
-    } catch {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
-  },
-
+export const x25519Operations = {
   /** Derives the raw 32-byte X25519 shared secret. */
   deriveSharedSecret(publicKey: Uint8Array, secretKey: Uint8Array): Uint8Array {
     ensureByteArray(publicKey);

@@ -43,43 +43,7 @@ export const validateEd25519PublicKeyIdentity = (publicKey: Uint8Array): void =>
  * 64-byte RFC 8032 encoding. Ed25519 is deterministic, so the same key and
  * message must produce the same bytes in every platform lane.
  */
-export const ReallyMeEd25519 = {
-  /** Generates a random Ed25519 keypair: 32-byte public key, 32-byte seed. */
-  generateKeyPair(): { publicKey: Uint8Array; secretKey: Uint8Array } {
-    const secretKey = ed25519.utils.randomSecretKey();
-    return {
-      publicKey: ed25519.getPublicKey(secretKey),
-      secretKey,
-    };
-  },
-
-  /**
-   * Reconstructs an Ed25519 keypair from stored 32-byte secret material.
-   *
-   * This is an import path, not password-based key generation. Use
-   * `generateKeyPair` for fresh keys.
-   */
-  deriveKeyPair(secretKey: Uint8Array): { publicKey: Uint8Array; secretKey: Uint8Array } {
-    return {
-      publicKey: this.derivePublicKey(secretKey),
-      // Buffer.slice() aliases its input; the returned key must own its bytes.
-      secretKey: new Uint8Array(secretKey),
-    };
-  },
-
-  /** Derives the 32-byte Ed25519 public key from a 32-byte seed. */
-  derivePublicKey(secretKey: Uint8Array): Uint8Array {
-    ensureByteArray(secretKey);
-    if (secretKey.length !== ED25519_SECRET_KEY_LENGTH) {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
-    try {
-      return ed25519.getPublicKey(secretKey);
-    } catch {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
-  },
-
+export const ed25519Operations = {
   /** Signs the full message using plain deterministic Ed25519. */
   sign(message: Uint8Array, secretKey: Uint8Array): Uint8Array {
     ensureByteArray(message);

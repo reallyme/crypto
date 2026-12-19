@@ -5,16 +5,14 @@
 import type { AsymmetricOperations } from "./gen/operations.js";
 import type { ReallyMeSignatureAlgorithm } from "./gen/algorithms.js";
 import { ReallyMeBip340Schnorr } from "./bip340Schnorr.js";
-import { ReallyMeEd25519 } from "./ed25519.js";
+import { ReallyMeEd25519, ReallyMeSecp256k1, ReallyMeX25519 } from "./gen/identityProviders.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { ReallyMeHpke } from "./hpke.js";
 import { kemApi, postQuantumSignatureApi, ReallyMeMlDsa } from "./gen/latticeApi.js";
 import { ReallyMeP256Ecdh, ReallyMeP384Ecdh, ReallyMeP521Ecdh } from "./gen/primeAgreement.js";
 import { ReallyMeP256Ecdsa, ReallyMeP384Ecdsa, ReallyMeP521Ecdsa } from "./gen/primeSignature.js";
 import { ReallyMeRsa } from "./rsa.js";
-import { ReallyMeSecp256k1 } from "./secp256k1.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
-import { ReallyMeX25519 } from "./x25519.js";
 
 const SECP256K1_ECDSA: ReallyMeSignatureAlgorithm =
   "ECDSA-secp256k1-SHA256";
