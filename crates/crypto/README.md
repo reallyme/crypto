@@ -94,7 +94,7 @@ key; never use these fixed values to protect real data.
 ```rust
 // This example requires the `ed25519` feature.
 # #[cfg(feature = "ed25519")]
-# fn main() -> Result<(), reallyme_crypto::operations::OperationError> {
+# fn main() -> Result<(), reallyme_crypto::CryptoError> {
 use reallyme_crypto::Algorithm;
 use reallyme_crypto::operations::signature::{generate_key_pair, sign, verify};
 
@@ -113,7 +113,7 @@ BIP-340 uses an x-only secp256k1 public key and requires callers to provide a
 ```rust
 // This example requires the `secp256k1` feature.
 # #[cfg(feature = "secp256k1")]
-# fn main() -> Result<(), reallyme_crypto::operations::OperationError> {
+# fn main() -> Result<(), reallyme_crypto::CryptoError> {
 use reallyme_crypto::operations::signature::{
     generate_bip340_key_pair, sign_bip340, verify_bip340,
 };
@@ -134,14 +134,14 @@ Hash a byte slice:
 ```rust
 // This example requires the `sha2` feature.
 # #[cfg(feature = "sha2")]
-# fn main() -> Result<(), reallyme_crypto::operations::OperationError> {
+# fn main() -> Result<(), reallyme_crypto::CryptoError> {
 use reallyme_crypto::HashAlgorithm;
 use reallyme_crypto::operations::hash;
 
 let digest = hash::digest(HashAlgorithm::Sha2_256, b"abc")?;
 assert_eq!(
-    digest,
-    [
+    digest.as_slice(),
+    &[
         0xba, 0x78, 0x16, 0xbf, 0x8f, 0x01, 0xcf, 0xea,
         0x41, 0x41, 0x40, 0xde, 0x5d, 0xae, 0x22, 0x23,
         0xb0, 0x03, 0x61, 0xa3, 0x96, 0x17, 0x7a, 0x9c,
@@ -159,7 +159,7 @@ Authenticate and verify a message with HMAC:
 ```rust
 // This example requires the `hmac` feature.
 # #[cfg(feature = "hmac")]
-# fn main() -> Result<(), reallyme_crypto::operations::OperationError> {
+# fn main() -> Result<(), reallyme_crypto::CryptoError> {
 use reallyme_crypto::MacAlgorithm;
 use reallyme_crypto::operations::mac;
 
@@ -178,7 +178,7 @@ Seal a message and open it into a zeroizing plaintext owner:
 ```rust
 // This example requires the `aes` feature.
 # #[cfg(feature = "aes")]
-# fn main() -> Result<(), reallyme_crypto::operations::OperationError> {
+# fn main() -> Result<(), reallyme_crypto::CryptoError> {
 use reallyme_crypto::operations::aead;
 use reallyme_crypto::AeadAlgorithm;
 
@@ -214,16 +214,20 @@ does not offer a random-nonce overload:
 // This example requires the `aes` feature.
 # #[cfg(feature = "aes")]
 # fn main() -> Result<(), reallyme_crypto::CryptoError> {
-use reallyme_crypto::aes256_gcm::{
-    aes256_gcm_decrypt, aes256_gcm_encrypt, Aes256GcmKey, Aes256GcmNonce,
+use reallyme_crypto::aes::{
+    decrypt, encrypt, DecryptRequest, EncryptRequest, Aes256GcmKey, Aes256GcmNonce,
 };
 
 let key = Aes256GcmKey::from_slice(&[0x42; 32])?;
 // In MLS or HPKE, this value comes from the protocol key schedule.
 let nonce = Aes256GcmNonce::from_slice(&[0x24; 12])?;
-let ciphertext = aes256_gcm_encrypt(&key, nonce, b"context", b"payload")?;
-let plaintext = aes256_gcm_decrypt(&key, nonce, b"context", &ciphertext)?;
-assert_eq!(plaintext, b"payload");
+let ciphertext = encrypt(&EncryptRequest {
+    key: &key, nonce, aad: b"context", plaintext: b"payload",
+})?;
+let plaintext = decrypt(&DecryptRequest {
+    key: &key, nonce, aad: b"context", ciphertext: ciphertext.as_view(),
+})?;
+assert_eq!(plaintext.as_slice(), b"payload");
 # Ok(())
 # }
 # #[cfg(not(feature = "aes"))]
@@ -236,7 +240,7 @@ internally; seal/open requests have no caller-supplied nonce field:
 ```rust
 // This example requires the `hpke` and `native` features.
 # #[cfg(all(feature = "hpke", feature = "native"))]
-# fn main() -> Result<(), reallyme_crypto::operations::OperationError> {
+# fn main() -> Result<(), reallyme_crypto::CryptoError> {
 use reallyme_crypto::hpke::{
     derive_keypair, open_base, seal_base, HpkeOpenRequest, HpkeSealRequest,
     HPKE_DHKEM_P256_HKDF_SHA256_AES256GCM,
@@ -271,7 +275,7 @@ Wrap and unwrap key material:
 ```rust
 // This example requires the `aes-kw` feature.
 # #[cfg(feature = "aes-kw")]
-# fn main() -> Result<(), reallyme_crypto::operations::OperationError> {
+# fn main() -> Result<(), reallyme_crypto::CryptoError> {
 use reallyme_crypto::operations::key_wrap;
 use reallyme_crypto::KeyWrapAlgorithm;
 

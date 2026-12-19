@@ -44,7 +44,7 @@ return `PRIMITIVE_AUTHENTICATION_FAILED`.
 
 ```rust
 #[cfg(feature = "native")]
-fn main() -> Result<(), crypto_hpke::HpkeError> {
+fn main() -> Result<(), crypto_hpke::CryptoError> {
     use crypto_hpke::{
         keygen, open_base, seal_base, HpkeOpenRequest, HpkeSealRequest,
         HPKE_MLKEM1024P384_HKDF_SHA384_AES256GCM,

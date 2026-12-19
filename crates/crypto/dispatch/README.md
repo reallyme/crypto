@@ -5,7 +5,7 @@ Applications normally use the re-exports in `reallyme-crypto`.
 
 ```rust
 # #[cfg(feature = "ed25519")]
-# fn main() -> Result<(), crypto_dispatch::AlgorithmError> {
+# fn main() -> Result<(), crypto_dispatch::CryptoError> {
 use crypto_core::Algorithm;
 use crypto_dispatch::{generate_keypair, sign, verify};
 
