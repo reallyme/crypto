@@ -19,7 +19,7 @@ import { byteReader } from "./generate_sdk_widths.mjs";
 import { algorithmViews, hmacProviders, label, values } from "./generate_algorithm_views.mjs";
 import { compareOperations, compareViews } from "./generate_compare_views.mjs";
 import { concatViews } from "./generate_concat_views.mjs";
-import { kdfOperations } from "./generate_kdf_operations.mjs";
+import { kdfOperations, pbkdf2Provider } from "./generate_kdf_operations.mjs";
 import { argonViews } from "./generate_argon_views.mjs";
 import { format, header as nativeHeader, origin, verifyMessage } from "./generate_rust_views.mjs";
 
@@ -242,7 +242,7 @@ export function requestViews(document, pkg) {
   for (const target of ["pbkdf2", "hmac", "kmac"]) {
     if (!pkg || target === pkg) generatedFiles.set(outputRoot(target) + "inputs.rs", boundedInputs(document, target));
   }
-  for (const [target, render] of [["x448", x448Bindings], ["hmac", doc => hmacProviders(doc, bufferProjections(doc))], ["hpke", hpkeSupport], ["rsa", rsaEnums], ["crypto", doc => policyEnums(doc, sdkMetadata())], ["crypto", latticeFacades], ["crypto", aeadFacades], ["crypto", doc => primeFacades(doc, sdkMetadata())], ["crypto", keyWrapFacade], ["crypto", keyEncodingBindings], ["crypto", keyPairOperations], ["crypto", randomOperations], ["argon2id", argonViews], ["concat-kdf", concatViews], ["constant-time", compareViews], ["crypto", compareOperations], ["crypto", kdfOperations], ["hkdf", hkdfMaterial], ["crypto/core", algorithmViews], ["crypto/core", randomPolicy], ["csprng", randomProducts], ["crypto/dispatch", providerViews], ["crypto/signer", signerViews]]) {
+  for (const [target, render] of [["pbkdf2", pbkdf2Provider], ["x448", x448Bindings], ["hmac", doc => hmacProviders(doc, bufferProjections(doc))], ["hpke", hpkeSupport], ["rsa", rsaEnums], ["crypto", doc => policyEnums(doc, sdkMetadata())], ["crypto", latticeFacades], ["crypto", aeadFacades], ["crypto", doc => primeFacades(doc, sdkMetadata())], ["crypto", keyWrapFacade], ["crypto", keyEncodingBindings], ["crypto", keyPairOperations], ["crypto", randomOperations], ["argon2id", argonViews], ["concat-kdf", concatViews], ["constant-time", compareViews], ["crypto", compareOperations], ["crypto", kdfOperations], ["hkdf", hkdfMaterial], ["crypto/core", algorithmViews], ["crypto/core", randomPolicy], ["csprng", randomProducts], ["crypto/dispatch", providerViews], ["crypto/signer", signerViews]]) {
     if (pkg && target !== pkg) continue;
     for (const [name, content] of render(document)) generatedFiles.set(outputRoot(target) + name, content);
   }

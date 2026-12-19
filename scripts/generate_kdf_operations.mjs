@@ -2,8 +2,32 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { nativeName } from "./generate_algorithm_views.mjs";
+import { pbkdf2Suites } from "./generate_sdk_widths.mjs";
 import { message } from "./generate_argon_views.mjs";
 import { format, header } from "./generate_rust_views.mjs";
+
+// Bind the digest and the block width together. A stale width would charge
+// the wrong number of HMAC evaluations before allocating the derived key.
+export function pbkdf2Provider(document) {
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  message(files, "CryptoPbkdf2StandardsDeriveRequest",
+    "prf:CryptoPbkdf2PrfIdentifier password:BYTES salt:BYTES iterations:UINT32 output_length:UINT32");
+  message(files, "CryptoKdfDeriveKeyResult", "algorithm:CryptoAlgorithmIdentifier derived_key:BYTES");
+  const lines = [...header];
+  const arms = [];
+  for (const {hash, selector} of pbkdf2Suites(document)) {
+    const variant = nativeName(selector.slice("PBKDF2_".length));
+    const digest = "sha2::" + nativeName(hash);
+    const width = "crate::constants::PBKDF2_" + hash + "_OUTPUT_LENGTH";
+    lines.push("const _: [(); " + width + "] = [(); core::mem::size_of::<sha2::digest::Output<" + digest + ">>()];");
+    arms.push("Pbkdf2Prf::" + variant + " => derive_with(request, " + width + ", pbkdf2::pbkdf2_hmac::<" + digest + ">),");
+  }
+  lines.push("/// Derives PBKDF2 output keying material.",
+    "pub fn derive_key(request: &Pbkdf2Request<'_>) -> Result<Pbkdf2Output, CryptoError> {",
+    "match request.prf {", ...arms, "} }");
+  return new Map([["provider.rs", format(lines)]]);
+}
 
 // The operation layer borrows validated provider inputs. Keep output length
 // in the const generic where the caller owns a fixed-size result.
