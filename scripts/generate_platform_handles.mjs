@@ -189,8 +189,9 @@ export function androidPlatformHandles(document, options) {
     if (declarations.some(value => !value)) throw new TypeError("unknown Android platform parameter");
     const labels = declarations.map(value => value.split(":")[0]);
     if (note) lines.push("    /** " + note + " */");
-    lines.push("    public fun " + method + "(" + declarations.join(", ") + "): " + result + " =",
-      "        AndroidPlatformKeyProvider." + method + "(" + labels.join(", ") + ")", "");
+    const declaration = "    public fun " + method + "(" + declarations.join(", ") + "): " + result + " =";
+    const call = "AndroidPlatformKeyProvider." + method + "(" + labels.join(", ") + ")";
+    lines.push(declaration + (declaration.length + 1 + call.length <= 120 ? " " : "\n        ") + call, "");
   }
   emit("GET_PUBLIC_KEY", "getPublicKey", lookup, "ByteArray");
   emit("GET_PUBLIC_KEY", "getPublicKey", ["request: CryptoPlatformKeyGetPublicKeyRequest"], "CryptoPlatformKeyGetPublicKeyResult",

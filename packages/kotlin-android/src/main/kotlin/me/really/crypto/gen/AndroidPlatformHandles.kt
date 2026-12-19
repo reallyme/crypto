@@ -70,8 +70,7 @@ public object ReallyMeAndroidPlatformKeys {
     public fun newKeyAgreementOperation(privateKeyHandle: ByteArray): KeyAgreement =
         AndroidPlatformKeyProvider.newKeyAgreementOperation(privateKeyHandle)
 
-    public fun deleteKey(privateKeyHandle: ByteArray): Unit =
-        AndroidPlatformKeyProvider.deleteKey(privateKeyHandle)
+    public fun deleteKey(privateKeyHandle: ByteArray): Unit = AndroidPlatformKeyProvider.deleteKey(privateKeyHandle)
 
     /** Read the generation-time chain. Validate its trust anchors and original challenge before use. */
     public fun attest(privateKeyHandle: ByteArray): ReallyMeAndroidPlatformKeyAttestation =
