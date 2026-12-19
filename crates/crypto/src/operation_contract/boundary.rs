@@ -35,6 +35,8 @@ mod proof_tests;
 #[path = "boundary/restricted_dispatch_proof_tests.rs"]
 mod restricted_dispatch_proofs;
 
+include!("../gen/response_signatures.rs");
+
 /// Execute a binary generated-protobuf crypto operation request and return the
 /// generated operation response contract.
 #[must_use]

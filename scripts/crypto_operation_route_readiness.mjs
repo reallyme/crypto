@@ -679,6 +679,7 @@ export const assertNoHandWrittenStructuredJsonContract = ({ readText, fail, sour
     "crates/wasm/src/operation_response.rs",
     "crates/wasm/src/gen/operation_response.rs",
     "packages/ts/src/operationResponse.ts",
+    "packages/ts/src/gen/operationResponse.ts",
     "packages/ts/src/cryptoFacade.ts",
     "packages/ts/src/wasmProvider.ts",
     "packages/swift/Sources/ReallyMeCrypto/OperationResponse.swift",

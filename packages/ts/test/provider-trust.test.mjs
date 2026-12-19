@@ -11,7 +11,7 @@ import {
   ReallyMeSlhDsa, ReallyMeXWing, createReallyMeWasmProvider,
 } from "../dist/index.js";
 import { createWasmProviderFromModule } from "../dist/wasmProvider.js";
-import { processOperationResponseWithProvider, processOperationResponseJsonWithProvider } from "../dist/operationResponse.js";
+import { bindOperationResponses } from "../dist/gen/operationResponse.js";
 import { ensureByteArrayAtMost, ensureBytes, readIndependentByteArrayProperty, readIndependentProviderBytes } from "../dist/validateBytes.js";
 import { initializeWasm, wasmProviderModule } from "./wasm-provider-module.mjs";
 
@@ -68,8 +68,8 @@ for (const algorithm of [
 ]) {
   add("Rsa.verifyWithProvider", (provider) => ReallyMeRsa.verifyWithProvider(provider, algorithm, bytes(256), empty, bytes(256), "SPKI"));
 }
-add("Operations.binary", (provider) => processOperationResponseWithProvider(provider, bytes(1)));
-add("Operations.json", (provider) => processOperationResponseJsonWithProvider(provider, bytes(1)));
+add("Operations.binary", (provider) => bindOperationResponses(() => provider).processOperationResponse(bytes(1)));
+add("Operations.json", (provider) => bindOperationResponses(() => provider).processOperationResponseJson(bytes(1)));
 
 test("every explicit provider method has trust-boundary coverage", () => {
   const covered = new Set(routes.map(({ name }) => name));

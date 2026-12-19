@@ -859,7 +859,7 @@
       "lane": "typescript-sdk",
       "path": "packages/ts/src",
       "symbols_by_owner": {
-        "operation.proto.process": ["processOperationResponse", "processOperationResponseWithProvider", "processOperationResponseJson", "processOperationResponseJsonWithProvider", "ReallyMeWasmProvider.processOperationResponse", "ReallyMeWasmProvider.processOperationResponseJson"],
+        "operation.proto.process": ["processOperationResponse", "processOperationResponseJson", "ReallyMeWasmProvider.processOperationResponse", "ReallyMeWasmProvider.processOperationResponseJson"],
         "operation.hash.digest": ["ReallyMeDigest.sha256", "ReallyMeDigest.sha384", "ReallyMeDigest.sha512", "ReallyMeDigest.sha3_224", "ReallyMeDigest.sha3_256", "ReallyMeDigest.sha3_384", "ReallyMeDigest.sha3_512"],
         "operation.aead.seal": ["ReallyMeAead.seal", "ReallyMeAead.sealWithProvider"],
         "operation.aead.open": ["ReallyMeAead.open", "ReallyMeAead.openWithProvider"],

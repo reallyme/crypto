@@ -81,6 +81,22 @@ function resultOwner(branch, fields, family) {
   }
 }
 
+// Both transports return the same binary oneof. Verify the field identity,
+// number and presence together before exposing either SDK binding.
+export function responseTransports(document) {
+  const response = document.file.filter(file => file.package === "reallyme.crypto.v1")
+    .flatMap(file => file.messageType ?? []).find(type => type.name === "CryptoOperationResponse");
+  const expected = [["result", "CryptoOperationResult"], ["error", "CryptoError"]];
+  if (response?.oneofDecl?.length !== 1 || response.oneofDecl[0].name !== "outcome" ||
+      response.field?.length !== expected.length || expected.some(([key, type], index) =>
+        !response.field.some(field => field.name === key && field.number === index + 1 &&
+          field.oneofIndex === 0 && field.type === "TYPE_MESSAGE" && field.typeName === prefix + type &&
+          field.label === "LABEL_OPTIONAL" && !field.proto3Optional))) {
+    throw new TypeError("unexpected operation response");
+  }
+  return [["processOperationResponse", "request"], ["processOperationResponseJson", "requestJson"]];
+}
+
 export function* sdkOperations(document) {
   const messages = new Map(document.file.filter(file => file.package === "reallyme.crypto.v1")
     .flatMap(file => file.messageType ?? []).map(message => [prefix + message.name, message]));
@@ -97,11 +113,7 @@ export function* sdkOperations(document) {
         item.oneofIndex !== undefined || item.number !== index + 1)) throw new TypeError("invalid SDK payload " + field.name);
     return fields;
   }
-  const response = messages.get(prefix + "CryptoOperationResponse");
-  if (response.field.length !== 2 || ["CryptoOperationResult", "CryptoError"].some((name, i) =>
-    !response.field.some(f => f.number === i + 1 && f.oneofIndex === 0 && f.typeName === prefix + name))) {
-    throw new TypeError("unexpected operation response");
-  }
+  responseTransports(document);
   for (const [name, family, key] of methods) {
     const request = branch("Request", key);
     const output = branch("Result", key);

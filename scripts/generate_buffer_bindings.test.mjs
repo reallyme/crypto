@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { abiWidths, kotlinStatus } from "./generate_sdk_widths.mjs";
+import { typescriptFacade, typescriptResponses } from "./generate_typescript_facade.mjs";
+import { wasmDeclarations } from "./generate_wasm_declarations.mjs";
+import { abiWidths, kotlinStatus, pbkdf2Limits } from "./generate_sdk_widths.mjs";
 import { hpkeSupport, platformKeyPolicy, rsaOwners, shakeBindings } from "./generate_policy_enums.mjs";
 import { jsonAdmission } from "./generate_json_admission.mjs";
 import { jwkViews } from "./generate_jwk_views.mjs";
@@ -23,7 +25,7 @@ import { hkdfMaterial } from "./generate_hkdf_views.mjs";
 import { primeAgreementBindings, primeSignatureBindings } from "./generate_prime_agreement.mjs";
 import { digestBindings, sdkViews } from "./generate_sdk_views.mjs";
 import { keyWrapBindings } from "./generate_key_wrap_views.mjs";
-import { swiftBufferBindings, swiftSymbolRegistry } from "./generate_transport_bindings.mjs";
+import { responseSignatures, swiftBufferBindings, swiftSymbolRegistry } from "./generate_transport_bindings.mjs";
 import { kotlinFixedSignatures } from "./generate_kotlin_facade.mjs";
 import { operationProofs } from "./generate_dispatch_proofs.mjs";
 import { bufferProjections, nativeBufferBindings } from "./generate_buffer_bindings.mjs";
@@ -611,5 +613,41 @@ test("explicit ECDSA verification preserves the oneof, encoding and digest bound
     const type = changed.file.flatMap(file => file.messageType ?? []).find(m => m.name === "CryptoEcdsa" + name);
     mutate(type.field);
     assert.throws(() => ecdsaVerification(changed), /changed dispatch message|invalid ECDSA input/u);
+  }
+});
+
+test("PBKDF2 bound providers reject swapped password and salt despite identical byte types", () => {
+  const changed = structuredClone(document);
+  const request = changed.file.flatMap(file => file.messageType ?? []).find(m => m.name === "CryptoKdfDeriveKeyRequest");
+  const password = request.field.find(field => field.name === "password");
+  const salt = request.field.find(field => field.name === "salt");
+  [password.number, salt.number] = [salt.number, password.number];
+  assert.throws(() => typescriptFacade(changed), /unexpected SDK argument order kdf_derive_key/u);
+});
+
+test("PBKDF2 work limits cannot diverge from the digest or input contracts", () => {
+  for (const [name, value] of [["PBKDF2_SHA256_OUTPUT_LENGTH", "31"], ["PBKDF2_MAX_SALT_LENGTH", "4095"],
+    ["PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA256", "99999"],
+    ["PBKDF2_RECOMMENDED_MIN_ITERATIONS_SHA512", "10000001"],
+    ["PBKDF2_MAX_HMAC_EVALUATIONS", "9999999"]]) {
+    const changed = structuredClone(document);
+    const file = changed.file.find(item => item.name.endsWith("/primitive_constants.proto"));
+    const registry = file.options["[reallyme.crypto.contract.v1.constant_registry]"];
+    const module = registry.modules.find(item => item.nativeModule === "pbkdf2");
+    module.constants.find(item => item.nativeName === name).unsignedValue = value;
+    for (const lane of ["typescript", "swift", "kotlin"]) {
+      assert.throws(() => pbkdf2Limits(changed, lane), /PBKDF2/u);
+    }
+  }
+});
+
+test("response transports reject mismatched result and error tags before generation", () => {
+  for (const mutation of [{name: "error"}, {number: 2}, {oneofIndex: 1}, {proto3Optional: true}]) {
+    const changed = structuredClone(document);
+    const response = changed.file.flatMap(file => file.messageType ?? []).find(m => m.name === "CryptoOperationResponse");
+    Object.assign(response.field.find(field => field.name === "result"), mutation);
+    for (const render of [responseSignatures, wasmDeclarations, typescriptFacade, typescriptResponses]) {
+      assert.throws(() => render(changed), /unexpected operation response/u);
+    }
   }
 });

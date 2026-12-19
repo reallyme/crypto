@@ -5,6 +5,7 @@
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { label, nativeName, values } from "./generate_algorithm_views.mjs";
 import { format, header, origin, verifyMessage } from "./generate_rust_views.mjs";
+import { responseTransports } from "./generate_sdk_operations.mjs";
 
 const bytes = "Uint8Array";
 const number = "number";
@@ -36,8 +37,6 @@ function render(document, record) {
     }
     return field;
   }
-  if (!named(branch("CryptoOperationResponse", "result"), "CryptoOperationResult") ||
-      !named(branch("CryptoOperationResponse", "error"), "CryptoError")) throw new TypeError("invalid WASM response");
   const lines = [...header, "", "export type ReallyMeWasmInitOutput = Readonly<{", "  memory: unknown;", "}>;", "",
     "export declare function initSync(module: {", "  module: Uint8Array;", "}): ReallyMeWasmInitOutput;"];
   const symbols = new Set();
@@ -49,8 +48,7 @@ function render(document, record) {
     lines.push("", "export declare function " + name + "(" +
       (args.length < 2 ? args.join() : "\n  " + args.join(",\n  ") + ",\n") + "): " + result + ";");
   }
-  declare("processOperationResponse", [["request", bytes]], bytes);
-  declare("processOperationResponseJson", [["requestJson", bytes]], bytes);
+  for (const [method, input] of responseTransports(document)) declare(method, [[input, bytes]], bytes);
 
   function parameter(field) {
     if (field.label !== "LABEL_OPTIONAL" || field.oneofIndex !== undefined || field.proto3Optional) {

@@ -832,6 +832,8 @@ assertContains(
   "crates/wasm/src/gen/operation_response.rs",
   "pub fn process_operation_response_json(",
 );
+assertNotContains("packages/ts/src/gen/operationResponse.ts", "processProto");
+assertContains("packages/ts/src/gen/operationResponse.ts", "provider.processOperationResponseJson(requestJson)");
 assertNotContains("packages/ts/src/operationResponse.ts", "processProto");
 assertNotContains("packages/ts/src/cryptoFacade.ts", "processProto");
 assertNotContains("packages/swift/Sources/ReallyMeCrypto/OperationResponse.swift", "processProto");
@@ -901,7 +903,7 @@ assertContains(
 );
 assertContains(
   "packages/ts/src/operationResponse.ts",
-  "    1,\n    MAX_CRYPTO_OPERATION_RESPONSE_BYTES,\n    [request],",
+  "      1,\n      MAX_CRYPTO_OPERATION_RESPONSE_BYTES,\n      [request],",
 );
 for (const required of [
   'Object.getOwnPropertyDescriptor(typedArrayPrototype, "length")?.get',
@@ -2423,10 +2425,10 @@ const primaryOperationBoundaryPolicy = {
       binaryResponseNeedle: "process_operation_response_request(request.as_slice())",
     },
     {
-      path: "packages/ts/src/operationResponse.ts",
+      path: "packages/ts/src/gen/operationResponse.ts",
       processOperationNeedle: "export const processOperationResponse =",
       processOperationJsonNeedle: "export const processOperationResponseJson =",
-      binaryResponseNeedle: "provider.processOperationResponse(requestBytes)",
+      binaryResponseNeedle: "provider.processOperationResponse(request)",
     },
     {
       path: "packages/swift/Sources/ReallyMeCrypto/OperationResponse.swift",

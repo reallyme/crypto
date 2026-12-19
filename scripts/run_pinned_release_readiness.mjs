@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "5680ce6eb5e838f052d405153da416b434941d07bda67bd81aed22fc860d7da8";
+  "0e6c012a93bee1c7310211d0dc8f68000d7497ea213f0651b15d9d4663a1ecf9";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -23,7 +23,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_protobuf.mjs", "abe3e8ba997f2a5fca515ecb1a0b657a0d6c93594f8e02b1d58b9f54dba94fbd"],
   ["scripts/generate_facade_views.mjs", "41037d008ade2be7bef8014b35eec9e76353cd4f4021646ed0443335060c84ad"],
   ["scripts/generate_jwk_views.mjs", "cc4edf42737166a419129e855c35641d4f99e608921662d992bde329d656c94e"],
-  ["scripts/generate_request_views.mjs", "08da42776d809fc380c0682ee570ed805b865bd07d3eb5b3164f58fd703f76a4"],
+  ["scripts/generate_request_views.mjs", "b9859fdae01433c34c5b79a5e9fb3867b13c19dfc44d626fe399c9c5ffa3c2bd"],
   ["scripts/generate_key_wrap_views.mjs", "de69302676ee252464f44a9d9c4262d6e195b1e7e8016eb3ed4c7b0be067deec"],
   ["packages/ts/scripts/protoc-gen-crypto-views.mjs", "a757f1604bd1ab82cd566bc9b1c7c397499073e3dbd72a1dc089e06e5c5cf813"],
   ["scripts/generate_aead_views.mjs", "c8e177df43029da8c77a2c8d81c733f04621efff496f0b097feade02264a4592"],
@@ -33,7 +33,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_hpke_constants.mjs", "4f49b5d7a4f3009a9a66f7c6c796b43636383b5f1e45aaa9f711bc3a54232aee"],
   ["scripts/generate_argon_views.mjs", "85153be81391108d81c811fb1c386e56a5bcc755e67eab77d6b2d04bfa0f8a18"],
   ["scripts/generate_concat_views.mjs", "3a8f925d0fe77e3a0cc5964a29f555488587f93eac5d01e5ad794d88d5a7cd3c"],
-  ["scripts/generate_sdk_views.mjs", "8b1acfe69455fde6b88fb5f164bd1f54414fd0bb573a2545b40c8b588b5dba66"],
+  ["scripts/generate_sdk_views.mjs", "94933d73bacf3bf829a1c2bffdb895a920b0f99c36494074b474f127ef5d506a"],
   ["scripts/generate_vector_views.mjs", "d4a0fbdeb14d2d8b9e2a14556adc0463056cb0c2bd5fec0eeabd9b8f79e10376"],
   ["scripts/redact_sdk_proto_debug.mjs", "f94f96df2d58f333d9a0a52808d2a8fd25d154c161fc20b7ae1ff9f843a60691"],
   ["scripts/generate_compare_views.mjs", "6bd922152f670865dc5b5bef1f0a5bc7c1764b134134f40acd97b4cdc43d2ec5"],
@@ -43,17 +43,17 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_dispatch_proofs.mjs", "20ceb9e123b77ebe1b7b0f7cf5ad9715089cad276e3f25a3fceed33706e1cf8a"],
   ["scripts/generate_jwk_profiles.mjs", "aa4b2a94bde222649ab5076e1257e5fa4e1805bbf6d85f67fd81fde17ac37978"],
   ["scripts/generate_sdk_algorithms.mjs", "2e7f1ca667953eb8103e00081028c20c8f600bdaaeb06911bdbcb335b3ea6db4"],
-  ["scripts/generate_wasm_declarations.mjs", "65141e2349febff2466ec1dee23ef379da3ff0f032d2fbe23b3f963e5e0fbe73"],
+  ["scripts/generate_wasm_declarations.mjs", "4bd0177b8b7ada4a4ef1ce4870e5c43365d35d2150ea1fb4c293685c97befe53"],
   ["scripts/generate_value_adapters.mjs", "e251e0e6920e99329e7bda538d9b051fe0f93ba6ea0f59a2423b071ec68d752f"],
   ["scripts/generate_native_adapters.mjs", "712c4dc10f4d2d933f128be19ecb4488e3b347cdeed320900fc3728b1b3efab1"],
   ["scripts/generate_policy_enums.mjs", "7e4e2f364a6679d74ee63296eaf049c6b21015a2f6e099262efd66a70f5419a3"],
   ["scripts/generate_jni_bindings.mjs", "df6c0636e4eb585a3d481ba798c6fba9b0610fad1cc99ede1bff192b7123fd9a"],
   ["scripts/generate_kotlin_facade.mjs", "e06e734fe83283321eb2099db9f2287648f3e706ab3515fcc1d08b7bf33bb14f"],
   ["scripts/generate_random_views.mjs", "997b7ebd5cf120bfd64af4e966d82c168437216cfac8249aa56e4779dd399a96"],
-  ["scripts/generate_sdk_operations.mjs", "01b6e6a29e126bd3002d6696d9ba7fe935d4c23c60b10907ade72623eb663315"],
+  ["scripts/generate_sdk_operations.mjs", "20d5a28d68e3e4dbfb624474a45147eb95845ff3ec67b87d6005331a2b6ed5d7"],
   ["scripts/generate_swift_facade.mjs", "1e38cf5db54f3ccabd103fd7b09a72471094c2ab6bf780a7cf6c9d756b08eb13"],
-  ["scripts/generate_typescript_facade.mjs", "d961ae30d3afa2ea20965d8bf7da5518e8e5bc76576ea2738b53310abb4131fa"],
-  ["scripts/generate_transport_bindings.mjs", "5b67b40094c826923d15a95d7e4967a110f9f7990562d5a64a6e1bb78bc3d21f"],
+  ["scripts/generate_typescript_facade.mjs", "ae2573d2ac65f9710b2d99bbed2a9182e4d7d925c24b27b7c456f939cdcd3c34"],
+  ["scripts/generate_transport_bindings.mjs", "34d0e7cd20fc5ccb9ed903724d920aaa9081a1b28ae827385835fcb88bec590a"],
   ["scripts/generate_sdk_errors.mjs", "ff69edc7cefa59f8e3e629930645a8ab74f4769b48ffe989f3ad73bc7674dd29"],
   ["scripts/generate_hpke_proofs.mjs", "b9fa6386bba4e5600cb36c03caca7c92ed9bde817bcb457b15c06564e749452d"],
   ["scripts/generate_prime_agreement.mjs", "0572e7658a50c7ae49cfa03256861d4ce60cc7e4ffb0ef229d38f3d3db17b228"],
@@ -71,7 +71,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],
   ["scripts/native_buffa_readiness.mjs", "51cfda928b45eae522e9566e38e13fdbe18b5a3b5966d5ecaf439f7edca33a80"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
-  ["scripts/crypto_operation_route_readiness.mjs", "62baadae88bd244be677cd5318d937a7a4c9bd9190ed93f86a6b3237c79ea847"],
+  ["scripts/crypto_operation_route_readiness.mjs", "c122e77c29587c953325f7d9156f32a6a5904f6fb6e52c7af36f866ff62f9043"],
   ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],
   ["scripts/release-readiness/tooling-compatibility.mjs", "d85475e125c45bdf95dd048f87c6695172a59a4045f4df07e3dd3e1d35394a51"],
   ["scripts/verify_release_attestation.mjs", "a1b6977f3ebe60c96680b6de5c3ad52a7ea3f946a5d779bb1256ca661649797e"],

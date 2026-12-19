@@ -3,7 +3,26 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { format, header, origin } from "./generate_rust_views.mjs";
-import { sdkOperations } from "./generate_sdk_operations.mjs";
+import { responseTransports, sdkOperations } from "./generate_sdk_operations.mjs";
+
+// Derive FFI and Rust names from the same transport bindings. Bytes handed
+// back to an adapter must retain their wipe owner until the adapter copies them.
+function* responseRoutes(document) {
+  for (const [method, parameter] of responseTransports(document)) {
+    const snake = value => value.replace(/[A-Z]/gu, c => "_" + c.toLowerCase());
+    yield {process: snake(method), inputName: snake(parameter), json: parameter === "requestJson",
+      symbol: method[0].toUpperCase() + method.slice(1)};
+  }
+}
+
+export function responseSignatures(document) {
+  const lines = [...header];
+  for (const {process} of responseRoutes(document)) {
+    lines.push("const _: fn(&[u8]) -> Zeroizing<Vec<u8>> = self::" + process + ";",
+      "const _: fn(&[u8]) -> CryptoOperationResponse = self::" + process + "_output;");
+  }
+  return new Map([["response_signatures.rs", format(lines)]]);
+}
 
 // The same ordered slots define the exported function, private Rust inputs,
 // Swift loader type and linked declaration. A named Rust record avoids
@@ -117,11 +136,10 @@ export function transportBindings(document, registry = []) {
     ...pss.slice(0, 2).map(field => [field + "_suite", "selector"]), ["salt_len", "length"], ...signed],
     "Verify an RSASSA-PSS signature with explicit digest, MGF1 digest and salt length.");
 
-  for (const suffix of ["", "_json"]) {
-    const process = "process_operation_response" + suffix;
-    bind("operation_response", process, "ProcessOperationResponse" + (suffix ? "Json" : ""),
-      [...input("request" + suffix), ["output", "output"], ["output_len", "length"], ["len_out", "used"]],
-      "Process a " + (suffix ? "ProtoJSON" : "binary") + " request. ABI success returns a binary CryptoOperationResponse including operation failures.", process);
+  for (const {process, inputName, json, symbol} of responseRoutes(document)) {
+    bind("operation_response", process, symbol,
+      [...input(inputName), ["output", "output"], ["output_len", "length"], ["len_out", "used"]],
+      "Process a " + (json ? "ProtoJSON" : "binary") + " request. ABI success returns a binary CryptoOperationResponse including operation failures.", process);
   }
   return {rust: new Map(Array.from(files, ([name, lines]) => [name, format(lines)])),
     swift: swiftBufferBindings(swift, registry)};

@@ -4,7 +4,7 @@
 
 import { rsaDerEncodings } from "./generate_sdk_algorithms.mjs";
 import { header } from "./generate_rust_views.mjs";
-import { sdkOperations } from "./generate_sdk_operations.mjs";
+import { responseTransports, sdkOperations } from "./generate_sdk_operations.mjs";
 
 // Narrow the selector to the family admitted by each KDF operation. The
 // generated unions in algorithms.ts are subsets of the protobuf enum.
@@ -28,10 +28,8 @@ export function typescriptFacade(document) {
   const encodings = rsaDerEncodings(document);
   const algorithms = new Set();
   const models = new Set();
-  const symmetric = [
-    "  processOperationResponse: (request: Uint8Array) => Uint8Array;",
-    "  processOperationResponseJson: (requestJson: Uint8Array) => Uint8Array;",
-  ];
+  const symmetric = responseTransports(document).map(([method, input]) =>
+    "  " + method + ": (" + input + ": Uint8Array) => Uint8Array;");
   const asymmetric = [];
   const bindings = [];
   for (const {name, key, params, family, result} of sdkOperations(document)) {
@@ -64,4 +62,28 @@ export function typescriptFacade(document) {
     "export type AsymmetricOperations = Readonly<{", ...asymmetric, "}>;", "",
     "export type ReallyMeCryptoFacade = SymmetricOperations & AsymmetricOperations;", "",
   ].join("\n");
+}
+
+// Both entry points use the same provider trust and memory checks. Only the
+// selected WASM export distinguishes ProtoJSON input from protobuf bytes.
+export function typescriptResponses(document) {
+  const transports = responseTransports(document);
+  const names = transports.map(([method]) => JSON.stringify(method)).join(" | ");
+  const lines = [...header, "",
+    'import { bindResponse } from "../operationResponse.js";',
+    'import { requireReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";',
+    'import type { SymmetricOperations } from "./operations.js";', "",
+    'type Responses = Pick<SymmetricOperations, ' + names + '>;', "",
+    "export function bindOperationResponses(resolve: () => ReallyMeWasmProvider): Responses {",
+    "  return {"];
+  for (const [method, input] of transports) {
+    lines.push("    " + method + ": bindResponse(resolve, (provider, " + input + ") => provider." + method + "(" + input + ")),");
+  }
+  lines.push("  };", "}", "", "const operations = bindOperationResponses(requireReallyMeWasmProvider);");
+  for (const [method, input] of transports) {
+    const format = input === "requestJson" ? "permitted non-secret ProtoJSON" : "binary protobuf";
+    lines.push("", "/** Execute one " + format + " request and return a binary CryptoOperationResponse. */",
+      "export const " + method + " = operations." + method + ";");
+  }
+  return [...lines, ""].join("\n");
 }

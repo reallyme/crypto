@@ -84,7 +84,7 @@ export { ReallyMeKmac } from "./gen/kmac.js";
 export { JWA_CONCAT_KDF_MAX_INFO_LENGTH, JWA_CONCAT_KDF_MAX_OUTPUT_LENGTH, JWA_CONCAT_KDF_MAX_SHARED_SECRET_LENGTH, JWA_CONCAT_KDF_MIN_OUTPUT_LENGTH, JWA_CONCAT_KDF_SHA256_DIGEST_LENGTH, } from "./gen/primitiveWidths.js";
 export { ReallyMeJwaConcatKdf } from "./gen/jwaConcatKdf.js";
 export { bestEffortClear } from "./memory.js";
-export { processOperationResponse, processOperationResponseJson, } from "./operationResponse.js";
+export { processOperationResponse, processOperationResponseJson } from "./gen/operationResponse.js";
 export {
   AES_256_KW_KEK_LENGTH,
   AES_KW_BLOCK_LENGTH,

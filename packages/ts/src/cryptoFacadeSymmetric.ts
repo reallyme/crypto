@@ -13,12 +13,8 @@ import { ReallyMeHkdf } from "./hkdf.js";
 import { ReallyMeHmac } from "./hmac.js";
 import { deriveJwaConcatKdfSha256 } from "./gen/jwaConcatKdf.js";
 import { bindKmac } from "./gen/kmac.js";
-import {
-  processOperationResponseJsonWithProvider,
-  processOperationResponseWithProvider,
-} from "./operationResponse.js";
+import { bindOperationResponses } from "./gen/operationResponse.js";
 import { deriveKey } from "./gen/pbkdf2.js";
-import { ensureByteArray } from "./validateBytes.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
 
 // Reject unknown selectors before consulting the provider.
@@ -27,28 +23,7 @@ const keyWrapAlgorithms = new Set(REALLYME_KEY_WRAP_ALGORITHMS);
 export const createReallyMeSymmetricFacade = (
   resolveWasmProvider: () => ReallyMeWasmProvider,
 ): SymmetricOperations => ({
-  /**
-   * Executes a generated binary request and returns a binary
-   * `CryptoOperationResponse`.
-   */
-  processOperationResponse(request) {
-    ensureByteArray(request);
-    return processOperationResponseWithProvider(resolveWasmProvider(), request);
-  },
-
-  /**
-   * Executes a permitted non-secret generated ProtoJSON request and returns
-   * the same binary `CryptoOperationResponse`. Secret-bearing selectors fail
-   * before JSON value deserialization.
-   */
-  processOperationResponseJson(requestJson) {
-    ensureByteArray(requestJson);
-    return processOperationResponseJsonWithProvider(
-      resolveWasmProvider(),
-      requestJson,
-    );
-  },
-
+  ...bindOperationResponses(resolveWasmProvider),
   hash,
 
   seal(algorithm, key, nonce, aad, plaintext) {
