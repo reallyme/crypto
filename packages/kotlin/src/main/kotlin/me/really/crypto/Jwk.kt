@@ -132,8 +132,6 @@ public object ReallyMeJwk {
         return ReallyMeJwkKey(algorithm, publicKey, jwk)
     }
 
-    public fun toJwks(keys: List<ReallyMeJwkDocument>): ReallyMeJwks = ReallyMeJwks(keys.toList())
-
     public fun fromJwksJson(json: String): List<ReallyMeJwkKey> =
         JwkProtoJson.decodeSet(canonicalInput(json), JwkLimits.MAX_KEYS).keysList.map(::fromJwkObject)
 

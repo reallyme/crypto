@@ -203,7 +203,8 @@ public struct ReallyMeJwkKey: Equatable, Sendable {
 public struct ReallyMeJwks: Equatable, Sendable {
   public let keys: [ReallyMeJwkDocument]
 
-  public init(keys: [ReallyMeJwkDocument]) {
+  public init(keys: [ReallyMeJwkDocument]) throws(ReallyMeCryptoError) {
+    guard keys.count <= JwkLimits.maxKeys else { throw .invalidInput }
     self.keys = keys
   }
 }

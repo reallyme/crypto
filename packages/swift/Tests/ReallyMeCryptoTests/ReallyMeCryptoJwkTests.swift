@@ -7,6 +7,19 @@ import ReallyMeCrypto
 import XCTest
 
 final class ReallyMeCryptoJwkTests: XCTestCase {
+  func testJwksConstructionLimit() throws {
+    let key = ReallyMeJwkDocument(
+      algorithm: .p256, kty: "EC", alg: "ES256", keyUse: "sig", crv: "P-256",
+      x: "x", y: "y", publicKey: nil)
+    var keys = Array(repeating: key, count: 1024)
+    let set = try ReallyMeJwks(keys: keys)
+    keys.append(key)
+    XCTAssertEqual(set.keys.count, 1024)
+    XCTAssertThrowsError(try ReallyMeJwks(keys: keys)) { error in
+      XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+    }
+  }
+
   func testSharedJwkMetadataPolicy() throws {
     try installReallyMeCodecProviderForTest()
     let data = try Data(contentsOf: reallyMeVectorURL("jwk_policy.json"))

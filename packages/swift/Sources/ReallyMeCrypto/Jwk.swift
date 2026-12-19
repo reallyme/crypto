@@ -93,10 +93,6 @@ public enum ReallyMeJwk {
     try fromJwkObject(canonicalJsonObject(data))
   }
 
-  public static func toJwks(_ keys: [ReallyMeJwkDocument]) -> ReallyMeJwks {
-    ReallyMeJwks(keys: keys)
-  }
-
   public static func fromJwksJson(_ data: Data) throws(ReallyMeCryptoError) -> [ReallyMeJwkKey] {
     let object = try canonicalJsonObject(data)
     guard

@@ -84,7 +84,24 @@ public class ReallyMeJwkKey(
     }
 }
 
-public data class ReallyMeJwks(public val keys: List<ReallyMeJwkDocument>)
+public class ReallyMeJwks(keys: List<ReallyMeJwkDocument>) {
+    public val keys: List<ReallyMeJwkDocument>
+
+    init {
+        if (keys.size !in 0..JwkLimits.MAX_KEYS) throw ReallyMeCryptoException.InvalidInput()
+        // A caller-owned list may change between the size check and iteration.
+        val snapshot = ArrayList<ReallyMeJwkDocument>()
+        for (key in keys) {
+            if (snapshot.size == JwkLimits.MAX_KEYS) throw ReallyMeCryptoException.InvalidInput()
+            snapshot.add(key)
+        }
+        this.keys = java.util.Collections.unmodifiableList(snapshot)
+    }
+
+    override fun equals(other: Any?): Boolean = other is ReallyMeJwks && keys == other.keys
+
+    override fun hashCode(): Int = keys.hashCode()
+}
 
 public class ReallyMeParsedMultikey(
     public val algorithm: ReallyMeMulticodecKeyAlgorithm,

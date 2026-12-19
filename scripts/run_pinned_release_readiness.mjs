@@ -21,7 +21,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/load_release_readiness_core.mjs", "f010639263303996d178319492543befcd718adf9788246a7323d2302e8dba68"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
   ["scripts/generate_protobuf.mjs", "4a54025344f1347853e5cb9b23883b12d62a308156d54f0d2a68084cbeff44b2"],
-  ["scripts/generate_facade_views.mjs", "7b7811ba7d3592b5f8b626990fd0ec9460fbda7786a938ed1ac5f3b9bdb116de"],
+  ["scripts/generate_facade_views.mjs", "309e934b30b697b4396c8dba81214fb2d3617c3ecde0abb0660d30d0e10699df"],
   ["scripts/generate_jwk_views.mjs", "722caaf3a8c2095eab533be91ade0f3a7ef569de0455608d90d35a4e99e46650"],
   ["scripts/generate_request_views.mjs", "10bc47fdde9444b2ac7ae1eb20ce2fa5c4b48b4d378f150aef2e810fa698e68a"],
   ["scripts/generate_key_wrap_views.mjs", "de69302676ee252464f44a9d9c4262d6e195b1e7e8016eb3ed4c7b0be067deec"],
