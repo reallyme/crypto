@@ -1102,8 +1102,9 @@ assertNotContains(
   "crates/crypto/tests/signature_operation_tests.rs",
   "rsa_pss_non_byte_aligned_modulus_fails_closed",
 );
-assertContains("packages/ts/src/aead.ts", "CHACHA20_POLY1305_KEY_LENGTH");
-assertContains("packages/ts/src/aead.ts", "return aeadSuiteWithProvider(algorithm, requireReallyMeWasmProvider())");
+assertContains("packages/ts/src/gen/aead.ts", "requireTrustedReallyMeWasmProvider(resolve())");
+assertContains("packages/ts/src/gen/aead.ts", "CHACHA20_POLY1305_KEY_LENGTH");
+assertContains("packages/ts/src/gen/aead.ts", "...bindAead(requireReallyMeWasmProvider)");
 assertContains("packages/ts/src/validateBytes.ts", "ensureByteArray");
 assertContains("packages/ts/src/gen/wireErrors.ts", 'from "./errorProjections.js"');
 assertContains("packages/ts/src/gen/errorProjections.ts", "Record<KnownErrorReason, ReallyMeCryptoErrorCode>");

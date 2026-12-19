@@ -59,7 +59,7 @@ const toHex = (bytes) => Array.from(bytes, (byte) => byte.toString(16).padStart(
 
 try {
   const wasm = await import("/dist/wasm/reallyme_crypto_wasm.js");
-  const { ReallyMeAead } = await import("/dist/aead.js");
+  const { ReallyMeAead } = await import("/dist/gen/aead.js");
   const { installReallyMeWasmProvider } = await import("/dist/wasmProvider.js");
   const { ReallyMeCryptoError } = await import("/dist/errors.js");
   await wasm.default();

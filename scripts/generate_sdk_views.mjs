@@ -15,7 +15,7 @@ import { swiftFacade, swiftSecp256k1 } from "./generate_swift_facade.mjs";
 import { swiftBip340, typescriptBip340 } from "./generate_bip340_bindings.mjs";
 import { kotlinArgon, swiftArgon, typescriptArgon } from "./generate_argon_views.mjs";
 import { latticeApi, typescriptFacade, typescriptResponses } from "./generate_typescript_facade.mjs";
-import { kotlinAead, platformGcm, swiftAead } from "./generate_aead_bindings.mjs";
+import { kotlinAead, platformGcm, swiftAead, typescriptAead } from "./generate_aead_bindings.mjs";
 import { bufferProjections, hashProfiles, nativeBufferBindings } from "./generate_buffer_bindings.mjs";
 import { keyWrapBindings, platformKeyWrap, typescriptKeyWrap } from "./generate_key_wrap_views.mjs";
 import { identityProviders, primeAgreementBindings, primeSignatureBindings } from "./generate_prime_agreement.mjs";
@@ -104,6 +104,7 @@ export function sdkViews(document, lane) {
     // Verify positional byte arguments against the native provider before
     // exposing them through the structurally typed TypeScript facade.
     for (const [name, source] of primeAgreementBindings(document, lane)) files.set(name, source);
+    files.set("aead.ts", typescriptAead(document, bufferProjections(document)));
     files.set("keyWrap.ts", typescriptKeyWrap(document, bufferProjections(document)));
     for (const [name, source] of primeSignatureBindings(document, lane)) files.set(name, source);
     files.set("identityProviders.ts", identityProviders(document));

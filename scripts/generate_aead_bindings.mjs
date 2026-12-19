@@ -4,7 +4,7 @@
 
 import { swiftCase } from "./generate_native_adapters.mjs";
 import { kotlinMethod } from "./generate_value_adapters.mjs";
-import { nativeName, values } from "./generate_algorithm_views.mjs";
+import { label, nativeName, values } from "./generate_algorithm_views.mjs";
 import { format, header } from "./generate_rust_views.mjs";
 
 // Kotlin uses platform AES-GCM. Keep the remaining ABI spellings stable and
@@ -231,4 +231,64 @@ export function swiftAead(document, views) {
     "public struct ReallyMeRustCAbiAead: Sendable {", ...properties, "",
     "  public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {", ...loaders,
     "  }", ...methods, "}", "", "extension ReallyMeCrypto {", ...dispatch.slice(0, -1), "}", ""].join("\n");
+}
+
+// Derive selector admission and dispatch together. An unknown selector must
+// fail before attempting to load a provider, including on the direct API.
+export function typescriptAead(document, views) {
+  const widths = new Set(["AEAD_TAG_LENGTH"]);
+  const lines = [...header, "",
+    'import type { ReallyMeAeadAlgorithm } from "./algorithms.js";',
+    'import type { SymmetricOperations } from "./operations.js";',
+    'import { ReallyMeCryptoError } from "../errors.js";',
+    'import { ensureByteArrayAtMost, ensureBytes, MAX_CRYPTO_INPUT_LENGTH, readIndependentProviderBytes } from "../validateBytes.js";',
+    'import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "../wasmProvider.js";',
+    'import type { ReallyMeWasmProvider } from "../wasmProvider.js";',
+    "",
+    "type Resolve = () => ReallyMeWasmProvider;", "",
+    "type Suite = Readonly<{",
+    "  keyLength: number;", "  nonceLength: number;",
+    ...directions.map(([, method]) => "  " + method + ": (" +
+      views[method].inputs.map(name => name + ": Uint8Array").join(", ") + ") => unknown;"),
+    "}>;", "",
+    "function suite(algorithm: ReallyMeAeadAlgorithm, resolve: Resolve): Suite {", "  switch (algorithm) {"];
+  for (const {key, id} of suites(document)) {
+    const prefix = id.replace(/_([a-z])/gu, (_, letter) => letter.toUpperCase());
+    const keyWidth = key.replace(/_SIV$/u, "").replace(/^XCHACHA/u, "CHACHA") + "_KEY_LENGTH";
+    const nonce = key.startsWith("XCHACHA") ? key + "_NONCE_LENGTH" : "AEAD_NONCE_LENGTH";
+    widths.add(keyWidth);
+    widths.add(nonce);
+    lines.push('    case "' + label(key) + '": {',
+      "      const provider = requireTrustedReallyMeWasmProvider(resolve());",
+      "      return {", "        keyLength: " + keyWidth + ", nonceLength: " + nonce + ",",
+      "        seal: provider." + prefix + "Seal, open: provider." + prefix + "Open,", "      };", "    }");
+  }
+  lines.push('    default: throw new ReallyMeCryptoError("unsupported-algorithm");', "  }", "}", "");
+  lines.splice(header.length + 1, 0, 'import { ' + [...widths].join(", ") + ' } from "./primitiveWidths.js";');
+  const bound = [], direct = [];
+  for (const [, method] of directions) {
+    const fields = views[method].inputs.map(input => input.replace(/_([a-z])/gu, (_, c) => c.toUpperCase()));
+    const open = method === "open";
+    const body = fields.at(-1);
+    const args = ["algorithm", ...fields].join(", ");
+    const declarations = ["  algorithm: ReallyMeAeadAlgorithm,", ...fields.map(field => "  " + field + ": Uint8Array,")];
+    lines.push("function " + method + "(", "  resolve: Resolve,", ...declarations, "): Uint8Array {",
+      "  const selected = suite(algorithm, resolve);",
+      "  ensureBytes(key, selected.keyLength);", "  ensureBytes(nonce, selected.nonceLength);",
+      "  ensureByteArrayAtMost(aad, MAX_CRYPTO_INPUT_LENGTH);",
+      "  ensureByteArrayAtMost(" + body + ", MAX_CRYPTO_INPUT_LENGTH" + (open ? " + AEAD_TAG_LENGTH" : "") + ");");
+    if (open) lines.push("  if (" + body + ".length < AEAD_TAG_LENGTH) {",
+      '    throw new ReallyMeCryptoError("invalid-input");', "  }");
+    lines.push("  return readIndependentProviderBytes(",
+      "    selected." + method + "(" + fields.join(", ") + "),",
+      "    " + body + ".length " + (open ? "-" : "+") + " AEAD_TAG_LENGTH,",
+      "    [" + fields.join(", ") + "],", "  );", "}", "");
+    bound.push("    " + method + "(" + args + ") { return " + method + "(resolve, " + args + "); },");
+    direct.push("  " + method + "WithProvider(", "    provider: ReallyMeWasmProvider,",
+      ...declarations.map(line => "  " + line), "  ): Uint8Array {",
+      "    return " + method + "(() => provider, " + args + ");", "  },");
+  }
+  return [...lines, 'export function bindAead(resolve: Resolve): Pick<SymmetricOperations, "seal" | "open"> {',
+    "  return {", ...bound, "  };", "}", "", "export const ReallyMeAead = Object.freeze({",
+    "  ...bindAead(requireReallyMeWasmProvider),", ...direct, "});", ""].join("\n");
 }

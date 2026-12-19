@@ -261,3 +261,18 @@ test("post-quantum signature routing preserves the separate SLH-DSA seed contrac
   assertError(() => api.sign("ML-DSA-999", empty, empty), "unsupported-algorithm");
   assert.equal(resolutions, 0);
 });
+
+test("AEAD rejects unknown selectors before resolving a provider", () => {
+  let resolutions = 0;
+  const api = createReallyMeCryptoFacade(() => {
+    resolutions += 1;
+    return trustedProvider;
+  });
+  for (const unknown of ["AES-512-GCM", "__proto__", null, 0]) {
+    for (const method of ["seal", "open"]) {
+      assertError(() => api[method](unknown, empty, empty, empty, empty), "unsupported-algorithm");
+      assertError(() => ReallyMeAead[method](unknown, empty, empty, empty, empty), "unsupported-algorithm");
+    }
+  }
+  assert.equal(resolutions, 0);
+});

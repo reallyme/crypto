@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "d38a0a45fe7a206563577ffff125ea07f9de4b7de4ca6f6bd109482860384076";
+  "e97f6b065eb8ddd4a557ed30e13ecadef1adf3272b7ea658e01154dda23f70f8";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -33,7 +33,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_hpke_constants.mjs", "4f49b5d7a4f3009a9a66f7c6c796b43636383b5f1e45aaa9f711bc3a54232aee"],
   ["scripts/generate_argon_views.mjs", "57893fdc34a07a52f4e7138e773838bd0d5662d901b4c924cc006dd3a27784e8"],
   ["scripts/generate_concat_views.mjs", "3a8f925d0fe77e3a0cc5964a29f555488587f93eac5d01e5ad794d88d5a7cd3c"],
-  ["scripts/generate_sdk_views.mjs", "7ed243e10f25721004b9a51646313c071048507da00ff7e1e5604f62c916cd9f"],
+  ["scripts/generate_sdk_views.mjs", "cf080a39e158e39b3e50f1f3ed867d274659a9aa1dacf20507fced00038e6ce6"],
   ["scripts/generate_vector_views.mjs", "d4a0fbdeb14d2d8b9e2a14556adc0463056cb0c2bd5fec0eeabd9b8f79e10376"],
   ["scripts/redact_sdk_proto_debug.mjs", "f94f96df2d58f333d9a0a52808d2a8fd25d154c161fc20b7ae1ff9f843a60691"],
   ["scripts/generate_compare_views.mjs", "6bd922152f670865dc5b5bef1f0a5bc7c1764b134134f40acd97b4cdc43d2ec5"],
@@ -77,7 +77,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_sdk_widths.mjs", "e73d99250bb42599cba35d94f369fc0837d2cf845ec11bff4c7fc48dd3263219"],
   ["scripts/generate_wire_limits.mjs", "0489a3a4c41545453e1890aac89170bf967560cb11fab45cf1d9d7d5576d6e90"],
   ["scripts/generate_jwk_identifiers.mjs", "f4dd0a58777035b7cb68980db92fbed0499086de2462ff43e4caf9593b1e7acb"],
-  ["scripts/generate_aead_bindings.mjs", "7edc1fd55a536d52f7e1bdf975e11e08b347c3b02e8ba9568dab9f6b8abf88af"],
+  ["scripts/generate_aead_bindings.mjs", "91c1d3a3142a125a8e2c19937361c986bf95b90d4753baf2acb7914311adc592"],
   ["scripts/generate_buffer_bindings.mjs", "d7f7d985947c1089582ddd987ae264f8a0fbd0339c2b5d6cd8b286b84d354c6e"],
   ["scripts/check_local_proto_tools.mjs", "3f1dc5ec8bead4194323253597ce00aea41a4dd206f81b36c65ea7151e2e3c8c"],
   ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],

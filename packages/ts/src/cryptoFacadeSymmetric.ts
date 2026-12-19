@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import type { SymmetricOperations } from "./gen/operations.js";
-import { ReallyMeAead } from "./aead.js";
+import { bindAead } from "./gen/aead.js";
 import { REALLYME_KEY_WRAP_ALGORITHMS } from "./gen/algorithms.js";
 import { ReallyMeAesKw } from "./gen/keyWrap.js";
 import { bindArgon2id } from "./gen/argon2id.js";
@@ -26,47 +26,7 @@ export const createReallyMeSymmetricFacade = (
   ...bindOperationResponses(resolveWasmProvider),
   hash,
 
-  seal(algorithm, key, nonce, aad, plaintext) {
-    switch (algorithm) {
-      case "AES-128-GCM":
-      case "AES-192-GCM":
-      case "AES-256-GCM":
-      case "AES-256-GCM-SIV":
-      case "ChaCha20-Poly1305":
-      case "XChaCha20-Poly1305":
-        return ReallyMeAead.sealWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          key,
-          nonce,
-          aad,
-          plaintext,
-        );
-      default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
-    }
-  },
-
-  open(algorithm, key, nonce, aad, ciphertextWithTag) {
-    switch (algorithm) {
-      case "AES-128-GCM":
-      case "AES-192-GCM":
-      case "AES-256-GCM":
-      case "AES-256-GCM-SIV":
-      case "ChaCha20-Poly1305":
-      case "XChaCha20-Poly1305":
-        return ReallyMeAead.openWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          key,
-          nonce,
-          aad,
-          ciphertextWithTag,
-        );
-      default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
-    }
-  },
+  ...bindAead(resolveWasmProvider),
 
   authenticate: ReallyMeHmac.authenticate,
   verifyMac: ReallyMeHmac.verifyMac,

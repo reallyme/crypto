@@ -7,7 +7,7 @@ export type { ReallyMeCryptoErrorCode } from "./gen/wasmProviderBindings.js";
 export { REALLYME_AEAD_ALGORITHMS, REALLYME_HASH_ALGORITHMS, REALLYME_HPKE_SUITES, REALLYME_KDF_ALGORITHMS, REALLYME_KEM_ALGORITHMS, REALLYME_KEY_AGREEMENT_ALGORITHMS, REALLYME_KEY_WRAP_ALGORITHMS, REALLYME_MAC_ALGORITHMS, REALLYME_SIGNATURE_ALGORITHMS, } from "./gen/algorithms.js";
 export type { ReallyMeAeadAlgorithm, ReallyMeHashAlgorithm, ReallyMeHkdfAlgorithm, ReallyMeHpkeSuite, ReallyMeJwaConcatKdfAlgorithm, ReallyMeKdfAlgorithm, ReallyMeKemAlgorithm, ReallyMeKeyAgreementAlgorithm, ReallyMeKeyWrapAlgorithm, ReallyMeKmacKdfAlgorithm, ReallyMeMacAlgorithm, ReallyMePbkdf2Algorithm, ReallyMeSignatureAlgorithm, } from "./gen/algorithms.js";
 export { AEAD_KEY_LENGTH, AEAD_NONCE_LENGTH, AEAD_TAG_LENGTH, AES_128_GCM_KEY_LENGTH, AES_192_GCM_KEY_LENGTH, AES_256_GCM_KEY_LENGTH, CHACHA20_POLY1305_KEY_LENGTH, XCHACHA20_POLY1305_NONCE_LENGTH, } from "./gen/primitiveWidths.js";
-export { ReallyMeAead } from "./aead.js";
+export { ReallyMeAead } from "./gen/aead.js";
 export { ReallyMeAesKw } from "./gen/keyWrap.js";
 export { Argon2idKdfVersion } from "./proto/generated/reallyme/crypto/v1/crypto_pb.js";
 export { ReallyMeArgon2id } from "./gen/argon2id.js";
