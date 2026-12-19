@@ -326,7 +326,18 @@ export function shakeBindings(document) {
     dispatch.push("Some(ShakeAlgorithm::" + name + ") => expand_request(request, crate::operations::hash::" + method + "_into),");
   }
   dispatch.push("_ => Err(unsupported_algorithm()), } }");
-  return {leaf: format(leaf), operations: format(operations), dispatch: format(dispatch)};
+  // Standalone SHAKE256 has no selector or allocation budget. Its required
+  // uint64 length must fit the target and match the borrowed destination.
+  const read = contract(document);
+  const [input, length] = read("Shake256ExpandRequest", "input output_length:TYPE_UINT64");
+  const [output] = read("Shake256ExpandResult", "output");
+  const standalone = format([...header,
+    "/// Expand into caller-owned storage. Reject a length mismatch before writing any bytes.",
+    "pub fn expand_into(request: &CryptoShake256ExpandRequest, " + output.name + ": &mut [u8]) -> Result<(), CryptoError> {",
+    "let length = usize::try_from(request." + length.name + ").map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;",
+    "if " + output.name + ".len() != length { return Err(CryptoError::PRIMITIVE_INVALID_LENGTH); }",
+    "crate::shake256_expand(&request." + input.name + ", " + output.name + "); Ok(()) }"]);
+  return {leaf: format(leaf), standalone, operations: format(operations), dispatch: format(dispatch)};
 }
 
 // Native RSA callers need clearing, non-serializable owners even without

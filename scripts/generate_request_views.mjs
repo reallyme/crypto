@@ -266,7 +266,10 @@ export function requestViews(document, pkg) {
   }
   if (!pkg || pkg === "crypto" || pkg === "sha3") {
     const shake = shakeBindings(document);
-    if (!pkg || pkg === "sha3") generatedFiles.set(outputRoot("sha3") + "shake.rs", shake.leaf);
+    if (!pkg || pkg === "sha3") {
+      generatedFiles.set(outputRoot("sha3") + "shake.rs", shake.leaf);
+      generatedFiles.set(outputRoot("sha3") + "shake256_proto.rs", shake.standalone);
+    }
     if (!pkg || pkg === "crypto") {
       generatedFiles.set(outputRoot("crypto") + "shake_operations.rs", shake.operations);
       generatedFiles.set(outputRoot("crypto") + "shake_dispatch.rs", shake.dispatch);

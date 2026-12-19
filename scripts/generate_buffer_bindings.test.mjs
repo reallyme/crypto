@@ -185,11 +185,10 @@ test("Swift ABI generation rejects duplicate symbols, clashing names and conflic
 });
 
 test("SHAKE retains presence, algorithm identity and caller-owned output across both native lanes", () => {
-  const {leaf, operations, dispatch} = shakeBindings(document);
+  const {leaf, standalone, operations, dispatch} = shakeBindings(document);
   for (const [file, code] of [
-    ["sha3/src/gen/shake.rs", leaf],
-    ["crypto/src/gen/shake_operations.rs", operations],
-    ["crypto/src/gen/shake_dispatch.rs", dispatch],
+    ["sha3/src/gen/shake.rs", leaf], ["sha3/src/gen/shake256_proto.rs", standalone],
+    ["crypto/src/gen/shake_operations.rs", operations], ["crypto/src/gen/shake_dispatch.rs", dispatch],
   ]) {
     assert.equal(code, readFileSync(new URL("crates/" + file, cwd), "utf8"));
   }
@@ -197,6 +196,7 @@ test("SHAKE retains presence, algorithm identity and caller-owned output across 
     (request) => { request[2].proto3Optional = false; },
     (request) => { request[2].type = "TYPE_UINT64"; },
     (_, result) => { result[0].typeName = ".reallyme.crypto.v1.HashAlgorithm"; },
+    (_, __, ___, standalone) => { standalone[1].type = "TYPE_UINT32"; },
     (_, result) => { result[1].type = "TYPE_STRING"; },
     (_, __, selectors) => { selectors[1].number = selectors[2].number; },
     (_, __, selectors) => { selectors[2].name = "SHAKE_ALGORITHM_UNKNOWN"; },
@@ -205,7 +205,7 @@ test("SHAKE retains presence, algorithm identity and caller-owned output across 
     const schema = copy.file.find(file => file.name === "reallyme/crypto/v1/crypto.proto");
     const fields = name => schema.messageType.find(message => message.name === name).field;
     change(fields("CryptoShakeExpandRequest"), fields("CryptoShakeExpandResult"),
-      schema.enumType.find(item => item.name === "ShakeAlgorithm").value);
+      schema.enumType.find(item => item.name === "ShakeAlgorithm").value, fields("CryptoShake256ExpandRequest"));
     assert.throws(() => shakeBindings(copy), TypeError);
   }
 });

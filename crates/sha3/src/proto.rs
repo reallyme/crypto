@@ -14,21 +14,4 @@
 use crypto_proto::error_types::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::CryptoShake256ExpandRequest;
 
-/// Expand into the caller's exact-width buffer without allocating or copying
-/// the input. Validation completes before the destination can be modified.
-/// The caller retains its existing output ownership and cleanup policy.
-pub fn expand_into(
-    request: &CryptoShake256ExpandRequest,
-    output: &mut [u8],
-) -> Result<(), CryptoError> {
-    let length = output_length(request)?;
-    if output.len() != length {
-        return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
-    }
-    crate::shake256_expand(&request.input, output);
-    Ok(())
-}
-
-fn output_length(request: &CryptoShake256ExpandRequest) -> Result<usize, CryptoError> {
-    usize::try_from(request.output_length).map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)
-}
+include!("gen/shake256_proto.rs");
