@@ -11,7 +11,7 @@
       "package": "x448",
       "requirement": "=0.14.0-pre.12",
       "reason": "The portable X448 and HPKE implementations use the reviewed 0.14 prerelease key and zeroization APIs. Keep this exact prerelease until a compatible stable release is reviewed.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "path": "Cargo.toml",
@@ -23,7 +23,7 @@
       "package": "ed448-goldilocks",
       "requirement": "=0.14.0-pre.15",
       "reason": "The X448 backend and portable Ed448 implementation use the reviewed 0.14 prerelease API. Keep this exact prerelease until a compatible stable release is reviewed.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     }
   ],
   "rangeExceptions": [
@@ -34,7 +34,7 @@
       "dependency": "org.bouncycastle:bcprov-jdk18on",
       "requirement": "1.87",
       "reason": "Bouncy Castle publishes version 1.87 with two version components. Preserve the reviewed provider dependency while the shared policy requires three components in compatible bounds.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "ecosystem": "maven",
@@ -43,7 +43,7 @@
       "dependency": "org.bouncycastle:bcprov-jdk18on",
       "requirement": "sha256:455e694d85d21fd43908207a33d0c575df17183ed3ac68e5c189a73d28ca44df",
       "reason": "Bouncy Castle publishes version 1.87 with two version components. Preserve the reviewed provider dependency while the shared policy requires three components in compatible bounds.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "ecosystem": "maven",
@@ -52,7 +52,7 @@
       "dependency": "org.bouncycastle:bcprov-jdk18on",
       "requirement": "1.87",
       "reason": "Bouncy Castle publishes version 1.87 with two version components. Preserve the reviewed provider dependency while the shared policy requires three components in compatible bounds.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "ecosystem": "maven",
@@ -61,7 +61,7 @@
       "dependency": "org.bouncycastle:bcprov-jdk18on",
       "requirement": "sha256:455e694d85d21fd43908207a33d0c575df17183ed3ac68e5c189a73d28ca44df",
       "reason": "Bouncy Castle publishes version 1.87 with two version components. Preserve the reviewed provider dependency while the shared policy requires three components in compatible bounds.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     }
   ],
   "exceptions": [
@@ -72,7 +72,7 @@
       "current": "0.14.0-pre.15",
       "latest": "0.9.0",
       "reason": "The X448 0.14 backend and portable Ed448 API require this reviewed 0.14 prerelease; the older stable line uses incompatible key and trait APIs.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "kind": "crate",
@@ -81,7 +81,7 @@
       "current": "0.14.0-pre.12",
       "latest": "0.6.0",
       "reason": "HPKE and standalone X448 use the reviewed 0.14 key and zeroization APIs; stable 0.6 is not an API-compatible replacement.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "kind": "crate",
@@ -90,7 +90,7 @@
       "current": "0.14.0-pre.15",
       "latest": "0.9.0",
       "reason": "The X448 0.14 backend and portable Ed448 API require this reviewed 0.14 prerelease; the older stable line uses incompatible key and trait APIs.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "kind": "crate",
@@ -99,7 +99,7 @@
       "current": "0.14.0-pre.12",
       "latest": "0.6.0",
       "reason": "HPKE and standalone X448 use the reviewed 0.14 key and zeroization APIs; stable 0.6 is not an API-compatible replacement.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "kind": "requirement",
@@ -108,7 +108,7 @@
       "current": "=0.14.0-pre.15",
       "latest": "0.9.0",
       "reason": "The X448 0.14 backend and portable Ed448 API require this reviewed 0.14 prerelease; the older stable line uses incompatible key and trait APIs.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "kind": "requirement",
@@ -117,7 +117,7 @@
       "current": "=0.14.0-pre.12",
       "latest": "0.6.0",
       "reason": "HPKE and standalone X448 use the reviewed 0.14 key and zeroization APIs; stable 0.6 is not an API-compatible replacement.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "kind": "crate",
@@ -126,7 +126,7 @@
       "current": "0.14.7",
       "latest": "0.14.9",
       "reason": "Current upstream releases require this compatibility line: crypto-common 0.1.7 (=0.14.7). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "kind": "crate",
@@ -135,7 +135,7 @@
       "current": "400.0.3+4.0.4",
       "latest": "400.1.0+4.1.0",
       "reason": "The pinned crate bundles OpenSSL 4.0.4 with the December 2026 security fixes. The newer crate bundles OpenSSL 4.1.0, which predates those fixes. Revisit when openssl-src bundles OpenSSL 4.1.1 or later.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "kind": "crate",
@@ -144,7 +144,7 @@
       "current": "0.3.8",
       "latest": "0.3.9",
       "reason": "Current upstream releases require this compatibility line: wasm-bindgen-test 0.3.80 (=0.3.8). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     },
     {
       "kind": "crate",
@@ -153,7 +153,7 @@
       "current": "0.14.7",
       "latest": "0.14.9",
       "reason": "Current upstream releases require this compatibility line: crypto-common 0.1.7 (=0.14.7). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
+      "expires": "2027-01-18"
     }
   ]
 }
