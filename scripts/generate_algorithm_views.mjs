@@ -169,12 +169,28 @@ function widths(keys) {
 
 // Authentication, verification and fixed tag storage must agree on each
 // digest. The SDK can build its tag type without linking a native provider.
-export function hmacProviders(document, views) {
+export function hmacProviders(document, views, readWidth) {
   const keys = [...values(document, "MacAlgorithm").keys()];
   if (keys.length !== 3 || keys.some(key => !/^HMAC_SHA(?:256|384|512)$/u.test(key))) {
     throw new TypeError("review HMAC provider and tag storage");
   }
-  const widths = [...header, "fn tag_length(algorithm: MacAlgorithm) -> usize { match algorithm {"];
+  // The tag owner is also available when no native digest is linked. Check
+  // every width here as well as against the backend in provider builds.
+  if (views.authenticate.outputs.join(" ") !== "tag" || views.verifyMac.inputs[0] !== "tag") {
+    throw new TypeError("incompatible MAC tag projection");
+  }
+  const lengths = keys.map(key => {
+    const bytes = readWidth(key + "_TAG_LENGTH");
+    if (bytes * 8 !== Number(key.slice("HMAC_SHA".length))) throw new TypeError("inconsistent HMAC tag width");
+    return bytes;
+  });
+  const capacity = keys[lengths.indexOf(Math.max(...lengths))] + "_TAG_LENGTH";
+  const widths = [...header];
+  for (const key of keys) {
+    widths.push("/// Full tag length in bytes for " + label(key) + ".",
+      "pub use crypto_core::contract_constants::hmac::" + key + "_TAG_LENGTH;");
+  }
+  widths.push("fn tag_length(algorithm: MacAlgorithm) -> usize { match algorithm {");
   const providers = [...header];
   const suites = keys.map(key => {
     const variant = "MacAlgorithm::" + nativeName(key);
@@ -184,7 +200,26 @@ export function hmacProviders(document, views) {
     providers.push("const _: [(); crate::" + width + "] = [(); core::mem::size_of::<sha2::digest::Output<" + digest + ">>()];");
     return {variant, digest};
   });
-  widths.push("} }");
+  widths.push("} }",
+    "/// Full-length HMAC tag. Clones retain independent clearing storage.",
+    "#[derive(Clone, Zeroize, ZeroizeOnDrop)]",
+    "pub struct HmacTag { bytes: [u8; " + capacity + "], len: usize }",
+    "impl HmacTag {",
+    "/// Accept only a complete tag for the selected algorithm.",
+    "pub fn from_slice(algorithm: MacAlgorithm, input: &[u8]) -> Result<Self, CryptoError> {",
+    "let len = tag_length(algorithm);",
+    "if input.len() != len { return Err(CryptoError::PRIMITIVE_INVALID_TAG); }",
+    "let mut tag = Self { bytes: [0; " + capacity + "], len };",
+    "tag.bytes.get_mut(..len).ok_or(CryptoError::PRIMITIVE_INVALID_TAG)?.copy_from_slice(input);",
+    "Ok(tag) }",
+    "/// Borrow the tag without its unused storage.",
+    "pub fn as_bytes(&self) -> &[u8] { &self.bytes[..self.len] }",
+    "/// Length of the tag in bytes.",
+    "pub fn len(&self) -> usize { self.len }",
+    "/// Whether the tag has been cleared.",
+    "pub fn is_empty(&self) -> bool { self.len == 0 }",
+    "/// Export only the transmitted tag bytes.",
+    "pub fn into_vec(self) -> Vec<u8> { self.as_bytes().to_vec() } }");
   for (const [method, shape] of [["authenticate", views.authenticate], ["verify", views.verifyMac]]) {
     const verify = method === "verify";
     // The wire verifier carries the tag first. Preserve the native API's key,

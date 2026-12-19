@@ -5,7 +5,7 @@
 #![allow(missing_docs)]
 #![allow(clippy::unwrap_used)]
 
-use crypto_core::MacAlgorithm;
+use crypto_core::{CryptoError, MacAlgorithm};
 use crypto_hmac::{
     authenticate, verify, HmacKey, HmacTag, HMAC_MAX_KEY_LENGTH, HMAC_SHA256_TAG_LENGTH,
     HMAC_SHA384_TAG_LENGTH, HMAC_SHA512_TAG_LENGTH,
@@ -125,5 +125,34 @@ fn cleared_keys_cannot_authenticate_or_verify() {
             verify(algorithm, &key, b"message", tag.as_bytes()).err(),
             invalid
         );
+    }
+}
+
+#[test]
+fn tags_require_the_exact_selected_width_and_clear_the_full_owner() {
+    use zeroize::Zeroize;
+    for (algorithm, width) in [
+        (MacAlgorithm::HmacSha256, HMAC_SHA256_TAG_LENGTH),
+        (MacAlgorithm::HmacSha384, HMAC_SHA384_TAG_LENGTH),
+        (MacAlgorithm::HmacSha512, HMAC_SHA512_TAG_LENGTH),
+    ] {
+        let input = [0x5a; HMAC_SHA512_TAG_LENGTH + 1];
+        for len in [0, width - 1, width + 1] {
+            assert_eq!(
+                HmacTag::from_slice(algorithm, &input[..len]),
+                Err(CryptoError::PRIMITIVE_INVALID_TAG)
+            );
+        }
+        let mut tag = HmacTag::from_slice(algorithm, &input[..width]).unwrap();
+        let retained = tag.clone();
+        tag.zeroize();
+        // Equality compares the full backing array, including bytes hidden by len.
+        let mut cleared = HmacTag::from_slice(algorithm, &vec![0; width]).unwrap();
+        cleared.zeroize();
+        assert_eq!(tag, cleared);
+        assert!(tag.is_empty());
+        assert!(tag.as_bytes().is_empty());
+        assert_eq!(retained.as_bytes(), &input[..width]);
+        assert_eq!(retained.into_vec(), input[..width]);
     }
 }

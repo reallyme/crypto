@@ -9,7 +9,8 @@ import { readFileSync } from "node:fs";
 import { typescriptArgon } from "./generate_argon_views.mjs";
 import { typescriptFacade, typescriptResponses } from "./generate_typescript_facade.mjs";
 import { wasmDeclarations } from "./generate_wasm_declarations.mjs";
-import { abiWidths, kotlinStatus, pbkdf2Limits } from "./generate_sdk_widths.mjs";
+import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
+import { abiWidths, byteReader, kotlinStatus, pbkdf2Limits } from "./generate_sdk_widths.mjs";
 import { hpkeSupport, platformKeyPolicy, rsaOwners, shakeBindings } from "./generate_policy_enums.mjs";
 import { jsonAdmission } from "./generate_json_admission.mjs";
 import { jwkSdkViews, jwkViews } from "./generate_jwk_views.mjs";
@@ -598,10 +599,15 @@ test("HMAC requires a reviewed digest for each MAC selector and storage width", 
   const changed = structuredClone(document);
   const mac = changed.file.flatMap(file => file.enumType ?? []).find(type => type.name === "MacAlgorithm");
   const views = bufferProjections(changed);
+  const readWidth = byteReader(parseContractConstantsDescriptor(document).modules, "hmac");
+  for (const key of ["HMAC_SHA256_TAG_LENGTH", "HMAC_SHA384_TAG_LENGTH", "HMAC_SHA512_TAG_LENGTH"]) {
+    const inconsistent = name => readWidth(name) + Number(name === key);
+    assert.throws(() => hmacProviders(changed, views, inconsistent), /inconsistent HMAC tag width/u);
+  }
   mac.value.push({name: "MAC_ALGORITHM_HMAC_UNKNOWN", number: 99999});
-  assert.throws(() => hmacProviders(changed, views), /review HMAC provider/u);
+  assert.throws(() => hmacProviders(changed, views, readWidth), /review HMAC provider/u);
   mac.value = mac.value.filter(item => item.name !== "MAC_ALGORITHM_HMAC_SHA384");
-  assert.throws(() => hmacProviders(changed, views), /review HMAC provider/u);
+  assert.throws(() => hmacProviders(changed, views, readWidth), /review HMAC provider/u);
 });
 
 test("X448 native owners reject new generation modifiers and private scalar fields in agreement", () => {
