@@ -78,7 +78,9 @@ internal object JwkProtoJson {
     fun decode(canonical: String): PublicJwkJsonFields = key(root(canonical))
 
     fun decodeSet(canonical: String, maximum: Int): PublicJwksJsonFields {
-        val array = root(canonical).get(JwkNames.KEYS) ?: invalid()
+        val document = root(canonical)
+        if (document.size() > JwkLimits.MAX_MEMBERS) invalid()
+        val array = document.get(JwkNames.KEYS) ?: invalid()
         if (!array.isJsonArray || array.asJsonArray.size() > maximum) invalid()
         val result = PublicJwksJsonFields.newBuilder()
         for (entry in array.asJsonArray) result.addKeys(key(entry))

@@ -26,7 +26,7 @@ export function nativeJwkOperations(document, notice, entries) {
   const typescript = notice + `import { ReallyMeCryptoError } from "../errors.js";
 import { jwkProvider } from "../jwk.js";
 import { checkedList } from "../validateList.js";
-import { jwkNames, makeJwks, MAX_JWKS_KEYS, type ReallyMeJwkAlgorithm } from "./jwk-contract.js";
+import { jwkNames, makeJwks, MAX_JWK_MEMBER_COUNT, MAX_JWKS_KEYS, type ReallyMeJwkAlgorithm } from "./jwk-contract.js";
 import type { ReallyMeJwkKey, ReallyMeJwks, ReallyMeJwksKeySet } from "./sdk-models.js";
 
 export type ReallyMeJwk = import("./jwk-contract.js").ReallyMeJwk;
@@ -36,7 +36,10 @@ export const { withJwkBoundaryErrors } = jwkProvider;
 export function projectJwkSet<T, U>(value: { readonly ${keys}: readonly T[] }, project: (key: T) => U): U[];
 export function projectJwkSet<U>(value: unknown, project: (key: unknown) => U): U[];
 export function projectJwkSet<T, U>(value: unknown, project: (key: T) => U): U[] {
-  if (typeof value !== "object" || value === null) throw new ReallyMeCryptoError("invalid-input");
+  if (typeof value !== "object" || value === null || Array.isArray(value) ||
+      Reflect.ownKeys(value).length > MAX_JWK_MEMBER_COUNT) {
+    throw new ReallyMeCryptoError("invalid-input");
+  }
   const descriptor: TypedPropertyDescriptor<readonly T[]> | undefined =
     Object.getOwnPropertyDescriptor(value, jwkNames.${keys});
   if (!descriptor || !Object.hasOwn(descriptor, "value") || descriptor.value === undefined) {
@@ -103,7 +106,8 @@ public enum ReallyMeJwk {
 
   public static func fromJwksJson(_ data: Data) throws(ReallyMeCryptoError) -> [ReallyMeJwkKey] {
     let object = try JwkProvider.canonicalJsonObject(data)
-    guard case .listValue(let keys) = object[JwkNames.${keys}]?.kind,
+    guard object.count <= JwkLimits.maxMembers,
+      case .listValue(let keys) = object[JwkNames.${keys}]?.kind,
       keys.values.count <= JwkLimits.maxKeys
     else { throw ReallyMeCryptoError.invalidInput }
     var result: [ReallyMeJwkKey] = []

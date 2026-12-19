@@ -10,6 +10,15 @@ import kotlin.test.assertFailsWith
 
 class JwksTest {
     @Test
+    fun extensionMembersCountTowardTheSetLimit() {
+        val extensions = ('a'..'o').joinToString(",") { """"$it":null""" }
+        assertEquals(emptyList(), ReallyMeJwk.fromJwksJson("""{"keys":[],$extensions}"""))
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+            ReallyMeJwk.fromJwksJson("""{"keys":[],$extensions,"extra":null}""")
+        }
+    }
+
+    @Test
     fun textLimitCountsUtf8BytesBeforeCanonicalization() {
         val document = """{"keys":[],"x-note":"é水🔑"}"""
         val exact = document + " ".repeat(1_048_576 - document.encodeToByteArray().size)

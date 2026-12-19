@@ -652,3 +652,18 @@ test("fixed-curve operations reject metadata changes with typed input errors", (
     assert.throws(invoke, invalidInput);
   }
 });
+
+test("JWKS counts extension names without reading their values", () => {
+  const array = Object.assign([], { keys: [] });
+  assert.throws(() => ReallyMeJwk.fromJwks(array), invalidInput);
+  const set = { keys: [] };
+  let reads = 0;
+  for (let index = 0; index < 15; index += 1) {
+    Object.defineProperty(set, "x-" + index, { enumerable: true, get() { reads += 1; return null; } });
+  }
+  assert.deepEqual(ReallyMeJwk.fromJwks(set).keys, []);
+  assert.equal(reads, 0);
+  set.extra = null;
+  assert.throws(() => ReallyMeJwk.fromJwks(set), invalidInput);
+  assert.equal(reads, 0);
+});

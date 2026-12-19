@@ -29,7 +29,8 @@ public enum ReallyMeJwk {
 
   public static func fromJwksJson(_ data: Data) throws(ReallyMeCryptoError) -> [ReallyMeJwkKey] {
     let object = try JwkProvider.canonicalJsonObject(data)
-    guard case .listValue(let keys) = object[JwkNames.keys]?.kind,
+    guard object.count <= JwkLimits.maxMembers,
+      case .listValue(let keys) = object[JwkNames.keys]?.kind,
       keys.values.count <= JwkLimits.maxKeys
     else { throw ReallyMeCryptoError.invalidInput }
     var result: [ReallyMeJwkKey] = []
