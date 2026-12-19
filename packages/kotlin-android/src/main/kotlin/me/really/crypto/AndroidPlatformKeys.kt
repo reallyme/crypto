@@ -89,15 +89,18 @@ internal object AndroidPlatformKeyProvider {
     internal fun newSigningOperation(privateKeyHandle: ByteArray): Signature {
         requirePlatformKeyApi()
         val resolved = resolveHandle(privateKeyHandle, ReallyMeAndroidPlatformKeyPurpose.SIGNING)
-        return withMappedPlatformErrors {
-            val privateKey = privateKeyEntry(resolved.alias).privateKey
-            validatePrivateKey(
-                privateKey,
-                ReallyMeAndroidPlatformKeyPurpose.SIGNING,
-                resolved.actualSecurityLevel,
-            )
-            Signature.getInstance(ECDSA_SHA256_ALGORITHM).apply {
-                initSign(privateKey)
+        return synchronized(AndroidPlatformKeyProvider) {
+            withMappedPlatformErrors {
+                val privateKey = privateKeyEntry(resolved.alias).privateKey
+                validatePrivateKey(
+                    privateKey,
+                    ReallyMeAndroidPlatformKeyPurpose.SIGNING,
+                    resolved.actualSecurityLevel,
+                    expectedAlias = resolved.alias,
+                )
+                Signature.getInstance(ECDSA_SHA256_ALGORITHM).apply {
+                    initSign(privateKey)
+                }
             }
         }
     }
@@ -136,9 +139,11 @@ internal object AndroidPlatformKeyProvider {
         return withMappedPlatformErrors {
             agreement.doPhase(peer, true)
             val secret = agreement.generateSecret()
-            if (secret.size != ReallyMeAndroidKeyLimits.SHARED_SECRET_LENGTH ||
-                secret.all { value -> value == 0.toByte() }
-            ) {
+            var zeroCheckAcc = 0
+            for (value in secret) {
+                zeroCheckAcc = zeroCheckAcc or (value.toInt() and 0xff)
+            }
+            if (secret.size != ReallyMeAndroidKeyLimits.SHARED_SECRET_LENGTH || zeroCheckAcc == 0) {
                 secret.fill(0)
                 throw ReallyMeCryptoException.ProviderFailure()
             }
@@ -161,15 +166,18 @@ internal object AndroidPlatformKeyProvider {
                 privateKeyHandle,
                 ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT,
             )
-        return withMappedPlatformErrors {
-            val privateKey = privateKeyEntry(resolved.alias).privateKey
-            validatePrivateKey(
-                privateKey,
-                ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT,
-                resolved.actualSecurityLevel,
-            )
-            KeyAgreement.getInstance(ECDH_ALGORITHM, ANDROID_KEYSTORE).apply {
-                init(privateKey)
+        return synchronized(AndroidPlatformKeyProvider) {
+            withMappedPlatformErrors {
+                val privateKey = privateKeyEntry(resolved.alias).privateKey
+                validatePrivateKey(
+                    privateKey,
+                    ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT,
+                    resolved.actualSecurityLevel,
+                    expectedAlias = resolved.alias,
+                )
+                KeyAgreement.getInstance(ECDH_ALGORITHM, ANDROID_KEYSTORE).apply {
+                    init(privateKey)
+                }
             }
         }
     }

@@ -12,10 +12,19 @@ package me.really.crypto
  * and prevents accidental downgrade to a provider with different semantics.
  */
 internal object RustAead {
+    private val expectedOutputLength = ThreadLocal<Int?>()
+
     internal fun invokeNative(operation: () -> ByteArray?): ByteArray {
+        val expectedLength = expectedOutputLength.get()
+        expectedOutputLength.remove()
         ReallyMeRustNativeProvider.requireLoaded()
         return try {
-            requireRustNativeBytes(operation())
+            val output = requireRustNativeBytes(operation())
+            if (expectedLength != null && output.size != expectedLength) {
+                output.fill(0)
+                throw ReallyMeCryptoException.ProviderFailure()
+            }
+            output
         } catch (error: ReallyMeCryptoException) {
             throw error
         } catch (_: LinkageError) {
@@ -40,6 +49,7 @@ internal object RustAead {
         ) {
             throw ReallyMeCryptoException.InvalidInput()
         }
+        expectedOutputLength.set(ciphertextWithTag.size - ReallyMeRustAead.TAG_LENGTH)
     }
 
     internal fun validateSealInput(
@@ -53,6 +63,7 @@ internal object RustAead {
         if (aad.size > ReallyMeRustAead.MAX_INPUT_LENGTH || plaintext.size > ReallyMeRustAead.MAX_INPUT_LENGTH) {
             throw ReallyMeCryptoException.InvalidInput()
         }
+        expectedOutputLength.set(plaintext.size + ReallyMeRustAead.TAG_LENGTH)
     }
 
     private fun validateKeyAndNonce(key: ByteArray, nonce: ByteArray, expectedNonceLength: Int) {

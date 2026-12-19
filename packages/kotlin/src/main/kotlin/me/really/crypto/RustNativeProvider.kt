@@ -13,6 +13,10 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption
+import java.nio.file.attribute.AclEntry
+import java.nio.file.attribute.AclEntryPermission
+import java.nio.file.attribute.AclEntryType
+import java.nio.file.attribute.AclFileAttributeView
 import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.PosixFilePermission
 import java.security.MessageDigest
@@ -113,8 +117,9 @@ internal object RustNativeLoader {
                 cleanupExtractedLibrary(target, extractionDirectory)
                 null
             } else {
-                target.toFile().deleteOnExit()
+                // Register directory before file: JDK DeleteOnExitHook runs in LIFO order.
                 extractionDirectory.toFile().deleteOnExit()
+                target.toFile().deleteOnExit()
                 target
             }
         } catch (_: IOException) {
@@ -229,14 +234,20 @@ internal object RustNativeLoader {
 
     private fun loadExtractedLibraryStatus(resource: NativeResource, path: Path): ReallyMeNativeStatus {
         return try {
-            val loadedPath =
-                validateExtractedLibraryForLoad(resource, path)
-                    ?: return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
+            val loadedPath = validateExtractedLibraryForLoad(resource, path)
+            if (loadedPath == null) {
+                cleanupExtractedLibrary(path, path.parent)
+                return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
+            }
             // Keep the final on-disk digest and permission verification directly
             // adjacent to loading. Java cannot provide an fd-backed System.load,
             // so minimizing this interval is the strongest portable contract.
             System.load(loadedPath.toString())
-            markLoadedAfterProbe(loadedPath.toString())
+            val status = markLoadedAfterProbe(loadedPath.toString())
+            if (status != ReallyMeNativeStatus.OK) {
+                cleanupExtractedLibrary(path, path.parent)
+            }
+            status
         } catch (_: LinkageError) {
             cleanupExtractedLibrary(path, path.parent)
             ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
@@ -250,12 +261,31 @@ internal object RustNativeLoader {
     }
 
     private fun applyOwnerOnlyPermissions(path: Path, expected: Set<PosixFilePermission>): Boolean {
-        val view =
-            Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
-                ?: return true
+        val posixView = Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
+        if (posixView != null) {
+            return try {
+                posixView.setPermissions(expected)
+                posixView.readAttributes().permissions() == expected
+            } catch (_: UnsupportedOperationException) {
+                false
+            } catch (_: IOException) {
+                false
+            } catch (_: SecurityException) {
+                false
+            }
+        }
+        val aclView = Files.getFileAttributeView(path, AclFileAttributeView::class.java) ?: return true
         return try {
-            view.setPermissions(expected)
-            view.readAttributes().permissions() == expected
+            val owner = aclView.owner
+            val ownerEntry =
+                AclEntry
+                    .newBuilder()
+                    .setType(AclEntryType.ALLOW)
+                    .setPrincipal(owner)
+                    .setPermissions(AclEntryPermission.entries.toSet())
+                    .build()
+            aclView.acl = listOf(ownerEntry)
+            hasExpectedOwnerOnlyAcl(aclView)
         } catch (_: UnsupportedOperationException) {
             false
         } catch (_: IOException) {
@@ -266,11 +296,21 @@ internal object RustNativeLoader {
     }
 
     private fun hasExpectedOwnerOnlyPermissions(path: Path, expected: Set<PosixFilePermission>): Boolean {
-        val view =
-            Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
-                ?: return true
+        val posixView = Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
+        if (posixView != null) {
+            return try {
+                posixView.readAttributes().permissions() == expected
+            } catch (_: UnsupportedOperationException) {
+                false
+            } catch (_: IOException) {
+                false
+            } catch (_: SecurityException) {
+                false
+            }
+        }
+        val aclView = Files.getFileAttributeView(path, AclFileAttributeView::class.java) ?: return true
         return try {
-            view.readAttributes().permissions() == expected
+            hasExpectedOwnerOnlyAcl(aclView)
         } catch (_: UnsupportedOperationException) {
             false
         } catch (_: IOException) {
@@ -278,6 +318,13 @@ internal object RustNativeLoader {
         } catch (_: SecurityException) {
             false
         }
+    }
+
+    private fun hasExpectedOwnerOnlyAcl(aclView: AclFileAttributeView): Boolean {
+        val owner = aclView.owner
+        val entries = aclView.acl
+        return entries.isNotEmpty() &&
+            entries.all { entry -> entry.type() == AclEntryType.ALLOW && entry.principal() == owner }
     }
 
     private fun cleanupExtractedLibrary(target: Path?, directory: Path?) {
@@ -327,7 +374,6 @@ internal object RustNativeLoader {
         }
     }
 
-    @Synchronized
     internal fun requireLoaded() {
         if (!loaded) {
             throw ReallyMeCryptoException.ProviderFailure()

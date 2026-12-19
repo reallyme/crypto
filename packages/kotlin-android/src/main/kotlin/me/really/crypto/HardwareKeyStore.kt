@@ -75,6 +75,11 @@ private fun checkHardware(
                 throw ReallyMeCryptoException.HardwareRejectedKey()
             }
         }
+        KeyProperties.KEY_ALGORITHM_HMAC_SHA256 -> {
+            if (!info.digests.contentEquals(arrayOf(KeyProperties.DIGEST_SHA256))) {
+                throw ReallyMeCryptoException.HardwareRejectedKey()
+            }
+        }
         KeyProperties.KEY_ALGORITHM_RSA -> {
             val valid =
                 if (spec.purposes == KeyProperties.PURPOSE_SIGN) {

@@ -669,10 +669,11 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
     fun x25519EnvelopesRejectNonCanonicalFieldAliases() {
         val publicKey = ByteArray(32) { 0xff.toByte() }
         publicKey[31] = 0x7f
-        publicKey[0] = 0xec.toByte()
+        // p - 2 is canonical and contributory; p - 1 (0xec) is a low-order point.
+        publicKey[0] = 0xeb.toByte()
         assertEquals("X25519", ReallyMeJwk.toJwk(ReallyMeJwkAlgorithm.X25519, publicKey).crv)
 
-        for (lowByte in 0xed..0xff) {
+        for (lowByte in 0xec..0xff) {
             publicKey[0] = lowByte.toByte()
             assertFailsWith<ReallyMeCryptoException.InvalidInput> {
                 ReallyMeJwk.toJwk(ReallyMeJwkAlgorithm.X25519, publicKey)
