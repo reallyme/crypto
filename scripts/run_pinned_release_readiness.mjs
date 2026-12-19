@@ -10,19 +10,21 @@ import { fileURLToPath } from "node:url";
 
 // The upstream core and this repository's policy checker are separate inputs.
 // Pinning both makes an unreviewed policy edit fail before the checker runs.
-const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
+const RELEASE_READINESS_COMMIT = "bbc691f2c24b5356796f7f6dde605376b3c783ce";
 const RELEASE_READINESS_CORE_SHA256 =
-  "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
+  "67f6aa98c1bf85c5defcf2fe41d076e4f50f3ab46a1fad9577fa0a168e029f7f";
 const LOCAL_CHECKER_SHA256 =
-  "01774f6973ade71bcd049ece759cfd480f484841a568a0ef15ecf8bcb1599f58";
+  "e045fe82ae942182cd474d92a937343a9339df08041364ab91c7d6aa2b60ab78";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
-  ["scripts/load_release_readiness_core.mjs", "f010639263303996d178319492543befcd718adf9788246a7323d2302e8dba68"],
+  ["scripts/load_release_readiness_core.mjs", "b96731a85732a525f98e06370417addad064c99b2c31effae6bba612128ab6ca"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
+  ["scripts/publish_crates_in_order.mjs", "c514163a0da10776d437f30c0dc6135121bebca6b20de45ce4048d41f180f935"],
+  ["scripts/publish_retry_policy.mjs", "2a49eb365ccc0f1f4a1d40a02b7ed4287d3f7f6ca30fc06794e56d3e7e6dc7b3"],
   ["scripts/generate_protobuf.mjs", "e4b8ad75b201ea6aa311b8be61fe9c3930d7575f0df1d575623e5f3f0b90fce4"],
   ["scripts/generate_facade_views.mjs", "a9d4bd7d523aaa5657938d17ca900edbe456608fc914c60b48fd729a6e9ef134"],
-  ["scripts/generate_jwk_views.mjs", "94a190def77b68932cc8aa456c84db22d8d2957564f4772dc5e6c4c2f96c0106"],
+  ["scripts/generate_jwk_views.mjs", "93dec7e28453c100e9e9bc2ca413399eb645ceff80661911099c1a4c4bbe7781"],
   ["scripts/generate_request_views.mjs", "0d253e59d5ff01e66ab6b262c9633111b1c1434069c9f3d884e9eca61f3e81ba"],
   ["scripts/generate_key_wrap_views.mjs", "e7e74be97f6bcb60362e16d9a1de94c7994246c1b94cde46582d1cc59e159abd"],
   ["packages/ts/scripts/protoc-gen-crypto-views.mjs", "c3bd235ad492e5e4c6e2f92b6599686bc8816f3c04025436bb5b0b5f55dac4da"],
@@ -65,7 +67,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_curve_keypairs.mjs", "ac5d45663ed6739ecdb7ce211409d8131e0b2b18e658ddc4ce2282719df8bac4"],
   ["scripts/generate_swift_seed_providers.mjs", "49d84dd0454039a76107ce9625bcd63d15dde2fd8e20d7cca804acc237fdfa57"],
   ["scripts/generate_domain_views.mjs", "8557e7ce5d9ebb045ebb02c841319a9b8fd69818a6e14b462baa5a2b8beb64ac"],
-  ["scripts/generate_jwk_admission.mjs", "bab5969e35e9919008b1a55c62f5109fa03dd75e537f5668eca805d033a8cce4"],
+  ["scripts/generate_jwk_admission.mjs", "0e55f42691f9e36a45cf5eb6e80dab91ab34c3554a9830e02e9fc53b66595fae"],
   ["scripts/generate_hpke_backends.mjs", "b99f128ab49d414d80794134e7494c4459a29a20f2bdc16c5e4f195d1d424f6e"],
   ["scripts/generate_x448_bindings.mjs", "c71f281111c76cd377cc05addc7e703830be05826cec250519e834570a84bb35"],
   ["scripts/generate_signing_owners.mjs", "5d6787d2d7bb5e378b09386b67b626636aee2a0083a8fa56c6ae767fc4db1c87"],
@@ -335,7 +337,9 @@ if (suppliedArguments.has("--check-pins")) {
 const officialRunner = ".release-readiness/scripts/run-consumer-check.mjs";
 const checker = spawnSync(process.execPath, [officialRunner, ...checkerArguments], {
   cwd: repositoryRoot,
-  env: process.env,
+  // Local runs need the verified caller's path coverage for workflow_call
+  // jobs. On Actions the runner derives visibility from the event payload.
+  env: { ...process.env, RELEASE_READINESS_PUBLIC_REPO: "true" },
   stdio: "inherit",
 });
 if (checker.error !== undefined) {

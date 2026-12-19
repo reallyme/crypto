@@ -19,6 +19,8 @@ const runnerPath = "scripts/run_pinned_release_readiness.mjs";
 const checkerPath = "scripts/check_release_readiness.mjs";
 const corePath = ".release-readiness/core.mjs";
 const pinnedInputs = [
+  { path: "scripts/publish_crates_in_order.mjs", maximumBytes: 524_288 },
+  { path: "scripts/publish_retry_policy.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_protobuf.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_facade_views.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_jwk_views.mjs", maximumBytes: 524_288 },
@@ -95,17 +97,32 @@ const pinnedInputs = [
 // Any attempted upstream request must fail the test, even on a connected host.
 const forbidNetwork = `data:text/javascript,${encodeURIComponent("globalThis.fetch = () => { process.exit(97); };")}`;
 
+// Strip the outer runner's RELEASE_READINESS_CORE_URL so isolated fixtures
+// authenticate their own .release-readiness package instead of failing against
+// the parent repository's core URL.
+const fixtureEnvironment = (env = process.env) => {
+  const environment = { ...env };
+  delete environment.RELEASE_READINESS_CORE_URL;
+  return environment;
+};
+
 const verifyPins = (root, args = ["--check-pins"], options = {}) => {
-  const { preload = forbidNetwork, ...spawnOptions } = options;
+  const { preload = forbidNetwork, env, ...spawnOptions } = options;
   return spawnSync(
     process.execPath,
     ["--import", preload, join(root, runnerPath), ...args],
-    { cwd: root, encoding: "utf8", timeout: 10_000, ...spawnOptions },
+    {
+      cwd: root,
+      encoding: "utf8",
+      timeout: 10_000,
+      ...spawnOptions,
+      env: fixtureEnvironment(env),
+    },
   );
 };
 
 const localEnvironment = () => {
-  const environment = { ...process.env };
+  const environment = fixtureEnvironment();
   delete environment.CI;
   return environment;
 };
@@ -117,7 +134,7 @@ const fixture = (context) => {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     copyFileSync(join(repositoryRoot, path), join(root, path));
   }
-  for (const path of [".release-readiness/scripts", ".release-readiness/package.json"]) {
+  for (const path of [".release-readiness/scripts", ".release-readiness/templates/cla.yaml", ".release-readiness/package.json"]) {
     cpSync(join(repositoryRoot, path), join(root, path), { recursive: true });
   }
   return root;
@@ -157,6 +174,12 @@ test("pin-only verification never starts the checker", (context) => {
   assert.equal(result.status, 0, result.stderr);
 });
 
+test("a modified CLA workflow template fails package authentication", (context) => {
+  const root = fixture(context);
+  writeFileSync(join(root, ".release-readiness/templates/cla.yaml"), "name: changed");
+  assertRejected(verifyPins(root));
+});
+
 test("a changed package module fails pin verification", (context) => {
   const root = fixture(context);
   writeFileSync(join(root, ".release-readiness/scripts/core-protobuf.mjs"), "process.exit(95);");
@@ -169,7 +192,7 @@ const captureRunner = `data:text/javascript,${encodeURIComponent(`
   import { syncBuiltinESMExports } from "node:module";
   child.spawnSync = (command, [path, ...args], options) => {
     if (command !== process.execPath || path !== ".release-readiness/scripts/run-consumer-check.mjs") process.exit(96);
-    process.stdout.write(JSON.stringify({ args, cwd: options.cwd }));
+    process.stdout.write(JSON.stringify({ args, cwd: options.cwd, publicRepo: options.env.RELEASE_READINESS_PUBLIC_REPO }));
     return { status: 73 };
   };
   syncBuiltinESMExports();
@@ -184,6 +207,7 @@ test("full invocations use verified local inputs and preserve checker modes and 
     assert.equal(result.error, undefined);
     assert.equal(result.status, 73, result.stderr);
     assert.deepEqual(JSON.parse(result.stdout).args, args);
+    assert.equal(JSON.parse(result.stdout).publicRepo, "true");
     assert.equal(result.stderr, "");
   }
 });
@@ -219,7 +243,7 @@ test("explicit upstream verification authenticates downloaded bytes and request 
   const source = `
     import { readFileSync } from "node:fs";
     globalThis.fetch = async (url, options) => {
-      if (url !== "https://raw.githubusercontent.com/reallyme/release-readiness/4221096d62e0a92cfb517045be9f2d0b31949a18/core.mjs" ||
+      if (url !== "https://raw.githubusercontent.com/reallyme/release-readiness/bbc691f2c24b5356796f7f6dde605376b3c783ce/core.mjs" ||
           options.redirect !== "error" || options.cache !== "no-store" ||
           !(options.signal instanceof AbortSignal)) {
         process.exit(96);
@@ -358,7 +382,7 @@ for (const { path } of pinnedInputs) {
     const target = join(root, path);
     writeFileSync(target, `${readFileSync(target, "utf8")}\nprocess.exit(94);\n`);
     const result = spawnSync(process.execPath, [join(root, checkerPath)], {
-      cwd: root, encoding: "utf8", timeout: 10_000,
+      cwd: root, encoding: "utf8", timeout: 10_000, env: fixtureEnvironment(),
     });
     assert.equal(result.error, undefined);
     assert.equal(result.status, 1, result.stderr);

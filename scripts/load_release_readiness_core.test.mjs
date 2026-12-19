@@ -18,7 +18,7 @@ async function fixture(t) {
   for (const path of ["load_release_readiness_core.mjs", "read_bounded_file.mjs"]) {
     copyFileSync(new URL(path, import.meta.url), join(root, "scripts", path));
   }
-  for (const path of ["scripts", "core.mjs", "package.json"]) {
+  for (const path of ["scripts", "templates/cla.yaml", "core.mjs", "package.json"]) {
     cpSync(new URL(`../.release-readiness/${path}`, import.meta.url),
       join(root, ".release-readiness", path), { recursive: true });
   }
@@ -33,7 +33,7 @@ test("local and identical managed cores preserve the reviewed API", async (t) =>
   const f = await fixture(t);
   for (const selected of [undefined, pathToFileURL(f.managed).href]) {
     const core = await f.loadReleaseReadinessCore(selected);
-    assert.equal(core.RELEASE_READINESS_VERSION, "0.9.23");
+    assert.equal(core.RELEASE_READINESS_VERSION, "0.9.24");
     assert.equal(typeof core.createReleaseReadinessContext, "function");
   }
 });
@@ -80,6 +80,6 @@ test("a path replacement after authentication cannot change the imported code", 
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
   const core = await f.loadReleaseReadinessCore(selected);
   assert.ok(replaced);
-  assert.equal(core.RELEASE_READINESS_VERSION, "0.9.23");
+  assert.equal(core.RELEASE_READINESS_VERSION, "0.9.24");
   assert.equal(globalThis.unreviewedCoreRan, undefined);
 });

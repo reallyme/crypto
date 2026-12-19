@@ -16,7 +16,7 @@ use serde::{
     Deserialize, Deserializer,
 };
 
-use super::{BorrowedJwk, MAX_JWK_MEMBER_COUNT};
+use super::{BorrowedJwk, IgnoredJsonValue, MAX_JWK_MEMBER_COUNT};
 use crate::CryptoError;
 
 // This is a parser adapter, not another wire record. Its value is immediately
@@ -85,99 +85,6 @@ fn record_member<E: SerdeError>(
     Ok(())
 }
 
-const MAX_IGNORED_JSON_DEPTH: usize = 32;
-
-// Zero-allocation validating visitor for ignored extension members. Rejects
-// non-finite numbers and excessive nesting without building a heap DOM tree.
-struct IgnoredJsonValue {
-    depth: usize,
-}
-
-impl<'de> serde::de::DeserializeSeed<'de> for IgnoredJsonValue {
-    type Value = ();
-
-    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<(), D::Error> {
-        deserializer.deserialize_any(self)
-    }
-}
-
-impl<'de> Visitor<'de> for IgnoredJsonValue {
-    type Value = ();
-
-    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("a bounded JSON value")
-    }
-
-    fn visit_bool<E: SerdeError>(self, _v: bool) -> Result<(), E> {
-        Ok(())
-    }
-
-    fn visit_i64<E: SerdeError>(self, _v: i64) -> Result<(), E> {
-        Ok(())
-    }
-
-    fn visit_u64<E: SerdeError>(self, _v: u64) -> Result<(), E> {
-        Ok(())
-    }
-
-    fn visit_f64<E: SerdeError>(self, v: f64) -> Result<(), E> {
-        if v.is_finite() {
-            Ok(())
-        } else {
-            Err(E::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))
-        }
-    }
-
-    fn visit_str<E: SerdeError>(self, _v: &str) -> Result<(), E> {
-        Ok(())
-    }
-
-    fn visit_string<E: SerdeError>(self, value: String) -> Result<(), E> {
-        let _value = zeroize::Zeroizing::new(value);
-        Ok(())
-    }
-
-    fn visit_unit<E: SerdeError>(self) -> Result<(), E> {
-        Ok(())
-    }
-
-    fn visit_none<E: SerdeError>(self) -> Result<(), E> {
-        Ok(())
-    }
-
-    fn visit_some<D: Deserializer<'de>>(self, deserializer: D) -> Result<(), D::Error> {
-        deserializer.deserialize_any(self)
-    }
-
-    fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
-        let next_depth = self
-            .depth
-            .checked_add(1)
-            .filter(|&d| d <= MAX_IGNORED_JSON_DEPTH)
-            .ok_or_else(|| A::Error::custom(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;
-        while seq
-            .next_element_seed(IgnoredJsonValue { depth: next_depth })?
-            .is_some()
-        {}
-        Ok(())
-    }
-
-    fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<(), M::Error> {
-        let next_depth = self
-            .depth
-            .checked_add(1)
-            .filter(|&d| d <= MAX_IGNORED_JSON_DEPTH)
-            .ok_or_else(|| M::Error::custom(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;
-        while map
-            .next_key_seed(IgnoredJsonValue { depth: next_depth })?
-            .is_some()
-        {
-            map.next_value_seed(IgnoredJsonValue { depth: next_depth })?;
-        }
-        Ok(())
-    }
-}
-
 pub(super) struct JwkVisitor {
     pub(super) expected: Option<&'static str>,
 }
@@ -213,7 +120,7 @@ impl<'de> Visitor<'de> for JwkVisitor {
                 };
             } else if is_extension {
                 // Validate and skip extension values without allocating a heap DOM tree.
-                map.next_value_seed(IgnoredJsonValue { depth: 0 })
+                map.next_value_seed(IgnoredJsonValue::root())
                     .map_err(|_| M::Error::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))?;
             } else {
                 // Reject disallowed unknown member names before reading their value.
@@ -307,7 +214,7 @@ impl<'de> Visitor<'de> for SetVisitor {
             if is_keys {
                 set = Some(map.next_value::<Keys>()?.0);
             } else {
-                map.next_value_seed(IgnoredJsonValue { depth: 0 })
+                map.next_value_seed(IgnoredJsonValue::root())
                     .map_err(|_| M::Error::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))?;
             }
         }

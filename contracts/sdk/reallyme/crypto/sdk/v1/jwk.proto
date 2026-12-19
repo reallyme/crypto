@@ -32,6 +32,7 @@ option (jwk_limits) = {
   max_members: 16
   max_canonical_jcs_bytes: 8192
   max_json_input_bytes: 1048576
+  max_ignored_json_depth: 32
 };
 option (jwk_profile) = {
   key: KEY_ALGORITHM_ED25519
@@ -73,6 +74,8 @@ message JwkLimits {
   uint32 max_members = 3;
   // Bound raw UTF-8 JWK and JWKS text before canonicalization, including whitespace.
   uint32 max_json_input_bytes = 4;
+  // Bound nested containers while streaming discarded JSON extensions.
+  uint32 max_ignored_json_depth = 5;
 }
 
 extend google.protobuf.FileOptions {

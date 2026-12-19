@@ -498,13 +498,25 @@ test("raw X25519 projections require their own selector and never import a compr
 });
 
 test("Rust and SDK JWK readers reject missing admission limits", () => {
-  for (const field of ["maxKeys", "maxMembers", "maxCanonicalJcsBytes", "maxJsonInputBytes"]) {
+  for (const field of ["maxKeys", "maxMembers", "maxCanonicalJcsBytes", "maxJsonInputBytes", "maxIgnoredJsonDepth"]) {
     const changed = structuredClone(document);
     const registry = changed.file.find(file => file.name.endsWith("/jwk.proto"));
     delete registry.options["[reallyme.crypto.sdk.v1.jwk_limits]"][field];
     assert.throws(() => jwkViews(document, "", changed), /invalid SDK JWK limits/u);
     assert.throws(() => jwkSdkViews(document, "", changed), /invalid SDK JWK limits/u);
   }
+});
+
+test("JWK extension readers honor a tighter schema depth without raising the stack budget", () => {
+  const metadata = structuredClone(document);
+  const registry = metadata.file.find(file => file.name.endsWith("/jwk.proto"));
+  const limits = registry.options["[reallyme.crypto.sdk.v1.jwk_limits]"];
+  for (const depth of [0, -1, 1.5, 33, "32"]) {
+    limits.maxIgnoredJsonDepth = depth;
+    assert.throws(() => jwkViews(document, "", metadata), /invalid SDK JWK limits/u);
+  }
+  limits.maxIgnoredJsonDepth = 8;
+  assert.match(jwkViews(document, "", metadata).get("read_jwk.rs"), /Self \{ remaining: 8 \}/u);
 });
 
 test("JWK admission and encoding advance together with the profile and reject ambiguous SLH families", () => {

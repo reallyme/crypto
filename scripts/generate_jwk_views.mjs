@@ -24,7 +24,12 @@ function jwkLimits(metadata) {
   if (input < bytes || ![count, bytes, members, input].every(n => Number.isSafeInteger(n) && n > 0 && n <= 0x7fff_ffff)) {
     throw new TypeError("invalid SDK JWK limits");
   }
-  return { count, bytes, members, input };
+  const depth = limits?.maxIgnoredJsonDepth;
+  // Do not raise the recursive visitor's stack budget through metadata alone.
+  if (!Number.isSafeInteger(depth) || depth < 1 || depth > 32) {
+    throw new TypeError("invalid SDK JWK limits");
+  }
+  return { count, bytes, members, input, depth };
 }
 
 function privateMembers(metadata, fields) {
@@ -193,7 +198,7 @@ export function jwkViews(document, header, metadata = sdkDescriptor()) {
     ...rustJwkEncoders(profiles, banner),
     ...[...admission].map(([file, source]) => [file, formatView([...banner, ...source])]),
     ["protected_keys.rs", formatView([...banner, ...protectedKeys(variants)])],
-    ["read_jwk.rs", formatView([...banner, ...publicKeyReaders(readers), ...jwkAdmission(member, limits.input)])],
+    ["read_jwk.rs", formatView([...banner, ...publicKeyReaders(readers), ...jwkAdmission(member, limits)])],
   ]);
 }
 

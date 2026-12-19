@@ -69,7 +69,7 @@ function sleepMs(delayMs) {
 const privacyResult = run("python3", ["-B", "scripts/check_repository_privacy.py", "--index"]);
 if (privacyResult.status !== 0) process.exit(privacyResult.status ?? 1);
 
-const metadataResult = run("cargo", ["metadata", "--format-version", "1", "--no-deps"], {
+const metadataResult = run("cargo", ["metadata", "--format-version", "1", "--no-deps", "--locked"], {
   capture: true,
 });
 
@@ -108,15 +108,11 @@ function isPublishOrderingDependency(dep) {
 }
 
 function parseVersion(version) {
-  const parts = version.split(".");
-  if (parts.length !== 3) {
+  if (typeof version !== "string" || !/^(0|[1-9]\d*)[.](0|[1-9]\d*)[.](0|[1-9]\d*)$/u.test(version)) {
     return null;
   }
-
-  const parsed = parts.map((part) => Number.parseInt(part, 10));
-  if (parsed.some((part) => !Number.isSafeInteger(part) || part < 0)) {
-    return null;
-  }
+  const parsed = version.split(".").map(Number);
+  if (!parsed.every(Number.isSafeInteger)) return null;
 
   return {
     major: parsed[0],
@@ -126,15 +122,12 @@ function parseVersion(version) {
 }
 
 function isCaretReqSatisfied(req, version) {
-  if (!req.startsWith("^")) {
-    return req === `=${version}` || req === version;
-  }
+  const actual = parseVersion(version);
+  if (!actual || typeof req !== "string") return false;
+  if (!req.startsWith("^")) return req === `=${version}` || req === version;
 
   const minimum = parseVersion(req.slice(1));
-  const actual = parseVersion(version);
-  if (minimum === null || actual === null) {
-    return false;
-  }
+  if (!minimum) return false;
 
   if (actual.major !== minimum.major) {
     return false;
@@ -142,6 +135,11 @@ function isCaretReqSatisfied(req, version) {
 
   if (minimum.major === 0 && actual.minor !== minimum.minor) {
     return false;
+  }
+
+  // Cargo treats the first nonzero component as the compatibility boundary.
+  if (minimum.major === 0 && minimum.minor === 0) {
+    return actual.patch === minimum.patch;
   }
 
   if (actual.minor < minimum.minor) {
@@ -159,7 +157,9 @@ function checkPathDependencyVersions() {
   const failures = [];
   for (const pkg of publishable.values()) {
     for (const dep of pkg.dependencies) {
-      if (!isPublishOrderingDependency(dep)) {
+      // Dev edges do not constrain publication order, but their requirements
+      // still have to resolve against the same publishable workspace versions.
+      if (!isWorkspacePathDependency(dep)) {
         continue;
       }
 

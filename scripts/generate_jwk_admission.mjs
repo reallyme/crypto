@@ -24,9 +24,10 @@ export function setMember(keys, fields) {
 
 // Keep one projection from admitted protobuf fields for both the generic
 // and family-specific readers. Stage an entire set before copying any key.
-export function jwkAdmission(member, inputLimit) {
+export function jwkAdmission(member, {input, depth}) {
   return [
-    "const MAX_JWK_JSON_INPUT_BYTES: usize = " + inputLimit + ";",
+    ...extensionReader(depth),
+    "const MAX_JWK_JSON_INPUT_BYTES: usize = " + input + ";",
     ...["Jwk", "Jwks"].flatMap(type => [
       "impl " + type + " {",
       "/// Parse one public " + type.toUpperCase() + " document, counting whitespace toward the schema byte limit.",
@@ -52,5 +53,44 @@ export function jwkAdmission(member, inputLimit) {
     "}",
     "Self::new(keys).map_err(serde::de::Error::custom)",
     "}", "}",
+  ];
+}
+
+// Both admission paths must consume exactly one extension value. Track the
+// remaining container budget per branch so siblings do not spend each other's
+// allowance. No object or array is materialized for a discarded value.
+function extensionReader(depth) {
+  return [
+    "#[derive(Clone, Copy)]", "struct IgnoredJsonValue { remaining: usize }",
+    "impl IgnoredJsonValue {",
+    "fn root() -> Self { Self { remaining: " + depth + " } }",
+    "fn nested<E: serde::de::Error>(&self) -> Result<Self, E> {",
+    "self.remaining.checked_sub(1).map(|remaining| Self { remaining })",
+    ".ok_or_else(|| E::custom(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))",
+    "}}",
+    "impl<'de> serde::de::DeserializeSeed<'de> for IgnoredJsonValue {",
+    "type Value = ();",
+    "fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> { d.deserialize_any(self) }",
+    "}",
+    "impl<'de> serde::de::Visitor<'de> for IgnoredJsonValue {",
+    "type Value = ();",
+    "fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result { f.write_str(\"a bounded JSON value\") }",
+    ...[["bool", "bool"], ["i64", "i64"], ["u64", "u64"], ["str", "&str"]].map(([method, type]) =>
+      "fn visit_" + method + "<E: serde::de::Error>(self, _: " + type + ") -> Result<(), E> { Ok(()) }"),
+    "fn visit_string<E: serde::de::Error>(self, value: String) -> Result<(), E> {",
+    "let _value = zeroize::Zeroizing::new(value); Ok(()) }",
+    "fn visit_f64<E: serde::de::Error>(self, value: f64) -> Result<(), E> {",
+    "if value.is_finite() { Ok(()) } else { Err(E::custom(CryptoError::PRIMITIVE_MALFORMED_JSON)) } }",
+    "fn visit_unit<E: serde::de::Error>(self) -> Result<(), E> { Ok(()) }",
+    "fn visit_none<E: serde::de::Error>(self) -> Result<(), E> { Ok(()) }",
+    "fn visit_some<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {",
+    "d.deserialize_any(self.nested()?) }",
+    "fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {",
+    "let child = self.nested()?;",
+    "while seq.next_element_seed(child)?.is_some() {} Ok(()) }",
+    "fn visit_map<M: serde::de::MapAccess<'de>>(self, mut map: M) -> Result<(), M::Error> {",
+    "let child = self.nested()?;",
+    "while map.next_key_seed(child)?.is_some() { map.next_value_seed(child)?; } Ok(()) }",
+    "}",
   ];
 }

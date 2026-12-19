@@ -170,6 +170,77 @@ impl<'de> serde::Deserialize<'de> for AkpJwk {
         }
     }
 }
+#[derive(Clone, Copy)]
+struct IgnoredJsonValue {
+    remaining: usize,
+}
+impl IgnoredJsonValue {
+    fn root() -> Self {
+        Self { remaining: 32 }
+    }
+    fn nested<E: serde::de::Error>(&self) -> Result<Self, E> {
+        self.remaining
+            .checked_sub(1)
+            .map(|remaining| Self { remaining })
+            .ok_or_else(|| E::custom(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))
+    }
+}
+impl<'de> serde::de::DeserializeSeed<'de> for IgnoredJsonValue {
+    type Value = ();
+    fn deserialize<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_any(self)
+    }
+}
+impl<'de> serde::de::Visitor<'de> for IgnoredJsonValue {
+    type Value = ();
+    fn expecting(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("a bounded JSON value")
+    }
+    fn visit_bool<E: serde::de::Error>(self, _: bool) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_i64<E: serde::de::Error>(self, _: i64) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_u64<E: serde::de::Error>(self, _: u64) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_str<E: serde::de::Error>(self, _: &str) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_string<E: serde::de::Error>(self, value: String) -> Result<(), E> {
+        let _value = zeroize::Zeroizing::new(value);
+        Ok(())
+    }
+    fn visit_f64<E: serde::de::Error>(self, value: f64) -> Result<(), E> {
+        if value.is_finite() {
+            Ok(())
+        } else {
+            Err(E::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))
+        }
+    }
+    fn visit_unit<E: serde::de::Error>(self) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_none<E: serde::de::Error>(self) -> Result<(), E> {
+        Ok(())
+    }
+    fn visit_some<D: serde::Deserializer<'de>>(self, d: D) -> Result<(), D::Error> {
+        d.deserialize_any(self.nested()?)
+    }
+    fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut seq: A) -> Result<(), A::Error> {
+        let child = self.nested()?;
+        while seq.next_element_seed(child)?.is_some() {}
+        Ok(())
+    }
+    fn visit_map<M: serde::de::MapAccess<'de>>(self, mut map: M) -> Result<(), M::Error> {
+        let child = self.nested()?;
+        while map.next_key_seed(child)?.is_some() {
+            map.next_value_seed(child)?;
+        }
+        Ok(())
+    }
+}
 const MAX_JWK_JSON_INPUT_BYTES: usize = 1048576;
 impl Jwk {
     /// Parse one public JWK document, counting whitespace toward the schema byte limit.

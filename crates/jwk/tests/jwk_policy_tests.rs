@@ -183,3 +183,21 @@ fn jwks_rejects_deep_extension_nesting_and_jwk_rejects_disallowed_unknown_member
     );
     assert!(Jwk::from_json_bytes(disallowed.as_bytes()).is_err());
 }
+
+#[test]
+fn extension_depth_is_bounded_per_branch_for_keys_and_sets() {
+    use envelopes_jwk::CryptoError;
+
+    for depth in [32, 33] {
+        for (open, close) in [("[", "]"), (r#"{"nested":"#, "}")] {
+            let branch = format!("{}null{}", open.repeat(depth), close.repeat(depth));
+            let key = format!(
+                r#"{{"x-a":{branch},"kty":"OKP","crv":"Ed25519","x":"bd_77DacquIWpfuZCAps4BN5nYvqANOYBNepDXNQLYI","x-b":{branch}}}"#
+            );
+            let set = format!(r#"{{"a":{branch},"keys":[],"b":{branch}}}"#);
+            let expected = (depth > 32).then_some(CryptoError::PRIMITIVE_MALFORMED_JSON);
+            assert_eq!(Jwk::from_json_bytes(key.as_bytes()).err(), expected);
+            assert_eq!(Jwks::from_json_bytes(set.as_bytes()).err(), expected);
+        }
+    }
+}
