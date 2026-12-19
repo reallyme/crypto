@@ -160,7 +160,7 @@ public enum ReallyMeJwk {
     default:
       throw ReallyMeCryptoError.unsupportedAlgorithm
     }
-    guard object.count <= 16,
+    guard object.count <= JwkLimits.maxMembers,
       Set(object.keys).allSatisfy({
         allowedMemberNames.contains($0) || $0 == JwkNames.kid || $0.hasPrefix("x-")
       }),

@@ -77,7 +77,7 @@ ${presence}
     }
 
     private fun key(element: JsonElement): PublicJwkJsonFields {
-        if (!element.isJsonObject || element.asJsonObject.size() > 16) invalid()
+        if (!element.isJsonObject || element.asJsonObject.size() > JwkLimits.MAX_MEMBERS) invalid()
         val fields = PublicJwkJsonFields.newBuilder()
         for ((name, value) in element.asJsonObject.entrySet()) {
             if (name.startsWith("x-")) continue

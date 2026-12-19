@@ -4,7 +4,7 @@
 
 import { fromJson, toJsonString } from "@bufbuild/protobuf";
 import { PublicJwkJsonFieldsSchema } from "./proto/generated/reallyme/crypto/v1/crypto_pb.js";
-import { MAX_JWKS_KEYS, privateJwkMemberNames, findJwkSpec, type JwkSpec, type ReallyMeJwkAlgorithm, jwkNames, makeAkpJwk, makeEcJwk, makeJwks, makeOkpJwk } from "./gen/jwk-contract.js";
+import { MAX_JWK_MEMBER_COUNT, MAX_JWKS_KEYS, privateJwkMemberNames, findJwkSpec, type JwkSpec, type ReallyMeJwkAlgorithm, jwkNames, makeAkpJwk, makeEcJwk, makeJwks, makeOkpJwk } from "./gen/jwk-contract.js";
 import { p256 } from "@noble/curves/nist.js";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import {
@@ -68,7 +68,7 @@ const ensureExactMembers = (
     throw new ReallyMeCryptoError("invalid-input");
   }
   const names = Reflect.ownKeys(value);
-  if (names.length > 16) {
+  if (names.length > MAX_JWK_MEMBER_COUNT) {
     throw new ReallyMeCryptoError("invalid-input");
   }
   for (const name of names) {

@@ -86,7 +86,7 @@ internal object JwkProtoJson {
     }
 
     private fun key(element: JsonElement): PublicJwkJsonFields {
-        if (!element.isJsonObject || element.asJsonObject.size() > 16) invalid()
+        if (!element.isJsonObject || element.asJsonObject.size() > JwkLimits.MAX_MEMBERS) invalid()
         val fields = PublicJwkJsonFields.newBuilder()
         for ((name, value) in element.asJsonObject.entrySet()) {
             if (name.startsWith("x-")) continue
@@ -177,5 +177,6 @@ internal object JwkNames {
 
 internal object JwkLimits {
     const val MAX_KEYS: Int = 1024
+    const val MAX_MEMBERS: Int = 16
     const val MAX_CANONICAL_JCS_BYTES: Int = 8192
 }

@@ -18,6 +18,24 @@
       "alg": "SLH-DSA-SHA2-128s",
       "kty": "AKP",
       "pub": "UUxILURTQS1QSy0xMjhzA6RVu-75pC3q9KeajSdj1wM"
+    },
+    {
+      "crv": "P-256",
+      "kty": "EC",
+      "x": "B_zLQ0UJb5Yhcm_E5De-DPgcQxCB8yjlVJZyOaxVIu4",
+      "y": "DZcUdT7G939Veqc3FCadWs_rcpS-vc_8Z8FaZREVX4A",
+      "alg": null,
+      "use": null,
+      "kid": null,
+      "x-field-0": 0,
+      "x-field-1": 0,
+      "x-field-2": 0,
+      "x-field-3": 0,
+      "x-field-4": 0,
+      "x-field-5": 0,
+      "x-field-6": 0,
+      "x-field-7": 0,
+      "x-field-8": 0
     }
   ],
   "invalid_jwk": [

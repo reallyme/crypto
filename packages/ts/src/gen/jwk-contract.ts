@@ -9,6 +9,8 @@ export const privateJwkMemberNames: ReadonlyArray<string> = Object.freeze(["d", 
 
 export const MAX_JWKS_KEYS = 1024;
 
+export const MAX_JWK_MEMBER_COUNT = 16;
+
 export const MAX_JWK_CANONICAL_JCS_LENGTH = 8192;
 
 export type ReallyMeJwkAlgorithm =

@@ -41,8 +41,10 @@ export function sdkViews(document, lane) {
   const metadata = sdkDescriptor();
   const banner = header.slice(0, 4).join("\n") + "\n";
   const files = new Map(algorithmSources(document, metadata, lane));
-  const [catalog, source] = providerCatalog(metadata, lane);
-  files.set(catalog, source);
+  if (lane !== "swift-adapters") {
+    const [catalog, source] = providerCatalog(metadata, lane);
+    files.set(catalog, source);
+  }
   const options = metadata.file.find(file => file.name === "reallyme/crypto/sdk/v1/selectors.proto").options;
   if (lane === "kotlin") {
     files.set("PostQuantum.kt", kotlinPostQuantum(document));

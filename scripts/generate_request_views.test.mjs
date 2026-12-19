@@ -324,12 +324,7 @@ test("dispatch rejects swapped equal-width inputs and unguarded result substitut
   }
 });
 
-test("SDK adapters reject missing bounds and a selector moved out of the algorithm oneof", () => {
-  const changed = structuredClone(metadata);
-  const registry = changed.file.find(file => file.name.endsWith("/jwk.proto"));
-  const limits = registry.options["[reallyme.crypto.sdk.v1.jwk_limits]"];
-  delete limits.maxKeys;
-  assert.throws(() => jwkSdkViews(document, header, changed), /invalid SDK JWK limits/u);
+test("SDK adapters reject a selector moved out of the algorithm oneof", () => {
   const altered = structuredClone(document);
   const file = altered.file.find(item => item.name === "reallyme/crypto/v1/crypto.proto");
   const selector = file.messageType.find(message => message.name === "CryptoAlgorithmIdentifier");

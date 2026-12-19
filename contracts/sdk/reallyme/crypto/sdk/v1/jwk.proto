@@ -25,6 +25,7 @@ option (private_jwk_member) = "secretKey";
 
 option (jwk_limits) = {
   max_keys: 1024
+  max_members: 16
   max_canonical_jcs_bytes: 8192
 };
 option (jwk_profile) = {
@@ -63,6 +64,8 @@ message JwkProfile {
 message JwkLimits {
   uint32 max_keys = 1;
   uint32 max_canonical_jcs_bytes = 2;
+  // Count every member, including extensions and explicit nulls, before projection.
+  uint32 max_members = 3;
 }
 
 extend google.protobuf.FileOptions {

@@ -135,7 +135,9 @@ struct ReallyMeJwkSpec {
 }
 
 enum JwkNames {
-  static let privateMembers: Set<String> = ["d", "p", "q", "dp", "dq", "qi", "oth", "k", "priv", "privateKey", "secretKey"]
+  static let privateMembers: Set<String> = [
+    "d", "p", "q", "dp", "dq", "qi", "oth", "k", "priv", "privateKey", "secretKey",
+  ]
   static let kty = "kty"
   static let crv = "crv"
   static let x = "x"
@@ -152,5 +154,6 @@ enum JwkNames {
 
 package enum JwkLimits {
   package static let maxKeys = 1024
+  package static let maxMembers = 16
   package static let maxCanonicalJcsBytes = 8192
 }

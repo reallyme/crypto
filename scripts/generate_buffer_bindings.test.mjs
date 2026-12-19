@@ -12,7 +12,7 @@ import { wasmDeclarations } from "./generate_wasm_declarations.mjs";
 import { abiWidths, kotlinStatus, pbkdf2Limits } from "./generate_sdk_widths.mjs";
 import { hpkeSupport, platformKeyPolicy, rsaOwners, shakeBindings } from "./generate_policy_enums.mjs";
 import { jsonAdmission } from "./generate_json_admission.mjs";
-import { jwkViews } from "./generate_jwk_views.mjs";
+import { jwkSdkViews, jwkViews } from "./generate_jwk_views.mjs";
 import { ecdsaVerification, x448Bindings } from "./generate_curve_widths.mjs";
 import { hmacProviders } from "./generate_algorithm_views.mjs";
 import { latticeApi, latticeSuites, slhProviders } from "./generate_lattice_widths.mjs";
@@ -491,6 +491,16 @@ test("raw X25519 projections require their own selector and never import a compr
   assert.match(swift, /PrimeAgreement\.x25519SharedSecret/u);
   assert.match(swift, /Curve25519\.KeyAgreement\.PublicKey\(rawRepresentation: publicKey\)/u);
   assert.doesNotMatch(swift, /compressedRepresentation/u);
+});
+
+test("Rust and SDK JWK readers reject missing admission limits", () => {
+  for (const field of ["maxKeys", "maxMembers", "maxCanonicalJcsBytes"]) {
+    const changed = structuredClone(document);
+    const registry = changed.file.find(file => file.name.endsWith("/jwk.proto"));
+    delete registry.options["[reallyme.crypto.sdk.v1.jwk_limits]"][field];
+    assert.throws(() => jwkViews(document, "", changed), /invalid SDK JWK limits/u);
+    assert.throws(() => jwkSdkViews(document, "", changed), /invalid SDK JWK limits/u);
+  }
 });
 
 test("JWK admission and encoding advance together with the profile and reject ambiguous SLH families", () => {

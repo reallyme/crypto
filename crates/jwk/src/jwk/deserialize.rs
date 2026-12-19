@@ -16,10 +16,8 @@ use serde::{
     Deserialize, Deserializer,
 };
 
-use super::{BorrowedJwk, Jwk, Jwks};
+use super::{BorrowedJwk, Jwk, Jwks, MAX_JWK_MEMBER_COUNT};
 use crate::JwtError;
-
-const MAX_JWK_MEMBER_COUNT: usize = 16;
 
 // This is a parser adapter, not another wire record. Its value is immediately
 // moved into a generated field or the bounded duplicate-member set.
