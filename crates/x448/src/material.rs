@@ -111,8 +111,8 @@ mod proof_tests;
 pub struct X448SharedSecret([u8; X448_SHARED_SECRET_LEN]);
 
 impl X448SharedSecret {
-    pub(crate) const fn from_array(bytes: [u8; X448_SHARED_SECRET_LEN]) -> Self {
-        Self(bytes)
+    pub(crate) fn from_backend(bytes: &[u8; X448_SHARED_SECRET_LEN]) -> Self {
+        Self(*bytes)
     }
 
     /// Borrows the raw secret without copying it.
@@ -124,6 +124,12 @@ impl X448SharedSecret {
 impl Zeroize for X448SharedSecret {
     fn zeroize(&mut self) {
         self.0.zeroize();
+    }
+}
+
+impl Drop for X448SharedSecret {
+    fn drop(&mut self) {
+        self.zeroize();
     }
 }
 

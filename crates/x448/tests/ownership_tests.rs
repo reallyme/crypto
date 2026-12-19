@@ -15,7 +15,10 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn private_and_shared_owners_keep_drop_cleanup() {
-    fn require_cleanup<T: ZeroizeOnDrop>() {}
+    fn require_cleanup<T: ZeroizeOnDrop>() {
+        // A marker alone cannot schedule cleanup for a raw byte array.
+        assert!(core::mem::needs_drop::<T>());
+    }
     require_cleanup::<X448PrivateKey>();
     require_cleanup::<X448SharedSecret>();
 }

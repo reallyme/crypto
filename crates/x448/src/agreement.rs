@@ -28,7 +28,7 @@ fn release_shared_secret(
     if bool::from(bytes.ct_eq(&[0_u8; X448_SHARED_SECRET_LEN])) {
         return Err(CryptoError::PRIMITIVE_INVALID_SHARED_SECRET);
     }
-    Ok(X448SharedSecret::from_array(*bytes))
+    Ok(X448SharedSecret::from_backend(bytes))
 }
 
 #[cfg(kani)]
