@@ -70,7 +70,7 @@ function emit(files, swift, module, id, name, slots, purpose, process) {
   if (module === "hkdf") return;
   const argsSwift = slots.map(([, kind]) => types[kind][1]);
   const alias = process ? "ReallyMeCryptoOperationResponseFunction" : name + "Function";
-  swift.push({symbol, name, alias, slots: argsSwift.map(type => [type])});
+  swift.push({symbol, name, alias, fields: slots, slots: argsSwift.map(type => [type])});
 }
 
 export function transportBindings(document, registry = []) {
@@ -145,6 +145,7 @@ export function transportBindings(document, registry = []) {
       "Process a " + (json ? "ProtoJSON" : "binary") + " request. ABI success returns a binary CryptoOperationResponse including operation failures.", process);
   }
   return {rust: new Map(Array.from(files, ([name, lines]) => [name, format(lines)])),
+    providers: swift.filter(item => /^(Hpke|Rsa)/u.test(item.name)),
     swift: swiftBufferBindings(swift, registry)};
 }
 

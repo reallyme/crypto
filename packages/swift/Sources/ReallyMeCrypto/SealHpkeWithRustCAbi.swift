@@ -2,28 +2,17 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// HPKE Base-mode operations backed by the ReallyMe Rust C ABI.
-///
-/// CryptoKit HPKE is not available on the package's iOS 16 floor. The Rust ABI
-/// route keeps the public SDK usable on that floor while preserving an explicit
-/// provider boundary.
-public struct ReallyMeRustCAbiHpke: Sendable {
-  private let sealBaseFunction: HpkeSealBaseFunction
-  private let openBaseFunction: HpkeOpenBaseFunction
-
-  public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {
-    sealBaseFunction = try library.loadHpkeSealBase()
-    openBaseFunction = try library.loadHpkeOpenBase()
-  }
-
-  public func sealBase(
-    suite: ReallyMeHpkeSuite,
+// Keep the native pointer lifetimes and authenticated output transfer in
+// one place. The generated adapter binds each suite to its exact widths.
+enum RustHpkeBuffer {
+  static func sealBase(
+    suite: HpkeParameters,
     recipientPublicKey: [UInt8],
     info: [UInt8],
     aad: [UInt8],
-    plaintext: [UInt8]
+    plaintext: [UInt8],
+    function: HpkeSealBaseFunction
   ) throws(ReallyMeCryptoError) -> ReallyMeHpkeSealedMessage {
-    let suite = suite.parameters
     guard recipientPublicKey.count == suite.publicKeyLength else {
       throw ReallyMeCryptoError.invalidInput
     }
@@ -45,7 +34,7 @@ public struct ReallyMeRustCAbiHpke: Sendable {
           plaintext.withUnsafeBufferPointer { plaintextBuffer in
             encapsulatedKey.withUnsafeMutableBufferPointer { encapsulatedKeyBuffer in
               ciphertext.withUnsafeMutableBufferPointer { ciphertextBuffer in
-                sealBaseFunction(
+                function(
                   suite.ffiId,
                   publicKeyBuffer.baseAddress,
                   recipientPublicKey.count,
@@ -69,10 +58,13 @@ public struct ReallyMeRustCAbiHpke: Sendable {
       }
     }
 
-    try ReallyMeRustCAbiStatus.throwIfError(status)
-    guard encapsulatedKeyLength == encapsulatedKey.count,
+    // Failed native writes may contain arbitrary intermediate bytes.
+    guard status == ReallyMeRustCAbiStatus.ok, encapsulatedKeyLength == encapsulatedKey.count,
       producedCiphertextLength == ciphertext.count
     else {
+      ReallyMeCryptoMemory.bestEffortClear(&encapsulatedKey)
+      ReallyMeCryptoMemory.bestEffortClear(&ciphertext)
+      try ReallyMeRustCAbiStatus.throwIfError(status)
       throw ReallyMeCryptoError.providerFailure
     }
     return ReallyMeHpkeSealedMessage(
@@ -81,15 +73,15 @@ public struct ReallyMeRustCAbiHpke: Sendable {
     )
   }
 
-  public func openBase(
-    suite: ReallyMeHpkeSuite,
+  static func openBase(
+    suite: HpkeParameters,
     recipientSecretKey: [UInt8],
     encapsulatedKey: [UInt8],
     info: [UInt8],
     aad: [UInt8],
-    ciphertext: [UInt8]
+    ciphertext: [UInt8],
+    function: HpkeOpenBaseFunction
   ) throws(ReallyMeCryptoError) -> [UInt8] {
-    let suite = suite.parameters
     guard recipientSecretKey.count == suite.privateKeyLength,
       encapsulatedKey.count == suite.publicKeyLength,
       ciphertext.count >= HpkeParameters.tagLength
@@ -110,7 +102,7 @@ public struct ReallyMeRustCAbiHpke: Sendable {
           info.withUnsafeBufferPointer { infoBuffer in
             aad.withUnsafeBufferPointer { aadBuffer in
               ciphertext.withUnsafeBufferPointer { ciphertextBuffer in
-                openBaseFunction(
+                function(
                   suite.ffiId,
                   encapsulatedKeyBuffer.baseAddress,
                   encapsulatedKey.count,

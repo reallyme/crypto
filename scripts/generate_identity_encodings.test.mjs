@@ -19,7 +19,8 @@ import { identityProviders } from "./generate_prime_agreement.mjs";
 import { latticeSuites, slhWidths } from "./generate_lattice_widths.mjs";
 import { androidPlatformHandles, swiftPlatformHandles } from "./generate_platform_handles.mjs";
 import { signingOwner } from "./generate_signing_owners.mjs";
-import { nativeSignatures } from "./generate_transport_bindings.mjs";
+import { swiftAsymmetricProviders } from "./generate_swift_facade.mjs";
+import { nativeSignatures, transportBindings } from "./generate_transport_bindings.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
@@ -358,4 +359,16 @@ test("DER providers fail generation on inconsistent output limits or prehash wid
   const fields = changed.file.flatMap(file => file.messageType ?? []).find(type => type.name === "CryptoEcdsaDigestVerifyRequest").field;
   fields[2].name = "message";
   assert.throws(() => primeDerBindings(changed, descriptor, "p384"), /changed dispatch message/u);
+});
+
+test("Swift RSA and HPKE bind the complete provider set and C buffer order", () => {
+  const {providers} = transportBindings(descriptor);
+  const source = swiftAsymmetricProviders(descriptor, providers);
+  assert.match(source, /suite\.messageHashSuite,\s+suite\.mgf1HashSuite,\s+suite\.saltLength,/u);
+  assert.match(source, /messageBuffer\.baseAddress,\s+messageBuffer\.count,\s+signatureBuffer\.baseAddress,/u);
+  assert.throws(() => swiftAsymmetricProviders(descriptor, providers.slice(1)), /provider operations/u);
+  const rsa = providers.find(item => item.name === "RsaVerifyPss");
+  const inputs = rsa.fields.filter(([, kind]) => kind === "input");
+  [inputs[1][0], inputs[2][0]] = [inputs[2][0], inputs[1][0]];
+  assert.throws(() => swiftAsymmetricProviders(descriptor, providers), /RSA input order/u);
 });

@@ -261,3 +261,67 @@ export function swiftSecp256k1(document, views) {
 function swiftName(value) {
   return value.replace(/_([a-z])/gu, (_, letter) => letter.toUpperCase());
 }
+
+// Derive the public labels and the linked functions from the same contracts.
+// The C ABI places the RSA key first even though the SDK takes the signature first.
+export function swiftAsymmetricProviders(document, bindings) {
+  const operations = new Map([...sdkOperations(document)].map(op => [op.key, op]));
+  const lines = [...header];
+  for (const family of ["Hpke", "Rsa"]) {
+    const functions = bindings.filter(binding => binding.name.startsWith(family));
+    const property = name => name[0].toLowerCase() + name.slice(1);
+    const methods = functions.map(binding => property(binding.name.slice(family.length)));
+    const rsa = family === "Rsa";
+    const expected = rsa ? "verifyPkcs1v15 verifyPss" : "sealBase openBase";
+    if (methods.join(" ") !== expected) throw new TypeError("unexpected Swift provider operations");
+    lines.push("", rsa ? "/// Verification-only RSA for document interoperability." :
+      "/// HPKE Base mode through the selected Rust library, including on iOS 16.",
+      "public struct ReallyMeRustCAbi" + family + ": Sendable {");
+    functions.forEach(({alias}, index) => lines.push("  private let " + methods[index] + "Function: " + alias));
+    lines.push("", "  public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {");
+    functions.forEach(({name}, index) => lines.push("    " + methods[index] + "Function = try library.load" + name + "()"));
+    lines.push("  }");
+    for (const key of rsa ? ["rsa_verify"] : ["hpke_seal", "hpke_open"]) {
+      const {name, params, result} = operations.get(key);
+      const method = name.replace(/Hpke$/u, "Base");
+      const output = result === "void" ? "" : " -> " + swiftType(result);
+      lines.push("", "  public func " + method + "(",
+        params.map(([field, type]) => "    " + field + ": " + swiftType(type)).join(",\n"),
+        "  ) throws(ReallyMeCryptoError)" + output + " {");
+      if (rsa) {
+        functions.forEach(({fields}, index) => lines.push(...rsaVerification(fields, methods[index])));
+        lines.push("    throw ReallyMeCryptoError.unsupportedAlgorithm");
+      } else {
+        lines.push("    try RustHpkeBuffer." + method + "(",
+          ...params.map(([field]) => "      " + field + ": " + field + (field === "suite" ? ".parameters" : "") + ","),
+          "      function: " + method + "Function", "    )");
+      }
+      lines.push("  }");
+    }
+    lines.push("}");
+  }
+  return [...lines, ""].join("\n");
+}
+
+function rsaVerification(fields, method) {
+  const profile = method.slice("verify".length);
+  const suite = profile[0].toLowerCase() + profile.slice(1) + "Suite";
+  const pointers = fields.filter(([, kind]) => kind === "input").map(([name]) => name);
+  const argumentsList = fields.map(([name, kind]) => {
+    if (kind === "input") return swiftName(name) + "Buffer.baseAddress";
+    if (kind === "length" && pointers.includes(name.slice(0, -4)) && name.endsWith("_len")) {
+      return swiftName(name.slice(0, -4)) + "Buffer.count";
+    }
+    if (name === "public_key_encoding" && kind === "selector") return "publicKeyEncoding.rawValue";
+    if (name === "salt_len" && kind === "length") return "suite.saltLength";
+    if (kind === "selector" && name.endsWith("_suite")) return "suite." + swiftName(name);
+    throw new TypeError("unknown RSA buffer parameter");
+  });
+  if (pointers.join() !== "public_key_der,message,signature") throw new TypeError("unexpected RSA input order");
+  const lines = ["    if let suite = " + suite + "(for: algorithm) {"];
+  pointers.forEach((field, i) => lines.push("  ".repeat(i + 3) + (i ? "" : "let status = ") +
+    swiftName(field) + ".withUnsafeBufferPointer { " + swiftName(field) + "Buffer in"));
+  lines.push("            " + method + "Function(", "              " + argumentsList.join(",\n              "), "            )");
+  for (let i = pointers.length; i > 0; i--) lines.push("  ".repeat(i + 2) + "}");
+  return [...lines, "      return try ReallyMeRustCAbiStatus.throwIfError(status)", "    }"];
+}
