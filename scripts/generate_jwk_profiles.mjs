@@ -65,24 +65,29 @@ export function profileSources(profiles) {
     "    get() =", "        when (this) {");
   ts[ts.length - 1] += ";";
   ts.push("", "export type JwkSpec = Readonly<{", "  name: ReallyMeJwkAlgorithm;", "  alg: string;",
-    "  crv?: ReallyMeJwkAlgorithm;", '  kty: "AKP" | "EC" | "OKP";', "  publicKeyLength: number;",
+    "  crv?: ReallyMeJwkAlgorithm;", '  kty: "AKP" | "EC" | "OKP";', "  publicKeyLength: number;", "  encodedMemberLength: number;",
     '  use: "enc" | "sig";', "}>;", "", "export function findJwkSpec(name: string): JwkSpec | undefined {", "  switch (name) {");
   for (const {id, name, swift: variant, alg, kty, use, length} of profiles) {
+    // EC coordinates omit the compressed SEC1 prefix. Other families
+    // encode the entire key. Base64url uses six bits per character, unpadded.
+    const octets = kty === "EC" ? length - 1 : length;
+    if (!Number.isSafeInteger(octets) || octets <= 0 || octets > 0x7fff_ffff) throw new TypeError("invalid JWK key width");
+    const encoded = Math.ceil(octets * 8 / 6);
     const curve = kty !== "AKP";
     const args = '"' + alg + '", ';
     const tail = '"' + kty + '", "' + use + '", ' + length;
     swift.push("    case ." + variant + ":", "      return ReallyMeJwkSpec(",
       "        alg: " + args + "crv: " + (curve ? "rawValue" : "nil") + ', kty: "' + kty + '", keyUse: "' + use + '",',
-      "        publicKeyLength: " + length + ")");
+      "        publicKeyLength: " + length + ", encodedMemberLength: " + encoded + ")");
     kotlin.push("            ReallyMeJwkAlgorithm." + id + " ->",
-      "                ReallyMeJwkSpec(" + args + (curve ? "algorithmName" : "null") + ", " + tail + ")");
+      "                ReallyMeJwkSpec(" + args + (curve ? "algorithmName" : "null") + ", " + tail + ", " + encoded + ")");
     ts.push('    case "' + name + '":',
-      '      return { name, alg: ' + args + (curve ? "crv: name, " : "") + 'kty: "' + kty + '", publicKeyLength: ' + length + ', use: "' + use + '" };');
+      '      return { name, alg: ' + args + (curve ? "crv: name, " : "") + 'kty: "' + kty + '", publicKeyLength: ' + length + ', encodedMemberLength: ' + encoded + ', use: "' + use + '" };');
   }
   swift.push("    }", "  }", "}", "", "struct ReallyMeJwkSpec {", "  let alg: String", "  let crv: String?",
-    "  let kty: String", "  let keyUse: String", "  let publicKeyLength: Int", "}");
+    "  let kty: String", "  let keyUse: String", "  let publicKeyLength: Int", "  let encodedMemberLength: Int", "}");
   kotlin.push("        }", "", "internal data class ReallyMeJwkSpec(", "    val alg: String,", "    val crv: String?,",
-    "    val kty: String,", "    val keyUse: String,", "    val publicKeyLength: Int,", ")");
+    "    val kty: String,", "    val keyUse: String,", "    val publicKeyLength: Int,", "    val encodedMemberLength: Int,", ")");
   ts.push("    default:", "      return undefined;", "  }", "}");
   return {swift: swift.join("\n"), kotlin: kotlin.join("\n"), ts: ts.join("\n")};
 }

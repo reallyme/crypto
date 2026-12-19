@@ -127,29 +127,29 @@ internal val ReallyMeJwkAlgorithm.spec: ReallyMeJwkSpec
     get() =
         when (this) {
             ReallyMeJwkAlgorithm.ED25519 ->
-                ReallyMeJwkSpec("EdDSA", algorithmName, "OKP", "sig", 32)
+                ReallyMeJwkSpec("EdDSA", algorithmName, "OKP", "sig", 32, 43)
             ReallyMeJwkAlgorithm.X25519 ->
-                ReallyMeJwkSpec("ECDH-ES", algorithmName, "OKP", "enc", 32)
+                ReallyMeJwkSpec("ECDH-ES", algorithmName, "OKP", "enc", 32, 43)
             ReallyMeJwkAlgorithm.P256 ->
-                ReallyMeJwkSpec("ES256", algorithmName, "EC", "sig", 33)
+                ReallyMeJwkSpec("ES256", algorithmName, "EC", "sig", 33, 43)
             ReallyMeJwkAlgorithm.SECP256K1 ->
-                ReallyMeJwkSpec("ES256K", algorithmName, "EC", "sig", 33)
+                ReallyMeJwkSpec("ES256K", algorithmName, "EC", "sig", 33, 43)
             ReallyMeJwkAlgorithm.ML_DSA_44 ->
-                ReallyMeJwkSpec("ML-DSA-44", null, "AKP", "sig", 1312)
+                ReallyMeJwkSpec("ML-DSA-44", null, "AKP", "sig", 1312, 1750)
             ReallyMeJwkAlgorithm.ML_DSA_65 ->
-                ReallyMeJwkSpec("ML-DSA-65", null, "AKP", "sig", 1952)
+                ReallyMeJwkSpec("ML-DSA-65", null, "AKP", "sig", 1952, 2603)
             ReallyMeJwkAlgorithm.ML_DSA_87 ->
-                ReallyMeJwkSpec("ML-DSA-87", null, "AKP", "sig", 2592)
+                ReallyMeJwkSpec("ML-DSA-87", null, "AKP", "sig", 2592, 3456)
             ReallyMeJwkAlgorithm.ML_KEM_512 ->
-                ReallyMeJwkSpec("ML-KEM-512", null, "AKP", "enc", 800)
+                ReallyMeJwkSpec("ML-KEM-512", null, "AKP", "enc", 800, 1067)
             ReallyMeJwkAlgorithm.ML_KEM_768 ->
-                ReallyMeJwkSpec("ML-KEM-768", null, "AKP", "enc", 1184)
+                ReallyMeJwkSpec("ML-KEM-768", null, "AKP", "enc", 1184, 1579)
             ReallyMeJwkAlgorithm.ML_KEM_1024 ->
-                ReallyMeJwkSpec("ML-KEM-1024", null, "AKP", "enc", 1568)
+                ReallyMeJwkSpec("ML-KEM-1024", null, "AKP", "enc", 1568, 2091)
             ReallyMeJwkAlgorithm.SLH_DSA_SHA2_128S ->
-                ReallyMeJwkSpec("SLH-DSA-SHA2-128s", null, "AKP", "sig", 32)
+                ReallyMeJwkSpec("SLH-DSA-SHA2-128s", null, "AKP", "sig", 32, 43)
             ReallyMeJwkAlgorithm.X_WING_768 ->
-                ReallyMeJwkSpec("X-Wing-768", null, "AKP", "enc", 1216)
+                ReallyMeJwkSpec("X-Wing-768", null, "AKP", "enc", 1216, 1622)
         }
 
 internal data class ReallyMeJwkSpec(
@@ -158,6 +158,7 @@ internal data class ReallyMeJwkSpec(
     val kty: String,
     val keyUse: String,
     val publicKeyLength: Int,
+    val encodedMemberLength: Int,
 )
 
 internal object JwkNames {

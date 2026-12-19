@@ -41,7 +41,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_dispatch_views.mjs", "fd3ae9cd39758d3f937c989a40e111f394a2d853298c75ff91b35f2aaaa5fea3"],
   ["scripts/generate_kotlin_jwk.mjs", "f41e94e8608b1933cd1d4617cdc5f4615ca72a11a44c47d10d37acf355e76be9"],
   ["scripts/generate_dispatch_proofs.mjs", "f442972628d86f351b507fec16a97af580849640a1db7c96ecf72432e611c3d7"],
-  ["scripts/generate_jwk_profiles.mjs", "0db05f8a5658d51abf6a60692cfec85359b16c717859d404956edf66ff73bf40"],
+  ["scripts/generate_jwk_profiles.mjs", "33a3b5dc707137aeaad14dd20073a20504854d19dd62a4b28a586129c83ecfc2"],
   ["scripts/generate_sdk_algorithms.mjs", "d02121c6f510d94398842ea07f74e3ca2dc84c2879529852f6af40ed3bb9f862"],
   ["scripts/generate_wasm_declarations.mjs", "4bd0177b8b7ada4a4ef1ce4870e5c43365d35d2150ea1fb4c293685c97befe53"],
   ["scripts/generate_value_adapters.mjs", "e251e0e6920e99329e7bda538d9b051fe0f93ba6ea0f59a2423b071ec68d752f"],

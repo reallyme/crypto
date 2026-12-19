@@ -104,15 +104,15 @@ internal object JwkProvider {
             when (spec.kty) {
                 "EC" -> {
                     if (!fields.hasX() || !fields.hasY()) throw ReallyMeCryptoException.InvalidInput()
-                    compressEcPublicKey(algorithm, codecBase64urlDecode(fields.x), codecBase64urlDecode(fields.y))
+                    compressEcPublicKey(algorithm, codecBase64urlDecode(fields.x, spec), codecBase64urlDecode(fields.y, spec))
                 }
                 "AKP" -> {
                     if (!fields.hasPublicKey()) throw ReallyMeCryptoException.InvalidInput()
-                    codecBase64urlDecode(fields.publicKey)
+                    codecBase64urlDecode(fields.publicKey, spec)
                 }
                 "OKP" -> {
                     if (!fields.hasX()) throw ReallyMeCryptoException.InvalidInput()
-                    codecBase64urlDecode(fields.x)
+                    codecBase64urlDecode(fields.x, spec)
                 }
                 else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
             }
@@ -195,8 +195,10 @@ internal object JwkProvider {
 
     private fun codecBase64urlEncode(bytes: ByteArray): String = codecOperation { ReallyMeCodec.base64urlEncode(bytes) }
 
-    private fun codecBase64urlDecode(encoded: String): ByteArray =
-        codecOperation { ReallyMeCodec.base64urlDecode(encoded) }
+    private fun codecBase64urlDecode(encoded: String, spec: ReallyMeJwkSpec): ByteArray {
+        if (encoded.length != spec.encodedMemberLength) throw ReallyMeCryptoException.InvalidInput()
+        return codecOperation { ReallyMeCodec.base64urlDecode(encoded) }
+    }
 
     private inline fun <T> codecOperation(operation: () -> T): T =
         try {

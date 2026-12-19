@@ -32,6 +32,14 @@ class JwksTest {
     }
 
     @Test
+    fun typedDocumentRejectsOversizedCoordinatesBeforeDecoding() {
+        val key = ReallyMeJwkDocument(
+            ReallyMeJwkAlgorithm.ED25519, "OKP", "EdDSA", "sig", "Ed25519", "A".repeat(1_048_576), null, null,
+        )
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> { ReallyMeJwk.publicKeyBytes(key) }
+    }
+
+    @Test
     fun boundedSnapshotCannotBeChangedByCaller() {
         val key = ReallyMeJwkDocument(ReallyMeJwkAlgorithm.P256, "EC", "ES256", "sig", "P-256", "x", "y", null)
         val keys = MutableList(1024) { key }

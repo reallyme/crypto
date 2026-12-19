@@ -33,35 +33,36 @@ export type JwkSpec = Readonly<{
   crv?: ReallyMeJwkAlgorithm;
   kty: "AKP" | "EC" | "OKP";
   publicKeyLength: number;
+  encodedMemberLength: number;
   use: "enc" | "sig";
 }>;
 
 export function findJwkSpec(name: string): JwkSpec | undefined {
   switch (name) {
     case "Ed25519":
-      return { name, alg: "EdDSA", crv: name, kty: "OKP", publicKeyLength: 32, use: "sig" };
+      return { name, alg: "EdDSA", crv: name, kty: "OKP", publicKeyLength: 32, encodedMemberLength: 43, use: "sig" };
     case "X25519":
-      return { name, alg: "ECDH-ES", crv: name, kty: "OKP", publicKeyLength: 32, use: "enc" };
+      return { name, alg: "ECDH-ES", crv: name, kty: "OKP", publicKeyLength: 32, encodedMemberLength: 43, use: "enc" };
     case "P-256":
-      return { name, alg: "ES256", crv: name, kty: "EC", publicKeyLength: 33, use: "sig" };
+      return { name, alg: "ES256", crv: name, kty: "EC", publicKeyLength: 33, encodedMemberLength: 43, use: "sig" };
     case "secp256k1":
-      return { name, alg: "ES256K", crv: name, kty: "EC", publicKeyLength: 33, use: "sig" };
+      return { name, alg: "ES256K", crv: name, kty: "EC", publicKeyLength: 33, encodedMemberLength: 43, use: "sig" };
     case "ML-DSA-44":
-      return { name, alg: "ML-DSA-44", kty: "AKP", publicKeyLength: 1312, use: "sig" };
+      return { name, alg: "ML-DSA-44", kty: "AKP", publicKeyLength: 1312, encodedMemberLength: 1750, use: "sig" };
     case "ML-DSA-65":
-      return { name, alg: "ML-DSA-65", kty: "AKP", publicKeyLength: 1952, use: "sig" };
+      return { name, alg: "ML-DSA-65", kty: "AKP", publicKeyLength: 1952, encodedMemberLength: 2603, use: "sig" };
     case "ML-DSA-87":
-      return { name, alg: "ML-DSA-87", kty: "AKP", publicKeyLength: 2592, use: "sig" };
+      return { name, alg: "ML-DSA-87", kty: "AKP", publicKeyLength: 2592, encodedMemberLength: 3456, use: "sig" };
     case "ML-KEM-512":
-      return { name, alg: "ML-KEM-512", kty: "AKP", publicKeyLength: 800, use: "enc" };
+      return { name, alg: "ML-KEM-512", kty: "AKP", publicKeyLength: 800, encodedMemberLength: 1067, use: "enc" };
     case "ML-KEM-768":
-      return { name, alg: "ML-KEM-768", kty: "AKP", publicKeyLength: 1184, use: "enc" };
+      return { name, alg: "ML-KEM-768", kty: "AKP", publicKeyLength: 1184, encodedMemberLength: 1579, use: "enc" };
     case "ML-KEM-1024":
-      return { name, alg: "ML-KEM-1024", kty: "AKP", publicKeyLength: 1568, use: "enc" };
+      return { name, alg: "ML-KEM-1024", kty: "AKP", publicKeyLength: 1568, encodedMemberLength: 2091, use: "enc" };
     case "SLH-DSA-SHA2-128s":
-      return { name, alg: "SLH-DSA-SHA2-128s", kty: "AKP", publicKeyLength: 32, use: "sig" };
+      return { name, alg: "SLH-DSA-SHA2-128s", kty: "AKP", publicKeyLength: 32, encodedMemberLength: 43, use: "sig" };
     case "X-Wing-768":
-      return { name, alg: "X-Wing-768", kty: "AKP", publicKeyLength: 1216, use: "enc" };
+      return { name, alg: "X-Wing-768", kty: "AKP", publicKeyLength: 1216, encodedMemberLength: 1622, use: "enc" };
     default:
       return undefined;
   }

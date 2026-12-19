@@ -1512,6 +1512,9 @@ test("JWK facade rejects malformed public-key inputs", () => {
     () => ReallyMeJwk.fromJwk({ ...ed25519Jwk, crv: "X25519" }),
     "invalid-input",
   );
+  for (const x of ["A".repeat(1_048_576), ed25519Jwk.x + "="]) {
+    assertReallyMeError(() => ReallyMeJwk.fromJwk({ ...ed25519Jwk, x }), "invalid-input");
+  }
   assertReallyMeError(
     () => ReallyMeJwk.fromJwk({ ...ed25519Jwk, x: "AQ" }),
     "invalid-input",

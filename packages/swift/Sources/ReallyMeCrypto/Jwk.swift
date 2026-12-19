@@ -105,13 +105,14 @@ enum JwkProvider {
     case "EC":
       guard fields.hasX, fields.hasY else { throw .invalidInput }
       publicKey = try compressEcPublicKey(
-        algorithm: algorithm, x: codecBase64urlDecode(fields.x), y: codecBase64urlDecode(fields.y))
+        algorithm: algorithm, x: codecBase64urlDecode(fields.x, spec: spec),
+        y: codecBase64urlDecode(fields.y, spec: spec))
     case "AKP":
       guard fields.hasPublicKey else { throw .invalidInput }
-      publicKey = try codecBase64urlDecode(fields.publicKey)
+      publicKey = try codecBase64urlDecode(fields.publicKey, spec: spec)
     case "OKP":
       guard fields.hasX else { throw .invalidInput }
-      publicKey = try codecBase64urlDecode(fields.x)
+      publicKey = try codecBase64urlDecode(fields.x, spec: spec)
     default:
       throw .unsupportedAlgorithm
     }
@@ -201,9 +202,9 @@ enum JwkProvider {
     }
   }
 
-  private static func codecBase64urlDecode(_ encoded: String) throws(ReallyMeCryptoError) -> [UInt8]
+  private static func codecBase64urlDecode(_ encoded: String, spec: ReallyMeJwkSpec) throws(ReallyMeCryptoError) -> [UInt8]
   {
-    guard encoded.utf8.count <= JwkLimits.maxCanonicalJcsBytes else { throw .invalidInput }
+    guard encoded.utf8.count == spec.encodedMemberLength else { throw .invalidInput }
     do {
       return try ReallyMeCryptoCodecProvider.requireCodec().base64urlDecode(encoded)
     } catch {

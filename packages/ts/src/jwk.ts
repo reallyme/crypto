@@ -47,7 +47,7 @@ const readString = (value: unknown, name: string): string => {
   const descriptor = Object.getOwnPropertyDescriptor(value, name);
   if (
     descriptor === undefined ||
-    !("value" in descriptor) ||
+    !Object.hasOwn(descriptor, "value") ||
     typeof descriptor.value !== "string"
   ) {
     throw new ReallyMeCryptoError("invalid-input");
@@ -81,7 +81,7 @@ const optionalString = (value: unknown, name: string): void => {
   }
   const descriptor = Object.getOwnPropertyDescriptor(value, name);
   if (descriptor !== undefined &&
-    (!("value" in descriptor) || (descriptor.value !== null && typeof descriptor.value !== "string"))) {
+    (!Object.hasOwn(descriptor, "value") || (descriptor.value !== null && typeof descriptor.value !== "string"))) {
     throw new ReallyMeCryptoError("invalid-input");
   }
 };
@@ -108,7 +108,7 @@ const optionalStringMatches = (
   const descriptor = Object.getOwnPropertyDescriptor(value, name);
   if (
     descriptor !== undefined &&
-    (!("value" in descriptor) || (descriptor.value !== null && descriptor.value !== expected))
+    (!Object.hasOwn(descriptor, "value") || (descriptor.value !== null && descriptor.value !== expected))
   ) {
     throw new ReallyMeCryptoError("invalid-input");
   }
@@ -183,7 +183,10 @@ const codecBase64urlDecode = (encoded: string): Uint8Array => {
   }
 };
 
-const codecBase64urlDecodeCanonical = (encoded: string): Uint8Array => {
+const codecBase64urlDecodeCanonical = (encoded: string, spec: JwkSpec): Uint8Array => {
+  if (encoded.length !== spec.encodedMemberLength) {
+    throw new ReallyMeCryptoError("invalid-input");
+  }
   const bytes = codecBase64urlDecode(encoded);
   if (codecBase64urlEncode(bytes) !== encoded) {
     throw new ReallyMeCryptoError("invalid-input");
@@ -270,8 +273,8 @@ export const ReallyMeJwk = {
         optionalStringMatches(value, jwkNames.alg, spec.alg);
         optionalStringMatches(value, jwkNames.usage, spec.use);
         const ecAlgorithm = ecCurve(spec);
-        const x = codecBase64urlDecodeCanonical(readString(value, jwkNames.x));
-        const y = codecBase64urlDecodeCanonical(readString(value, jwkNames.y));
+        const x = codecBase64urlDecodeCanonical(readString(value, jwkNames.x), spec);
+        const y = codecBase64urlDecodeCanonical(readString(value, jwkNames.y), spec);
         const publicKey = compressEc(ecAlgorithm, x, y);
         ensureBytes(publicKey, spec.publicKeyLength);
         const jwk = ReallyMeJwk.toJwk(ecAlgorithm, publicKey);
@@ -286,7 +289,7 @@ export const ReallyMeJwk = {
         if (crv !== "Ed25519" && crv !== "X25519") {
           throw new ReallyMeCryptoError("unsupported-algorithm");
         }
-        const publicKey = codecBase64urlDecodeCanonical(readString(value, jwkNames.x));
+        const publicKey = codecBase64urlDecodeCanonical(readString(value, jwkNames.x), spec);
         ensureBytes(publicKey, spec.publicKeyLength);
         const jwk = ReallyMeJwk.toJwk(crv, publicKey);
         return { algorithm: crv, publicKey, jwk };
@@ -294,7 +297,7 @@ export const ReallyMeJwk = {
 
       ensureExactMembers(value, jwkNames.akp);
       optionalStringMatches(value, jwkNames.usage, spec.use);
-      const publicKey = codecBase64urlDecodeCanonical(readString(value, jwkNames.publicKey));
+      const publicKey = codecBase64urlDecodeCanonical(readString(value, jwkNames.publicKey), spec);
       ensureBytes(publicKey, spec.publicKeyLength);
       const jwk = ReallyMeJwk.toJwk(spec.name, publicKey);
       return { algorithm: spec.name, publicKey, jwk };

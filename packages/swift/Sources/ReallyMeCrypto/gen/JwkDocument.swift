@@ -77,51 +77,51 @@ public enum ReallyMeJwkAlgorithm: String, Sendable {
     case .ed25519:
       return ReallyMeJwkSpec(
         alg: "EdDSA", crv: rawValue, kty: "OKP", keyUse: "sig",
-        publicKeyLength: 32)
+        publicKeyLength: 32, encodedMemberLength: 43)
     case .x25519:
       return ReallyMeJwkSpec(
         alg: "ECDH-ES", crv: rawValue, kty: "OKP", keyUse: "enc",
-        publicKeyLength: 32)
+        publicKeyLength: 32, encodedMemberLength: 43)
     case .p256:
       return ReallyMeJwkSpec(
         alg: "ES256", crv: rawValue, kty: "EC", keyUse: "sig",
-        publicKeyLength: 33)
+        publicKeyLength: 33, encodedMemberLength: 43)
     case .secp256k1:
       return ReallyMeJwkSpec(
         alg: "ES256K", crv: rawValue, kty: "EC", keyUse: "sig",
-        publicKeyLength: 33)
+        publicKeyLength: 33, encodedMemberLength: 43)
     case .mlDsa44:
       return ReallyMeJwkSpec(
         alg: "ML-DSA-44", crv: nil, kty: "AKP", keyUse: "sig",
-        publicKeyLength: 1312)
+        publicKeyLength: 1312, encodedMemberLength: 1750)
     case .mlDsa65:
       return ReallyMeJwkSpec(
         alg: "ML-DSA-65", crv: nil, kty: "AKP", keyUse: "sig",
-        publicKeyLength: 1952)
+        publicKeyLength: 1952, encodedMemberLength: 2603)
     case .mlDsa87:
       return ReallyMeJwkSpec(
         alg: "ML-DSA-87", crv: nil, kty: "AKP", keyUse: "sig",
-        publicKeyLength: 2592)
+        publicKeyLength: 2592, encodedMemberLength: 3456)
     case .mlKem512:
       return ReallyMeJwkSpec(
         alg: "ML-KEM-512", crv: nil, kty: "AKP", keyUse: "enc",
-        publicKeyLength: 800)
+        publicKeyLength: 800, encodedMemberLength: 1067)
     case .mlKem768:
       return ReallyMeJwkSpec(
         alg: "ML-KEM-768", crv: nil, kty: "AKP", keyUse: "enc",
-        publicKeyLength: 1184)
+        publicKeyLength: 1184, encodedMemberLength: 1579)
     case .mlKem1024:
       return ReallyMeJwkSpec(
         alg: "ML-KEM-1024", crv: nil, kty: "AKP", keyUse: "enc",
-        publicKeyLength: 1568)
+        publicKeyLength: 1568, encodedMemberLength: 2091)
     case .slhDsaSha2_128s:
       return ReallyMeJwkSpec(
         alg: "SLH-DSA-SHA2-128s", crv: nil, kty: "AKP", keyUse: "sig",
-        publicKeyLength: 32)
+        publicKeyLength: 32, encodedMemberLength: 43)
     case .xWing768:
       return ReallyMeJwkSpec(
         alg: "X-Wing-768", crv: nil, kty: "AKP", keyUse: "enc",
-        publicKeyLength: 1216)
+        publicKeyLength: 1216, encodedMemberLength: 1622)
     }
   }
 }
@@ -132,6 +132,7 @@ struct ReallyMeJwkSpec {
   let kty: String
   let keyUse: String
   let publicKeyLength: Int
+  let encodedMemberLength: Int
 }
 
 enum JwkNames {
