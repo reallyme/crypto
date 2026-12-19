@@ -191,14 +191,28 @@ export function typescriptResponses(document) {
   const transports = responseTransports(document);
   const names = transports.map(([method]) => JSON.stringify(method)).join(" | ");
   const lines = [...header, "",
-    'import { bindResponse } from "../operationResponse.js";',
-    'import { requireReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";',
-    'import type { SymmetricOperations } from "./operations.js";', "",
+    'import { ensureByteArray, readIndependentProviderBytesInRange } from "../validateBytes.js";',
+    'import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";',
+    'import type { SymmetricOperations } from "./operations.js";',
+    'import { MAX_CRYPTO_OPERATION_RESPONSE_BYTES } from "./wireLimits.js";', "",
     'type Responses = Pick<SymmetricOperations, ' + names + '>;', "",
-    "export function bindOperationResponses(resolve: () => ReallyMeWasmProvider): Responses {",
-    "  return {"];
+    `export function bindOperationResponses(resolve: () => ReallyMeWasmProvider): Responses {
+  // Reject invalid views before resolving a provider. Only the schema-selected
+  // transports may receive the request and their results must own storage.
+  function execute(method: keyof Responses, request: Uint8Array): Uint8Array {
+    ensureByteArray(request);
+    const provider = requireTrustedReallyMeWasmProvider(resolve());
+    return readIndependentProviderBytesInRange(
+      provider[method](request),
+      1,
+      MAX_CRYPTO_OPERATION_RESPONSE_BYTES,
+      [request],
+    );
+  }
+
+  return {`];
   for (const [method, input] of transports) {
-    lines.push("    " + method + ": bindResponse(resolve, (provider, " + input + ") => provider." + method + "(" + input + ")),");
+    lines.push(`    ${method}: (${input}) => execute("${method}", ${input}),`);
   }
   lines.push("  };", "}", "", "const operations = bindOperationResponses(requireReallyMeWasmProvider);");
   for (const [method, input] of transports) {

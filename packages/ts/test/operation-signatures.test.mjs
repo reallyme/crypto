@@ -72,11 +72,18 @@ function delegatedArguments(api, root, file) {
         for (const property of result.properties) {
           const name = property.name.getText();
           if (binding === "bindOperationResponses") {
-            const callback = property.initializer.arguments[1];
-            assert.equal(callback.body.expression.getText(), "provider." + name);
-            assert.equal(callback.body.arguments.length, 1);
-            assert.equal(callback.body.arguments[0].getText(), callback.parameters[1].name.getText());
-            add(name, callback.parameters.slice(1));
+            const callback = property.initializer;
+            assert.ok(ts.isArrowFunction(callback) && ts.isCallExpression(callback.body));
+            assert.equal(callback.parameters.length, 1);
+            assert.equal(callback.body.expression.getText(), "execute");
+            assert.deepEqual(callback.body.arguments.map(arg => arg.getText()),
+              [JSON.stringify(name), callback.parameters[0].name.getText()]);
+            const execute = fn.body.statements.find(item => ts.isFunctionDeclaration(item) &&
+              item.name.getText() === "execute");
+            const checked = execute.body.statements.find(ts.isReturnStatement).expression;
+            assert.equal(checked.expression.getText(), "readIndependentProviderBytesInRange");
+            assert.equal(checked.arguments[0].getText(), "provider[method](request)");
+            add(name, callback.parameters);
           } else if (binding === "bindKeyWrap") {
             const call = property.body.statements.find(ts.isReturnStatement).expression;
             assert.equal(call.expression.getText(), "aesKwOperations." + name.replace(/Key$/u, ""));

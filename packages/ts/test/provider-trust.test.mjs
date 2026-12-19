@@ -452,3 +452,17 @@ test("AES key wrap and RSA validate each input length once before dispatch", asy
   assertError(() => aesKwOperations.wrap(suite, bytes(16), singleRead(17), provider), "invalid-input");
   assertError(() => verifyRsa(() => provider, "RSA-PKCS1v15-SHA256", singleRead(0), empty, bytes(256), "SPKI"), "invalid-input");
 });
+
+test("response transports validate the request before consulting the provider", () => {
+  let resolutions = 0;
+  const responses = bindOperationResponses(() => {
+    resolutions += 1;
+    return Object.create(null);
+  });
+  for (const execute of [responses.processOperationResponse, responses.processOperationResponseJson]) {
+    assertError(() => execute(new Uint16Array(1)), "invalid-input");
+    assert.equal(resolutions, 0);
+  }
+  assertError(() => responses.processOperationResponse(empty), "provider-failure");
+  assert.equal(resolutions, 1);
+});

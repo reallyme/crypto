@@ -837,8 +837,12 @@ assertContains(
   "pub fn process_operation_response_json(",
 );
 assertNotContains("packages/ts/src/gen/operationResponse.ts", "processProto");
-assertContains("packages/ts/src/gen/operationResponse.ts", "provider.processOperationResponseJson(requestJson)");
-assertNotContains("packages/ts/src/operationResponse.ts", "processProto");
+for (const required of [
+  'processOperationResponse: (request) => execute("processOperationResponse", request)',
+  'processOperationResponseJson: (requestJson) => execute("processOperationResponseJson", requestJson)',
+  "const provider = requireTrustedReallyMeWasmProvider(resolve());",
+  "provider[method](request)",
+]) assertContains("packages/ts/src/gen/operationResponse.ts", required);
 assertNotContains("packages/ts/src/cryptoFacade.ts", "processProto");
 assertNotContains("packages/ts/src/gen/cryptoFacade.ts", "processProto");
 assertNotContains("packages/swift/Sources/ReallyMeCrypto/OperationResponse.swift", "processProto");
@@ -895,19 +899,19 @@ assertContains(
   "output.len() > max_output_len",
 );
 assertContains(
-  "packages/ts/src/operationResponse.ts",
-  'import { MAX_CRYPTO_OPERATION_RESPONSE_BYTES } from "./gen/wireLimits.js";',
+  "packages/ts/src/gen/operationResponse.ts",
+  'import { MAX_CRYPTO_OPERATION_RESPONSE_BYTES } from "./wireLimits.js";',
 );
 assertContains(
   "packages/ts/src/gen/wireLimits.ts",
   "export const MAX_CRYPTO_OPERATION_RESPONSE_BYTES = 1048608;",
 );
 assertContains(
-  "packages/ts/src/operationResponse.ts",
+  "packages/ts/src/gen/operationResponse.ts",
   "readIndependentProviderBytesInRange(",
 );
 assertContains(
-  "packages/ts/src/operationResponse.ts",
+  "packages/ts/src/gen/operationResponse.ts",
   "      1,\n      MAX_CRYPTO_OPERATION_RESPONSE_BYTES,\n      [request],",
 );
 for (const required of [

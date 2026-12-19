@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "5fc7f6944b42f0987cc33f15292e429a2b6c74db8d104392c1fede942bcbc5da";
+  "3bb15f44049dccb0ed054b493661e51fab6b03431e261b7ed590bf13c2a0473b";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -52,7 +52,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_random_views.mjs", "96888dbff1f64284eb360318bc2bae689eb3e59f449e0df8b9004e79a6495c45"],
   ["scripts/generate_sdk_operations.mjs", "7e363e65c8bae8d0d2ea90afc6cede75cd44bc494e74dfd9f9b57dd7aa6be0c7"],
   ["scripts/generate_swift_facade.mjs", "03c23bda4e9c6f3b8cecce7c9d709e9c283880dfa6306c03c8f4000765e952dc"],
-  ["scripts/generate_typescript_facade.mjs", "71c65ccf674ed482b683a1ca9cec0e7bd8ae48e26f55b22d6551d44f4ba34f02"],
+  ["scripts/generate_typescript_facade.mjs", "d5d3ffb25cea3d9efa9eb1302abdf58610150701c9004b833eedf0f5460dc653"],
   ["scripts/generate_transport_bindings.mjs", "2ce15b4a40c31774c51af5a1da6cb1813ef336b7da756a2cf45dafead1b518ad"],
   ["scripts/generate_sdk_errors.mjs", "c441be82726a142d3bedd27400e6ad241fd889013b879f154ad4da6f07fb4eff"],
   ["scripts/generate_hpke_proofs.mjs", "bad631f334d58eccfca45e65d859ace306e5137b4d2f7400f0c16a1f9cd4d3b2"],
@@ -84,7 +84,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],
   ["scripts/native_buffa_readiness.mjs", "e658cd0418bd8400ea8ebdc23a0c97ee4f28f3cb2e4406fdc7ada84201e3f164"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
-  ["scripts/crypto_operation_route_readiness.mjs", "bdf17385307501ad925432da79f8ec574f7426191411e21fbbcc65ec1f5f5fbe"],
+  ["scripts/crypto_operation_route_readiness.mjs", "d62af047d0e74c9e710ecc8c054338ff8d7287f0339690f52da59fd409aebf89"],
   ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],
   ["scripts/release-readiness/tooling-compatibility.mjs", "d85475e125c45bdf95dd048f87c6695172a59a4045f4df07e3dd3e1d35394a51"],
   ["scripts/verify_release_attestation.mjs", "a1b6977f3ebe60c96680b6de5c3ad52a7ea3f946a5d779bb1256ca661649797e"],
