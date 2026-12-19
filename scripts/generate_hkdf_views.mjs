@@ -68,12 +68,33 @@ export function hkdfMaterial(document) {
     result[0].name + ": MessageField::some(CryptoHkdfSuiteIdentifier::from(self.as_request().suite)),",
     result[1].name + ": crypto_proto::SecretBytes::try_from_slice(derived.as_bytes())?, }) } }"]);
   const parameters = new Map([
+    ["purpose", ["purpose", "DomainKeyPurpose"]], ["domain_tag", ["domain_tag", "&DomainTag"]],
     ["input_key_material", ["ikm", "&HkdfInputKeyMaterial"]], ["salt", ["salt", "Option<&HkdfSalt>"]],
     ["pseudorandom_key", ["prk", "&HkdfSha384Prk"]], ["info", ["info", "&HkdfInfo"]],
   ]);
   const extract = fields("ExtractSha384Request").toReversed();
   const expand = fields("ExpandSha384Request").slice(0, -1);
   const args = list => list.map(field => parameters.get(field.name).join(": ")).join(", ");
+  message(document.file.filter(file => file.package === "reallyme.crypto.v1"), "CryptoHkdfDomainTag", "value:BYTES");
+  const domainTag = format([...header,
+    "/// Validated domain-separation tag, redacted in diagnostics and cleared on drop.",
+    "#[derive(Zeroize, ZeroizeOnDrop, PartialEq, Eq)] pub struct DomainTag { bytes: Vec<u8> }",
+    "impl DomainTag {",
+    "/// Validate the scope before allocating storage for its bytes.",
+    "pub fn from_slice(input: &[u8]) -> Result<Self, CryptoError> {",
+    "Self::validate(input)?; let mut owner = Self { bytes: Vec::new() };",
+    "owner.bytes.try_reserve_exact(input.len()).map_err(|_| CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;",
+    "owner.bytes.extend_from_slice(input); Ok(owner) }",
+    "/// Borrow the validated bytes. Explicit clearing empties the slice.",
+    "pub fn as_bytes(&self) -> &[u8] { &self.bytes } }"]);
+  const width = "crypto_core::contract_constants::hkdf::HKDF_DOMAIN_KEY_LENGTH";
+  const domainKey = format([...header,
+    "const _: [(); 32] = [(); " + width + "];",
+    "/// Derive a 32-byte domain-separated key using SHA3-256 HKDF.",
+    "/// Returns [`CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM`] without the `sha3` feature.",
+    "pub fn derive_domain_key_32(" + args(fields("DomainKey32Request")) + ") -> Result<HkdfOutput<{" + width + "}>, CryptoError> {",
+    "let info = domain_info(purpose, domain_tag)?;",
+    "derive(&DeriveRequest { suite: HkdfSuite::Sha3_256, ikm, salt, info: &info }) }"]);
   const sha384 = format([...header,
     "const _: [(); HKDF_SHA384_PRK_LENGTH] = [(); core::mem::size_of::<sha2::digest::Output<Sha384>>()];",
     "// RFC 5869 encodes the block counter in a single octet.",
@@ -88,7 +109,7 @@ export function hkdfMaterial(document) {
     "pub fn expand_sha384<const N: usize>(" + args(expand) + ") -> Result<HkdfOutput<N>, CryptoError> {",
     "validate_expansion(N)?; prk.validate()?; info.validate()?; expand(prk, info) }"]);
   return new Map([["material.rs", format(lines)], ["input_owners.rs", inputs],
-    ["native_inputs.rs", native], ["sha384.rs", sha384]]);
+    ["domain_tag.rs", domainTag], ["domain_key.rs", domainKey], ["native_inputs.rs", native], ["sha384.rs", sha384]]);
 }
 
 // Only public selectors can opt out of wiping. Every other stored field

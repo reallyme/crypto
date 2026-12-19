@@ -65,21 +65,9 @@ fn expand_sha3_256(request: &DeriveRequest<'_>, output: &mut [u8]) -> Result<(),
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)
 }
 
-/// Derive a 32-byte domain-separated key using SHA3-256 HKDF.
-///
-/// Builds the `info` as `reallyme/crypto/hkdf/v1/<purpose>/<domain_tag>` and
-/// expands it; errors on length overflow or an underlying HKDF failure.
-/// Returns [`CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM`] unless the crate's `sha3` feature is
-/// enabled.
-pub fn derive_domain_key_32(
-    ikm: &HkdfInputKeyMaterial,
-    salt: Option<&HkdfSalt>,
-    purpose: DomainKeyPurpose,
-    domain_tag: &DomainTag,
-) -> Result<
-    HkdfOutput<{ crypto_core::contract_constants::hkdf::HKDF_DOMAIN_KEY_LENGTH }>,
-    CryptoError,
-> {
+include!("gen/domain_key.rs");
+
+fn domain_info(purpose: DomainKeyPurpose, domain_tag: &DomainTag) -> Result<HkdfInfo, CryptoError> {
     const PREFIX: &[u8] = b"reallyme/crypto/hkdf/v1/";
     const SEPARATOR: &[u8] = b"/";
 
@@ -100,13 +88,7 @@ pub fn derive_domain_key_32(
     info.extend_from_slice(SEPARATOR);
     info.extend_from_slice(domain_tag.as_bytes());
 
-    let hkdf_info = HkdfInfo::from_vec(info);
-    derive::<{ crypto_core::contract_constants::hkdf::HKDF_DOMAIN_KEY_LENGTH }>(&DeriveRequest {
-        suite: HkdfSuite::Sha3_256,
-        ikm,
-        salt,
-        info: &hkdf_info,
-    })
+    Ok(HkdfInfo::from_vec(info))
 }
 
 #[cfg(test)]

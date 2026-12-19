@@ -9,6 +9,7 @@ import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { compactOperations, curveKeypairs, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { protectedDigest } from "./generate_hash_operations.mjs";
+import { hkdfMaterial } from "./generate_hkdf_views.mjs";
 import { hpkeBackends } from "./generate_hpke_backends.mjs";
 import { hpkeProofs } from "./generate_hpke_proofs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
@@ -278,4 +279,19 @@ test("platform handles reject drift in secret output policy and authentication p
   const sign = drift.file.flatMap(file => file.messageType ?? []).find(item => item.name === "CryptoPlatformSignatureSignRequest");
   sign.field.find(field => field.name === "authentication_prompt").type = "TYPE_BYTES";
   assert.throws(() => swiftPlatformHandles(drift, options), /incompatible native message/u);
+});
+
+test("HKDF v1 purpose labels and domain bytes are stable", () => {
+  const purposes = descriptor.file.flatMap(file => file.enumType ?? []).find(type => type.name === "HkdfDomainKeyPurpose");
+  assert.deepEqual(purposes.value.map(({name, number}) => [name, number]), [
+    ["HKDF_DOMAIN_KEY_PURPOSE_UNSPECIFIED", 0],
+    ["HKDF_DOMAIN_KEY_PURPOSE_AEAD_CONTENT_KEY", 100],
+    ["HKDF_DOMAIN_KEY_PURPOSE_AEAD_WRAP_KEY", 200],
+    ["HKDF_DOMAIN_KEY_PURPOSE_AUTH_PROOF_KEY", 300],
+    ["HKDF_DOMAIN_KEY_PURPOSE_MANIFEST_COMMITMENT_KEY", 400],
+  ]);
+  const changed = structuredClone(descriptor);
+  const tag = changed.file.flatMap(file => file.messageType ?? []).find(type => type.name === "CryptoHkdfDomainTag");
+  tag.field[0].type = "TYPE_STRING";
+  assert.throws(() => hkdfMaterial(changed), /incompatible native message CryptoHkdfDomainTag/u);
 });

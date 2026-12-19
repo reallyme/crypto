@@ -196,10 +196,16 @@ export function primitiveSelectors(document, metadata, target) {
   if (target === "hkdf") {
     const suites = selected("hkdf_hash", "HkdfSuite", "HashAlgorithm", "Hash function backing an HKDF operation.", "CryptoHkdfSuiteIdentifier");
     output.set("provider.rs", hkdfProvider(document, suites));
-    render("domain_key_purpose", projection(document, "DomainKeyPurpose", {
+    const purpose = projection(document, "DomainKeyPurpose", {
       hash: true, wire: "HkdfDomainKeyPurpose", proto: "ProtoPurpose",
       error: "CryptoError", rejection: "CryptoError::PRIMITIVE_INVALID_PARAMETER",
-    }));
+    });
+    // These suffixes are part of HKDF info. Require explicit review for any
+    // new purpose and preserve the published byte strings in vector tests.
+    purpose.enums.push("impl DomainKeyPurpose {", "pub(crate) const fn as_bytes(self) -> &'static [u8] {",
+      "match self {", ...purpose.variants.map(({variant, suffix}) =>
+        'Self::' + variant + ' => b"' + suffix.toLowerCase() + '",'), "} } }");
+    render("domain_key_purpose", purpose);
   } else if (target === "pbkdf2") {
     selected("pbkdf2_prf", "Pbkdf2Prf", "MacAlgorithm", "PRF used by PBKDF2.", "CryptoPbkdf2PrfIdentifier");
   } else if (target === "crypto") {

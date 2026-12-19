@@ -20,3 +20,13 @@ pub enum DomainKeyPurpose {
     /// Domain separation for the manifest commitment key.
     ManifestCommitmentKey = 400,
 }
+impl DomainKeyPurpose {
+    pub(crate) const fn as_bytes(self) -> &'static [u8] {
+        match self {
+            Self::AeadContentKey => b"aead_content_key",
+            Self::AeadWrapKey => b"aead_wrap_key",
+            Self::AuthProofKey => b"auth_proof_key",
+            Self::ManifestCommitmentKey => b"manifest_commitment_key",
+        }
+    }
+}

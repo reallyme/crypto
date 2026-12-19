@@ -345,6 +345,47 @@ fn sensitive_context_debug_output_is_redacted() -> Result<(), CryptoError> {
 #[cfg(feature = "sha3")]
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
+fn domain_profiles_preserve_v1_info_bytes() -> Result<(), CryptoError> {
+    let ikm = HkdfInputKeyMaterial::from_slice(b"root key material")?;
+    let tag = DomainTag::from_slice(b"tenant/1")?;
+    for (purpose, id, info) in [
+        (
+            DomainKeyPurpose::AeadContentKey,
+            100,
+            "reallyme/crypto/hkdf/v1/aead_content_key/tenant/1",
+        ),
+        (
+            DomainKeyPurpose::AeadWrapKey,
+            200,
+            "reallyme/crypto/hkdf/v1/aead_wrap_key/tenant/1",
+        ),
+        (
+            DomainKeyPurpose::AuthProofKey,
+            300,
+            "reallyme/crypto/hkdf/v1/auth_proof_key/tenant/1",
+        ),
+        (
+            DomainKeyPurpose::ManifestCommitmentKey,
+            400,
+            "reallyme/crypto/hkdf/v1/manifest_commitment_key/tenant/1",
+        ),
+    ] {
+        assert_eq!(purpose as i32, id);
+        let expected = derive::<32>(&DeriveRequest {
+            suite: HkdfSuite::Sha3_256,
+            ikm: &ikm,
+            salt: None,
+            info: &HkdfInfo::from_slice(info.as_bytes())?,
+        })?;
+        let key = derive_domain_key_32(&ikm, None, purpose, &tag)?;
+        assert_eq!(key.as_bytes(), expected.as_bytes());
+    }
+    Ok(())
+}
+
+#[cfg(feature = "sha3")]
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
 fn strict_domain_derivation_is_domain_and_purpose_separated() -> Result<(), CryptoError> {
     let ikm = HkdfInputKeyMaterial::from_slice(b"root key material")?;
     let salt = HkdfSalt::from_slice(b"domain salt")?;
