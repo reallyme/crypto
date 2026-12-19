@@ -11,7 +11,8 @@ use crypto_pbkdf2::{
     PBKDF2_MAX_OUTPUT_LENGTH, PBKDF2_MODERN_MIN_ITERATIONS,
 };
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
-    CryptoPbkdf2PrfIdentifier, CryptoPbkdf2StandardsDeriveRequest, MacAlgorithm,
+    __buffa::oneof::crypto_algorithm_identifier::Algorithm, CryptoPbkdf2PrfIdentifier,
+    CryptoPbkdf2StandardsDeriveRequest, KdfAlgorithm, MacAlgorithm,
 };
 use hex_literal::hex;
 use zeroize::Zeroize;
@@ -24,6 +25,31 @@ fn request(prf: Pbkdf2Prf) -> CryptoPbkdf2StandardsDeriveRequest {
         output_length: 32,
     }
 }
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn result_identifies_the_selected_prf_even_at_the_same_output_length() {
+    for (prf, expected) in [
+        (
+            Pbkdf2Prf::HmacSha256,
+            KdfAlgorithm::KDF_ALGORITHM_PBKDF2_HMAC_SHA256,
+        ),
+        (
+            Pbkdf2Prf::HmacSha512,
+            KdfAlgorithm::KDF_ALGORITHM_PBKDF2_HMAC_SHA512,
+        ),
+    ] {
+        let inputs =
+            StandardsDeriveInputs::try_from(&request(prf)).expect("valid standards inputs");
+        let result = inputs.derive_result().expect("derive result");
+        let identifier = result.algorithm.as_option().expect("result algorithm");
+        assert_eq!(identifier.algorithm, Some(Algorithm::Kdf(expected.into())));
+        assert_eq!(
+            result.derived_key.as_slice(),
+            inputs.derive().expect("native output").as_bytes()
+        );
+    }
+}
+
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn standards_adapter_preserves_both_existing_known_answers() {

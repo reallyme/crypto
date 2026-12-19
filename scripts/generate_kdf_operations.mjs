@@ -11,22 +11,66 @@ import { format, header } from "./generate_rust_views.mjs";
 // the wrong number of HMAC evaluations before allocating the derived key.
 export function pbkdf2Provider(document) {
   const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
-  message(files, "CryptoPbkdf2StandardsDeriveRequest",
+  const request = message(files, "CryptoPbkdf2StandardsDeriveRequest",
     "prf:CryptoPbkdf2PrfIdentifier password:BYTES salt:BYTES iterations:UINT32 output_length:UINT32");
   message(files, "CryptoKdfDeriveKeyResult", "algorithm:CryptoAlgorithmIdentifier derived_key:BYTES");
   const lines = [...header];
-  const arms = [];
+  const arms = [], results = [];
   for (const {hash, selector} of pbkdf2Suites(document)) {
     const variant = nativeName(selector.slice("PBKDF2_".length));
     const digest = "sha2::" + nativeName(hash);
     const width = "crate::constants::PBKDF2_" + hash + "_OUTPUT_LENGTH";
     lines.push("const _: [(); " + width + "] = [(); core::mem::size_of::<sha2::digest::Output<" + digest + ">>()];");
+    results.push("Pbkdf2Prf::" + variant + " => KdfAlgorithm::KDF_ALGORITHM_" + selector + ".into(),");
     arms.push("Pbkdf2Prf::" + variant + " => derive_with(request, " + width + ", pbkdf2::pbkdf2_hmac::<" + digest + ">),");
   }
   lines.push("/// Derives PBKDF2 output keying material.",
     "pub fn derive_key(request: &Pbkdf2Request<'_>) -> Result<Pbkdf2Output, CryptoError> {",
     "match request.prf {", ...arms, "} }");
-  return new Map([["provider.rs", format(lines)]]);
+  const owners = {
+    prf: ["Pbkdf2Prf", false], password: ["Pbkdf2Password", true], salt: ["Pbkdf2Salt", true],
+    iterations: ["Pbkdf2Iterations", false], output_length: ["usize", false],
+  };
+  const members = [], borrowed = [];
+  for (const {name, type} of request) {
+    const [owner, guarded] = owners[name];
+    if (guarded !== (type === "TYPE_BYTES")) throw new TypeError("unexpected PBKDF2 ownership");
+    const key = name === "output_length" ? "output_len" : name;
+    if (!guarded) members.push("#[zeroize(skip)]");
+    members.push(key + ": " + owner + ",");
+    borrowed.push(key + ": " + (guarded ? "&" : "") + "self." + key + ",");
+  }
+  const inputs = format([...header,
+    "/// Protected standards-level inputs, including conformance vectors below the modern floor.",
+    "#[derive(Zeroize, ZeroizeOnDrop)]", "pub struct StandardsDeriveInputs {", ...members, "}",
+    "impl StandardsDeriveInputs {", "/// Borrow the validated password and salt without copying.",
+    "pub fn as_request(&self) -> Pbkdf2Request<'_> { Pbkdf2Request {", ...borrowed, "} }",
+    "/// Retain the native combined-work limit.",
+    "pub fn derive(&self) -> Result<Pbkdf2Output, CryptoError> { crate::derive_key(&self.as_request()) }",
+    "/// Transfer the clearing output to its matching KDF result.",
+    "pub fn derive_result(&self) -> Result<CryptoKdfDeriveKeyResult, CryptoError> {",
+    "let output = self.derive()?; Ok(CryptoKdfDeriveKeyResult {",
+    "algorithm: MessageField::some(CryptoAlgorithmIdentifier {",
+    "algorithm: Some(Algorithm::Kdf(match self.prf {", ...results, "})), }),",
+    "derived_key: output.into_zeroizing().into(), }) } }"]);
+  const iterations = [...header,
+    "const _: () = assert!(PBKDF2_STANDARD_MIN_ITERATIONS > 0 &&",
+    "PBKDF2_STANDARD_MIN_ITERATIONS < PBKDF2_MODERN_MIN_ITERATIONS &&",
+    "PBKDF2_MODERN_MIN_ITERATIONS <= PBKDF2_MAX_ITERATIONS);",
+    "/// Validated work factor. Public protocols require the modern floor.",
+    "#[derive(Debug, Clone, Copy, PartialEq, Eq)] pub struct Pbkdf2Iterations { value: u32 }",
+    "impl Pbkdf2Iterations {"];
+  for (const [method, policy, doc] of [
+    ["conformance_only", "STANDARD", "Accept standards-level counts for interoperability vectors only."],
+    ["modern", "MODERN", "Enforce the modern floor for new public protocol profiles."],
+  ]) {
+    iterations.push("/// " + doc, "pub fn from_u32_" + method +
+      "(value: u32, _prf: Pbkdf2Prf) -> Result<Self, CryptoError> {",
+      "if !(PBKDF2_" + policy + "_MIN_ITERATIONS..=PBKDF2_MAX_ITERATIONS).contains(&value) {",
+      "return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER); } Ok(Self { value }) }");
+  }
+  iterations.push("/// Return the validated iteration count.", "pub fn as_u32(self) -> u32 { self.value } }");
+  return new Map([["provider.rs", format(lines)], ["standards.rs", inputs], ["iterations.rs", format(iterations)]]);
 }
 
 // The operation layer borrows validated provider inputs. Keep output length

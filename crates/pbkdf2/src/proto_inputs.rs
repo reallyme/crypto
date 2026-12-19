@@ -13,22 +13,8 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// Owns password and salt while borrowing the unchanged native leaf request.
-/// This domain includes interoperability vectors below the modern facade floor.
-pub struct StandardsDeriveInputs {
-    prf: Pbkdf2Prf,
-    password: Pbkdf2Password,
-    salt: Pbkdf2Salt,
-    iterations: Pbkdf2Iterations,
-    output_len: usize,
-}
-impl Zeroize for StandardsDeriveInputs {
-    fn zeroize(&mut self) {
-        self.password.zeroize();
-        self.salt.zeroize();
-    }
-}
-impl ZeroizeOnDrop for StandardsDeriveInputs {}
+include!("gen/standards.rs");
+
 impl TryFrom<&CryptoPbkdf2StandardsDeriveRequest> for StandardsDeriveInputs {
     type Error = CryptoError;
     fn try_from(request: &CryptoPbkdf2StandardsDeriveRequest) -> Result<Self, Self::Error> {
@@ -50,35 +36,6 @@ impl TryFrom<&CryptoPbkdf2StandardsDeriveRequest> for StandardsDeriveInputs {
             salt,
             iterations,
             output_len,
-        })
-    }
-}
-impl StandardsDeriveInputs {
-    /// Borrows the original leaf request without normalizing either input.
-    pub fn as_request(&self) -> Pbkdf2Request<'_> {
-        Pbkdf2Request {
-            prf: self.prf,
-            password: &self.password,
-            salt: &self.salt,
-            iterations: self.iterations,
-            output_len: self.output_len,
-        }
-    }
-    /// Invoke the existing bounded leaf, retaining its combined-work limit.
-    pub fn derive(&self) -> Result<Pbkdf2Output, CryptoError> {
-        crate::derive_key(&self.as_request())
-    }
-    /// Derive directly through the existing leaf and copy into a clearing result.
-    pub fn derive_result(&self) -> Result<CryptoKdfDeriveKeyResult, CryptoError> {
-        let output = self.derive()?;
-        Ok(CryptoKdfDeriveKeyResult {
-            algorithm: MessageField::some(CryptoAlgorithmIdentifier {
-                algorithm: Some(Algorithm::Kdf(match self.prf {
-                    Pbkdf2Prf::HmacSha256 => KdfAlgorithm::KDF_ALGORITHM_PBKDF2_HMAC_SHA256.into(),
-                    Pbkdf2Prf::HmacSha512 => KdfAlgorithm::KDF_ALGORITHM_PBKDF2_HMAC_SHA512.into(),
-                })),
-            }),
-            derived_key: output.into_zeroizing().into(),
         })
     }
 }

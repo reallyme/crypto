@@ -40,7 +40,24 @@ export function hkdfMaterial(document) {
     "if !self.live { return Err(CryptoError::PRIMITIVE_INVALID_KEY); } Ok(()) }",
     "pub(crate) fn from_array(bytes: [u8; HKDF_SHA384_PRK_LENGTH]) -> Self { Self {bytes, live: true} }",
     "pub(crate) fn as_mut_bytes(&mut self) -> &mut [u8; HKDF_SHA384_PRK_LENGTH] { &mut self.bytes } }");
-  return new Map([["material.rs", format(lines)], ["input_owners.rs", inputs]]);
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  const request = message(files, "CryptoHkdfNativeDeriveRequest", "inputs:CryptoHkdfDeriveInputs output_length:UINT32");
+  const result = message(files, "CryptoHkdfNativeDeriveResult", "suite:CryptoHkdfSuiteIdentifier derived_key:BYTES");
+  const owner = request[0].name;
+  const native = format([...header,
+    "/// Protected inputs bound to a fixed output width. The native leaf enforces suite limits.",
+    "#[derive(Zeroize, ZeroizeOnDrop)] pub struct HkdfNativeDeriveInputs<const N: usize> {",
+    owner + ": HkdfDeriveInputs, }", "impl<const N: usize> HkdfNativeDeriveInputs<N> {",
+    "/// Preserve optional salt presence without copying the material.",
+    "pub fn as_request(&self) -> DeriveRequest<'_> { self." + owner + ".as_request() }",
+    "/// Derive directly into the native clearing owner.",
+    "pub fn derive(&self) -> Result<HkdfOutput<N>, CryptoError> { crate::derive::<N>(&self.as_request()) }",
+    "/// Allocate transport storage only after native admission and derivation succeed.",
+    "pub fn derive_result(&self) -> Result<CryptoHkdfNativeDeriveResult, CryptoError> {",
+    "let derived = self.derive()?; Ok(CryptoHkdfNativeDeriveResult {",
+    result[0].name + ": MessageField::some(CryptoHkdfSuiteIdentifier::from(self.as_request().suite)),",
+    result[1].name + ": crypto_proto::SecretBytes::try_from_slice(derived.as_bytes())?, }) } }"]);
+  return new Map([["material.rs", format(lines)], ["input_owners.rs", inputs], ["native_inputs.rs", native]]);
 }
 
 // Only public selectors can opt out of wiping. Every other stored field

@@ -17,38 +17,7 @@ include!("gen/pbkdf2_prf.rs");
 
 include!("gen/inputs.rs");
 
-/// PBKDF2 iteration count.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Pbkdf2Iterations {
-    value: u32,
-}
-
-impl Pbkdf2Iterations {
-    /// Constructs the standards-level count for fixed interoperability vectors.
-    pub fn from_u32_conformance_only(value: u32, _prf: Pbkdf2Prf) -> Result<Self, CryptoError> {
-        if !(PBKDF2_STANDARD_MIN_ITERATIONS..=PBKDF2_MAX_ITERATIONS).contains(&value) {
-            return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_PARAMETER);
-        }
-        Ok(Self { value })
-    }
-
-    /// Constructs an iteration count for a new public protocol profile.
-    ///
-    /// The standards-level constructor remains available for conformance
-    /// vectors. Public facades use this constructor so a below-policy work
-    /// factor cannot be selected accidentally.
-    pub fn from_u32_modern(value: u32, _prf: Pbkdf2Prf) -> Result<Self, CryptoError> {
-        if !(PBKDF2_MODERN_MIN_ITERATIONS..=PBKDF2_MAX_ITERATIONS).contains(&value) {
-            return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_PARAMETER);
-        }
-        Ok(Self { value })
-    }
-
-    /// Returns the raw iteration count.
-    pub fn as_u32(self) -> u32 {
-        self.value
-    }
-}
+include!("gen/iterations.rs");
 
 impl core::fmt::Debug for Pbkdf2Output {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
