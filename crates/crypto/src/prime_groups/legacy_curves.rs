@@ -36,8 +36,7 @@ macro_rules! define_legacy_curve {
             super::super::domain::Domain {
                 p: &hex_literal::hex!($modulus),
                 q: &hex_literal::hex!($order),
-                a: &hex_literal::hex!($a),
-                b: &hex_literal::hex!($b),
+                coefficients: Some((&hex_literal::hex!($a), &hex_literal::hex!($b))),
                 generator: GENERATOR_BYTES,
             };
 

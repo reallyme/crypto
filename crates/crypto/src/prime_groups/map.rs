@@ -80,10 +80,12 @@ fn icart(
     if group.modulus().last().map(|byte| byte & 3) != Some(3) {
         return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
     }
-    let domain = group.domain();
+    let (a, b) = group
+        .curve_coefficients()
+        .ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     let t = Zeroizing::new(BoxedMontyForm::new(value.clone(), params));
-    let a = field::form(domain.a, params)?;
-    let b = field::form(domain.b, params)?;
+    let a = field::form(a, params)?;
+    let b = field::form(b, params)?;
     let one = BoxedMontyForm::one(params);
     let t_squared = Zeroizing::new(t.square());
     let alpha = Zeroizing::new(-&*t_squared);

@@ -57,6 +57,18 @@ fn every_domain_and_scalar_adapter_matches_native_standard_generator() -> Result
         let mut request = CryptoPrimeGroupDomainRequest::default();
         request.group = MessageField::some(identifier(group));
         let domain = contract::domain(&request)?;
+        assert_eq!(
+            usize::try_from(domain.field_length).ok(),
+            Some(domain.modulus.len())
+        );
+        assert_eq!(
+            usize::try_from(domain.scalar_length).ok(),
+            Some(domain.subgroup_order.len())
+        );
+        assert_eq!(
+            usize::try_from(domain.element_length).ok(),
+            Some(domain.standard_generator.len())
+        );
         assert_eq!(domain.modulus, group.modulus());
         assert_eq!(domain.subgroup_order, group.order());
         assert_eq!(

@@ -124,6 +124,7 @@ export function policyEnums(document, metadata) {
   function emit(folder, file, types, options) {
     const items = types.map(type => projection(document, type, options));
     const banner = [...header.slice(0, -1), "// source: " + items[0].source];
+    if (file === "prime_group") items[0].enums.push(...groupDomains(document, items[0].variants));
     if (file === "platform_key") items[0].enums.push(...platformKeyPolicy(items[0].variants, metadata));
     output.set(folder + "/" + file + ".rs", format([...banner, ...items.flatMap(item => item.enums)]));
     output.set(folder + "/convert_" + file + ".rs", format([...banner, ...items.flatMap(item => item.conversions)]));
@@ -445,4 +446,51 @@ function signingViews(read) {
     "pub fn sign(&self) -> Result<CryptoRsaPkcs1v15Sha256SignResult, CryptoError> {",
     "Ok(CryptoRsaPkcs1v15Sha256SignResult { " + signature.name + ": self.key.sign_rs256(&self.message)?.into() }) } }"];
   return [["signing_binding.rs", format(publicKey)], ["signing_inputs.rs", format(signing)]];
+}
+
+// Bind each selector to a single reviewed parameter family. Derive widths
+// from those same bytes, so a change cannot update metadata independently.
+function groupDomains(document, variants) {
+  const read = contract(document);
+  read("PrimeGroupDomainRequest", "group:PrimeGroupIdentifier");
+  read("PrimeGroupCurveCoefficients", "a b");
+  read("PrimeGroupDomainResult", "group:PrimeGroupIdentifier field_length:TYPE_UINT32 " +
+    "scalar_length:TYPE_UINT32 element_length:TYPE_UINT32 modulus subgroup_order " +
+    "standard_generator curve_coefficients:PrimeGroupCurveCoefficients");
+  const legacy = new Map([["NIST_P192", "nistp192"], ["BRAINPOOL_P192R1", "bp192"], ["BRAINPOOL_P224R1", "bp224"]]);
+  const lines = ["", "impl PrimeGroup {", "pub(super) const fn domain(self) -> Domain {", "match self {"];
+  for (const {suffix, variant} of variants) {
+    const dh = /^RFC5114_DH[0-9]+_[0-9]+$/u.test(suffix);
+    if (!dh && !/^(?:NIST_P[0-9]+|BRAINPOOL_P[0-9]+R1)$/u.test(suffix)) {
+      throw new TypeError("unreviewed prime group family");
+    }
+    if (legacy.has(suffix)) {
+      lines.push("Self::" + variant + " => super::legacy_curves::" + legacy.get(suffix) + "::DOMAIN,");
+      continue;
+    }
+    const parameter = "parameters::" + variant.toUpperCase() + "_";
+    lines.push("Self::" + variant + " => Domain {",
+      "p: " + parameter + "P,", "q: " + parameter + "Q,", "generator: " + parameter + "G,",
+      dh ? "coefficients: None," : "coefficients: Some((" + parameter + "A, " + parameter + "B)),", "},");
+  }
+  lines.push("}", "}");
+  for (const [method, field, description] of [
+    ["field_len", "p", "Canonical field width including leading padding bits."],
+    ["scalar_len", "q", "Canonical scalar width."],
+    ["element_len", "generator", "Fixed-width DH value or uncompressed SEC1 point width."],
+    ["modulus", "p", "Public prime modulus as an unsigned big-endian integer."],
+    ["order", "q", "Public prime subgroup order as an unsigned big-endian integer."],
+    ["standard_generator_encoding", "generator", "Public standard generator encoding."],
+  ]) {
+    const width = method.endsWith("_len");
+    lines.push("", "/// " + description, "#[must_use]",
+      "pub const fn " + method + "(self) -> " + (width ? "usize" : "&'static [u8]") + " {",
+      "self.domain()." + field + (width ? ".len()" : ""), "}");
+  }
+  lines.push("", "/// Public coefficients (a, b) when the group is an elliptic curve.", "#[must_use]",
+    "pub const fn curve_coefficients(self) -> Option<(&'static [u8], &'static [u8])> {",
+    "self.domain().coefficients", "}",
+    "", "/// Whether elements use uncompressed SEC1 encoding.", "#[must_use]",
+    "pub const fn is_elliptic_curve(self) -> bool { self.curve_coefficients().is_some() }", "}");
+  return lines;
 }

@@ -39,3 +39,121 @@ pub enum PrimeGroup {
     /// RFC 5114 section 2.3. 2048-bit modulus, 256-bit subgroup.
     Rfc5114Dh2048_256 = 320,
 }
+
+impl PrimeGroup {
+    pub(super) const fn domain(self) -> Domain {
+        match self {
+            Self::NistP256 => Domain {
+                p: parameters::NISTP256_P,
+                q: parameters::NISTP256_Q,
+                generator: parameters::NISTP256_G,
+                coefficients: Some((parameters::NISTP256_A, parameters::NISTP256_B)),
+            },
+            Self::NistP384 => Domain {
+                p: parameters::NISTP384_P,
+                q: parameters::NISTP384_Q,
+                generator: parameters::NISTP384_G,
+                coefficients: Some((parameters::NISTP384_A, parameters::NISTP384_B)),
+            },
+            Self::NistP521 => Domain {
+                p: parameters::NISTP521_P,
+                q: parameters::NISTP521_Q,
+                generator: parameters::NISTP521_G,
+                coefficients: Some((parameters::NISTP521_A, parameters::NISTP521_B)),
+            },
+            Self::NistP192 => super::legacy_curves::nistp192::DOMAIN,
+            Self::BrainpoolP256r1 => Domain {
+                p: parameters::BRAINPOOLP256R1_P,
+                q: parameters::BRAINPOOLP256R1_Q,
+                generator: parameters::BRAINPOOLP256R1_G,
+                coefficients: Some((parameters::BRAINPOOLP256R1_A, parameters::BRAINPOOLP256R1_B)),
+            },
+            Self::BrainpoolP320r1 => Domain {
+                p: parameters::BRAINPOOLP320R1_P,
+                q: parameters::BRAINPOOLP320R1_Q,
+                generator: parameters::BRAINPOOLP320R1_G,
+                coefficients: Some((parameters::BRAINPOOLP320R1_A, parameters::BRAINPOOLP320R1_B)),
+            },
+            Self::BrainpoolP384r1 => Domain {
+                p: parameters::BRAINPOOLP384R1_P,
+                q: parameters::BRAINPOOLP384R1_Q,
+                generator: parameters::BRAINPOOLP384R1_G,
+                coefficients: Some((parameters::BRAINPOOLP384R1_A, parameters::BRAINPOOLP384R1_B)),
+            },
+            Self::BrainpoolP512r1 => Domain {
+                p: parameters::BRAINPOOLP512R1_P,
+                q: parameters::BRAINPOOLP512R1_Q,
+                generator: parameters::BRAINPOOLP512R1_G,
+                coefficients: Some((parameters::BRAINPOOLP512R1_A, parameters::BRAINPOOLP512R1_B)),
+            },
+            Self::BrainpoolP192r1 => super::legacy_curves::bp192::DOMAIN,
+            Self::BrainpoolP224r1 => super::legacy_curves::bp224::DOMAIN,
+            Self::Rfc5114Dh1024_160 => Domain {
+                p: parameters::RFC5114DH1024_160_P,
+                q: parameters::RFC5114DH1024_160_Q,
+                generator: parameters::RFC5114DH1024_160_G,
+                coefficients: None,
+            },
+            Self::Rfc5114Dh2048_224 => Domain {
+                p: parameters::RFC5114DH2048_224_P,
+                q: parameters::RFC5114DH2048_224_Q,
+                generator: parameters::RFC5114DH2048_224_G,
+                coefficients: None,
+            },
+            Self::Rfc5114Dh2048_256 => Domain {
+                p: parameters::RFC5114DH2048_256_P,
+                q: parameters::RFC5114DH2048_256_Q,
+                generator: parameters::RFC5114DH2048_256_G,
+                coefficients: None,
+            },
+        }
+    }
+
+    /// Canonical field width including leading padding bits.
+    #[must_use]
+    pub const fn field_len(self) -> usize {
+        self.domain().p.len()
+    }
+
+    /// Canonical scalar width.
+    #[must_use]
+    pub const fn scalar_len(self) -> usize {
+        self.domain().q.len()
+    }
+
+    /// Fixed-width DH value or uncompressed SEC1 point width.
+    #[must_use]
+    pub const fn element_len(self) -> usize {
+        self.domain().generator.len()
+    }
+
+    /// Public prime modulus as an unsigned big-endian integer.
+    #[must_use]
+    pub const fn modulus(self) -> &'static [u8] {
+        self.domain().p
+    }
+
+    /// Public prime subgroup order as an unsigned big-endian integer.
+    #[must_use]
+    pub const fn order(self) -> &'static [u8] {
+        self.domain().q
+    }
+
+    /// Public standard generator encoding.
+    #[must_use]
+    pub const fn standard_generator_encoding(self) -> &'static [u8] {
+        self.domain().generator
+    }
+
+    /// Public coefficients (a, b) when the group is an elliptic curve.
+    #[must_use]
+    pub const fn curve_coefficients(self) -> Option<(&'static [u8], &'static [u8])> {
+        self.domain().coefficients
+    }
+
+    /// Whether elements use uncompressed SEC1 encoding.
+    #[must_use]
+    pub const fn is_elliptic_curve(self) -> bool {
+        self.curve_coefficients().is_some()
+    }
+}

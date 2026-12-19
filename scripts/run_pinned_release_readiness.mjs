@@ -46,7 +46,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_wasm_declarations.mjs", "4bd0177b8b7ada4a4ef1ce4870e5c43365d35d2150ea1fb4c293685c97befe53"],
   ["scripts/generate_value_adapters.mjs", "e251e0e6920e99329e7bda538d9b051fe0f93ba6ea0f59a2423b071ec68d752f"],
   ["scripts/generate_native_adapters.mjs", "712c4dc10f4d2d933f128be19ecb4488e3b347cdeed320900fc3728b1b3efab1"],
-  ["scripts/generate_policy_enums.mjs", "2beffed9172cff6196a865a73fb4f23f79b6e2246f8c17519d18264c27787586"],
+  ["scripts/generate_policy_enums.mjs", "5a3cb6402fc22530f2e6f210fc4650fd3ef18d7d50d524e78a3fd5d8f757525a"],
   ["scripts/generate_jni_bindings.mjs", "df6c0636e4eb585a3d481ba798c6fba9b0610fad1cc99ede1bff192b7123fd9a"],
   ["scripts/generate_kotlin_facade.mjs", "e06e734fe83283321eb2099db9f2287648f3e706ab3515fcc1d08b7bf33bb14f"],
   ["scripts/generate_random_views.mjs", "9e4c1fa50991f4d78ba4dac1f786e43122321963ca826b18208491a5d9667372"],

@@ -114,13 +114,16 @@ test("policy projections preserve sparse wire IDs and reject ambiguity", () => {
   }
 });
 
-test("curve and group identifiers cannot silently acquire a second selector", () => {
-  for (const name of ["CryptoEcdsaCurveIdentifier", "CryptoPrimeGroupIdentifier"]) {
+test("curve and group metadata reject unreviewed fields", () => {
+  for (const [name, failure] of [
+    ["CryptoEcdsaCurveIdentifier", /invalid identity message/u], ["CryptoPrimeGroupIdentifier", /invalid identity message/u],
+    ["CryptoPrimeGroupDomainResult", /changed dispatch message/u], ["CryptoPrimeGroupCurveCoefficients", /changed dispatch message/u],
+  ]) {
     const changed = structuredClone(document);
     const schema = changed.file.find(f => f.name === "reallyme/crypto/v1/crypto.proto");
     const fields = schema.messageType.find(type => type.name === name).field;
-    fields.push({...fields[0], number: 2, name: "other"});
-    assert.throws(() => policyEnums(changed, metadata), /invalid identity message/u);
+    fields.push({...fields[0], number: fields.length + 1, name: "other"});
+    assert.throws(() => policyEnums(changed, metadata), failure);
   }
 });
 
