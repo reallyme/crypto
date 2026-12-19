@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "68967d0b50e57037d2e6cff23bf341e35673c76bb5a8048528a5fb13e3ae497a";
+  "45e84301caf634342c2229408b808c905ef54037a58ca61bea45d5430ce5b5cc";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -28,7 +28,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["packages/ts/scripts/protoc-gen-crypto-views.mjs", "bce454e5013b0271c6985a901f83c6a31ac684ed94362b143eff22a60b19c1ab"],
   ["scripts/generate_aead_views.mjs", "c8e177df43029da8c77a2c8d81c733f04621efff496f0b097feade02264a4592"],
   ["scripts/generate_rust_views.mjs", "352db934ddebbf0784faed168f003a49087f9fcf79bc12a7a15a808be515e54a"],
-  ["scripts/generate_error_contract.mjs", "1b567510733596495e7762bddd4059a2e132f2e8c1171f12381d5c13a3918755"],
+  ["scripts/generate_error_contract.mjs", "d50df9d76d1fada2c8b552709e874fc9c90aa0532b1162d54449bf327169c02b"],
   ["scripts/generate_contract_constants.mjs", "78aa1a26c3f47dd099c8f23b5850280f9a42c16fc7ab1e7c9ac828c1921775ed"],
   ["scripts/generate_hpke_constants.mjs", "4f49b5d7a4f3009a9a66f7c6c796b43636383b5f1e45aaa9f711bc3a54232aee"],
   ["scripts/generate_argon_views.mjs", "073a36a6d5535afbe318e3ba66b82128d8b9df29f72d1911f3186367f960df3a"],

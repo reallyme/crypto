@@ -43,6 +43,24 @@ pub struct CryptoWireError {
 pub use crate::error_types::CryptoError as CryptoWireErrorValidationError;
 
 impl CryptoWireError {
+    /// Canonical failure for rejected protobuf envelopes, including oversized inputs.
+    pub const fn malformed_protobuf() -> Self {
+        Self {
+            branch: CryptoWireErrorBranch::Primitive,
+            reason_code: CryptoError::PRIMITIVE_MALFORMED_PROTOBUF.code(),
+        }
+    }
+
+    /// Decode using the error envelope budget before checking branch ownership.
+    pub fn decode(bytes: &[u8]) -> Result<Self, Self> {
+        let error = super::codec::decode_protobuf_with_limit::<ProtoCryptoError>(
+            bytes,
+            limits::CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT,
+        )
+        .map_err(|_| Self::malformed_protobuf())?;
+        Self::try_from(&error)
+    }
+
     /// Constructs a public wire error after validating branch/reason pairing.
     pub fn try_new(
         branch: CryptoWireErrorBranch,

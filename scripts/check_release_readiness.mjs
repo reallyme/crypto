@@ -2126,7 +2126,8 @@ assertContains(
 assertContains("crates/proto/src/operation_response_wire.rs", "decode_operation_response");
 assertContains("crates/proto/src/operation_response_wire.rs", "let response = decode_response_message(bytes)?;");
 assertContains("crates/proto/src/wire/codec.rs", "with_max_message_size(max_bytes)");
-assertContains("crates/proto/src/wire/error.rs", "CryptoError::PRIMITIVE_MALFORMED_PROTOBUF");
+assertContains("crates/proto/src/generated/wire_error.rs", "CryptoError::PRIMITIVE_MALFORMED_PROTOBUF");
+assertContains("crates/proto/src/generated/wire_error.rs", "limits::CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT");
 assertContains("crates/proto/src/operation_request_wire.rs", "CryptoError::PRIMITIVE_MALFORMED_JSON");
 assertContains(
   "crates/proto/src/wire/codec.rs",

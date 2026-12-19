@@ -231,7 +231,9 @@ export function renderErrorContract(contract) {
 
 // Derive the oneof arms and their numeric ownership checks together. A
 // newer peer can send an unknown number inside its branch's allocated band.
-export function renderWireError({branches}) {
+export function renderWireError({branches, reasons}) {
+  const malformed = reasons.find(reason => reason.suffix === "PRIMITIVE_MALFORMED_PROTOBUF");
+  if (malformed?.branch?.name !== "primitive") fail("descriptor-malformed-reason");
   const ranges = [], encode = [], decode = [];
   for (const {rust, prefix} of branches) {
     const arm = "CryptoErrorBranch::" + rust;
@@ -278,6 +280,24 @@ pub struct CryptoWireError {
 pub use crate::error_types::CryptoError as CryptoWireErrorValidationError;
 
 impl CryptoWireError {
+    /// Canonical failure for rejected protobuf envelopes, including oversized inputs.
+    pub const fn malformed_protobuf() -> Self {
+        Self {
+            branch: CryptoWireErrorBranch::${malformed.branch.rust},
+            reason_code: CryptoError::${malformed.suffix}.code(),
+        }
+    }
+
+    /// Decode using the error envelope budget before checking branch ownership.
+    pub fn decode(bytes: &[u8]) -> Result<Self, Self> {
+        let error = super::codec::decode_protobuf_with_limit::<ProtoCryptoError>(
+            bytes,
+            limits::CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT,
+        )
+        .map_err(|_| Self::malformed_protobuf())?;
+        Self::try_from(&error)
+    }
+
     /// Constructs a public wire error after validating branch/reason pairing.
     pub fn try_new(
         branch: CryptoWireErrorBranch,

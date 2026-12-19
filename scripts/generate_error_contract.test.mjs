@@ -73,7 +73,12 @@ test("wire ownership and both conversion directions follow the same oneof", () =
   });
   file.messageType.push({ name: "CryptoTransportError", field: structuredClone(file.messageType[1].field) });
   file.enumType[0].value.push({ name: "CRYPTO_ERROR_REASON_TRANSPORT_UNAVAILABLE", number: 401 });
+  assert.throws(() => renderWireError(parse(document)), error =>
+    error instanceof ErrorContractGenerationError && error.code === "descriptor-malformed-reason");
+  file.enumType[0].value.push({ name: "CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_PROTOBUF", number: 130 });
   const output = renderWireError(parse(document));
+  assert.match(output, /branch: CryptoWireErrorBranch::Primitive,\s+reason_code: CryptoError::PRIMITIVE_MALFORMED_PROTOBUF.code/u);
+  assert.ok(output.includes("limits::CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT"));
   assert.ok(output.includes("CryptoWireErrorBranch::Transport => (limits::TRANSPORT_REASON_CODE_MIN..=limits::TRANSPORT_REASON_CODE_MAX).contains(&code)"));
   assert.ok(output.includes("CryptoWireErrorBranch::Transport => CryptoErrorBranch::Transport(Box::new(v1::CryptoTransportError { reason }))"));
   assert.ok(output.includes("Some(CryptoErrorBranch::Transport(error)) => (CryptoWireErrorBranch::Transport, error.reason)"));
