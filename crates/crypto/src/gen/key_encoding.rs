@@ -68,13 +68,13 @@ pub fn decode_x25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationE
 #[cfg(feature = "secp256k1")]
 /// Validate and encode a secp256k1 public key in canonical form.
 pub fn encode_secp256k1_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    convert_public_key(|| crypto_secp256k1::encode_public_key(public_key))
+    convert_public_key(|| crypto_secp256k1::encode_secp256k1_public_key(public_key))
 }
 
 #[cfg(feature = "secp256k1")]
 /// Validate and decode a secp256k1 public key in canonical form.
 pub fn decode_secp256k1_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    convert_public_key(|| crypto_secp256k1::decode_public_key(public_key))
+    convert_public_key(|| crypto_secp256k1::decode_secp256k1_public_key(public_key))
 }
 
 #[cfg(feature = "secp256k1")]
@@ -94,7 +94,7 @@ pub fn decode_bip340_schnorr_public_key(public_key: &[u8]) -> Result<Vec<u8>, Op
 pub fn decompress_secp256k1_public_key(
     public_key: &[u8],
 ) -> Result<(Vec<u8>, Vec<u8>), OperationError> {
-    convert_public_key(|| crypto_secp256k1::decompress_public_key(public_key))
+    convert_public_key(|| crypto_secp256k1::decompress_secp256k1_public_key(public_key))
 }
 
 #[cfg(feature = "ml-dsa-44")]

@@ -7,7 +7,7 @@
 
 use crypto_core::CryptoError;
 use crypto_secp256k1::{
-    decompress_public_key, derive_secp256k1_shared_secret,
+    decompress_secp256k1_public_key, derive_secp256k1_shared_secret,
     generate_secp256k1_keypair_from_secret_key, sign_secp256k1, verify_secp256k1,
 };
 use zeroize::Zeroizing;
@@ -21,7 +21,7 @@ fn verify_decompress_and_ecdh_reject_compact_point_aliases() -> Result<(), Crypt
             .last_mut()
             .ok_or(CryptoError::PRIMITIVE_INVALID_KEY)? = scalar;
         let (compressed, _owned_secret) = generate_secp256k1_keypair_from_secret_key(&secret)?;
-        let (x, y) = decompress_public_key(&compressed)?;
+        let (x, y) = decompress_secp256k1_public_key(&compressed)?;
         let mut uncompressed = vec![0x04];
         uncompressed.extend_from_slice(&x);
         uncompressed.extend_from_slice(&y);
@@ -44,7 +44,7 @@ fn verify_decompress_and_ecdh_reject_compact_point_aliases() -> Result<(), Crypt
                 Err(CryptoError::PRIMITIVE_INVALID_KEY),
             );
             assert_eq!(
-                decompress_public_key(&invalid),
+                decompress_secp256k1_public_key(&invalid),
                 Err(CryptoError::PRIMITIVE_INVALID_KEY),
             );
             assert_eq!(

@@ -279,6 +279,6 @@ export function compactOperations(document, metadata, provider) {
     "output.extend_from_slice(&signature); Ok(output) }");
   const verify = signature.verify.inputs.map(() => "&[u8]");
   return new Map([["sign.rs", format(lines)], ["verify.rs", format([...header,
-    "type VerificationResult = Result<(), CryptoError>;",
-    "const _: fn(" + verify.join(", ") + ") -> VerificationResult = self::verify_" + provider + ";"])]]);
+    "type VerifyFn = fn(" + verify.join(", ") + ") -> Result<(), CryptoError>;",
+    "const _: VerifyFn = self::verify_" + provider + ";"])]]);
 }

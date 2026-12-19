@@ -252,7 +252,8 @@ export function keyEncodingBindings(document) {
   for (const key of ["ED25519", "X25519", "SECP256K1"]) {
     const id = key.toLowerCase();
     for (const action of ["encode", "decode"]) {
-      bind(key, action + "_" + id + "_public_key", "crypto_" + id + "::" + action + "_public_key",
+      const name = action + "_" + id + "_public_key";
+      bind(key, name, "crypto_" + id + "::" + (key === "SECP256K1" ? name : action + "_public_key"),
         "Validate and " + action + " a " + id + " public key in canonical form.");
     }
   }
@@ -260,7 +261,7 @@ export function keyEncodingBindings(document) {
     const name = action + "_bip340_schnorr_public_key";
     bind("SECP256K1", name, "crypto_secp256k1::" + name, "Validate and " + action + " a BIP-340 x-only key.");
   }
-  bind("SECP256K1", "decompress_secp256k1_public_key", "crypto_secp256k1::decompress_public_key",
+  bind("SECP256K1", "decompress_secp256k1_public_key", "crypto_secp256k1::decompress_secp256k1_public_key",
     "Return the validated secp256k1 point's affine coordinates.", "(" + affine.outputs.map(() => "Vec<u8>").join(", ") + ")");
   const lattice = [...keys.keys()].filter(key => /^ML_(KEM|DSA)_/u.test(key));
   if (lattice.length !== 6) throw new TypeError("unreviewed lattice key format");

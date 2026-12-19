@@ -15,8 +15,8 @@ pub use crypto_secp256k1::{
 
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub use crypto_secp256k1::{
-    decode_bip340_schnorr_public_key, decode_public_key, decompress_public_key,
-    encode_bip340_schnorr_public_key, encode_public_key,
+    decode_bip340_schnorr_public_key, decode_secp256k1_public_key, decompress_secp256k1_public_key,
+    encode_bip340_schnorr_public_key, encode_secp256k1_public_key,
 };
 
 include!("gen/secp256k1_facade.rs");

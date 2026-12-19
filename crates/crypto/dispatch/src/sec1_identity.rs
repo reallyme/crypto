@@ -54,7 +54,7 @@ pub(crate) fn validate_compressed_public_key(
         Algorithm::Secp256k1 => {
             #[cfg(all(feature = "secp256k1", any(feature = "native", feature = "wasm")))]
             {
-                crypto_secp256k1::decompress_public_key(public_key)
+                crypto_secp256k1::decompress_secp256k1_public_key(public_key)
                     .map(|_| ())
                     .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)
             }

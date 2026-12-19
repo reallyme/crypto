@@ -27,7 +27,8 @@ const ED25519_SEED: [u8; 32] = [0x42; 32];
 
 #[test]
 fn operation_response_exposes_every_raw_signature_result_branch() {
-    let (public_key, _) = crypto_ed25519::generate_ed25519_keypair_from_seed(&ED25519_SEED);
+    let (public_key, _) = crypto_ed25519::generate_ed25519_keypair_from_seed(&ED25519_SEED)
+        .expect("test seed derives an Ed25519 keypair");
     let signature =
         crypto_ed25519::sign_ed25519(&ED25519_SEED, MESSAGE).expect("test vector signs");
 
@@ -95,7 +96,8 @@ fn operation_response_exposes_every_raw_signature_result_branch() {
 
 #[test]
 fn operation_response_preserves_seed_only_signature_rejection() {
-    let (public_key, _) = crypto_ed25519::generate_ed25519_keypair_from_seed(&ED25519_SEED);
+    let (public_key, _) = crypto_ed25519::generate_ed25519_keypair_from_seed(&ED25519_SEED)
+        .expect("test seed derives an Ed25519 keypair");
     let mut expanded = ED25519_SEED.to_vec();
     expanded.extend_from_slice(&public_key);
     assert_error_reason(

@@ -8,7 +8,7 @@ use codec_base64url::base64url_to_bytes;
 #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
 use crypto_p256::decompress_public_key as decompress_p256_public_key;
 #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
-use crypto_secp256k1::decompress_public_key as decompress_secp256k1_public_key;
+use crypto_secp256k1::decompress_secp256k1_public_key;
 use zeroize::Zeroizing;
 
 use super::{AkpJwk, EcJwk, OkpJwk};

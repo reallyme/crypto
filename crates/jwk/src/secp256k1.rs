@@ -18,7 +18,7 @@ use crate::canonicalize_jwk::canonicalize_jwk;
 use codec_base64url::bytes_to_base64url;
 
 #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
-use crypto_secp256k1::decompress_public_key;
+use crypto_secp256k1::decompress_secp256k1_public_key;
 
 fn coordinates(compressed_sec1: &[u8]) -> Result<(String, String), JwtError> {
     // Length alone also admits the backend's compact (0x05) extension, which
@@ -36,8 +36,8 @@ fn coordinates(compressed_sec1: &[u8]) -> Result<(String, String), JwtError> {
 
     #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
     {
-        let (x, y) =
-            decompress_public_key(compressed_sec1).map_err(crate::error::public_key_error)?;
+        let (x, y) = decompress_secp256k1_public_key(compressed_sec1)
+            .map_err(crate::error::public_key_error)?;
 
         let x = zeroize::Zeroizing::new(x);
         let y = zeroize::Zeroizing::new(y);

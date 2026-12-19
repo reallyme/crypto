@@ -222,7 +222,11 @@ fn primitive_public_key(algorithm: Algorithm, secret_key: &[u8]) -> Option<Vec<u
     match algorithm {
         Algorithm::Ed25519 => {
             let seed = <&[u8; 32]>::try_from(secret_key).expect("Ed25519 seed length");
-            Some(crypto_ed25519::generate_ed25519_keypair_from_seed(seed).0)
+            Some(
+                crypto_ed25519::generate_ed25519_keypair_from_seed(seed)
+                    .expect("test seed derives an Ed25519 keypair")
+                    .0,
+            )
         }
         Algorithm::P256 => {
             let secret = <&[u8; 32]>::try_from(secret_key).expect("P-256 scalar length");

@@ -160,7 +160,7 @@ fn all_generated_key_agreement_identities_have_exact_feature_behavior() -> Resul
             #[cfg(feature = "x25519")]
             if native == crypto_core::Algorithm::X25519 {
                 let seed = <&[u8; 32]>::try_from(generated.secret_key.as_slice()).unwrap();
-                let (public, secret) = crypto_x25519::generate_x25519_keypair_from_seed(seed);
+                let (public, secret) = crypto_x25519::generate_x25519_keypair_from_seed(seed)?;
                 assert_eq!(generated.public_key, public);
                 assert_eq!(generated.secret_key.as_slice(), secret.as_slice());
             }

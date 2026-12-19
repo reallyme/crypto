@@ -107,7 +107,8 @@ const BIP340_SIGNATURE: [u8; 64] = [
 #[test]
 fn ed25519_operation_matches_primitive_and_rejects_expanded_keys() {
     let seed = [0x42; 32];
-    let primitive_keypair = crypto_ed25519::generate_ed25519_keypair_from_seed(&seed);
+    let primitive_keypair = crypto_ed25519::generate_ed25519_keypair_from_seed(&seed)
+        .expect("test seed derives an Ed25519 keypair");
     let operation_keypair =
         reallyme_crypto::operations::signature::derive_key_pair(Algorithm::Ed25519, &seed)
             .expect("operation derives Ed25519 keypair");

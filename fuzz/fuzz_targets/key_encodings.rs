@@ -72,8 +72,8 @@ fuzz_target!(|data: &[u8]| {
     let _ = secp256k1::secp256k1_ecdsa_jose_signature_to_der(data);
 
     // secp256k1 exposes compressed SEC1 and x-only BIP-340 decoding.
-    let _ = secp256k1::decode_public_key(data);
-    let _ = secp256k1::decompress_public_key(data);
+    let _ = secp256k1::decode_secp256k1_public_key(data);
+    let _ = secp256k1::decompress_secp256k1_public_key(data);
     let _ = secp256k1::decode_bip340_schnorr_public_key(data);
 
     if let Some(public_key) = p384_public_key() {
