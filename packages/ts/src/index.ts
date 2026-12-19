@@ -14,7 +14,7 @@ export { ReallyMeArgon2id } from "./gen/argon2id.js";
 export { ReallyMeBip340Schnorr } from "./gen/bip340Schnorr.js";
 export { HPKE_AEAD_TAG_LENGTH, HPKE_INFO_MAX_LENGTH, HPKE_P256_PRIVATE_KEY_LENGTH, HPKE_P256_PUBLIC_KEY_LENGTH, HPKE_X25519_PRIVATE_KEY_LENGTH, HPKE_X25519_PUBLIC_KEY_LENGTH, ReallyMeHpke, } from "./hpke.js";
 export type { ReallyMeHpkeSealedMessage as ReallyMeHpkeProviderSealedMessage } from "./hpke.js";
-export { ReallyMeJwk } from "./jwk.js";
+export { ReallyMeJwk } from "./gen/jwkOperations.js";
 export type {
   ReallyMeAkpJwk, ReallyMeEcJwk, ReallyMeJwk as ReallyMeJsonWebKey, ReallyMeJwkAlgorithm, ReallyMeOkpJwk,
 } from "./gen/jwk-contract.js";

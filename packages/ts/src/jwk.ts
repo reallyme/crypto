@@ -4,7 +4,7 @@
 
 import { fromJson, toJsonString } from "@bufbuild/protobuf";
 import { PublicJwkJsonFieldsSchema } from "./proto/generated/reallyme/crypto/v1/crypto_pb.js";
-import { MAX_JWK_MEMBER_COUNT, MAX_JWKS_KEYS, privateJwkMemberNames, findJwkSpec, type JwkSpec, type ReallyMeJwkAlgorithm, jwkNames, makeAkpJwk, makeEcJwk, makeJwks, makeOkpJwk } from "./gen/jwk-contract.js";
+import { MAX_JWK_MEMBER_COUNT, privateJwkMemberNames, findJwkSpec, type JwkSpec, type ReallyMeJwk, type ReallyMeJwkAlgorithm, jwkNames, makeAkpJwk, makeEcJwk, makeOkpJwk } from "./gen/jwk-contract.js";
 import { p256 } from "@noble/curves/nist.js";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import {
@@ -15,11 +15,8 @@ import {
 } from "@reallyme/codec";
 import { ReallyMeCryptoError } from "./errors.js";
 import { validateEd25519PublicKeyIdentity } from "./ed25519.js";
-import type { ReallyMeJwkKey, ReallyMeJwks, ReallyMeJwksKeySet } from "./gen/sdk-models.js";
+import type { ReallyMeJwkKey } from "./gen/sdk-models.js";
 import { ensureBytes } from "./validateBytes.js";
-import { checkedList } from "./validateList.js";
-
-export type ReallyMeJwk = import("./gen/jwk-contract.js").ReallyMeJwk;
 
 const withJwkBoundaryErrors = <T>(operation: () => T): T => {
   try {
@@ -194,13 +191,8 @@ const codecBase64urlDecodeCanonical = (encoded: string, spec: JwkSpec): Uint8Arr
   return bytes;
 };
 
-// Both JSON and protobuf key sets enforce the bound before curve validation.
-export function projectJwkKeys<T, U>(keys: readonly T[], project: (key: T) => U): U[] {
-  return checkedList(keys, project, MAX_JWKS_KEYS);
-}
-
-export const canonicalJwkKey = (jwk: ReallyMeJwk): Readonly<{ key: ReallyMeJwkKey; jcs: string }> => {
-  const key = ReallyMeJwk.fromJwk(jwk);
+const canonicalJwkKey = (jwk: ReallyMeJwk): Readonly<{ key: ReallyMeJwkKey; jcs: string }> => {
+  const key = jwkProvider.fromJwk(jwk);
   try {
     const fields = fromJson(PublicJwkJsonFieldsSchema, { ...key.jwk });
     return { key, jcs: canonicalizeJsonText(toJsonString(PublicJwkJsonFieldsSchema, fields)) };
@@ -225,7 +217,10 @@ const isCanonicalX25519Identity = (publicKey: Uint8Array): boolean => {
     || lowByte < 0xed;
 };
 
-export const ReallyMeJwk = {
+export const jwkProvider = Object.freeze({
+  canonicalJwkKey,
+  withJwkBoundaryErrors,
+
   toJwk(algorithm: ReallyMeJwkAlgorithm, publicKey: Uint8Array): ReallyMeJwk {
     const spec = jwkSpec(algorithm);
     ensureBytes(publicKey, spec.publicKeyLength);
@@ -277,7 +272,7 @@ export const ReallyMeJwk = {
         const y = codecBase64urlDecodeCanonical(readString(value, jwkNames.y), spec);
         const publicKey = compressEc(ecAlgorithm, x, y);
         ensureBytes(publicKey, spec.publicKeyLength);
-        const jwk = ReallyMeJwk.toJwk(ecAlgorithm, publicKey);
+        const jwk = jwkProvider.toJwk(ecAlgorithm, publicKey);
         return { algorithm: ecAlgorithm, publicKey, jwk };
       }
 
@@ -291,7 +286,7 @@ export const ReallyMeJwk = {
         }
         const publicKey = codecBase64urlDecodeCanonical(readString(value, jwkNames.x), spec);
         ensureBytes(publicKey, spec.publicKeyLength);
-        const jwk = ReallyMeJwk.toJwk(crv, publicKey);
+        const jwk = jwkProvider.toJwk(crv, publicKey);
         return { algorithm: crv, publicKey, jwk };
       }
 
@@ -299,38 +294,8 @@ export const ReallyMeJwk = {
       optionalStringMatches(value, jwkNames.usage, spec.use);
       const publicKey = codecBase64urlDecodeCanonical(readString(value, jwkNames.publicKey), spec);
       ensureBytes(publicKey, spec.publicKeyLength);
-      const jwk = ReallyMeJwk.toJwk(spec.name, publicKey);
+      const jwk = jwkProvider.toJwk(spec.name, publicKey);
       return { algorithm: spec.name, publicKey, jwk };
     });
   },
-
-  toJwks(keys: ReadonlyArray<ReallyMeJwk>): ReallyMeJwks {
-    return withJwkBoundaryErrors(() =>
-      makeJwks(projectJwkKeys(keys, (key) => ReallyMeJwk.fromJwk(key).jwk)),
-    );
-  },
-
-  fromJwks(value: unknown): ReallyMeJwksKeySet {
-    return withJwkBoundaryErrors(() => {
-      // RFC 7517 permits additional set-level members. They do not alter the
-      // public-key identities extracted from the required keys array.
-      if (typeof value !== "object" || value === null) {
-        throw new ReallyMeCryptoError("invalid-input");
-      }
-      const descriptor = Object.getOwnPropertyDescriptor(value, jwkNames.keys);
-      const keys: unknown = descriptor !== undefined && Object.hasOwn(descriptor, "value")
-        ? descriptor.value
-        : undefined;
-      if (!Array.isArray(keys)) throw new ReallyMeCryptoError("invalid-input");
-      return { keys: projectJwkKeys(keys, (key: unknown) => ReallyMeJwk.fromJwk(key)) };
-    });
-  },
-
-  publicKeyBytes(jwk: ReallyMeJwk): Uint8Array {
-    return ReallyMeJwk.fromJwk(jwk).publicKey;
-  },
-
-  toJcs(jwk: ReallyMeJwk): string {
-    return canonicalJwkKey(jwk).jcs;
-  },
-} as const;
+});

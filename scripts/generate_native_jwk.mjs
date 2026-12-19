@@ -23,6 +23,62 @@ export function nativeJwkOperations(document, notice, entries) {
   const allowed = members.map(([key]) =>
     "    if fields.has" + key[0].toUpperCase() + key.slice(1) +
     " && !allowed.contains(JwkNames." + key + ") { throw ReallyMeCryptoError.invalidInput }").join("\n");
+  const typescript = notice + `import { ReallyMeCryptoError } from "../errors.js";
+import { jwkProvider } from "../jwk.js";
+import { checkedList } from "../validateList.js";
+import { jwkNames, makeJwks, MAX_JWKS_KEYS, type ReallyMeJwkAlgorithm } from "./jwk-contract.js";
+import type { ReallyMeJwkKey, ReallyMeJwks, ReallyMeJwksKeySet } from "./sdk-models.js";
+
+export type ReallyMeJwk = import("./jwk-contract.js").ReallyMeJwk;
+export const { withJwkBoundaryErrors } = jwkProvider;
+
+// RFC 7517 permits extra set members. Only an own data property can supply keys.
+export function projectJwkSet<T, U>(value: { readonly ${keys}: readonly T[] }, project: (key: T) => U): U[];
+export function projectJwkSet<U>(value: unknown, project: (key: unknown) => U): U[];
+export function projectJwkSet<T, U>(value: unknown, project: (key: T) => U): U[] {
+  if (typeof value !== "object" || value === null) throw new ReallyMeCryptoError("invalid-input");
+  const descriptor: TypedPropertyDescriptor<readonly T[]> | undefined =
+    Object.getOwnPropertyDescriptor(value, jwkNames.${keys});
+  if (!descriptor || !Object.hasOwn(descriptor, "value") || descriptor.value === undefined) {
+    throw new ReallyMeCryptoError("invalid-input");
+  }
+  return projectJwkKeys(descriptor.value, project);
+}
+
+function projectJwkKeys<T, U>(keys: readonly T[], project: (key: T) => U): U[] {
+  return checkedList(keys, project, MAX_JWKS_KEYS);
+}
+
+export const ReallyMeJwk = Object.freeze({
+  toJwk(${args("Uint8Array")}): ReallyMeJwk {
+    return withJwkBoundaryErrors(() => jwkProvider.toJwk(${names.join(", ")}));
+  },
+
+  fromJwk(value: unknown): ReallyMeJwkKey {
+    return jwkProvider.fromJwk(value);
+  },
+
+  toJwks(keys: ReadonlyArray<ReallyMeJwk>): ReallyMeJwks {
+    return withJwkBoundaryErrors(() =>
+      makeJwks(projectJwkKeys(keys, (key) => ReallyMeJwk.fromJwk(key).jwk)),
+    );
+  },
+
+  fromJwks(value: unknown): ReallyMeJwksKeySet {
+    return withJwkBoundaryErrors(() => ({
+      ${keys}: projectJwkSet(value, (key: unknown) => ReallyMeJwk.fromJwk(key)),
+    }));
+  },
+
+  publicKeyBytes(jwk: ReallyMeJwk): Uint8Array {
+    return ReallyMeJwk.fromJwk(jwk).publicKey;
+  },
+
+  toJcs(jwk: ReallyMeJwk): string {
+    return jwkProvider.canonicalJwkKey(jwk).jcs;
+  },
+});
+`;
   const swift = notice + `import Foundation
 import ReallyMeCryptoProto
 import SwiftProtobuf
@@ -103,6 +159,7 @@ public object ReallyMeJwk {
 }
 `;
   return [
+    ["packages/ts/src/jwkOperations.ts", typescript],
     ["packages/swift/Sources/ReallyMeCrypto/JwkOperations.swift", swift],
     ["packages/kotlin/src/main/kotlin/me/really/crypto/JwkOperations.kt", kotlin],
   ];

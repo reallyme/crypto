@@ -8,20 +8,28 @@
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { ReallyMeCryptoError } from "../errors.js";
 import { ensureByteArrayAtMost, MAX_CRYPTO_INPUT_LENGTH } from "../validateBytes.js";
-import { projectJwkKeys } from "../jwk.js";
-import { jsonWebKeyFromProto, jsonWebKeyToProto, withJwkProtoBoundaryErrors } from "../protoJwk.js";
+import { projectJwkSet, withJwkBoundaryErrors } from "./jwkOperations.js";
+import { jwkWire } from "../protoJwk.js";
 import type { ReallyMeJwkKey, ReallyMeJwksKeySet } from "./sdk-models.js";
-import { type JsonWebKeySet, JsonWebKeySchema, JsonWebKeySetSchema } from "../proto/generated/reallyme/crypto/v1/crypto_pb.js";
+import { type JsonWebKey, type JsonWebKeySet, JsonWebKeySchema, JsonWebKeySetSchema } from "../proto/generated/reallyme/crypto/v1/crypto_pb.js";
+
+export function jsonWebKeyToProto(key: ReallyMeJwkKey): JsonWebKey {
+  return withJwkBoundaryErrors(() => jwkWire.encode(key));
+}
+
+export function jsonWebKeyFromProto(value: JsonWebKey): ReallyMeJwkKey {
+  return withJwkBoundaryErrors(() => jwkWire.decode(value));
+}
 
 export function jsonWebKeySetToProto(keySet: ReallyMeJwksKeySet): JsonWebKeySet {
-  return withJwkProtoBoundaryErrors(() => create(JsonWebKeySetSchema, {
-    keys: projectJwkKeys(keySet.keys, jsonWebKeyToProto),
+  return withJwkBoundaryErrors(() => create(JsonWebKeySetSchema, {
+    keys: projectJwkSet(keySet, jwkWire.encode),
   }));
 }
 
 export function jsonWebKeySetFromProto(value: JsonWebKeySet): ReallyMeJwksKeySet {
-  return withJwkProtoBoundaryErrors(() => ({
-    keys: projectJwkKeys(value.keys, jsonWebKeyFromProto),
+  return withJwkBoundaryErrors(() => ({
+    keys: projectJwkSet(value, jwkWire.decode),
   }));
 }
 

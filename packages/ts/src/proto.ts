@@ -196,6 +196,8 @@ export type {
   ReallyMeCryptoWireErrorValidationResult,
 } from "./gen/wireLimits.js";
 export {
+  jsonWebKeyFromProto,
+  jsonWebKeyToProto,
   jsonWebKeyFromProtoBytes,
   jsonWebKeySetFromProto,
   jsonWebKeySetFromProtoBytes,
@@ -203,7 +205,6 @@ export {
   jsonWebKeySetToProtoBytes,
   jsonWebKeyToProtoBytes,
 } from "./gen/jwkValues.js";
-export { jsonWebKeyFromProto, jsonWebKeyToProto } from "./protoJwk.js";
 export {
   hpkeSealedMessageFromProto,
   hpkeSealedMessageFromProtoBytes,

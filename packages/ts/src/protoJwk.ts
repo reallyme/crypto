@@ -9,7 +9,7 @@ import type {
 } from "./gen/sdk-models.js";
 import { jwkAlgorithmFromProto, jwkAlgorithmToProto } from "./gen/jwkIdentifiers.js";
 import { findJwkSpec, MAX_JWK_CANONICAL_JCS_LENGTH, type ReallyMeJwkAlgorithm } from "./gen/jwk-contract.js";
-import { canonicalJwkKey, ReallyMeJwk } from "./jwk.js";
+import { jwkProvider } from "./jwk.js";
 import {
   ensureByteArrayAtMost,
   ensureBytes,
@@ -54,22 +54,11 @@ const asciiFromBytes = (value: Uint8Array): string => {
   return characters.join("");
 };
 
-export const withJwkProtoBoundaryErrors = <T>(operation: () => T): T => {
-  try {
-    return operation();
-  } catch (error: unknown) {
-    if (error instanceof ReallyMeCryptoError) {
-      throw error;
-    }
-    throw new ReallyMeCryptoError("invalid-input");
-  }
-};
-
-export const jsonWebKeyToProto = (key: ReallyMeJwkKey): JsonWebKey =>
-  withJwkProtoBoundaryErrors(() => {
+export const jwkWire = Object.freeze({
+  encode(key: ReallyMeJwkKey): JsonWebKey {
     const { algorithm, publicKey, jwk } = key;
     ensurePublicKey(algorithm, publicKey);
-    const canonical = canonicalJwkKey(jwk);
+    const canonical = jwkProvider.canonicalJwkKey(jwk);
     // Use the validated snapshot so caller mutation cannot change the
     // identity after the public bytes and JCS have been compared.
     if (
@@ -84,10 +73,9 @@ export const jsonWebKeyToProto = (key: ReallyMeJwkKey): JsonWebKey =>
       publicKey: canonical.key.publicKey,
       canonicalJcs: asciiToBytes(canonical.jcs),
     });
-  });
+  },
 
-export const jsonWebKeyFromProto = (value: JsonWebKey): ReallyMeJwkKey =>
-  withJwkProtoBoundaryErrors(() => {
+  decode(value: JsonWebKey): ReallyMeJwkKey {
     // Read each field once so a hostile message proxy cannot change values
     // between validation and construction.
     const algorithmValue = value.algorithm;
@@ -105,12 +93,13 @@ export const jsonWebKeyFromProto = (value: JsonWebKey): ReallyMeJwkKey =>
     // owned snapshots so reusing the input cannot change a validated identity.
     const publicKey = new Uint8Array(sourceKey);
     const canonicalBytes = new Uint8Array(canonicalJcs);
-    const jwk = ReallyMeJwk.toJwk(algorithm, publicKey);
+    const jwk = jwkProvider.toJwk(algorithm, publicKey);
     if (canonicalBytes.length > 0) {
-      const expected = ReallyMeJwk.toJcs(jwk);
+      const expected = jwkProvider.canonicalJwkKey(jwk).jcs;
       if (asciiFromBytes(canonicalBytes) !== expected) {
         throw new ReallyMeCryptoError("invalid-input");
       }
     }
     return { algorithm, publicKey, jwk };
-  });
+  },
+});

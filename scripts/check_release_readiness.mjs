@@ -1053,12 +1053,12 @@ assertContains("packages/ts/src/jwk.ts", "rejectPrivateKeyMaterial");
 assertContains("packages/ts/src/jwk.ts", "codecBase64urlDecodeCanonical");
 assertContains("packages/ts/src/jwk.ts", "ensureExactMembers");
 assertContains("packages/ts/src/gen/jwk-contract.ts", "export const MAX_JWKS_KEYS = 1024;");
-assertContains("packages/ts/src/jwk.ts", "checkedList(keys, project, MAX_JWKS_KEYS)");
+assertContains("packages/ts/src/gen/jwkOperations.ts", "checkedList(keys, project, MAX_JWKS_KEYS)");
 assertContains("packages/ts/src/validateList.ts", "count > maximum");
 assertContains("packages/ts/src/validateList.ts", "Object.getOwnPropertyDescriptor(keys, index)");
-assertContains("packages/ts/src/jwk.ts", "projectJwkKeys(keys, (key: unknown) => ReallyMeJwk.fromJwk(key))");
-assertContains("packages/ts/src/gen/jwkValues.ts", "projectJwkKeys(value.keys, jsonWebKeyFromProto)");
-assertContains("packages/ts/src/gen/jwkValues.ts", "projectJwkKeys(keySet.keys, jsonWebKeyToProto)");
+assertContains("packages/ts/src/gen/jwkOperations.ts", "projectJwkSet(value, (key: unknown) => ReallyMeJwk.fromJwk(key))");
+assertContains("packages/ts/src/gen/jwkValues.ts", "projectJwkSet(value, jwkWire.decode)");
+assertContains("packages/ts/src/gen/jwkValues.ts", "projectJwkSet(keySet, jwkWire.encode)");
 assertContains("packages/ts/src/gen/jwk-contract.ts", "export const MAX_JWK_CANONICAL_JCS_LENGTH = 8192;");
 assertContains("packages/ts/src/protoJwk.ts", "ensureByteArrayAtMost(canonicalJcs, MAX_JWK_CANONICAL_JCS_LENGTH)");
 assertContains(

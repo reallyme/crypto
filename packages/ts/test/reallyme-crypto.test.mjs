@@ -1650,7 +1650,14 @@ test("JWKS rejects holes and cannot delegate validation to hostile arrays", () =
   const malformed = [undefined];
   malformed.map = () => [];
   let reads = 0;
+  assert.ok(Object.isFrozen(ReallyMeJwk));
   const accessor = Object.defineProperty([], 0, { get() { reads += 1; } });
+  const getter = Object.defineProperty({}, "keys", { get() { reads += 1; return []; } });
+  for (const set of [getter, Object.create({ keys: [] })]) {
+    assertReallyMeError(() => ReallyMeJwk.fromJwks(set), "invalid-input");
+    assertReallyMeError(() => jsonWebKeySetFromProto(set), "invalid-input");
+    assertReallyMeError(() => jsonWebKeySetToProtoBytes(set), "invalid-input");
+  }
   for (const keys of [new Array(1), malformed, accessor]) {
     assertReallyMeError(() => ReallyMeJwk.fromJwks({ keys }), "invalid-input");
     assertReallyMeError(() => ReallyMeJwk.toJwks(keys), "invalid-input");
