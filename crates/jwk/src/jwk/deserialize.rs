@@ -144,10 +144,9 @@ fn validate<'a>(
         return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
     let allowed = super::jwk_members(kty).ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
-    if names
-        .iter()
-        .any(|name| !allowed.contains(&name.as_str()) && !name.starts_with("x-"))
-    {
+    if names.iter().any(|name| {
+        !allowed.contains(&name.as_str()) && !name.starts_with(super::JWK_EXTENSION_PREFIX)
+    }) {
         return Err(CryptoError::PRIMITIVE_MALFORMED_JSON);
     }
     BorrowedJwk::project(fields)
@@ -162,11 +161,11 @@ impl<'de> serde::de::DeserializeSeed<'de> for NextKey {
     type Value = PublicJwkJsonFields;
 
     fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
-        if self.count >= super::MAX_JWKS_KEYS {
-            return Err(D::Error::custom(
-                CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
-            ));
-        }
+        let next = self
+            .count
+            .checked_add(1)
+            .ok_or_else(|| D::Error::custom(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;
+        super::Jwks::check_count(next).map_err(D::Error::custom)?;
         deserializer.deserialize_map(JwkVisitor { expected: None })
     }
 }

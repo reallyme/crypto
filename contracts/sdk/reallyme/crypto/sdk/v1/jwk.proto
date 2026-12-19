@@ -23,6 +23,10 @@ option (private_jwk_member) = "priv";
 option (private_jwk_member) = "privateKey";
 option (private_jwk_member) = "secretKey";
 
+// Only this case-sensitive namespace is accepted for unknown key members.
+// Extensions count toward the member limit and are discarded on projection.
+option (jwk_extension_prefix) = "x-";
+
 option (jwk_limits) = {
   max_keys: 1024
   max_members: 16
@@ -75,4 +79,5 @@ extend google.protobuf.FileOptions {
   repeated JwkProfile jwk_profile = 51003;
   optional JwkLimits jwk_limits = 51004;
   repeated string private_jwk_member = 51010;
+  optional string jwk_extension_prefix = 51024;
 }

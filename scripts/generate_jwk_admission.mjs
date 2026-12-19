@@ -2,6 +2,15 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+export function jwkExtensionPrefix(metadata) {
+  const registry = metadata.file.find(file => file.name === "reallyme/crypto/sdk/v1/jwk.proto");
+  const prefix = registry?.options?.["[reallyme.crypto.sdk.v1.jwk_extension_prefix]"];
+  // Public and prohibited member names are alphanumeric. Require a separator
+  // so a prefix cannot accidentally admit a reserved name as an extension.
+  if (typeof prefix !== "string" || !/^[a-z]{1,63}-$/u.test(prefix)) throw new TypeError("invalid JWK extension prefix");
+  return JSON.stringify(prefix);
+}
+
 // The serialized public set and guarded JSON staging set have different
 // element types. They must agree on the collection's identity and spelling.
 export function setMember(keys, fields) {

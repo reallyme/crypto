@@ -48,7 +48,7 @@ public enum ReallyMeJwk {
     else { throw ReallyMeCryptoError.invalidInput }
     var fields = ReallyMeProtoPublicJwkJsonFields()
     for (name, value) in object {
-      if name.hasPrefix("x-") { continue }
+      if name.utf8.starts(with: JwkNames.extensionPrefix.utf8) { continue }
       if case .nullValue = value.kind, name == JwkNames.alg || name == JwkNames.usage || name == JwkNames.kid {
         continue
       }

@@ -65,7 +65,7 @@ const ensureExactMembers = (
   }
   for (const name of names) {
     if (typeof name !== "string" ||
-      (!allowedNames.includes(name) && name !== jwkNames.kid && !name.startsWith("x-"))) {
+      (!allowedNames.includes(name) && name !== jwkNames.kid && !name.startsWith(jwkNames.extensionPrefix))) {
       throw new ReallyMeCryptoError("invalid-input");
     }
   }

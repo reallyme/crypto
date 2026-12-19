@@ -91,7 +91,7 @@ internal object JwkProtoJson {
         if (!element.isJsonObject || element.asJsonObject.size() > JwkLimits.MAX_MEMBERS) invalid()
         val fields = PublicJwkJsonFields.newBuilder()
         for ((name, value) in element.asJsonObject.entrySet()) {
-            if (name.startsWith("x-")) continue
+            if (name.startsWith(JwkNames.EXTENSION_PREFIX)) continue
             if (value.isJsonNull && (name == JwkNames.ALG || name == JwkNames.USAGE || name == JwkNames.KID)) continue
             if (!value.isJsonPrimitive || !value.asJsonPrimitive.isString) invalid()
             when (name) {
@@ -164,6 +164,7 @@ internal data class ReallyMeJwkSpec(
 )
 
 internal object JwkNames {
+    const val EXTENSION_PREFIX = "x-"
     const val KTY = "kty"
     const val CRV = "crv"
     const val X = "x"

@@ -105,6 +105,7 @@ export function makeAkpJwk(alg: ReallyMeAkpJwk["alg"], keyUse: ReallyMeAkpJwk["u
 }
 
 export const jwkNames = Object.freeze({
+  extensionPrefix: "x-",
   kty: "kty",
   crv: "crv",
   x: "x",

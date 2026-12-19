@@ -82,7 +82,7 @@ ${presence}
         if (!element.isJsonObject || element.asJsonObject.size() > JwkLimits.MAX_MEMBERS) invalid()
         val fields = PublicJwkJsonFields.newBuilder()
         for ((name, value) in element.asJsonObject.entrySet()) {
-            if (name.startsWith("x-")) continue
+            if (name.startsWith(JwkNames.EXTENSION_PREFIX)) continue
             if (value.isJsonNull && (name == JwkNames.ALG || name == JwkNames.USAGE || name == JwkNames.KID)) continue
             if (!value.isJsonPrimitive || !value.asJsonPrimitive.isString) invalid()
             when (name) {

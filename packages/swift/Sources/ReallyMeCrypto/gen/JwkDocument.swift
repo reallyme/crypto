@@ -138,6 +138,7 @@ struct ReallyMeJwkSpec {
 }
 
 enum JwkNames {
+  static let extensionPrefix = "x-"
   static let privateMembers: Set<String> = [
     "d", "p", "q", "dp", "dq", "qi", "oth", "k", "priv", "privateKey", "secretKey",
   ]

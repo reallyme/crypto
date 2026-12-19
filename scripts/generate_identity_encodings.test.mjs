@@ -172,6 +172,26 @@ test("explicit ECDSA providers reject unreviewed representations and curves", ()
     /unreviewed ECDSA provider/u);
 });
 
+test("all public JWK readers share the schema extension namespace", async () => {
+  const { jwkViews, jwkSdkViews } = await import("./generate_jwk_views.mjs");
+  const changed = structuredClone(descriptor);
+  const registry = changed.file.find(file => file.name === "reallyme/crypto/sdk/v1/jwk.proto");
+  const option = "[reallyme.crypto.sdk.v1.jwk_extension_prefix]";
+  assert.equal(registry.options[option], "x-");
+  for (const invalid of [undefined, "", "d", "X-", "x-\n", "a".repeat(64) + "-"]) {
+    registry.options[option] = invalid;
+    assert.throws(() => jwkViews(descriptor, "", changed), /invalid JWK extension prefix/u);
+    assert.throws(() => jwkSdkViews(descriptor, "", changed), /invalid JWK extension prefix/u);
+  }
+  registry.options[option] = "custom-";
+  const rust = jwkViews(descriptor, "", changed);
+  const sdk = jwkSdkViews(descriptor, "", changed);
+  assert.match(rust.get("jwk.rs"), /JWK_EXTENSION_PREFIX: &str = "custom-"/u);
+  assert.match(sdk.get("packages/ts/src/jwk-contract.ts"), /extensionPrefix: "custom-"/u);
+  assert.match(sdk.get("packages/swift/Sources/ReallyMeCrypto/JwkDocument.swift"), /extensionPrefix = "custom-"/u);
+  assert.match(sdk.get("packages/kotlin/src/main/kotlin/me/really/crypto/JwkDocument.kt"), /EXTENSION_PREFIX = "custom-"/u);
+});
+
 test("JWKS admission and serialization must use the same repeated field", async () => {
   const { jwkViews } = await import("./generate_jwk_views.mjs");
   for (const patch of [{ name: "other" }, { number: 2 }, { jsonName: "items" }]) {
