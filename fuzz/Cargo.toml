@@ -45,7 +45,6 @@ crypto-slh-dsa = { package = "reallyme-crypto-slh-dsa", version = "^0.6.0", path
 envelopes-jwk = { package = "reallyme-crypto-jwk", version = "^0.6.0", path = "../crates/jwk", features = ["native"] }
 envelopes-jwk-multikey = { package = "reallyme-crypto-jwk-multikey", version = "^0.6.0", path = "../crates/jwk-multikey", features = ["native"] }
 reallyme-crypto = { version = "^0.6.0", path = "../crates/crypto", default-features = false, features = ["native", "operation-response", "sha2", "sha3", "aes", "aes-kw", "aes-gcm-siv", "argon2id", "chacha20-poly1305", "concat-kdf", "hmac", "hkdf", "pbkdf2", "ed25519", "p256", "p384", "p521", "secp256k1", "x25519", "rsa", "ml-kem-512", "ml-kem-768", "ml-kem-1024", "ml-dsa-44", "ml-dsa-65", "ml-dsa-87", "slh-dsa", "x-wing", "hpke", "brainpool", "ed448", "key-identifier-sha1"] }
-serde_json = "^1.0.157"
 
 [[bin]]
 name = "rsa_der"

@@ -92,3 +92,37 @@ fn jwks_counts_extensions_and_nulls_toward_the_member_limit() {
     let surplus = format!(r#"{{{members},"extra":null}}"#);
     assert!(serde_json::from_str::<Jwks>(&surplus).is_err());
 }
+
+#[test]
+fn raw_public_key_readers_bound_whitespace_before_parsing() {
+    use envelopes_jwk::JwtError;
+    let policy: Value = serde_json::from_str(include_str!("../../../vectors/jwk_policy.json"))
+        .expect("committed JWK policy vector must parse");
+    let mut key = serde_json::to_vec(&policy["valid_jwk"][0]).expect("public key");
+    let mut set = serde_json::to_vec(&policy["valid_jwks"][0]).expect("public key set");
+    for input in [&mut key, &mut set] {
+        input.resize(1_048_576, b' ');
+    }
+    Jwk::from_json_bytes(&key).expect("key at byte limit");
+    Jwks::from_json_bytes(&set).expect("set at byte limit");
+    key.push(0xff);
+    set.push(0xff);
+    let limit = Some(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
+    assert_eq!(Jwk::from_json_bytes(&key).err(), limit);
+    assert_eq!(Jwks::from_json_bytes(&set).err(), limit);
+}
+
+#[test]
+fn raw_public_key_readers_reject_invalid_bytes_and_trailing_documents() {
+    use envelopes_jwk::JwtError;
+    for input in [
+        b"\xff".as_slice(),
+        br#"{"keys":[]}{}"#,
+        br#"{"d":null}"#,
+        br#"{"keys":[],"keys":[]}"#,
+    ] {
+        let malformed = Some(JwtError::PRIMITIVE_MALFORMED_JSON);
+        assert_eq!(Jwk::from_json_bytes(input).err(), malformed);
+        assert_eq!(Jwks::from_json_bytes(input).err(), malformed);
+    }
+}

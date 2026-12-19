@@ -192,7 +192,7 @@ export function jwkViews(document, header, metadata = sdkDescriptor()) {
     ...rustJwkEncoders(profiles, banner),
     ...[...admission].map(([file, source]) => [file, formatView([...banner, ...source])]),
     ["protected_keys.rs", formatView([...banner, ...protectedKeys(variants)])],
-    ["read_jwk.rs", formatView([...banner, ...publicKeyReaders(readers), ...jwkAdmission(member)])],
+    ["read_jwk.rs", formatView([...banner, ...publicKeyReaders(readers), ...jwkAdmission(member, limits.input)])],
   ]);
 }
 

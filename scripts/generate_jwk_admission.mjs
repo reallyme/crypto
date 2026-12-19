@@ -15,8 +15,19 @@ export function setMember(keys, fields) {
 
 // Keep one projection from admitted protobuf fields for both the generic
 // and family-specific readers. Stage an entire set before copying any key.
-export function jwkAdmission(member) {
+export function jwkAdmission(member, inputLimit) {
   return [
+    "const MAX_JWK_JSON_INPUT_BYTES: usize = " + inputLimit + ";",
+    ...["Jwk", "Jwks"].flatMap(type => [
+      "impl " + type + " {",
+      "/// Parse one public " + type.toUpperCase() + " document, counting whitespace toward the schema byte limit.",
+      "/// Use this entry point for untrusted bytes. A generic Serde deserializer",
+      "/// cannot report the original document size.",
+      "pub fn from_json_bytes(input: &[u8]) -> Result<Self, JwtError> {",
+      "if input.len() > MAX_JWK_JSON_INPUT_BYTES { return Err(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED); }",
+      "serde_json::from_slice(input).map_err(|_| JwtError::PRIMITIVE_MALFORMED_JSON)",
+      "}", "}",
+    ]),
     "fn read_key<'de, D: serde::Deserializer<'de>>(deserializer: D, expected: Option<&'static str>) -> Result<Jwk, D::Error> {",
     "let fields = deserializer.deserialize_any(deserialize::JwkVisitor { expected })?;",
     "BorrowedJwk::project(&fields).and_then(BorrowedJwk::into_native).map_err(serde::de::Error::custom)",

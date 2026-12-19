@@ -168,6 +168,29 @@ impl<'de> serde::Deserialize<'de> for AkpJwk {
         }
     }
 }
+const MAX_JWK_JSON_INPUT_BYTES: usize = 1048576;
+impl Jwk {
+    /// Parse one public JWK document, counting whitespace toward the schema byte limit.
+    /// Use this entry point for untrusted bytes. A generic Serde deserializer
+    /// cannot report the original document size.
+    pub fn from_json_bytes(input: &[u8]) -> Result<Self, JwtError> {
+        if input.len() > MAX_JWK_JSON_INPUT_BYTES {
+            return Err(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
+        }
+        serde_json::from_slice(input).map_err(|_| JwtError::PRIMITIVE_MALFORMED_JSON)
+    }
+}
+impl Jwks {
+    /// Parse one public JWKS document, counting whitespace toward the schema byte limit.
+    /// Use this entry point for untrusted bytes. A generic Serde deserializer
+    /// cannot report the original document size.
+    pub fn from_json_bytes(input: &[u8]) -> Result<Self, JwtError> {
+        if input.len() > MAX_JWK_JSON_INPUT_BYTES {
+            return Err(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
+        }
+        serde_json::from_slice(input).map_err(|_| JwtError::PRIMITIVE_MALFORMED_JSON)
+    }
+}
 fn read_key<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
     expected: Option<&'static str>,

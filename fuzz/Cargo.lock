@@ -455,7 +455,6 @@ dependencies = [
  "reallyme-crypto-proto",
  "reallyme-crypto-rsa",
  "reallyme-crypto-slh-dsa",
- "serde_json",
 ]
 
 [[package]]

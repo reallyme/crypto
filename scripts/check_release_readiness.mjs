@@ -1905,7 +1905,8 @@ assertContains(
   "crates/proto/src/generated/buffa/reallyme.crypto.v1.crypto.__view.rs",
   "::buffa::json_helpers::ViewJsonErrorReason::Denied",
 );
-assertContains("fuzz/fuzz_targets/jwk_multikey.rs", "serde_json::from_str::<Jwk>");
+assertContains("fuzz/fuzz_targets/jwk_multikey.rs", "Jwk::from_json_bytes(data)");
+assertContains("fuzz/fuzz_targets/jwk_multikey.rs", "Jwks::from_json_bytes(data)");
 assertContains("fuzz/fuzz_targets/jwk_multikey.rs", "multikey_to_jwk(input, JwkOptions::default())");
 assertNotContains("crates/jwk/src/jwk.rs", "serde(untagged)");
 assertContains("crates/jwk/src/jwk/deserialize.rs", "JwtError::PRIMITIVE_MALFORMED_JSON");

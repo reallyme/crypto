@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "5ce1cda09b26cea6d33d0079ee37ed1f448c9aa918b35d86e607ce8fd4dda46f";
+  "db6e81b60553ffb26f7f20ec1ac67b034b441e71f08e7d0874c7604827783a7c";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -22,7 +22,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
   ["scripts/generate_protobuf.mjs", "804df42fbd8c2898b4cc282bcfef188606faf6560f84c40e962b76029d744062"],
   ["scripts/generate_facade_views.mjs", "93dbe0e5d37e0148d1a35b453bc699f28022469fcbae0e2e2a5ca186df13e52f"],
-  ["scripts/generate_jwk_views.mjs", "5456acfc5c04a0a881d2f3adf8454327e7df6958832ccd7e9ab2348e4544245a"],
+  ["scripts/generate_jwk_views.mjs", "c2cea41fefebd8dcbaacd4a3bc59007f030b449c5ce37ecc62866d1e3ad4dfaa"],
   ["scripts/generate_request_views.mjs", "0726b443b8871d5acef5cde7524e0078c364472f56613dda59be8e613ebd8c9b"],
   ["scripts/generate_key_wrap_views.mjs", "e7e74be97f6bcb60362e16d9a1de94c7994246c1b94cde46582d1cc59e159abd"],
   ["packages/ts/scripts/protoc-gen-crypto-views.mjs", "c3bd235ad492e5e4c6e2f92b6599686bc8816f3c04025436bb5b0b5f55dac4da"],
@@ -65,7 +65,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_curve_keypairs.mjs", "33df7c9d8b4ad38a595d964a783d037339d7ef737b5ad8f3ab63eff3fd8529fd"],
   ["scripts/generate_swift_seed_providers.mjs", "59d3d4be7209ae39f2cee4dc1d0a797f1b19c55ab04665c44881df0edc948101"],
   ["scripts/generate_domain_views.mjs", "8557e7ce5d9ebb045ebb02c841319a9b8fd69818a6e14b462baa5a2b8beb64ac"],
-  ["scripts/generate_jwk_admission.mjs", "88678f9c8551d386eaf5b7fbe99bdead7303738fbc2d355cd2e5609ef3385ec9"],
+  ["scripts/generate_jwk_admission.mjs", "f5bea2e958e82bb4dffc149a446c9cf4d563d854b45f07986a674c8d38473cc4"],
   ["scripts/generate_hpke_backends.mjs", "1e6017f95595b56c7eb1a21a8661e0cbcac3655094dfe2e082ffe1b417d715cd"],
   ["scripts/generate_x448_bindings.mjs", "00cdab1e23a8226b072aaa4c7843b9b068c48f011d305c36b2f73675e21fb581"],
   ["scripts/generate_signing_owners.mjs", "5d6787d2d7bb5e378b09386b67b626636aee2a0083a8fa56c6ae767fc4db1c87"],
