@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-// Swift implementation of the secp256k1 C ABI backed by Bitcoin Core
+// Test-only Swift calls to the secp256k1 C ABI backed by Bitcoin Core
 // libsecp256k1, consumed through the reallyme/CSecp256k1 binary package.
 // CSecp256k1 exposes upstream's headers as a proper Clang module, so the C
 // types, functions, and flag macros are imported directly — no bridging
@@ -50,8 +50,7 @@ private func sha256(_ data: Data) -> Data {
 // ABI: Keypair (compressed SEC1 pubkey + 32-byte secret)
 // =======================
 
-@_cdecl("secp256k1_generate_keypair")
-public func secp256k1_generate_keypair(
+func secp256k1_generate_keypair(
   _ publicOut: UnsafeMutablePointer<UInt8>,
   _ secretOut: UnsafeMutablePointer<UInt8>
 ) -> Int32 {
@@ -112,8 +111,7 @@ public func secp256k1_generate_keypair(
 // ABI: Sign (compact 64-byte ECDSA signature, low-S)
 // =======================
 
-@_cdecl("secp256k1_sign")
-public func secp256k1_sign(
+func secp256k1_sign(
   _ secretKey: UnsafePointer<UInt8>,
   _ message: UnsafePointer<UInt8>,
   _ messageLen: Int,
@@ -168,8 +166,7 @@ public func secp256k1_sign(
 // ABI: Verify (compact 64-byte ECDSA signature, compressed SEC1 pubkey)
 // =======================
 
-@_cdecl("secp256k1_verify")
-public func secp256k1_verify(
+func secp256k1_verify(
   _ signature: UnsafePointer<UInt8>,
   _ message: UnsafePointer<UInt8>,
   _ messageLen: Int,
@@ -249,8 +246,7 @@ public func secp256k1_verify(
 // ABI: BIP-340 Schnorr (x-only pubkey, 32-byte message)
 // =======================
 
-@_cdecl("bip340_schnorr_derive_public_key")
-public func bip340_schnorr_derive_public_key(
+func bip340_schnorr_derive_public_key(
   _ secretKey: UnsafePointer<UInt8>,
   _ publicKeyOut: UnsafeMutablePointer<UInt8>
 ) -> Int32 {
@@ -283,8 +279,7 @@ public func bip340_schnorr_derive_public_key(
   return CRYPTO_OK
 }
 
-@_cdecl("bip340_schnorr_sign")
-public func bip340_schnorr_sign(
+func bip340_schnorr_sign(
   _ secretKey: UnsafePointer<UInt8>,
   _ message32: UnsafePointer<UInt8>,
   _ auxRand32: UnsafePointer<UInt8>,
@@ -316,8 +311,7 @@ public func bip340_schnorr_sign(
   return CRYPTO_OK
 }
 
-@_cdecl("bip340_schnorr_verify")
-public func bip340_schnorr_verify(
+func bip340_schnorr_verify(
   _ signature: UnsafePointer<UInt8>,
   _ message32: UnsafePointer<UInt8>,
   _ publicKeyXonly: UnsafePointer<UInt8>,
@@ -353,8 +347,7 @@ public func bip340_schnorr_verify(
 // ABI: Encode/Decode (identity passthrough)
 // =======================
 
-@_cdecl("secp256k1_encode_public_key")
-public func secp256k1_encode_public_key(
+func secp256k1_encode_public_key(
   _ publicKeyCompressed: UnsafePointer<UInt8>,
   _ out: UnsafeMutablePointer<UInt8>
 ) -> Int32 {
@@ -362,8 +355,7 @@ public func secp256k1_encode_public_key(
   return CRYPTO_OK
 }
 
-@_cdecl("secp256k1_decode_public_key")
-public func secp256k1_decode_public_key(
+func secp256k1_decode_public_key(
   _ publicKeyCompressed: UnsafePointer<UInt8>,
   _ out: UnsafeMutablePointer<UInt8>
 ) -> Int32 {
@@ -375,8 +367,7 @@ public func secp256k1_decode_public_key(
 // ABI: Decompress compressed SEC1 pubkey to x,y (32 bytes each)
 // =======================
 
-@_cdecl("secp256k1_decompress_public_key")
-public func secp256k1_decompress_public_key(
+func secp256k1_decompress_public_key(
   _ publicKeyCompressed: UnsafePointer<UInt8>,
   _ xOut: UnsafeMutablePointer<UInt8>,
   _ yOut: UnsafeMutablePointer<UInt8>

@@ -2,49 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-public enum ReallyMePbkdf2 {
-  public static let minInputLength = 1
-  public static let maxInputLength = 4096
-  /// Minimum work factor accepted by public PBKDF2 derivation routes.
-  public static let minIterations: UInt32 = 100_000
-  /// Maximum work factor accepted before CPU-expensive provider dispatch.
-  public static let maxIterations: UInt32 = 10_000_000
-  public static let minOutputLength = 1
-  public static let maxOutputLength = 4096
-  private static let maxHmacEvaluations: UInt64 = 20_000_000
-
-  public static func deriveHmacSha256(
-    password: [UInt8],
-    salt: [UInt8],
-    iterations: UInt32,
-    outputLength: Int
-  ) throws(ReallyMeCryptoError) -> [UInt8] {
-    try derive(
-      password: password,
-      salt: salt,
-      iterations: iterations,
-      outputLength: outputLength,
-      hashLength: ReallyMeHmac.sha256TagLength,
-      authenticate: ReallyMeHmac.authenticateSha256
-    )
-  }
-
-  public static func deriveHmacSha512(
-    password: [UInt8],
-    salt: [UInt8],
-    iterations: UInt32,
-    outputLength: Int
-  ) throws(ReallyMeCryptoError) -> [UInt8] {
-    try derive(
-      password: password,
-      salt: salt,
-      iterations: iterations,
-      outputLength: outputLength,
-      hashLength: ReallyMeHmac.sha512TagLength,
-      authenticate: ReallyMeHmac.authenticateSha512
-    )
-  }
-
+extension ReallyMePbkdf2 {
   static func derive(
     password: [UInt8],
     salt: [UInt8],
@@ -89,46 +47,38 @@ public enum ReallyMePbkdf2 {
         blockInput.append(UInt8((blockIndex32 >> 8) & 0xff))
         blockInput.append(UInt8(blockIndex32 & 0xff))
 
-        do {
-          var previous = try authenticate(password, blockInput)
-          guard previous.count == hashLength else {
-            clear(&previous)
-            throw ReallyMeCryptoError.providerFailure
-          }
-          var block = previous
-          defer {
-            clear(&blockInput)
-            clear(&previous)
-            clear(&block)
-          }
-
-          if iterations > 1 {
-            for _ in 1..<iterations {
-              var next = try authenticate(password, previous)
-              guard next.count == hashLength else {
-                clear(&next)
-                throw ReallyMeCryptoError.providerFailure
-              }
-              clear(&previous)
-              previous = next
-              for index in block.indices {
-                block[index] ^= previous[index]
-              }
-            }
-          }
-
-          guard derived.count <= outputLength else {
-            throw ReallyMeCryptoError.providerFailure
-          }
-          let remaining = outputLength - derived.count
-          derived.append(contentsOf: block.prefix(remaining))
-        } catch let error as ReallyMeCryptoError {
-          clear(&blockInput)
-          throw error
-        } catch {
-          clear(&blockInput)
+        defer { clear(&blockInput) }
+        var previous = try authenticate(password, blockInput)
+        guard previous.count == hashLength else {
+          clear(&previous)
           throw ReallyMeCryptoError.providerFailure
         }
+        var block = previous
+        defer {
+          clear(&previous)
+          clear(&block)
+        }
+
+        if iterations > 1 {
+          for _ in 1..<iterations {
+            var next = try authenticate(password, previous)
+            guard next.count == hashLength else {
+              clear(&next)
+              throw ReallyMeCryptoError.providerFailure
+            }
+            clear(&previous)
+            previous = next
+            for index in block.indices {
+              block[index] ^= previous[index]
+            }
+          }
+        }
+
+        guard derived.count <= outputLength else {
+          throw ReallyMeCryptoError.providerFailure
+        }
+        let remaining = outputLength - derived.count
+        derived.append(contentsOf: block.prefix(remaining))
       }
     } catch let error as ReallyMeCryptoError {
       // A provider failure after an earlier block must not leave the

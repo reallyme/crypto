@@ -18,11 +18,8 @@ pub use constants::{
     AES_256_GCM_SIV_KEY_LENGTH, AES_256_GCM_SIV_NONCE_LENGTH, AES_256_GCM_SIV_TAG_LENGTH,
 };
 #[cfg(any(feature = "native", feature = "wasm"))]
-pub use decrypt::decrypt;
-#[cfg(any(feature = "native", feature = "wasm"))]
-pub use decrypt::decrypt_zeroizing;
-#[cfg(any(feature = "native", feature = "wasm"))]
-pub use encrypt::encrypt;
+include!("gen/operations.rs");
 pub use types::{
-    Aes256GcmSivKey, Aes256GcmSivNonce, CiphertextWithTag, DecryptRequest, EncryptRequest,
+    Aes256GcmSivKey, Aes256GcmSivNonce, CiphertextWithTag, CiphertextWithTagRef, DecryptRequest,
+    EncryptRequest,
 };

@@ -69,6 +69,10 @@ fn absent_unknown_and_invalid_peer_inputs_fail_closed() {
     for length in [0, 55, 57] {
         let mut source = CryptoX448PrivateKeyInput::default();
         assert!(source.scalar.resize(length, 7).is_ok());
+        assert!(matches!(
+            contract::generate_from_seed(&source),
+            Err(CryptoError::PRIMITIVE_INVALID_KEY)
+        ));
         assert!(
             matches!(X448PrivateKey::try_from(&source),Err(error) if error==CryptoError::PRIMITIVE_INVALID_KEY)
         );

@@ -67,19 +67,19 @@ fn provider_manifest_covers_every_package_algorithm_identifier() {
 
     assert_eq!(
         manifest_algorithm_ids,
-        quoted_strings(&root.join("packages/swift/Sources/ReallyMeCrypto/Algorithms.swift")),
+        quoted_strings(&root.join("packages/swift/Sources/ReallyMeCrypto/gen/Algorithms.swift")),
         "Swift package algorithm identifiers must match provider_manifest.json"
     );
     assert_eq!(
         manifest_algorithm_ids,
         quoted_strings(
-            &root.join("packages/kotlin/src/main/kotlin/me/really/crypto/Algorithms.kt")
+            &root.join("packages/kotlin/src/main/kotlin/me/really/crypto/gen/Algorithms.kt")
         ),
         "Kotlin package algorithm identifiers must match provider_manifest.json"
     );
     assert_eq!(
         manifest_algorithm_ids,
-        quoted_strings(&root.join("packages/ts/src/algorithms.ts")),
+        quoted_strings(&root.join("packages/ts/src/gen/algorithms.ts")),
         "TypeScript package algorithm identifiers must match provider_manifest.json"
     );
 }

@@ -22,7 +22,7 @@ pub fn open(
     )?;
     Ok(
         crypto_proto::generated::proto::reallyme::crypto::v1::CryptoLegacyAes256SivOpenResult {
-            plaintext: plaintext.to_vec().into(),
+            plaintext: plaintext.into(),
         },
     )
 }

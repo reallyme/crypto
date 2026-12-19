@@ -8,7 +8,7 @@ use buffa::{EnumValue, MessageField, ProtoBox};
 use crypto_core::Algorithm;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     __buffa::oneof::crypto_algorithm_identifier::Algorithm as ProtoAlgorithmBranch,
-    CryptoAlgorithmIdentifier, KemAlgorithm,
+    CryptoAlgorithmIdentifier, CryptoKemEncapsulation, KemAlgorithm,
 };
 use crypto_proto::wire::CryptoWireError;
 
@@ -27,5 +27,17 @@ pub(super) fn kem_algorithm(
 pub(super) fn kem_identifier(algorithm: KemAlgorithm) -> CryptoAlgorithmIdentifier {
     CryptoAlgorithmIdentifier {
         algorithm: Some(ProtoAlgorithmBranch::Kem(EnumValue::from(algorithm))),
+    }
+}
+
+// Randomized and explicit-coins operations share the same result contract.
+// Transfer both allocations so the shared secret never needs a second buffer.
+impl crate::operations::kem::KemEncapsulation {
+    pub(crate) fn into_proto(self, algorithm: KemAlgorithm) -> CryptoKemEncapsulation {
+        CryptoKemEncapsulation {
+            algorithm: MessageField::some(kem_identifier(algorithm)),
+            ciphertext: self.ciphertext.into(),
+            shared_secret: self.shared_secret.into(),
+        }
     }
 }

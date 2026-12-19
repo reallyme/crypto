@@ -5,106 +5,50 @@
 import CryptoKit
 import Foundation
 
-public enum ReallyMeHmac {
-  public static let maxKeyLength = 4096
-  public static let sha256TagLength = 32
-  public static let sha384TagLength = 48
-  public static let sha512TagLength = 64
-
-  public static func authenticateSha256(key: [UInt8], message: [UInt8]) throws(ReallyMeCryptoError)
-    -> [UInt8]
-  {
-    try validateKey(key)
-    return Array(
-      HMAC<SHA256>.authenticationCode(
-        for: Data(message),
-        using: SymmetricKey(data: Data(key))
-      )
-    )
+enum ReallyMeHmac {
+  static func authenticate(
+    _ algorithm: ReallyMeMacAlgorithm, key: [UInt8], message: [UInt8]
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
+    let secret = try validatedKey(key)
+    switch algorithm {
+    case .hmacSha256:
+      return Array(HMAC<SHA256>.authenticationCode(for: message, using: secret))
+    case .hmacSha384:
+      return Array(HMAC<SHA384>.authenticationCode(for: message, using: secret))
+    case .hmacSha512:
+      return Array(HMAC<SHA512>.authenticationCode(for: message, using: secret))
+    }
   }
 
-  public static func authenticateSha512(key: [UInt8], message: [UInt8]) throws(ReallyMeCryptoError)
-    -> [UInt8]
-  {
-    try validateKey(key)
-    return Array(
-      HMAC<SHA512>.authenticationCode(
-        for: Data(message),
-        using: SymmetricKey(data: Data(key))
-      )
-    )
+  static func verifyMac(
+    _ algorithm: ReallyMeMacAlgorithm, tag: [UInt8], key: [UInt8], message: [UInt8]
+  ) throws(ReallyMeCryptoError) {
+    let secret = try validatedKey(key)
+    let valid: Bool
+    switch algorithm {
+    case .hmacSha256:
+      guard tag.count == PrimitiveWidths.hmacSha256TagLength else {
+        throw ReallyMeCryptoError.invalidInput
+      }
+      valid = HMAC<SHA256>.isValidAuthenticationCode(tag, authenticating: message, using: secret)
+    case .hmacSha384:
+      guard tag.count == PrimitiveWidths.hmacSha384TagLength else {
+        throw ReallyMeCryptoError.invalidInput
+      }
+      valid = HMAC<SHA384>.isValidAuthenticationCode(tag, authenticating: message, using: secret)
+    case .hmacSha512:
+      guard tag.count == PrimitiveWidths.hmacSha512TagLength else {
+        throw ReallyMeCryptoError.invalidInput
+      }
+      valid = HMAC<SHA512>.isValidAuthenticationCode(tag, authenticating: message, using: secret)
+    }
+    guard valid else { throw ReallyMeCryptoError.authenticationFailed }
   }
 
-  public static func authenticateSha384(key: [UInt8], message: [UInt8]) throws(ReallyMeCryptoError)
-    -> [UInt8]
-  {
-    try validateKey(key)
-    return Array(
-      HMAC<SHA384>.authenticationCode(
-        for: Data(message),
-        using: SymmetricKey(data: Data(key))
-      )
-    )
-  }
-
-  public static func verifySha256(tag: [UInt8], key: [UInt8], message: [UInt8])
-    throws(ReallyMeCryptoError)
-  {
-    try validateKey(key)
-    guard tag.count == sha256TagLength else {
+  private static func validatedKey(_ key: [UInt8]) throws(ReallyMeCryptoError) -> SymmetricKey {
+    guard !key.isEmpty, key.count <= PrimitiveWidths.hmacMaxKeyLength else {
       throw ReallyMeCryptoError.invalidInput
     }
-    guard
-      HMAC<SHA256>.isValidAuthenticationCode(
-        tag,
-        authenticating: Data(message),
-        using: SymmetricKey(data: Data(key))
-      )
-    else {
-      // Invalid authentication must fail even if the caller ignores the result.
-      throw ReallyMeCryptoError.authenticationFailed
-    }
-  }
-
-  public static func verifySha512(tag: [UInt8], key: [UInt8], message: [UInt8])
-    throws(ReallyMeCryptoError)
-  {
-    try validateKey(key)
-    guard tag.count == sha512TagLength else {
-      throw ReallyMeCryptoError.invalidInput
-    }
-    guard
-      HMAC<SHA512>.isValidAuthenticationCode(
-        tag,
-        authenticating: Data(message),
-        using: SymmetricKey(data: Data(key))
-      )
-    else {
-      throw ReallyMeCryptoError.authenticationFailed
-    }
-  }
-
-  public static func verifySha384(tag: [UInt8], key: [UInt8], message: [UInt8])
-    throws(ReallyMeCryptoError)
-  {
-    try validateKey(key)
-    guard tag.count == sha384TagLength else {
-      throw ReallyMeCryptoError.invalidInput
-    }
-    guard
-      HMAC<SHA384>.isValidAuthenticationCode(
-        tag,
-        authenticating: Data(message),
-        using: SymmetricKey(data: Data(key))
-      )
-    else {
-      throw ReallyMeCryptoError.authenticationFailed
-    }
-  }
-
-  private static func validateKey(_ key: [UInt8]) throws(ReallyMeCryptoError) {
-    guard key.isEmpty == false, key.count <= maxKeyLength else {
-      throw ReallyMeCryptoError.invalidInput
-    }
+    return SymmetricKey(data: key)
   }
 }

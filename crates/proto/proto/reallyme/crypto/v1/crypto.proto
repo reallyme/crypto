@@ -312,12 +312,19 @@ message CryptoKeyAlgorithmIdentifier {
 enum EcdsaCurve {
   ECDSA_CURVE_UNSPECIFIED = 0;
   reserved 1 to 99;
+  // NIST P-256.
   ECDSA_CURVE_NIST_P256 = 100;
+  // NIST P-384.
   ECDSA_CURVE_NIST_P384 = 110;
+  // NIST P-521 (66-byte scalars).
   ECDSA_CURVE_NIST_P521 = 120;
+  // brainpoolP256r1.
   ECDSA_CURVE_BRAINPOOL_P256R1 = 200;
+  // brainpoolP320r1.
   ECDSA_CURVE_BRAINPOOL_P320R1 = 210;
+  // brainpoolP384r1.
   ECDSA_CURVE_BRAINPOOL_P384R1 = 220;
+  // brainpoolP512r1.
   ECDSA_CURVE_BRAINPOOL_P512R1 = 230;
 }
 
@@ -335,18 +342,31 @@ message CryptoEcdsaCurveIdentifier {
 enum PrimeGroup {
   PRIME_GROUP_UNSPECIFIED = 0;
   reserved 1 to 99;
+  // NIST P-256.
   PRIME_GROUP_NIST_P256 = 100;
+  // NIST P-384.
   PRIME_GROUP_NIST_P384 = 110;
+  // NIST P-521.
   PRIME_GROUP_NIST_P521 = 120;
+  // NIST P-192 (secp192r1). Legacy deployment policy belongs to the caller.
   PRIME_GROUP_NIST_P192 = 130;
+  // brainpoolP256r1.
   PRIME_GROUP_BRAINPOOL_P256R1 = 200;
+  // brainpoolP320r1.
   PRIME_GROUP_BRAINPOOL_P320R1 = 210;
+  // brainpoolP384r1.
   PRIME_GROUP_BRAINPOOL_P384R1 = 220;
+  // brainpoolP512r1.
   PRIME_GROUP_BRAINPOOL_P512R1 = 230;
+  // brainpoolP192r1. Legacy deployment policy belongs to the caller.
   PRIME_GROUP_BRAINPOOL_P192R1 = 240;
+  // brainpoolP224r1. Legacy deployment policy belongs to the caller.
   PRIME_GROUP_BRAINPOOL_P224R1 = 250;
+  // RFC 5114 section 2.1. Legacy 1024-bit modulus, 160-bit subgroup.
   PRIME_GROUP_RFC5114_DH1024_160 = 300;
+  // RFC 5114 section 2.2. 2048-bit modulus, 224-bit subgroup.
   PRIME_GROUP_RFC5114_DH2048_224 = 310;
+  // RFC 5114 section 2.3. 2048-bit modulus, 256-bit subgroup.
   PRIME_GROUP_RFC5114_DH2048_256 = 320;
 }
 
@@ -634,9 +654,13 @@ enum MulticodecKeyAlgorithm {
 enum RsaHashAlgorithm {
   RSA_HASH_ALGORITHM_UNSPECIFIED = 0;
   reserved 1 to 99;
+  // SHA-1 for historical X.509/eMRTD document verification only.
   RSA_HASH_ALGORITHM_SHA1 = 100;
+  // SHA-256.
   RSA_HASH_ALGORITHM_SHA256 = 200;
+  // SHA-384.
   RSA_HASH_ALGORITHM_SHA384 = 210;
+  // SHA-512.
   RSA_HASH_ALGORITHM_SHA512 = 220;
 }
 
@@ -644,7 +668,9 @@ enum RsaHashAlgorithm {
 // keys at verification boundaries.
 enum RsaPublicKeyDerEncoding {
   RSA_PUBLIC_KEY_DER_ENCODING_UNSPECIFIED = 0;
+  // PKCS#1 `RSAPublicKey` DER.
   RSA_PUBLIC_KEY_DER_ENCODING_PKCS1 = 1;
+  // X.509 SubjectPublicKeyInfo DER.
   RSA_PUBLIC_KEY_DER_ENCODING_SPKI = 2;
 }
 

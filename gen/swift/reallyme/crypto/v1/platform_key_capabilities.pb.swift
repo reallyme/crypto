@@ -74,6 +74,19 @@ public nonisolated enum ReallyMeProtoPlatformKeyCapabilityOperation: SwiftProtob
   case p256Signing // = 1
   case p256KeyAgreement // = 2
   case p256Attestation // = 3
+
+  /// Algorithm-specific private operations require independent hardware evidence.
+  /// Support for P-256 does not imply support for a post-quantum parameter set.
+  case mlDsa44Signing // = 1000
+  case mlDsa65Signing // = 1010
+  case mlDsa87Signing // = 1020
+  case mlKem768Decapsulation // = 2010
+  case mlKem1024Decapsulation // = 2020
+  case aes128Gcm // = 3000
+  case aes256Gcm // = 3020
+  case hmacSha256 // = 4000
+  case rsa2048PssSha256Signing // = 5000
+  case rsa2048OaepSha256Decryption // = 5010
   case UNRECOGNIZED(Int)
 
   public init() {
@@ -86,6 +99,16 @@ public nonisolated enum ReallyMeProtoPlatformKeyCapabilityOperation: SwiftProtob
     case 1: self = .p256Signing
     case 2: self = .p256KeyAgreement
     case 3: self = .p256Attestation
+    case 1000: self = .mlDsa44Signing
+    case 1010: self = .mlDsa65Signing
+    case 1020: self = .mlDsa87Signing
+    case 2010: self = .mlKem768Decapsulation
+    case 2020: self = .mlKem1024Decapsulation
+    case 3000: self = .aes128Gcm
+    case 3020: self = .aes256Gcm
+    case 4000: self = .hmacSha256
+    case 5000: self = .rsa2048PssSha256Signing
+    case 5010: self = .rsa2048OaepSha256Decryption
     default: self = .UNRECOGNIZED(rawValue)
     }
   }
@@ -96,6 +119,16 @@ public nonisolated enum ReallyMeProtoPlatformKeyCapabilityOperation: SwiftProtob
     case .p256Signing: return 1
     case .p256KeyAgreement: return 2
     case .p256Attestation: return 3
+    case .mlDsa44Signing: return 1000
+    case .mlDsa65Signing: return 1010
+    case .mlDsa87Signing: return 1020
+    case .mlKem768Decapsulation: return 2010
+    case .mlKem1024Decapsulation: return 2020
+    case .aes128Gcm: return 3000
+    case .aes256Gcm: return 3020
+    case .hmacSha256: return 4000
+    case .rsa2048PssSha256Signing: return 5000
+    case .rsa2048OaepSha256Decryption: return 5010
     case .UNRECOGNIZED(let i): return i
     }
   }
@@ -106,6 +139,16 @@ public nonisolated enum ReallyMeProtoPlatformKeyCapabilityOperation: SwiftProtob
     .p256Signing,
     .p256KeyAgreement,
     .p256Attestation,
+    .mlDsa44Signing,
+    .mlDsa65Signing,
+    .mlDsa87Signing,
+    .mlKem768Decapsulation,
+    .mlKem1024Decapsulation,
+    .aes128Gcm,
+    .aes256Gcm,
+    .hmacSha256,
+    .rsa2048PssSha256Signing,
+    .rsa2048OaepSha256Decryption,
   ]
 
 }
@@ -191,7 +234,7 @@ nonisolated extension ReallyMeProtoPlatformKeyAvailability: SwiftProtobuf._Proto
 }
 
 nonisolated extension ReallyMeProtoPlatformKeyCapabilityOperation: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PLATFORM_KEY_CAPABILITY_OPERATION_UNSPECIFIED\0\u{1}PLATFORM_KEY_CAPABILITY_OPERATION_P256_SIGNING\0\u{1}PLATFORM_KEY_CAPABILITY_OPERATION_P256_KEY_AGREEMENT\0\u{1}PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0PLATFORM_KEY_CAPABILITY_OPERATION_UNSPECIFIED\0\u{1}PLATFORM_KEY_CAPABILITY_OPERATION_P256_SIGNING\0\u{1}PLATFORM_KEY_CAPABILITY_OPERATION_P256_KEY_AGREEMENT\0\u{1}PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION\0\u{2}e\u{f}PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_44_SIGNING\0\u{2}\u{a}PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_65_SIGNING\0\u{2}\u{a}PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_87_SIGNING\0\u{2}^\u{f}PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_768_DECAPSULATION\0\u{2}\u{a}PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_1024_DECAPSULATION\0\u{2}T\u{f}PLATFORM_KEY_CAPABILITY_OPERATION_AES_128_GCM\0\u{2}\u{14}PLATFORM_KEY_CAPABILITY_OPERATION_AES_256_GCM\0\u{2}T\u{f}PLATFORM_KEY_CAPABILITY_OPERATION_HMAC_SHA256\0\u{2}h\u{f}PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_PSS_SHA256_SIGNING\0\u{2}\u{a}PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_OAEP_SHA256_DECRYPTION\0")
 }
 
 nonisolated extension ReallyMeProtoPlatformKeyOperationCapability: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {

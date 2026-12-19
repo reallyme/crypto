@@ -33,57 +33,7 @@ fn algorithm(value: jint) -> Result<Algorithm, CryptoError> {
     Ok(algorithm)
 }
 
-/// Generate a keypair through the authoritative operation owner.
-#[no_mangle]
-pub extern "system" fn Java_me_really_crypto_ReallyMeRustKeyAgreement_generateKeyPairNative<
-    'local,
->(
-    env: EnvUnowned<'local>,
-    _class: JClass<'local>,
-    selector: jint,
-) -> jbyteArray {
-    run(env, key_management_status, |_env| {
-        let key_pair = key_agreement::generate_key_pair(algorithm(selector)?)?;
-        pair(&key_pair.public_key, &key_pair.secret_key)
-    })
-}
-
-/// Derive only public bytes, leaving all private-key copies in Rust owners.
-#[no_mangle]
-pub extern "system" fn Java_me_really_crypto_ReallyMeRustKeyAgreement_derivePublicKeyNative<
-    'local,
->(
-    env: EnvUnowned<'local>,
-    _class: JClass<'local>,
-    selector: jint,
-    secret: JByteArray<'local>,
-) -> jbyteArray {
-    run(env, key_management_status, |env| {
-        let algorithm = algorithm(selector)?;
-        let secret = input(env, &secret)?;
-        let key_pair = key_agreement::derive_key_pair(algorithm, &secret)?;
-        Ok(Zeroizing::new(key_pair.public_key))
-    })
-}
-
-/// Agree through Rust's constant-time curve arithmetic and clearing owners.
-#[no_mangle]
-pub extern "system" fn Java_me_really_crypto_ReallyMeRustKeyAgreement_deriveSharedSecretNative<
-    'local,
->(
-    env: EnvUnowned<'local>,
-    _class: JClass<'local>,
-    selector: jint,
-    public: JByteArray<'local>,
-    secret: JByteArray<'local>,
-) -> jbyteArray {
-    run(env, key_agreement_status, |env| {
-        let algorithm = algorithm(selector)?;
-        let public = input(env, &public)?;
-        let secret = input(env, &secret)?;
-        key_agreement::derive_shared_secret(algorithm, &secret, &public)
-    })
-}
+include!("gen/kotlin_key_agreement.rs");
 
 #[cfg(test)]
 #[path = "kotlin_key_agreement_tests.rs"]

@@ -247,11 +247,11 @@ fn p256(
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
     match operation {
         PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_COMPRESS => {
-            let value = zeroize::Zeroizing::new(crypto_p256::compress_p256(public_key)?);
+            let value = zeroize::Zeroizing::new(crypto_p256::compress_public_key(public_key)?);
             super::encoded(&value)
         }
         PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECOMPRESS => {
-            let value = zeroize::Zeroizing::new(crypto_p256::decompress_p256(public_key)?);
+            let value = zeroize::Zeroizing::new(crypto_p256::decompress_public_key(public_key)?);
             super::encoded(&value)
         }
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
@@ -265,11 +265,11 @@ fn p384(
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
     match operation {
         PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_COMPRESS => {
-            let value = zeroize::Zeroizing::new(crypto_p384::compress_p384(public_key)?);
+            let value = zeroize::Zeroizing::new(crypto_p384::compress_public_key(public_key)?);
             super::encoded(&value)
         }
         PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECOMPRESS => {
-            let value = zeroize::Zeroizing::new(crypto_p384::decompress_p384(public_key)?);
+            let value = zeroize::Zeroizing::new(crypto_p384::decompress_public_key(public_key)?);
             super::encoded(&value)
         }
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
@@ -283,11 +283,11 @@ fn p521(
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
     match operation {
         PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_COMPRESS => {
-            let value = zeroize::Zeroizing::new(crypto_p521::compress_p521(public_key)?);
+            let value = zeroize::Zeroizing::new(crypto_p521::compress_public_key(public_key)?);
             super::encoded(&value)
         }
         PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECOMPRESS => {
-            let value = zeroize::Zeroizing::new(crypto_p521::decompress_p521(public_key)?);
+            let value = zeroize::Zeroizing::new(crypto_p521::decompress_public_key(public_key)?);
             super::encoded(&value)
         }
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
@@ -344,14 +344,9 @@ fn x_wing(
         // These C helper semantics are a fixed-length validating copy, not the
         // deeper ML-KEM encapsulation-key validation path.
         PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE
-        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
-            let value =
-                zeroize::Zeroizing::new(crate::operations::key_encoding::copy_fixed_public_key(
-                    public_key,
-                    crypto_x_wing::X_WING_768_PUBLIC_KEY_LEN,
-                )?);
-            super::encoded(&value)
-        }
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => super::encoded(
+            crate::operations::key_encoding::validate_x_wing_768_public_key(public_key)?,
+        ),
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }

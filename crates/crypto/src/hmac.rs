@@ -12,23 +12,5 @@ pub use crypto_hmac::{
     HMAC_SHA512_TAG_LENGTH,
 };
 
-/// Computes an HMAC tag through the operation layer.
 #[cfg(any(feature = "native", feature = "wasm"))]
-pub fn authenticate(
-    algorithm: MacAlgorithm,
-    key: &HmacKey,
-    message: &[u8],
-) -> Result<HmacTag, CryptoError> {
-    crate::operations::mac::authenticate_tag(algorithm, key.as_bytes(), message)
-}
-
-/// Verifies an HMAC tag through the operation layer.
-#[cfg(any(feature = "native", feature = "wasm"))]
-pub fn verify(
-    algorithm: MacAlgorithm,
-    key: &HmacKey,
-    message: &[u8],
-    expected_tag: &[u8],
-) -> Result<(), CryptoError> {
-    crate::operations::mac::verify(algorithm, key.as_bytes(), message, expected_tag)
-}
+include!("gen/hmac_facade.rs");

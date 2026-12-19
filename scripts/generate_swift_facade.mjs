@@ -1,0 +1,188 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+import { swiftAeadProfile } from "./generate_aead_bindings.mjs";
+import { values } from "./generate_algorithm_views.mjs";
+import { swiftCase } from "./generate_native_adapters.mjs";
+import { header } from "./generate_rust_views.mjs";
+import { sdkOperations } from "./generate_sdk_operations.mjs";
+
+function swiftType(type) {
+  return ({ bytes: "[UInt8]", uint32: "UInt32", length: "Int",
+    Argon2idKdfVersion: "ReallyMeArgon2idKdfVersion" })[type] ?? type;
+}
+
+// Provider selection must precede library lookup. In particular an unsupported
+// request must fail identically whether or not a Rust provider is installed.
+function route(key, id) {
+  if (key === "kdf_derive_key") {
+    if (id === "ARGON2ID") return "profile";
+    return /^PBKDF2_HMAC_SHA(256|512)$/u.test(id) ? "local" : "unsupported";
+  }
+  if (key === "aead_seal" || key === "aead_open") {
+    return swiftAeadProfile(id).owner;
+  }
+  const owner = signatureOwner(key, id);
+  if (owner === "Secp256k1") return key === "signature_derive_key_pair" ? "secp" : "local";
+  return owner ? "rust" : "unsupported";
+}
+
+// Explicit library overloads and instance dispatch share one suite table.
+// A caller choosing a Rust library cannot silently acquire a local signer.
+function signatureOwner(key, id) {
+  const rsa = id.startsWith("RSA_");
+  const bip340 = id === "BIP340_SCHNORR_SECP256K1_SHA256";
+  if (key === "rsa_verify") return rsa ? "Rsa" : null;
+  if (key === "bip340_schnorr_sign") return bip340 ? "Bip340Schnorr" : null;
+  if (rsa) return null;
+  if (bip340) return ["signature_verify", "signature_derive_key_pair"].includes(key) ? "Bip340Schnorr" : null;
+  if (id === "ECDSA_SECP256K1_SHA256") return "Secp256k1";
+  if (id.startsWith("SLH_DSA_")) return key === "signature_derive_key_pair" ? null : "SlhDsa";
+  if (id === "ED25519") return "Ed25519";
+  if (id.startsWith("ML_DSA_")) return "MlDsa";
+  const nist = /^ECDSA_(P256_SHA256|P384_SHA384|P521_SHA512)$/u.exec(id);
+  if (nist) return nist[1].split("_")[0] + "Ecdsa";
+  throw new TypeError("unreviewed Swift signature provider " + id);
+}
+
+function staticSignature(document, key, name, declarations, output, args, library) {
+  const groups = new Map();
+  for (const id of values(document, "SignatureAlgorithm").keys()) {
+    const owner = signatureOwner(key, id);
+    const local = owner === "Secp256k1";
+    const allowed = library ? !local || key === "signature_derive_key_pair" : local;
+    const target = allowed ? owner : null;
+    const selectors = groups.get(target) ?? [];
+    selectors.push("." + swiftCase(id));
+    groups.set(target, selectors);
+  }
+  const parameters = library ? [...declarations, "rustCAbiLibrary: ReallyMeRustCAbiLibrary"] : declarations;
+  const lines = ["  public static func " + name + "(", "    " + parameters.join(",\n    "),
+    "  ) throws(ReallyMeCryptoError)" + output + " {", "    switch algorithm {"];
+  for (const [owner, selectors] of groups) {
+    lines.push("    case " + selectors.join(",\n      ") + ":");
+    if (!owner) {
+      lines.push("      throw ReallyMeCryptoError.unsupportedAlgorithm");
+      continue;
+    }
+    const inputs = ["MlDsa", "SlhDsa"].includes(owner) ? args : args.slice(1);
+    const labels = owner === "Bip340Schnorr" && name === "verify" ?
+      inputs.map(arg => arg.replace(/^message:/u, "message32:").replace(/^publicKey:/u, "publicKeyXOnly:")) : inputs;
+    const call = name + "(" + labels.join(", ") + ")";
+    if (owner !== "Secp256k1") {
+      lines.push("      return try ReallyMeRustCAbi" + owner + "(library: rustCAbiLibrary)", "        ." + call);
+    } else if (name.endsWith("KeyPair")) {
+      lines.push("      let pair = try ReallyMeSecp256k1." + call,
+        "      return ReallyMeSignatureKeyPair(publicKey: pair.publicKey, secretKey: pair.secretKey)");
+    } else {
+      lines.push("      return try ReallyMeSecp256k1." + call);
+    }
+  }
+  return [...lines, "    }", "  }", ""];
+}
+
+function invoke(target, name, args) {
+  if (target === "unsupported" || target === "profile") return ["throw ReallyMeCryptoError.unsupportedAlgorithm"];
+  if (target === "secp") {
+    return ["let pair = try ReallyMeSecp256k1.deriveKeyPair(secretKey: secretKey)",
+      "return ReallyMeSignatureKeyPair(publicKey: pair.publicKey, secretKey: pair.secretKey)"];
+  }
+  const inputs = target === "rust" ? [...args, "rustCAbiLibrary: requireRustCAbiLibrary()"] : args;
+  return ["return try Self." + name + "(", ...inputs.map((line, i) => "  " + line + (i + 1 < inputs.length ? "," : "")), ")"];
+}
+
+function body(document, {key, family}, name, args) {
+  if (family === "Aead" || family === "Signature" || key === "kdf_derive_key") {
+    const groups = new Map();
+    for (const id of values(document, family + "Algorithm").keys()) {
+      const target = route(key, id);
+      const selectors = groups.get(target) ?? [];
+      selectors.push("." + swiftCase(id));
+      groups.set(target, selectors);
+    }
+    const lines = ["switch algorithm {"];
+    for (const [target, selectors] of groups) {
+      lines.push("case " + selectors.join(",\n  ") + ":", ...invoke(target, name, args).map(line => "  " + line));
+    }
+    return [...lines, "}"];
+  }
+  const rust = ["Kem", "Hpke", "KeyWrap"].includes(family) || ["argon2id_derive", "kmac256_derive"].includes(key);
+  return invoke(rust ? "rust" : "local", name, args);
+}
+
+// KEM derivation has one selector. Requiring a second family choice in
+// the method name allowed contradictory choices for the same request.
+function staticKem(document, name, declarations, output, args) {
+  const lines = ["  public static func " + name + "(", ...declarations.map(field => "    " + field + ","),
+    "    rustCAbiLibrary: ReallyMeRustCAbiLibrary", "  ) throws(ReallyMeCryptoError)" + output + " {",
+    "    switch algorithm {"];
+  const suites = new Map([["MlKem", []], ["XWing", []]]);
+  for (const id of values(document, "KemAlgorithm").keys()) {
+    const owner = id === "X_WING_768" ? "XWing" : /^ML_KEM_(512|768|1024)$/u.test(id) ? "MlKem" : null;
+    if (!owner) throw new TypeError("unreviewed Swift KEM provider " + id);
+    suites.get(owner).push("." + swiftCase(id));
+  }
+  const method = name.replace("KemKeyPair", "KeyPair");
+  for (const [owner, selectors] of suites) {
+    if (!selectors.length) throw new TypeError("missing Swift KEM provider " + owner);
+    lines.push("    case " + selectors.join(", ") + ":",
+      "      return try ReallyMeRustCAbi" + owner + "(library: rustCAbiLibrary)",
+      "        ." + method + "(" + args.join(", ") + ")");
+  }
+  return [...lines, "    }", "  }", ""];
+}
+
+export function swiftFacade(document) {
+  const lines = [...header, "", "extension ReallyMeCrypto {"];
+  for (const operation of sdkOperations(document)) {
+    const {key, params, result} = operation;
+    const names = key === "argon2id_derive" ? ["deriveArgon2idKey"]
+      : key === "bip340_schnorr_sign" ? ["sign"] : [operation.name];
+    // Swift overloads signing on the auxiliary randomness. The selector
+    // is fixed by this branch and checked before calling the provider.
+    const fields = key === "bip340_schnorr_sign" ? [["algorithm", "ReallyMeSignatureAlgorithm"], ...params] : params;
+    const unlabeled = field => ["algorithm", "suite", "bytes"].includes(field);
+    const declarations = fields.map(([field, type]) => (unlabeled(field) ? "_ " : "") + field + ": " + swiftType(type));
+    const args = fields.map(([field]) => unlabeled(field) ? field : field + ": " + field);
+    const output = result === "void" ? "" : " -> " + swiftType(result);
+    if (operation.family === "Hpke" || key === "rsa_verify") {
+      const provider = key === "rsa_verify" ? "Rsa" : "Hpke";
+      const method = operation.name.replace(/Hpke$/u, "Base");
+      lines.push("  public static func " + operation.name + "(",
+        ...declarations.map(parameter => "    " + parameter + ","), "    rustCAbiLibrary: ReallyMeRustCAbiLibrary",
+        "  ) throws(ReallyMeCryptoError)" + output + " {",
+        "    try ReallyMeRustCAbi" + provider + "(library: rustCAbiLibrary)." + method + "(",
+        "      " + fields[0][0] + ": " + args.join(",\n      "), "    )", "  }", "");
+    }
+    if (operation.family === "Kem") {
+      lines.push(...staticKem(document, operation.name, declarations, output, args));
+    }
+    if (operation.family === "Signature" && key !== "rsa_verify") {
+      if (["signature_generate_key_pair", "signature_sign", "signature_verify"].includes(key)) {
+        lines.push(...staticSignature(document, key, names[0], declarations, output, args, false));
+      }
+      lines.push(...staticSignature(document, key, names[0], declarations, output, args, true));
+      // Public-only derivation uses the same secret field, without exporting
+      // a second copy of that secret in a key pair.
+      if (key === "signature_derive_key_pair") {
+        const method = "deriveBip340SchnorrPublicKey";
+        const inputs = declarations.slice(1);
+        if (inputs.length !== 1 || inputs[0] !== "secretKey: [UInt8]") throw new TypeError("unexpected BIP-340 seed");
+        lines.push("  public static func " + method + "(", "    " + inputs[0] + ",",
+          "    rustCAbiLibrary: ReallyMeRustCAbiLibrary", "  ) throws(ReallyMeCryptoError) -> [UInt8] {",
+          "    try ReallyMeRustCAbiBip340Schnorr(library: rustCAbiLibrary).derivePublicKey(" + args[1] + ")",
+          "  }", "", "  public func " + method + "(" + inputs[0] + ") throws(ReallyMeCryptoError) -> [UInt8] {",
+          ...invoke("rust", method, args.slice(1)).map(line => "    " + line), "  }", "");
+      }
+    }
+    for (const name of names) {
+      lines.push("  public func " + name + "(", "    " + declarations.join(",\n    "),
+        "  ) throws(ReallyMeCryptoError)" + output + " {",
+        ...body(document, operation, name, args).flatMap(line => line.split("\n")).map(line => "    " + line),
+        "  }", "");
+    }
+  }
+  lines.pop();
+  return [...lines, "}", ""].join("\n");
+}

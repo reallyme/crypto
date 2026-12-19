@@ -2,41 +2,11 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-private let rustCAbiBip340SchnorrSecretKeyLength = 32
-private let rustCAbiBip340SchnorrPublicKeyLength = 32
-private let rustCAbiBip340SchnorrMessageLength = 32
-private let rustCAbiBip340SchnorrAuxRandLength = 32
-private let rustCAbiBip340SchnorrSignatureLength = 64
-
-private typealias Bip340SchnorrDerivePublicKeyFunction =
-  @convention(c) (
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<UInt8>?,
-    Int
-  ) -> Int32
-
-private typealias Bip340SchnorrSignFunction =
-  @convention(c) (
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<UInt8>?,
-    Int
-  ) -> Int32
-
-private typealias Bip340SchnorrVerifyFunction =
-  @convention(c) (
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int
-  ) -> Int32
+private let rustCAbiBip340SchnorrSecretKeyLength = PrimitiveWidths.bip340SchnorrSecretKeyLength
+private let rustCAbiBip340SchnorrPublicKeyLength = PrimitiveWidths.bip340SchnorrPublicKeyLength
+private let rustCAbiBip340SchnorrMessageLength = PrimitiveWidths.bip340SchnorrMessageLength
+private let rustCAbiBip340SchnorrAuxRandLength = PrimitiveWidths.bip340SchnorrAuxRandLength
+private let rustCAbiBip340SchnorrSignatureLength = PrimitiveWidths.bip340SchnorrSignatureLength
 
 /// BIP-340 Schnorr operations backed by the ReallyMe Rust C ABI.
 ///
@@ -44,25 +14,14 @@ private typealias Bip340SchnorrVerifyFunction =
 /// randomness. The package keeps that input explicit so callers do not confuse
 /// this primitive with arbitrary-message signing.
 public struct ReallyMeRustCAbiBip340Schnorr: Sendable {
-  private let library: ReallyMeRustCAbiLibrary
   private let derivePublicKeyFunction: Bip340SchnorrDerivePublicKeyFunction
   private let signFunction: Bip340SchnorrSignFunction
   private let verifyFunction: Bip340SchnorrVerifyFunction
 
   public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {
-    self.library = library
-    derivePublicKeyFunction = try library.loadFunction(
-      "rm_crypto_bip340_schnorr_derive_public_key",
-      as: Bip340SchnorrDerivePublicKeyFunction.self
-    )
-    signFunction = try library.loadFunction(
-      "rm_crypto_bip340_schnorr_sign",
-      as: Bip340SchnorrSignFunction.self
-    )
-    verifyFunction = try library.loadFunction(
-      "rm_crypto_bip340_schnorr_verify",
-      as: Bip340SchnorrVerifyFunction.self
-    )
+    derivePublicKeyFunction = try library.loadBip340SchnorrDerivePublicKey()
+    signFunction = try library.loadBip340SchnorrSign()
+    verifyFunction = try library.loadBip340SchnorrVerify()
   }
 
   public func derivePublicKey(secretKey: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
@@ -157,58 +116,5 @@ public struct ReallyMeRustCAbiBip340Schnorr: Sendable {
     }
 
     try ReallyMeRustCAbiStatus.throwIfError(status)
-  }
-}
-
-extension ReallyMeCrypto {
-  public static func deriveBip340SchnorrPublicKey(
-    secretKey: [UInt8],
-    rustCAbiLibrary: ReallyMeRustCAbiLibrary
-  ) throws(ReallyMeCryptoError) -> [UInt8] {
-    try ReallyMeRustCAbiBip340Schnorr(library: rustCAbiLibrary)
-      .derivePublicKey(secretKey: secretKey)
-  }
-
-  public static func sign(
-    _ algorithm: ReallyMeSignatureAlgorithm,
-    message32: [UInt8],
-    secretKey: [UInt8],
-    auxRand32: [UInt8],
-    rustCAbiLibrary: ReallyMeRustCAbiLibrary
-  ) throws(ReallyMeCryptoError) -> [UInt8] {
-    switch algorithm {
-    case .bip340SchnorrSecp256k1Sha256:
-      return try ReallyMeRustCAbiBip340Schnorr(library: rustCAbiLibrary)
-        .sign(message32: message32, secretKey: secretKey, auxRand32: auxRand32)
-    case .ed25519,
-      .ecdsaP256Sha256,
-      .ecdsaP384Sha384,
-      .ecdsaP521Sha512,
-      .ecdsaSecp256k1Sha256,
-      .rsaPkcs1v15Sha1,
-      .rsaPkcs1v15Sha256,
-      .rsaPkcs1v15Sha384,
-      .rsaPkcs1v15Sha512,
-      .rsaPssSha1Mgf1Sha1,
-      .rsaPssSha256Mgf1Sha256,
-      .rsaPssSha384Mgf1Sha384,
-      .rsaPssSha512Mgf1Sha512,
-      .mlDsa44,
-      .mlDsa65,
-      .mlDsa87,
-      .slhDsaSha2_128s,
-      .slhDsaSha2_128f,
-      .slhDsaSha2_192s,
-      .slhDsaSha2_192f,
-      .slhDsaSha2_256s,
-      .slhDsaSha2_256f,
-      .slhDsaShake128s,
-      .slhDsaShake128f,
-      .slhDsaShake192s,
-      .slhDsaShake192f,
-      .slhDsaShake256s,
-      .slhDsaShake256f:
-      throw ReallyMeCryptoError.unsupportedAlgorithm
-    }
   }
 }

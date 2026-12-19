@@ -18,8 +18,9 @@ use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 ///
 /// Each boundary applies this 256-bit floor so trivially enumerable caller
 /// input fails closed before invoking a KEM's derivation procedure.
-pub const HPKE_OPERATION_MIN_INPUT_KEY_MATERIAL_LEN: usize =
-    crypto_core::contract_constants::operation_hpke::HPKE_OPERATION_MIN_INPUT_KEY_MATERIAL_LEN;
+pub use crypto_core::contract_constants::operation_hpke::HPKE_OPERATION_MIN_INPUT_KEY_MATERIAL_LEN;
+
+include!("../gen/hpke_signatures.rs");
 
 /// Generates a recipient keypair for the selected HPKE KEM.
 pub fn keygen(suite: HpkeSuite) -> Result<HpkeKeyPair, OperationError> {
@@ -36,7 +37,7 @@ pub fn derive_keypair(
     crypto_hpke::derive_keypair(suite, input_key_material)
 }
 
-/// Deterministically derives a recipient keypair from arbitrary-length input keying material.
+/// Deterministically derives a recipient keypair from at least 32 bytes of input keying material.
 ///
 /// The selected KEM owns its registered HPKE `DeriveKeyPair` procedure, so MLS
 /// adapters do not need to reproduce KEM-specific normalization themselves.
@@ -51,13 +52,7 @@ pub fn derive_keypair_from_ikm(
     crypto_hpke::derive_keypair_from_ikm(suite, input_key_material)
 }
 
-/// Result of establishing a live HPKE PSK-mode sender context.
-pub struct HpkePskSenderSetupOutput {
-    /// Encapsulated key that the caller can bind into message AAD.
-    pub encapsulated_key: Vec<u8>,
-    /// Non-exportable sender context containing the HPKE traffic state.
-    pub context: HpkeSenderContext,
-}
+include!("../gen/operations/hpke_outputs.rs");
 
 /// Operation-layer owner for a live HPKE sender context.
 ///
@@ -84,9 +79,6 @@ impl HpkeSenderContext {
         self.inner.seal(aad, plaintext)
     }
 }
-
-/// Compatibility name for the PSK-mode sender context.
-pub type HpkePskSenderContext = HpkeSenderContext;
 
 /// Operation-layer owner for a live HPKE receiver context.
 ///

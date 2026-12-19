@@ -22,18 +22,34 @@ public enum Ed448Operation
    */
   ED448_OPERATION_UNSPECIFIED(0),
   /**
+   * <pre>
+   * Ordinary Ed448 signature verification.
+   * </pre>
+   *
    * <code>ED448_OPERATION_VERIFY = 100;</code>
    */
   ED448_OPERATION_VERIFY(100),
   /**
+   * <pre>
+   * Signing by an explicitly injected non-exporting key provider.
+   * </pre>
+   *
    * <code>ED448_OPERATION_OPAQUE_SIGN = 200;</code>
    */
   ED448_OPERATION_OPAQUE_SIGN(200),
   /**
+   * <pre>
+   * Protected software private-key generation.
+   * </pre>
+   *
    * <code>ED448_OPERATION_SOFTWARE_KEY_GENERATION = 300;</code>
    */
   ED448_OPERATION_SOFTWARE_KEY_GENERATION(300),
   /**
+   * <pre>
+   * Protected software private-key import.
+   * </pre>
+   *
    * <code>ED448_OPERATION_SOFTWARE_KEY_IMPORT = 310;</code>
    */
   ED448_OPERATION_SOFTWARE_KEY_IMPORT(310),
@@ -45,18 +61,34 @@ public enum Ed448Operation
    */
   public static final int ED448_OPERATION_UNSPECIFIED_VALUE = 0;
   /**
+   * <pre>
+   * Ordinary Ed448 signature verification.
+   * </pre>
+   *
    * <code>ED448_OPERATION_VERIFY = 100;</code>
    */
   public static final int ED448_OPERATION_VERIFY_VALUE = 100;
   /**
+   * <pre>
+   * Signing by an explicitly injected non-exporting key provider.
+   * </pre>
+   *
    * <code>ED448_OPERATION_OPAQUE_SIGN = 200;</code>
    */
   public static final int ED448_OPERATION_OPAQUE_SIGN_VALUE = 200;
   /**
+   * <pre>
+   * Protected software private-key generation.
+   * </pre>
+   *
    * <code>ED448_OPERATION_SOFTWARE_KEY_GENERATION = 300;</code>
    */
   public static final int ED448_OPERATION_SOFTWARE_KEY_GENERATION_VALUE = 300;
   /**
+   * <pre>
+   * Protected software private-key import.
+   * </pre>
+   *
    * <code>ED448_OPERATION_SOFTWARE_KEY_IMPORT = 310;</code>
    */
   public static final int ED448_OPERATION_SOFTWARE_KEY_IMPORT_VALUE = 310;

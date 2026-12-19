@@ -13,7 +13,7 @@ use sha2::{Digest, Sha384};
 /// government-profile ecosystems generally define validity over ECDSA rather
 /// than a unique signature representation, so rejecting high-S signatures
 /// would reduce interoperability with otherwise conforming implementations.
-pub fn verify_p384_der_prehash(
+pub fn verify_p384_sha384_message_der(
     signature_der: &[u8],
     message: &[u8],
     public_key_sec1: &[u8],

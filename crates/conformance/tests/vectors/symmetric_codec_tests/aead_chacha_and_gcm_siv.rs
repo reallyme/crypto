@@ -23,11 +23,11 @@ fn verify_chacha20_poly1305_case(v: &Value) -> Result<(), VectorTestError> {
         key: &key,
         nonce,
         aad: &aad,
-        ciphertext: &ciphertext,
+        ciphertext: ciphertext.as_view(),
     })
     .map_err(|_| VectorTestError::ChaChaDecrypt)?;
 
-    assert_eq!(decrypted, plaintext);
+    assert_eq!(decrypted.as_slice(), plaintext);
     Ok(())
 }
 
@@ -48,11 +48,11 @@ fn verify_xchacha20_poly1305_case(v: &Value) -> Result<(), VectorTestError> {
         key: &key,
         nonce,
         aad: &aad,
-        ciphertext: &ciphertext,
+        ciphertext: ciphertext.as_view(),
     })
     .map_err(|_| VectorTestError::ChaChaDecrypt)?;
 
-    assert_eq!(decrypted, plaintext);
+    assert_eq!(decrypted.as_slice(), plaintext);
     Ok(())
 }
 
@@ -95,10 +95,10 @@ fn aes256gcmsiv_vector_round_trips_and_rejects_tampering() -> Result<(), VectorT
         key: &key,
         nonce,
         aad: &aad,
-        ciphertext: &ciphertext,
+        ciphertext: ciphertext.as_view(),
     })
     .map_err(|_| VectorTestError::AesGcmSiv)?;
-    assert_eq!(decrypted, plaintext);
+    assert_eq!(decrypted.as_slice(), plaintext);
 
     // A one-bit tamper of the tag must fail authentication.
     let mut tampered_bytes = ciphertext_bytes;
@@ -110,7 +110,7 @@ fn aes256gcmsiv_vector_round_trips_and_rejects_tampering() -> Result<(), VectorT
         key: &key,
         nonce,
         aad: &aad,
-        ciphertext: &tampered,
+        ciphertext: tampered.as_view(),
     })
     .is_ok()
     {

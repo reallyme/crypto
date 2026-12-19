@@ -61,3 +61,34 @@ fn constant_time_ffi_reports_equal_without_throwing_on_mismatch() {
     assert_eq!(different_status, status::CRYPTO_OK);
     assert_eq!(equal, 0);
 }
+
+#[test]
+fn fixed_csprng_outputs_reject_short_buffers_and_preserve_tail() {
+    type Generate = unsafe extern "C" fn(*mut u8, usize) -> status::CryptoStatus;
+    let cases: [(Generate, usize); 3] = [
+        (csprng::rm_crypto_csprng_generate_aead_nonce_12, 12),
+        (csprng::rm_crypto_csprng_generate_argon2_salt_16, 16),
+        (csprng::rm_crypto_csprng_generate_argon2_salt_32, 32),
+    ];
+    for (generate, width) in cases {
+        let mut output = [0xa5; 33];
+        // SAFETY: Caller storage covers both supplied capacities. The null
+        // case must be rejected by the boundary before any access.
+        unsafe {
+            assert_eq!(
+                generate(core::ptr::null_mut(), width),
+                status::CRYPTO_INVALID_ARGUMENT
+            );
+            assert_eq!(
+                generate(output.as_mut_ptr(), width - 1),
+                status::CRYPTO_BUFFER_TOO_SMALL
+            );
+            assert_eq!(output, [0xa5; 33]);
+            assert_eq!(
+                generate(output.as_mut_ptr(), output.len()),
+                status::CRYPTO_OK
+            );
+        }
+        assert!(output[width..].iter().all(|byte| *byte == 0xa5));
+    }
+}

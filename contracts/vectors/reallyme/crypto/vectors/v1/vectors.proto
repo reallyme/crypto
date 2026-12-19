@@ -1,0 +1,382 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.crypto.vectors.v1;
+
+// Test-only conformance fixtures. JSON names and field order are part of
+// the cross-language vector format. Binary values use base64url text.
+message Manifest {
+  repeated string vectors = 1;
+  repeated string negative_vectors = 2 [json_name = "negative_vectors"];
+  repeated string lifecycle_vectors = 3 [json_name = "lifecycle_vectors"];
+  repeated RuntimeLane runtime_lanes = 4 [json_name = "runtime_lanes"];
+  PostQuantumOracle post_quantum_oracle = 5 [json_name = "post_quantum_oracle"];
+}
+
+message RuntimeLane {
+  string name = 1;
+  string harness = 2;
+  string status = 3;
+  repeated string algorithms = 4;
+  repeated string notes = 5;
+}
+
+message PostQuantumOracle {
+  string package = 1;
+  string version = 2;
+  repeated string algorithms = 3;
+}
+
+message OperationResponseVectors {
+  uint32 schema_version = 1 [json_name = "schema_version"];
+  string request_protobuf = 2 [json_name = "request_protobuf"];
+  string request_json = 3 [json_name = "request_json"];
+  string operation_response = 4 [json_name = "operation_response"];
+  string malformed_protobuf = 5 [json_name = "malformed_protobuf"];
+  string malformed_protobuf_response = 6 [json_name = "malformed_protobuf_response"];
+  string malformed_json = 7 [json_name = "malformed_json"];
+  string malformed_json_response = 8 [json_name = "malformed_json_response"];
+}
+
+message P256Vector {
+  string alg = 1;
+  string curve = 2;
+  string secret_key = 3 [json_name = "secret_key"];
+  string public_key_compressed = 4 [json_name = "public_key_compressed"];
+  string public_key_uncompressed = 5 [json_name = "public_key_uncompressed"];
+  // ECDSA (ES256) signing material. The Rust and Kotlin package lanes use
+  // deterministic ECDSA and must reproduce these exact bytes; platform
+  // native lanes may verify this vector without claiming deterministic emit.
+  string ecdsa_message = 6 [json_name = "ecdsa_message"];
+  string ecdsa_signature_der = 7 [json_name = "ecdsa_signature_der"];
+  string peer_secret_key = 8 [json_name = "peer_secret_key"];
+  string peer_public_key_compressed = 9 [json_name = "peer_public_key_compressed"];
+  string peer_public_key_uncompressed = 10 [json_name = "peer_public_key_uncompressed"];
+  string shared_secret = 11 [json_name = "shared_secret"];
+  string signature_der_nonminimal_sequence_length = 12 [json_name = "signature_der_nonminimal_sequence_length"];
+  string signature_der_indefinite_sequence_length = 13 [json_name = "signature_der_indefinite_sequence_length"];
+  string signature_der_nonminimal_integer_length = 14 [json_name = "signature_der_nonminimal_integer_length"];
+  string public_key_hybrid_even = 15 [json_name = "public_key_hybrid_even"];
+  string public_key_hybrid_odd = 16 [json_name = "public_key_hybrid_odd"];
+}
+
+message Sec1EcdsaVector {
+  string alg = 1;
+  string curve = 2;
+  string secret_key = 3 [json_name = "secret_key"];
+  string public_key_compressed = 4 [json_name = "public_key_compressed"];
+  string public_key_uncompressed = 5 [json_name = "public_key_uncompressed"];
+  string message = 6;
+  string signature_der = 7 [json_name = "signature_der"];
+  string peer_secret_key = 8 [json_name = "peer_secret_key"];
+  string peer_public_key_compressed = 9 [json_name = "peer_public_key_compressed"];
+  string peer_public_key_uncompressed = 10 [json_name = "peer_public_key_uncompressed"];
+  string shared_secret = 11 [json_name = "shared_secret"];
+  string signature_der_nonminimal_sequence_length = 12 [json_name = "signature_der_nonminimal_sequence_length"];
+  string signature_der_indefinite_sequence_length = 13 [json_name = "signature_der_indefinite_sequence_length"];
+  string signature_der_nonminimal_integer_length = 14 [json_name = "signature_der_nonminimal_integer_length"];
+  string public_key_hybrid_even = 15 [json_name = "public_key_hybrid_even"];
+  string public_key_hybrid_odd = 16 [json_name = "public_key_hybrid_odd"];
+}
+
+message EcdsaInvalidEncodings {
+  string signature_der_nonminimal_sequence_length = 1 [json_name = "signature_der_nonminimal_sequence_length"];
+  string signature_der_indefinite_sequence_length = 2 [json_name = "signature_der_indefinite_sequence_length"];
+  string signature_der_nonminimal_integer_length = 3 [json_name = "signature_der_nonminimal_integer_length"];
+  string public_key_hybrid_even = 4 [json_name = "public_key_hybrid_even"];
+  string public_key_hybrid_odd = 5 [json_name = "public_key_hybrid_odd"];
+}
+
+message Ed25519Vector {
+  string alg = 1;
+  string curve = 2;
+  string secret_key = 3 [json_name = "secret_key"];
+  string public_key = 4 [json_name = "public_key"];
+  string message = 5;
+  string signature = 6;
+}
+
+message Secp256k1Vector {
+  string alg = 1;
+  string curve = 2;
+  string secret_key = 3 [json_name = "secret_key"];
+  string public_key_compressed = 4 [json_name = "public_key_compressed"];
+  // ECDSA (ES256K) signing material. The signature is deterministic
+  // (RFC 6979), SHA-256 prehashed, and 64-byte compact low-S (BIP 0062);
+  // every lane must reproduce these exact bytes.
+  string ecdsa_message = 5 [json_name = "ecdsa_message"];
+  string ecdsa_signature_compact = 6 [json_name = "ecdsa_signature_compact"];
+}
+
+message Bip340SchnorrVector {
+  string alg = 1;
+  string scheme = 2;
+  string curve = 3;
+  string public_key_format = 4 [json_name = "public_key_format"];
+  string secret_key = 5 [json_name = "secret_key"];
+  string public_key_xonly = 6 [json_name = "public_key_xonly"];
+  string message = 7;
+  string aux_rand = 8 [json_name = "aux_rand"];
+  string signature = 9;
+  string invalid_off_curve_public_key_xonly = 10 [json_name = "invalid_off_curve_public_key_xonly"];
+  string invalid_out_of_range_public_key_xonly = 11 [json_name = "invalid_out_of_range_public_key_xonly"];
+}
+
+message RsaVector {
+  string alg = 1;
+  string key_format = 2 [json_name = "key_format"];
+  string public_key_der = 3 [json_name = "public_key_der"];
+  string message = 4;
+  string pkcs1v15_sha1_signature = 5 [json_name = "pkcs1v15_sha1_signature"];
+  string pkcs1v15_sha256_signature = 6 [json_name = "pkcs1v15_sha256_signature"];
+  string pkcs1v15_sha384_signature = 7 [json_name = "pkcs1v15_sha384_signature"];
+  string pkcs1v15_sha512_signature = 8 [json_name = "pkcs1v15_sha512_signature"];
+  uint32 pss_sha256_mgf1_sha256_salt_len = 9 [json_name = "pss_sha256_mgf1_sha256_salt_len"];
+  string pss_sha256_mgf1_sha256_signature = 10 [json_name = "pss_sha256_mgf1_sha256_signature"];
+  uint32 pss_sha1_mgf1_sha1_salt_len = 11 [json_name = "pss_sha1_mgf1_sha1_salt_len"];
+  string pss_sha1_mgf1_sha1_signature = 12 [json_name = "pss_sha1_mgf1_sha1_signature"];
+  uint32 pss_sha384_mgf1_sha384_salt_len = 13 [json_name = "pss_sha384_mgf1_sha384_salt_len"];
+  string pss_sha384_mgf1_sha384_signature = 14 [json_name = "pss_sha384_mgf1_sha384_signature"];
+  uint32 pss_sha512_mgf1_sha512_salt_len = 15 [json_name = "pss_sha512_mgf1_sha512_salt_len"];
+  string pss_sha512_mgf1_sha512_signature = 16 [json_name = "pss_sha512_mgf1_sha512_signature"];
+}
+
+message X25519Vector {
+  string alg = 1;
+  string curve = 2;
+  string secret_key = 3 [json_name = "secret_key"];
+  string public_key = 4 [json_name = "public_key"];
+  string peer_secret_key = 5 [json_name = "peer_secret_key"];
+  string peer_public_key = 6 [json_name = "peer_public_key"];
+  string shared_secret = 7 [json_name = "shared_secret"];
+}
+
+message MlDsaVector {
+  string alg = 1;
+  string scheme = 2;
+  string secret_key_format = 3 [json_name = "secret_key_format"];
+  string secret_key = 4 [json_name = "secret_key"];
+  string public_key = 5 [json_name = "public_key"];
+  uint32 public_key_length = 6 [json_name = "public_key_length"];
+  // Message signed by `signature`, so every lane signs identical bytes.
+  string message = 7;
+  // Deterministic ML-DSA-87 signature (FIPS 204 deterministic variant,
+  // empty context). Every implementation must reproduce it exactly.
+  string signature = 8;
+}
+
+message SlhDsaVector {
+  string alg = 1;
+  string scheme = 2;
+  string hash = 3;
+  string parameter_set = 4 [json_name = "parameter_set"];
+  string secret_key_format = 5 [json_name = "secret_key_format"];
+  string keygen_sk_seed = 6 [json_name = "keygen_sk_seed"];
+  string keygen_sk_prf = 7 [json_name = "keygen_sk_prf"];
+  string keygen_pk_seed = 8 [json_name = "keygen_pk_seed"];
+  string secret_key = 9 [json_name = "secret_key"];
+  string public_key = 10 [json_name = "public_key"];
+  uint32 public_key_length = 11 [json_name = "public_key_length"];
+  uint32 secret_key_length = 12 [json_name = "secret_key_length"];
+  string message = 13;
+  string signature = 14;
+  uint32 signature_length = 15 [json_name = "signature_length"];
+}
+
+message MlKemVector {
+  string alg = 1;
+  string scheme = 2;
+  string secret_key_format = 3 [json_name = "secret_key_format"];
+  string secret_key = 4 [json_name = "secret_key"];
+  string public_key = 5 [json_name = "public_key"];
+  uint32 public_key_length = 6 [json_name = "public_key_length"];
+  // 32-byte encapsulation randomness (`m`) driving deterministic
+  // encapsulation, committed so the ciphertext is reproducible.
+  string encaps_randomness = 7 [json_name = "encaps_randomness"];
+  // Ciphertext produced by deterministic encapsulation to `public_key`.
+  string ciphertext = 8;
+  // Shared secret from encapsulating (equals the decapsulation result).
+  string shared_secret = 9 [json_name = "shared_secret"];
+  // `ciphertext` with one byte flipped; must trigger FIPS 203 implicit
+  // rejection rather than an error.
+  string tampered_ciphertext = 10 [json_name = "tampered_ciphertext"];
+  // Pseudorandom shared secret implicit rejection yields for
+  // `tampered_ciphertext`. Deterministic given the secret key, so every
+  // implementation must agree — and it must differ from `shared_secret`.
+  string tampered_shared_secret = 11 [json_name = "tampered_shared_secret"];
+}
+
+message XWingVectors {
+  XWingVector x_wing_768 = 1 [json_name = "x_wing_768"];
+}
+
+message XWingVector {
+  string alg = 1;
+  string scheme = 2;
+  string secret_key_format = 3 [json_name = "secret_key_format"];
+  string secret_key = 4 [json_name = "secret_key"];
+  string public_key = 5 [json_name = "public_key"];
+  uint32 public_key_length = 6 [json_name = "public_key_length"];
+  string encaps_seed = 7 [json_name = "encaps_seed"];
+  string ciphertext = 8;
+  uint32 ciphertext_length = 9 [json_name = "ciphertext_length"];
+  string shared_secret = 10 [json_name = "shared_secret"];
+}
+
+message HpkeVectors {
+  HpkeVector p256_sha256_aes256gcm = 1 [json_name = "p256_sha256_aes256gcm"];
+  HpkeVector x25519_sha256_chacha20poly1305 = 2 [json_name = "x25519_sha256_chacha20poly1305"];
+}
+
+message HpkeVector {
+  string alg = 1;
+  string mode = 2;
+  uint32 kem_id = 3 [json_name = "kem_id"];
+  uint32 kdf_id = 4 [json_name = "kdf_id"];
+  uint32 aead_id = 5 [json_name = "aead_id"];
+  string recipient_secret_key = 6 [json_name = "recipient_secret_key"];
+  string recipient_public_key = 7 [json_name = "recipient_public_key"];
+  string encaps_seed = 8 [json_name = "encaps_seed"];
+  string info = 9;
+  string aad = 10;
+  string plaintext = 11;
+  string encapsulated_key = 12 [json_name = "encapsulated_key"];
+  string ciphertext = 13;
+  string tampered_ciphertext = 14 [json_name = "tampered_ciphertext"];
+}
+
+message AesGcmVector {
+  string alg = 1;
+  string key = 2;
+  string nonce = 3;
+  string aad = 4;
+  string plaintext = 5;
+  string ciphertext_with_tag = 6 [json_name = "ciphertext_with_tag"];
+}
+
+message ConcatKdfVector {
+  string alg = 1;
+  string profile = 2;
+  string shared_secret = 3 [json_name = "shared_secret"];
+  string algorithm_id = 4 [json_name = "algorithm_id"];
+  string party_u_info = 5 [json_name = "party_u_info"];
+  string party_v_info = 6 [json_name = "party_v_info"];
+  uint32 output_len = 7 [json_name = "output_len"];
+  string derived_key = 8 [json_name = "derived_key"];
+}
+
+message AesGcmSivVector {
+  string alg = 1;
+  string key = 2;
+  string nonce = 3;
+  string aad = 4;
+  string plaintext = 5;
+  string ciphertext_with_tag = 6 [json_name = "ciphertext_with_tag"];
+}
+
+message Argon2idVector {
+  string alg = 1;
+  uint32 kdf_version = 2 [json_name = "kdf_version"];
+  uint32 memory_cost_kib = 3 [json_name = "memory_cost_kib"];
+  uint32 time_cost = 4 [json_name = "time_cost"];
+  uint32 parallelism = 5;
+  string secret = 6;
+  string salt = 7;
+  string derived_key = 8 [json_name = "derived_key"];
+}
+
+message AesKwVector {
+  string alg = 1;
+  string kek = 2;
+  string key_data = 3 [json_name = "key_data"];
+  string wrapped_key = 4 [json_name = "wrapped_key"];
+}
+
+message KmacVector {
+  string alg = 1;
+  string key = 2;
+  string context = 3;
+  string customization = 4;
+  uint32 output_length = 5 [json_name = "output_length"];
+  string derived_key = 6 [json_name = "derived_key"];
+}
+
+message ChaCha20Poly1305Vectors {
+  ChaCha20Poly1305Vector chacha20_poly1305 = 1 [json_name = "chacha20_poly1305"];
+  ChaCha20Poly1305Vector xchacha20_poly1305 = 2 [json_name = "xchacha20_poly1305"];
+}
+
+message ChaCha20Poly1305Vector {
+  string alg = 1;
+  string key = 2;
+  string nonce = 3;
+  string aad = 4;
+  string plaintext = 5;
+  string ciphertext_with_tag = 6 [json_name = "ciphertext_with_tag"];
+}
+
+message HmacVectors {
+  HmacVector hmac_sha256 = 1 [json_name = "hmac_sha256"];
+  HmacVector hmac_sha384 = 2 [json_name = "hmac_sha384"];
+  HmacVector hmac_sha512 = 3 [json_name = "hmac_sha512"];
+}
+
+message HmacVector {
+  string alg = 1;
+  string key = 2;
+  string message = 3;
+  string tag = 4;
+}
+
+message HkdfVector {
+  string alg = 1;
+  string hash = 2;
+  string ikm = 3;
+  string salt = 4;
+  string info = 5;
+  uint32 output_len = 6 [json_name = "output_len"];
+  string okm = 7;
+}
+
+message Pbkdf2Vectors {
+  Pbkdf2Vector pbkdf2_hmac_sha256 = 1 [json_name = "pbkdf2_hmac_sha256"];
+  Pbkdf2Vector pbkdf2_hmac_sha512 = 2 [json_name = "pbkdf2_hmac_sha512"];
+}
+
+message Pbkdf2Vector {
+  string alg = 1;
+  string password = 2;
+  string salt = 3;
+  uint32 iterations = 4;
+  uint32 output_len = 5 [json_name = "output_len"];
+  string derived_key = 6 [json_name = "derived_key"];
+}
+
+message HashVector {
+  string message = 1;
+  string sha2_256 = 2 [json_name = "sha2_256"];
+  string sha2_384 = 3 [json_name = "sha2_384"];
+  string sha2_512 = 4 [json_name = "sha2_512"];
+  string sha3_224 = 5 [json_name = "sha3_224"];
+  string sha3_256 = 6 [json_name = "sha3_256"];
+  string sha3_384 = 7 [json_name = "sha3_384"];
+  string sha3_512 = 8 [json_name = "sha3_512"];
+}
+
+message JwkVectors {
+  repeated JwkVector vectors = 1;
+}
+
+message JwkVector {
+  string alg = 1;
+  string public_key = 2 [json_name = "public_key"];
+  uint32 public_key_length = 3 [json_name = "public_key_length"];
+  string kty = 4;
+  string crv = 5;
+  string jwk_jcs = 6 [json_name = "jwk_jcs"];
+  optional string multikey = 7;
+  string multikey_status = 8 [json_name = "multikey_status"];
+}

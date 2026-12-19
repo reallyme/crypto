@@ -24,13 +24,11 @@ pub use jose_signature::{
 mod native;
 
 #[cfg(any(feature = "native", feature = "wasm"))]
-#[allow(deprecated)] // Preserve the legacy export while steering callers to the fallible API.
 pub use native::{
     assert_secp256k1_public_key, decode_bip340_schnorr_public_key, decode_public_key,
     decode_secp256k1_public_key, decompress_public_key, decompress_secp256k1_public_key,
     derive_bip340_schnorr_public_key, derive_secp256k1_shared_secret,
     encode_bip340_schnorr_public_key, encode_public_key, encode_secp256k1_public_key,
-    generate_secp256k1_keypair, generate_secp256k1_keypair_from_secret_key, sign_bip340_schnorr,
-    sign_secp256k1, try_generate_secp256k1_keypair, verify_bip340_schnorr, verify_secp256k1,
-    Secp256k1SharedSecret,
+    generate_secp256k1_keypair_from_secret_key, sign_bip340_schnorr, sign_secp256k1,
+    try_generate_secp256k1_keypair, verify_bip340_schnorr, verify_secp256k1, Secp256k1SharedSecret,
 };

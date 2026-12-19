@@ -13,7 +13,6 @@ mod canonicalize_jwk;
 /// Protected standalone adapters for the existing public-key format encoders.
 #[cfg(feature = "proto")]
 pub mod proto_transforms;
-mod serialize_value;
 
 /// Protected protobuf options and typed public-key adapters.
 #[cfg(feature = "proto")]
@@ -30,7 +29,7 @@ pub mod pq;
 pub mod secp256k1;
 pub mod x25519;
 
-pub use jwk::{public_key_bytes_from_jwk, AkpJwk, EcJwk, Jwk, JwkOptions, Jwks, OkpJwk};
+pub use jwk::{AkpJwk, EcJwk, Jwk, JwkOptions, Jwks, OkpJwk};
 
 pub use ed25519::{ed25519_public_key_to_jwk, ed25519_public_key_to_jwk_jcs};
 pub use mldsa87::{mldsa87_public_key_to_jwk, mldsa87_public_key_to_jwk_jcs};

@@ -15,29 +15,26 @@ use crate::status::{
 };
 use jni::objects::JByteArray;
 use jni::sys::jbyteArray;
-use jni::Env;
+use jni::{Env, EnvUnowned, Outcome};
 use zeroize::{Zeroize, Zeroizing};
 
-const STATUS_LEN: usize = 4;
+include!("gen/kotlin_result.rs");
 
-/// Kotlin native status for successful operation results.
-pub const KOTLIN_NATIVE_OK: i32 =
-    crypto_core::contract_constants::kotlin_native_status::KOTLIN_NATIVE_OK;
-/// Kotlin native status for malformed, unsupported, or invalid caller input.
-pub const KOTLIN_NATIVE_INVALID_INPUT: i32 =
-    crypto_core::contract_constants::kotlin_native_status::KOTLIN_NATIVE_INVALID_INPUT;
+const STATUS_LEN: usize = core::mem::size_of::<jni::sys::jint>();
+
 /// Kotlin native status for authenticated decryption failures.
-pub const KOTLIN_NATIVE_AUTHENTICATION_FAILED: i32 =
-    crypto_core::contract_constants::kotlin_native_status::KOTLIN_NATIVE_AUTHENTICATION_FAILED;
+pub use crypto_core::contract_constants::kotlin_native_status::KOTLIN_NATIVE_AUTHENTICATION_FAILED;
 /// Kotlin native status for backend failures that must not expose internals.
-pub const KOTLIN_NATIVE_BACKEND_INTERNAL: i32 =
-    crypto_core::contract_constants::kotlin_native_status::KOTLIN_NATIVE_BACKEND_INTERNAL;
+pub use crypto_core::contract_constants::kotlin_native_status::KOTLIN_NATIVE_BACKEND_INTERNAL;
+/// Kotlin native status for malformed, unsupported, or invalid caller input.
+pub use crypto_core::contract_constants::kotlin_native_status::KOTLIN_NATIVE_INVALID_INPUT;
 /// Kotlin native status for signature verification failures.
-pub const KOTLIN_NATIVE_INVALID_SIGNATURE: i32 =
-    crypto_core::contract_constants::kotlin_native_status::KOTLIN_NATIVE_INVALID_SIGNATURE;
+pub use crypto_core::contract_constants::kotlin_native_status::KOTLIN_NATIVE_INVALID_SIGNATURE;
+/// Kotlin native status for successful operation results.
+pub use crypto_core::contract_constants::kotlin_native_status::KOTLIN_NATIVE_OK;
 
 /// Maps C ABI status values to the deterministic Kotlin native status domain.
-pub fn status_from_crypto_status(status: CryptoStatus) -> i32 {
+pub(crate) fn status_from_crypto_status(status: CryptoStatus) -> i32 {
     match status {
         CRYPTO_OK => KOTLIN_NATIVE_OK,
         CRYPTO_INVALID_ARGUMENT | CRYPTO_INVALID_KEY | CRYPTO_INVALID_CIPHERTEXT => {
@@ -98,3 +95,24 @@ pub(crate) fn encode_result<'local>(
     encoded.zeroize();
     Ok(output.into_raw())
 }
+
+// A failed JNI allocation can also prevent reporting the original error.
+// Only a second failure may cross this boundary as a null array.
+pub(crate) fn finish_derivation(
+    env: &mut EnvUnowned<'_>,
+    result: Outcome<jbyteArray, jni::errors::Error>,
+) -> jbyteArray {
+    match result {
+        Outcome::Ok(value) => value,
+        Outcome::Err(_) | Outcome::Panic(_) => {
+            match env.with_env(backend_internal_result).into_outcome() {
+                Outcome::Ok(value) => value,
+                Outcome::Err(_) | Outcome::Panic(_) => std::ptr::null_mut(),
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "kotlin_result_tests.rs"]
+mod tests;

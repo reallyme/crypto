@@ -54,6 +54,14 @@ fn assigned_adapter_numbers_remain_unchanged() {
         2
     );
     assert_eq!(
+        contract_constants::kotlin_native_status::KOTLIN_NATIVE_UNSUPPORTED_ALGORITHM,
+        3
+    );
+    assert_eq!(
+        contract_constants::kotlin_native_status::KOTLIN_NATIVE_PROVIDER_UNAVAILABLE,
+        4
+    );
+    assert_eq!(
         contract_constants::kotlin_native_status::KOTLIN_NATIVE_BACKEND_INTERNAL,
         5
     );

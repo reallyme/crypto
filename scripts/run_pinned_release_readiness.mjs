@@ -10,29 +10,75 @@ import { fileURLToPath } from "node:url";
 
 // The upstream core and this repository's policy checker are separate inputs.
 // Pinning both makes an unreviewed policy edit fail before the checker runs.
-const RELEASE_READINESS_COMMIT = "edded9c6625f9fca72dd523fa900989e261f8a5d";
+const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
-  "37109f53b6420bc5fc88319c165254bf85e88364485a6557a356e10c0c74aafc";
+  "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "6d49ff6111295dad9f604b65347aef2bcf10cff7209420fc03fc1df7bc0ce90b";
+  "4fe2246d7946d8c80bddcb9da84bbfd56531dbb89fb06456a15d609c4abc94d9";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
-  ["scripts/load_release_readiness_core.mjs", "e6898ccb716f2eef3b8c9e32bff3d39fc566f8df16dab4f32c76da4fddacb013"],
+  ["scripts/load_release_readiness_core.mjs", "f010639263303996d178319492543befcd718adf9788246a7323d2302e8dba68"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
-  ["scripts/generate_protobuf.mjs", "c8705683a9580fb0ea7ace260e494abea854e445599ae63cf92018b682bb4878"],
-  ["scripts/check_local_proto_tools.mjs", "2ccad584092a3ee383e846aa3cb87880b83db642807d42ff895d223ce4d7f0d1"],
-  ["scripts/install_local_proto_tools.sh", "ce5cf539dc625a10093fc92501920319086ed455cba972d6f22c01fc36220f5e"],
-  ["scripts/native_buffa_readiness.mjs", "6b9dd449a37eb9c01650ac63c38c7e46e9b08f3f9b10bd1e5d73b02512d5b45b"],
+  ["scripts/generate_protobuf.mjs", "abe3e8ba997f2a5fca515ecb1a0b657a0d6c93594f8e02b1d58b9f54dba94fbd"],
+  ["scripts/generate_facade_views.mjs", "3e271f6d1bf57f3d32fe94ef648cf644a47d27c1b6f3b8f8be1cf5ac91fe72c8"],
+  ["scripts/generate_jwk_views.mjs", "cc4edf42737166a419129e855c35641d4f99e608921662d992bde329d656c94e"],
+  ["scripts/generate_request_views.mjs", "cb9652a07f0f0f758ca449b979e7bb877881bd81065a1511d3dda6f4e2c6d971"],
+  ["scripts/generate_key_wrap_views.mjs", "de69302676ee252464f44a9d9c4262d6e195b1e7e8016eb3ed4c7b0be067deec"],
+  ["packages/ts/scripts/protoc-gen-crypto-views.mjs", "a757f1604bd1ab82cd566bc9b1c7c397499073e3dbd72a1dc089e06e5c5cf813"],
+  ["scripts/generate_aead_views.mjs", "c8e177df43029da8c77a2c8d81c733f04621efff496f0b097feade02264a4592"],
+  ["scripts/generate_rust_views.mjs", "352db934ddebbf0784faed168f003a49087f9fcf79bc12a7a15a808be515e54a"],
+  ["scripts/generate_error_contract.mjs", "50d9847ab0c2b3dfe531ff2493b0719fc0e2c553f967d404ead41f3ca4965835"],
+  ["scripts/generate_contract_constants.mjs", "78aa1a26c3f47dd099c8f23b5850280f9a42c16fc7ab1e7c9ac828c1921775ed"],
+  ["scripts/generate_hpke_constants.mjs", "4f49b5d7a4f3009a9a66f7c6c796b43636383b5f1e45aaa9f711bc3a54232aee"],
+  ["scripts/generate_argon_views.mjs", "85153be81391108d81c811fb1c386e56a5bcc755e67eab77d6b2d04bfa0f8a18"],
+  ["scripts/generate_concat_views.mjs", "3a8f925d0fe77e3a0cc5964a29f555488587f93eac5d01e5ad794d88d5a7cd3c"],
+  ["scripts/generate_sdk_views.mjs", "8b1acfe69455fde6b88fb5f164bd1f54414fd0bb573a2545b40c8b588b5dba66"],
+  ["scripts/generate_vector_views.mjs", "d4a0fbdeb14d2d8b9e2a14556adc0463056cb0c2bd5fec0eeabd9b8f79e10376"],
+  ["scripts/redact_sdk_proto_debug.mjs", "f94f96df2d58f333d9a0a52808d2a8fd25d154c161fc20b7ae1ff9f843a60691"],
+  ["scripts/generate_compare_views.mjs", "6bd922152f670865dc5b5bef1f0a5bc7c1764b134134f40acd97b4cdc43d2ec5"],
+  ["scripts/generate_algorithm_views.mjs", "73813aa7285212f1f801cb6d1f7dbc4fc701393cfded86741fa90aef370fa05a"],
+  ["scripts/generate_dispatch_views.mjs", "fd3ae9cd39758d3f937c989a40e111f394a2d853298c75ff91b35f2aaaa5fea3"],
+  ["scripts/generate_kotlin_jwk.mjs", "952f08ba7fc6e49accc94e6443a512a74f2fd7b897144595856e222765c436a3"],
+  ["scripts/generate_dispatch_proofs.mjs", "20ceb9e123b77ebe1b7b0f7cf5ad9715089cad276e3f25a3fceed33706e1cf8a"],
+  ["scripts/generate_jwk_profiles.mjs", "aa4b2a94bde222649ab5076e1257e5fa4e1805bbf6d85f67fd81fde17ac37978"],
+  ["scripts/generate_sdk_algorithms.mjs", "2e7f1ca667953eb8103e00081028c20c8f600bdaaeb06911bdbcb335b3ea6db4"],
+  ["scripts/generate_wasm_declarations.mjs", "65141e2349febff2466ec1dee23ef379da3ff0f032d2fbe23b3f963e5e0fbe73"],
+  ["scripts/generate_value_adapters.mjs", "e251e0e6920e99329e7bda538d9b051fe0f93ba6ea0f59a2423b071ec68d752f"],
+  ["scripts/generate_native_adapters.mjs", "712c4dc10f4d2d933f128be19ecb4488e3b347cdeed320900fc3728b1b3efab1"],
+  ["scripts/generate_policy_enums.mjs", "7e4e2f364a6679d74ee63296eaf049c6b21015a2f6e099262efd66a70f5419a3"],
+  ["scripts/generate_jni_bindings.mjs", "df6c0636e4eb585a3d481ba798c6fba9b0610fad1cc99ede1bff192b7123fd9a"],
+  ["scripts/generate_kotlin_facade.mjs", "e06e734fe83283321eb2099db9f2287648f3e706ab3515fcc1d08b7bf33bb14f"],
+  ["scripts/generate_random_views.mjs", "997b7ebd5cf120bfd64af4e966d82c168437216cfac8249aa56e4779dd399a96"],
+  ["scripts/generate_sdk_operations.mjs", "ae81e560288944edb09cccb349048611c43e10ab3e5ace706848f237c0b22876"],
+  ["scripts/generate_swift_facade.mjs", "1e38cf5db54f3ccabd103fd7b09a72471094c2ab6bf780a7cf6c9d756b08eb13"],
+  ["scripts/generate_typescript_facade.mjs", "407fcab3dcdbf91d897632016d9446716df41d1140864482bf075581ff268270"],
+  ["scripts/generate_transport_bindings.mjs", "5b67b40094c826923d15a95d7e4967a110f9f7990562d5a64a6e1bb78bc3d21f"],
+  ["scripts/generate_sdk_errors.mjs", "ff69edc7cefa59f8e3e629930645a8ab74f4769b48ffe989f3ad73bc7674dd29"],
+  ["scripts/generate_hpke_proofs.mjs", "b9fa6386bba4e5600cb36c03caca7c92ed9bde817bcb457b15c06564e749452d"],
+  ["scripts/generate_prime_agreement.mjs", "0572e7658a50c7ae49cfa03256861d4ce60cc7e4ffb0ef229d38f3d3db17b228"],
+  ["scripts/generate_hkdf_views.mjs", "23a5905140f6c0356b6f8875bf4dc6bd733ad8cde1db016837071905a41fe203"],
+  ["scripts/generate_kdf_operations.mjs", "7e782e5c98600a5381abb365f4cec687e5acdb87216941b3df21ce3271e2f648"],
+  ["scripts/generate_lattice_widths.mjs", "7087ca84649bd4d9b4ad4f6c73634449b1d781564cc42f62fb2aaaac7420f3e7"],
+  ["scripts/generate_json_admission.mjs", "188ffb5b3c24cca45911d546d1931026a6ebcb40f66a8344c150a3de639e7689"],
+  ["scripts/generate_curve_widths.mjs", "f12244d84785c88efe3063abbfac1bd5f7e2a7cad3d16cbc2ef1520e3d866985"],
+  ["scripts/generate_sdk_widths.mjs", "0becbf17d6c40a9fc997becce623cb0782ff0a7d897fb77ab06e9f63bbc64ea7"],
+  ["scripts/generate_wire_limits.mjs", "64a298cd2835367791fbdd85428c42b46d87500411b4804ca7c8c30302b87e88"],
+  ["scripts/generate_jwk_identifiers.mjs", "f4dd0a58777035b7cb68980db92fbed0499086de2462ff43e4caf9593b1e7acb"],
+  ["scripts/generate_aead_bindings.mjs", "7edc1fd55a536d52f7e1bdf975e11e08b347c3b02e8ba9568dab9f6b8abf88af"],
+  ["scripts/generate_buffer_bindings.mjs", "14d3992e5475e8ca4ad941a0c521a63b5efeb7f3dedff73978886195cc21cc0f"],
+  ["scripts/check_local_proto_tools.mjs", "3f1dc5ec8bead4194323253597ce00aea41a4dd206f81b36c65ea7151e2e3c8c"],
+  ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],
+  ["scripts/native_buffa_readiness.mjs", "51cfda928b45eae522e9566e38e13fdbe18b5a3b5966d5ecaf439f7edca33a80"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
-  ["scripts/crypto_operation_route_readiness.mjs", "fd27cad7c07236135cf1203a9cc54ec7b7951aeef75a80c893466ee0540ba508"],
+  ["scripts/crypto_operation_route_readiness.mjs", "62baadae88bd244be677cd5318d937a7a4c9bd9190ed93f86a6b3237c79ea847"],
   ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],
   ["scripts/release-readiness/tooling-compatibility.mjs", "d85475e125c45bdf95dd048f87c6695172a59a4045f4df07e3dd3e1d35394a51"],
   ["scripts/verify_release_attestation.mjs", "a1b6977f3ebe60c96680b6de5c3ad52a7ea3f946a5d779bb1256ca661649797e"],
 ];
 const RELEASE_READINESS_CORE_URL =
   `https://raw.githubusercontent.com/reallyme/release-readiness/${RELEASE_READINESS_COMMIT}/core.mjs`;
-const VENDORED_CORE_PATH = "scripts/release-readiness/core.mjs";
+const PACKAGE_CORE_PATH = ".release-readiness/core.mjs";
 const LOCAL_CHECKER_PATH = "scripts/check_release_readiness.mjs";
 const MAX_CORE_BYTES = 262_144;
 const MAX_CHECKER_BYTES = 524_288;
@@ -148,12 +194,12 @@ let localCore;
 let localChecker;
 try {
   localChecker = readBoundedRegularFile(LOCAL_CHECKER_PATH, MAX_CHECKER_BYTES, "local checker");
-  localCore = readBoundedRegularFile(VENDORED_CORE_PATH, MAX_CORE_BYTES, "vendored core");
+  localCore = readBoundedRegularFile(PACKAGE_CORE_PATH, MAX_CORE_BYTES, "package core");
 } catch {
   fail("release readiness inputs are missing or inaccessible");
 }
 if (!timingSafeEqual(sha256(localCore), expectedDigest)) {
-  fail(`vendored core does not match the reviewed upstream pin at ${RELEASE_READINESS_COMMIT}`);
+  fail(`package core does not match the reviewed upstream pin at ${RELEASE_READINESS_COMMIT}`);
 }
 for (const [path, digestHex] of LOCAL_CHECKER_DEPENDENCIES) {
   const expected = Buffer.from(digestHex, "hex");
@@ -169,6 +215,13 @@ for (const [path, digestHex] of LOCAL_CHECKER_DEPENDENCIES) {
   if (!timingSafeEqual(sha256(source), expected)) {
     fail(`local checker dependency does not match the reviewed pin: ${path}`);
   }
+}
+
+try {
+  const { captureReleasePackage } = await import("./load_release_readiness_core.mjs");
+  captureReleasePackage(process.env.RELEASE_READINESS_CORE_URL);
+} catch {
+  fail("release readiness package does not match the reviewed pin");
 }
 
 if (refreshCheckerPin) {
@@ -265,14 +318,15 @@ if (suppliedArguments.has("--check-pins")) {
 
 // The reviewed digest authenticates the committed upstream bytes. Downloading
 // the identical file again adds an availability dependency without adding an
-// integrity guarantee; policy upgrades must update the vendored core and pin.
-const checker = spawnSync(process.execPath, [LOCAL_CHECKER_PATH, ...checkerArguments], {
+// integrity guarantee; policy upgrades must update the package core and pin.
+const officialRunner = ".release-readiness/scripts/run-consumer-check.mjs";
+const checker = spawnSync(process.execPath, [officialRunner, ...checkerArguments], {
   cwd: repositoryRoot,
   env: process.env,
   stdio: "inherit",
 });
 if (checker.error !== undefined) {
-  fail("local release readiness checker could not be started");
+  fail("official release readiness runner could not be started");
 }
 if (!Number.isInteger(checker.status)) {
   fail("local release readiness checker ended without a deterministic status");

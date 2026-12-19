@@ -14,11 +14,11 @@ const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 const JVM_NATIVE_FILES = [
   "linux-x86_64/libcrypto_ffi.so", "linux-aarch64/libcrypto_ffi.so",
   "macos-x86_64/libcrypto_ffi.dylib", "macos-aarch64/libcrypto_ffi.dylib",
-  "windows-x86_64/crypto_ffi.dll", "native-manifest.json",
+  "windows-x86_64/crypto_ffi.dll", "native-manifest.pb",
 ].map((path) => `me/really/crypto/native/${path}`);
 const ANDROID_NATIVE_FILES = [
   ...["arm64-v8a", "armeabi-v7a", "x86_64", "x86"].map((abi) => `jni/${abi}/libcrypto_ffi.so`),
-  "assets/reallyme-crypto/native-manifest.json",
+  "assets/reallyme-crypto/native-manifest.pb",
 ];
 
 function requireArchiveEntries(archive, expected) {

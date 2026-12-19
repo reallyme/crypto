@@ -64,6 +64,7 @@ updates:
         patterns: ["*"]
   - package-ecosystem: "npm"
     directories:
+      - "/contracts/native"
       - "/crates/conformance"
       - "/packages/ts"
     schedule:

@@ -15,9 +15,17 @@ impl PrimeGroup {
     /// Constant-time reduction of a bounded unsigned input modulo the field
     /// characteristic. The returned encoding has the field's exact byte width.
     pub fn reduce_to_field(self, input: &[u8]) -> Result<SecretSlice<u8>, CryptoError> {
+        self.reduce_into(input, secret::copy)
+    }
+
+    pub(super) fn reduce_into<T>(
+        self,
+        input: &[u8],
+        store: impl FnOnce(&[u8]) -> Result<T, CryptoError>,
+    ) -> Result<T, CryptoError> {
         let params = field::params(self.modulus())?;
         let value = field::reduce(input, &params)?;
-        field::encode(&value, self.field_len())
+        field::encode_with(&value, self.field_len(), store)
     }
 
     /// Encode a canonical nonzero field element into this subgroup.

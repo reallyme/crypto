@@ -2,15 +2,17 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import {
+  BIP340_SCHNORR_SECRET_KEY_LENGTH,
+  BIP340_SCHNORR_PUBLIC_KEY_LENGTH,
+  BIP340_SCHNORR_MESSAGE_LENGTH,
+  BIP340_SCHNORR_AUX_RAND_LENGTH,
+  BIP340_SCHNORR_SIGNATURE_LENGTH,
+} from "./gen/primitiveWidths.js";
 import { schnorr, secp256k1 } from "@noble/curves/secp256k1.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { ensureByteArray } from "./validateBytes.js";
 
-export const BIP340_SCHNORR_SECRET_KEY_LENGTH = 32;
-export const BIP340_SCHNORR_PUBLIC_KEY_LENGTH = 32;
-export const BIP340_SCHNORR_MESSAGE_LENGTH = 32;
-export const BIP340_SCHNORR_AUX_RAND_LENGTH = 32;
-export const BIP340_SCHNORR_SIGNATURE_LENGTH = 64;
 const SEC1_COMPRESSED_PUBLIC_KEY_LENGTH = 33;
 const SEC1_EVEN_Y_PREFIX = 0x02;
 

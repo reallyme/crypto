@@ -2,7 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import type { ReallyMeHpkeSuite } from "./algorithms.js";
+import type { ReallyMeHpkeSealedMessage } from "./gen/sdk-models.js";
+import type { ReallyMeHpkeSuite } from "./gen/algorithms.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import {
   ensureByteArrayAtMost,
@@ -13,47 +14,21 @@ import {
 } from "./validateBytes.js";
 import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "./wasmProvider.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
+import { HPKE_AEAD_TAG_LENGTH, hpkeSuite, type HpkeSuiteConfig } from "./gen/hpkeParameters.js";
 
-export const HPKE_P256_PRIVATE_KEY_LENGTH = 32;
-export const HPKE_P256_PUBLIC_KEY_LENGTH = 65;
-export const HPKE_X25519_PRIVATE_KEY_LENGTH = 32;
-export const HPKE_X25519_PUBLIC_KEY_LENGTH = 32;
-export const HPKE_AEAD_TAG_LENGTH = 16;
+export {
+  HPKE_AEAD_TAG_LENGTH,
+  HPKE_P256_PRIVATE_KEY_LENGTH,
+  HPKE_P256_PUBLIC_KEY_LENGTH,
+  HPKE_X25519_PRIVATE_KEY_LENGTH,
+  HPKE_X25519_PUBLIC_KEY_LENGTH,
+} from "./gen/hpkeParameters.js";
+
 // HKDF-based HPKE suites accept info beyond a u16 length; the package-wide
 // input limit is the resource boundary for this public parameter.
 export const HPKE_INFO_MAX_LENGTH = MAX_CRYPTO_INPUT_LENGTH;
 
-export type ReallyMeHpkeSealedMessage = Readonly<{
-  encapsulatedKey: Uint8Array;
-  ciphertext: Uint8Array;
-}>;
-
-type HpkeSuiteConfig = Readonly<{
-  id: number;
-  publicKeyLength: number;
-  privateKeyLength: number;
-}>;
-
-const hpkeSuite = (suite: ReallyMeHpkeSuite): HpkeSuiteConfig => {
-  switch (suite) {
-    case "DHKEM-P256-HKDF-SHA256-HKDF-SHA256-AES-256-GCM":
-      return {
-        id: 1,
-        publicKeyLength: HPKE_P256_PUBLIC_KEY_LENGTH,
-        privateKeyLength: HPKE_P256_PRIVATE_KEY_LENGTH,
-      };
-    case "DHKEM-X25519-HKDF-SHA256-HKDF-SHA256-CHACHA20-POLY1305":
-      return {
-        id: 2,
-        publicKeyLength: HPKE_X25519_PUBLIC_KEY_LENGTH,
-        privateKeyLength: HPKE_X25519_PRIVATE_KEY_LENGTH,
-      };
-    default:
-      // JavaScript callers can bypass TypeScript's string union at runtime.
-      // Reject before a numeric selector can reach wasm-bindgen and truncate.
-      throw new ReallyMeCryptoError("invalid-input");
-  }
-};
+export type { ReallyMeHpkeSealedMessage } from "./gen/sdk-models.js";
 
 const readSealedMessage = (
   value: unknown,

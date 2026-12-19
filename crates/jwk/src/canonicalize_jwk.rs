@@ -4,18 +4,17 @@
 
 //! Canonical JSON output from programmatically constructed public JWK values.
 
+use crate::jwk::PublicKeyJson;
 use crate::JwtError;
-use codec_jcs::{canonicalize_trusted_json_value, JcsError};
-use serde::Serialize;
+use codec_jcs::{canonicalize_json_text, JcsError};
 
-pub(crate) fn canonicalize_jwk<T: Serialize + ?Sized>(jwk: &T) -> Result<String, JwtError> {
-    // These callers serialize fixed, flat public-JWK fields. Serializer and
-    // structural/number/depth failures therefore indicate a trusted invariant
-    // failure, rather than malformed untrusted JSON text.
-    let value = crate::serialize_value::ClearingJsonValue(
-        serde_json::to_value(jwk).map_err(|_| JwtError::BACKEND_INTERNAL)?,
-    );
-    canonicalize_trusted_json_value(&value.0).map_err(|error| match error {
+pub(crate) fn canonicalize_jwk(jwk: &impl PublicKeyJson) -> Result<String, JwtError> {
+    // The generated JWK serializers own the field mapping. Guard the output
+    // before writing so even a partial serialization is wiped on failure.
+    let mut encoded = zeroize::Zeroizing::new(Vec::new());
+    jwk.write_json(&mut *encoded)?;
+    let text = core::str::from_utf8(&encoded).map_err(|_| JwtError::BACKEND_INTERNAL)?;
+    canonicalize_json_text(text).map_err(|error| match error {
         // Optional caller metadata can carry an I-JSON-forbidden noncharacter.
         // Preserve this real input rejection instead of calling it internal.
         JcsError::Noncharacter => JwtError::PRIMITIVE_INVALID_ENCODING,

@@ -21,6 +21,14 @@ if (policyPins.error !== undefined || policyPins.status !== 0) {
   process.stderr.write("release readiness check failed: policy pin verification failed\n");
   process.exit(1);
 }
+// Only the official package runner can collect the source-policy receipts.
+if (process.env.RELEASE_READINESS_CORE_URL === undefined) {
+  const delegated = spawnSync(process.execPath, [
+    fileURLToPath(new URL("./run_pinned_release_readiness.mjs", import.meta.url)),
+    ...process.argv.slice(2),
+  ], { cwd: fileURLToPath(new URL("../", import.meta.url)), stdio: "inherit" });
+  process.exit(Number.isInteger(delegated.status) ? delegated.status : 1);
+}
 const { assertCryptoOperationRouteReadiness } = await import("./crypto_operation_route_readiness.mjs");
 const { LOCKED_DEPENDENCY_AUDIT, REQUIRED_WORKFLOW_GATES, publishingCredentialViolation, workflowGateViolation } =
   await import("./workflow_gate_policy.mjs");
@@ -61,7 +69,7 @@ const {
   assertNodeWorkflowJobsPinNode,
   assertProtoContract,
   assertRustSourcePolicy,
-  assertReallyMeVendoredCorePolicy,
+  assertReallyMeReleasePackagePolicy,
   assertSpdxHeaders,
   assertWorkflowActionsPinned,
   assertCargoFuzzWorkflowPolicy,
@@ -161,7 +169,7 @@ assertContains("README.md", `## Copyright And Trademarks
 Copyright © 2026 by ReallyMe Technologies Limited.
 
 ReallyMe® is a registered trademark of ReallyMe LLC.`);
-for (const directory of ["packages/ts", "crates/conformance"]) {
+for (const directory of ["packages/ts", "crates/conformance", "contracts/native"]) {
   if (readJson(`${directory}/package.json`).license !== projectLicense ||
       readJson(`${directory}/package-lock.json`).packages[""].license !== projectLicense) {
     fail(`${directory} package license metadata is inconsistent`);
@@ -172,22 +180,22 @@ for (const path of ["packages/kotlin/build.gradle.kts", "packages/kotlin-android
   assertContains(path, 'name.set("Apache License, Version 2.0")');
 }
 
-const rustRootVersion = "0.5.7";
-const cryptoProtoPackageVersion = "0.5.7";
-const typescriptPackageVersion = "0.5.7";
-const kotlinPackageVersion = "0.5.7";
-const kotlinAndroidPackageVersion = "0.5.7";
-const codecMinimumVersion = "0.4.9";
-const codecNextMinorVersion = "0.5.0";
+const rustRootVersion = "0.6.0";
+const cryptoProtoPackageVersion = "0.6.0";
+const typescriptPackageVersion = "0.6.0";
+const kotlinPackageVersion = "0.6.0";
+const kotlinAndroidPackageVersion = "0.6.0";
+const codecMinimumVersion = "0.5.0";
+const codecNextMinorVersion = "0.6.0";
 // Use the same reviewed release in every repository lock while consumer
 // manifests allow compatible patch releases.
-const codecLockedVersion = "0.4.9";
+const codecLockedVersion = "0.5.0";
 const codecCaretRequirement = `^${codecMinimumVersion}`;
 const swiftCodecRequirement = `.upToNextMinor(from: "${codecMinimumVersion}")`;
 const mavenCodecRequirement = `[${codecMinimumVersion},${codecNextMinorVersion})`;
 const cargoSemverChecksVersion = "0.52.0";
 const buffaVersion = "0.1.3";
-const releaseReadinessCommit = "edded9c6625f9fca72dd523fa900989e261f8a5d";
+const releaseReadinessCommit = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const releaseReadinessCommand = "node scripts/run_pinned_release_readiness.mjs";
 const gradleWrapperValidationAction =
   "gradle/actions/wrapper-validation@9de80aa3c95575db3e2f0b073e31fbed0151b9b6";
@@ -354,10 +362,11 @@ assertContains(
 assertContains("crates/argon2id/src/derive.rs", "Zeroizing::new(blocks)");
 assertNotContains("crates/argon2id/src/derive.rs", ".hash_password_into(");
 for (const needle of [
+  'include!("generated/json_admission.rs");',
   "enforce_json_operation_policy(bytes)?",
   "JsonOperationPolicy::SecretBearing",
   "ensure_single_top_level_member",
-  "CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_BACKEND",
+  "CryptoWireError::from_native(crate::error_types::CryptoError::PROVIDER_UNSUPPORTED_BACKEND)",
 ]) {
   assertContains("crates/proto/src/operation_request_wire.rs", needle);
 }
@@ -385,7 +394,7 @@ if (protoJsonSelectors.length === 0) {
 }
 for (const selector of protoJsonSelectors) {
   assertContains(
-    "crates/proto/src/operation_request_wire.rs",
+    "crates/proto/src/generated/json_admission.rs",
     `b"${selector}"`,
   );
 }
@@ -395,7 +404,7 @@ assertNotContains(
 );
 assertContains("crates/hpke/src/dhkem.rs", "allocate_secret_buffer(");
 assertContains(
-  "packages/kotlin/src/main/kotlin/me/really/crypto/CryptoFacadeModels.kt",
+  "packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacadeModels.kt",
   "MessageDigest.isEqual(secretKey, other.secretKey)",
 );
 if (!rootCargo.includes(`version = "${rustRootVersion}"`)) {
@@ -463,14 +472,14 @@ const assertCodecDependencyProvenance = () => {
   }
 
   const registryCodecChecksums = new Map([
-    ["reallyme-codec", "935931a9fa9bcbed5d136802a6fdbc3b036349e2071a2f732ec546281f203eec"],
-    ["reallyme-codec-base64url", "2dc0026604e402ff0d06dec82a2a33debe0f7e7b7a83ad5c072bc200c4457a93"],
-    ["reallyme-codec-jcs", "6d6d48582954746fbee2637338b4cedf2ae651fb72a077d5619ae7414a7f030a"],
-    ["reallyme-codec-multibase", "882f5410d4d779431f12c50dad77ac528b347f4a293eef48261df2b7bfacae37"],
-    ["reallyme-codec-multicodec", "8a9314a7c68dacfd9ae0acc29db2b1e9388bd11e56cf60c985e1d77a4740b46b"],
-    ["reallyme-codec-multikey", "bf274c096cf2b8213486a72e28e4180382ae141489085c3068ef68e3f37958fd"],
-    ["reallyme-codec-pem", "2896fde190ae7175b50e293e91428559cf750a296d97f9352c55678aa27eed16"],
-    ["reallyme-codec-proto", "d44ff9816daf2ade7dfc118bcdfd0d2b4b60638faf0f03976dff39fef0271b64"],
+    ["reallyme-codec", "8b286658aeda29ef9d938a04800299c0ed1439e810fa73aa4a1c3b47ee94adac"],
+    ["reallyme-codec-base64url", "3d79e94b1268759506e601784cfa6e78a0b53599544375df2ff8cb62f224d998"],
+    ["reallyme-codec-jcs", "6e5138a841f8eb475ccde472a4fde4053dab2e61d116b2c01127766694d87b97"],
+    ["reallyme-codec-multibase", "0550609b82f1ecb29e8617e3f354e0ea195da0cb00d975a525dfcc2c1759098d"],
+    ["reallyme-codec-multicodec", "603ef2e658daa1391184bd86a12fd26a1707e14437a2c23003f7c79655ef2857"],
+    ["reallyme-codec-multikey", "6a498ef178d04e936350e70caf52dd722be942f67ebf39a2c1da1ca67ffdce5b"],
+    ["reallyme-codec-pem", "d9c472dc9750ea897e09dd02e1867bddc3b37665537c2f6286ec7c513ccf97ab"],
+    ["reallyme-codec-proto", "e962965bf6bb5131a4dbc62b1602e3d939c96a941fc99e0e767cb74b2777a885"],
   ]);
   for (const lockPath of ["Cargo.lock", "fuzz/Cargo.lock"]) {
     for (const [packageName, checksum] of registryCodecChecksums) {
@@ -633,11 +642,12 @@ assertTextPolicy({
     {
       path: "crates/x-wing/src/encapsulate.rs",
       required: [
-        "let mut ml_kem_randomness = Zeroizing::new([0u8; ML_KEM_SHARED_SECRET_LEN]);",
+        "let mut ml_kem_randomness = Zeroizing::new([0u8; ML_KEM_RANDOMNESS_LEN]);",
+        "let shared_secret = Zeroizing::new(shared_secret);",
         "let x25519_shared_secret = Zeroizing::new(x25519_shared.to_bytes());",
         "&x25519_shared_secret",
       ],
-      forbidden: ["let mut ml_kem_randomness = [0u8; ML_KEM_SHARED_SECRET_LEN];"],
+      forbidden: ["let mut ml_kem_randomness = [0u8; ML_KEM_RANDOMNESS_LEN];"],
     },
   ],
 });
@@ -655,7 +665,7 @@ assertContains(
 );
 
 for (const signatureWasmRoute of [
-  "crates/wasm/src/ml_dsa.rs",
+  "crates/wasm/src/gen/ml_dsa.rs",
   "crates/wasm/src/slh_dsa.rs",
 ]) {
   assertContains(signatureWasmRoute, "crypto_runtime::");
@@ -663,6 +673,13 @@ for (const signatureWasmRoute of [
   assertNotContains(signatureWasmRoute, "fn require_len(");
 }
 assertNotContains("crates/wasm/src/ml_dsa.rs", "crypto_ml_dsa_");
+assertNotContains("crates/wasm/src/gen/ml_dsa.rs", "crypto_ml_dsa_");
+for (const family of ["ml_dsa", "ml_kem"]) {
+  const source = `crates/wasm/src/${family}.rs`;
+  assertContains(source, `include!("gen/${family}.rs");`);
+  assertNotContains(source, "fn require_len(");
+  assertContains(`crates/wasm/src/gen/${family}.rs`, "copy_secret(secret_key)?");
+}
 assertNotContains("crates/wasm/src/slh_dsa.rs", "crypto_slh_dsa::");
 
 assertContains("crates/csprng/Cargo.toml", "secrecy = { workspace = true }");
@@ -700,10 +717,10 @@ for (const sspPolicy of [
 ]) {
   assertContains("crates/crypto/core/src/random.rs", `RngOutputKind::${sspPolicy.kind}`);
   assertContains("crates/csprng/src/constants.rs", sspPolicy.constant);
-  assertContains("crates/csprng/src/types.rs", `pub struct ${sspPolicy.type}`);
-  assertContains("crates/csprng/src/types.rs", "SecretBox<[u8;");
-  assertContains("crates/csprng/src/types.rs", "#[derive(Zeroize, ZeroizeOnDrop)]");
-  assertContains("crates/csprng/src/generate.rs", `pub fn ${sspPolicy.generate}`);
+  assertContains("crates/csprng/src/gen/random_products.rs", `pub struct ${sspPolicy.type}`);
+  assertContains("crates/csprng/src/gen/random_products.rs", "SecretBox<[u8;");
+  assertContains("crates/csprng/src/gen/random_products.rs", "#[derive(Zeroize, ZeroizeOnDrop)]");
+  assertContains("crates/csprng/src/gen/random_generators.rs", `pub fn ${sspPolicy.generate}`);
   assertContains("crates/csprng/tests/csprng_tests.rs", sspPolicy.generate);
 }
 if (!rootCargo.includes('"crypto-dispatch?/ed25519"')) {
@@ -808,17 +825,17 @@ assertContains(
   "pub fn process_operation_response_json(",
 );
 assertContains(
-  "crates/wasm/src/operation_response.rs",
+  "crates/wasm/src/gen/operation_response.rs",
   "pub fn process_operation_response(",
 );
 assertContains(
-  "crates/wasm/src/operation_response.rs",
+  "crates/wasm/src/gen/operation_response.rs",
   "pub fn process_operation_response_json(",
 );
 assertNotContains("packages/ts/src/operationResponse.ts", "processProto");
 assertNotContains("packages/ts/src/cryptoFacade.ts", "processProto");
 assertNotContains("packages/swift/Sources/ReallyMeCrypto/OperationResponse.swift", "processProto");
-assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/CryptoFacade.kt", "processProto");
+assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacade.kt", "processProto");
 assertNotContains(
   "crates/proto/proto/reallyme/crypto/v1/crypto.proto",
   "enum CryptoOperation",
@@ -882,13 +899,24 @@ assertContains(
   "packages/ts/src/operationResponse.ts",
   "    1,\n    MAX_CRYPTO_OPERATION_RESPONSE_BYTES,\n    [request],",
 );
+for (const required of [
+  'Object.getOwnPropertyDescriptor(typedArrayPrototype, "length")?.get',
+  'Object.getOwnPropertyDescriptor(typedArrayPrototype, "buffer")?.get',
+  'Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get',
+  "const length: unknown = lengthGetter?.call(value)",
+  "const buffer: unknown = bufferGetter?.call(value)",
+  "Reflect.apply(arrayBufferSize, buffer, [])",
+  "const length = independentLength(value, disallowedViews)",
+]) {
+  assertContains("packages/ts/src/validateBytes.ts", required);
+}
 assertContains(
   "packages/ts/src/validateBytes.ts",
-  "value.length < minimumLength || value.length > maximumLength",
+  "length < minimumLength || length > maximumLength",
 );
 assertContains(
   "packages/ts/src/validateBytes.ts",
-  "value.buffer === view.buffer",
+  "buffer === bufferGetter?.call(view)",
 );
 assertContains(
   "packages/ts/src/validateBytes.ts",
@@ -896,7 +924,7 @@ assertContains(
 );
 assertContains(
   "packages/ts/src/validateBytes.ts",
-  "value.fill(0)",
+  "Uint8Array.prototype.fill.call(value, 0)",
 );
 assertContains(
   "packages/ts/src/mlKem.ts",
@@ -965,7 +993,7 @@ assertContains("packages/ts/scripts/check-pack.mjs", "reallyme_crypto_wasm_bg.wa
 assertContains("packages/ts/scripts/check-pack.mjs", "Raw WASM Module Contract");
 assertContains("packages/ts/scripts/check-pack.mjs", "Direct raw WASM calls are unsupported");
 assertContains("packages/ts/scripts/check-pack.mjs", "generated WASM glue references ambient crypto-provider global");
-assertContains("packages/ts/scripts/check-pack.mjs", "dist/wasmModuleTypes.d.ts");
+assertContains("packages/ts/scripts/check-pack.mjs", "dist/gen/wasmModuleTypes.d.ts");
 assertContains("packages/ts/scripts/check-pack.mjs", "processOperationResponse");
 assertContains("packages/ts/scripts/check-pack.mjs", "argon2idDeriveKey");
 assertContains(
@@ -1006,7 +1034,7 @@ assertContains(
   '"operation_response.json"',
 );
 assertContains("packages/ts/scripts/check-pack.mjs", "package/LICENSE");
-assertContains("packages/ts/scripts/build-wasm.mjs", "const REQUIRED_WASM_PACK_VERSION = [0, 15, 1]");
+assertContains("packages/ts/scripts/build-wasm.mjs", "const REQUIRED_WASM_PACK_VERSION = [0, 15, 2]");
 assertContains("packages/ts/scripts/build-wasm.mjs", "const REQUIRED_WASM_BINDGEN_VERSION = [0, 2, 130]");
 assertContains("packages/ts/scripts/build-wasm.mjs", '"--release"');
 assertContains("packages/ts/scripts/build-wasm.mjs", "versionText(wasmPackVersion) !== versionText(REQUIRED_WASM_PACK_VERSION)");
@@ -1016,32 +1044,35 @@ assertContains("packages/ts/package.json", '"LICENSE"');
 assertNotContains("crates/wasm/src/lib.rs", "canonicalize_json_web_key");
 assertNotContains("crates/wasm/src/lib.rs", "base64url_encode");
 assertNotContains("packages/ts/src/wasmProvider.ts", "canonicalizeJsonWebKey");
-assertNotContains("packages/ts/src/wasmModuleTypes.ts", "base64urlDecode");
+assertNotContains("packages/ts/src/gen/wasmModuleTypes.ts", "base64urlDecode");
 assertContains("packages/ts/src/jwk.ts", "from \"@reallyme/codec\"");
 assertContains("packages/ts/src/jwk.ts", "rejectPrivateKeyMaterial");
 assertContains("packages/ts/src/jwk.ts", "codecBase64urlDecodeCanonical");
 assertContains("packages/ts/src/jwk.ts", "ensureExactMembers");
-assertContains("packages/ts/src/jwk.ts", "export const MAX_JWKS_KEYS = 1_024");
-assertContains("packages/ts/src/protoJwk.ts", "keys.length > MAX_JWKS_KEYS");
-assertContains("packages/ts/src/protoJwk.ts", "MAX_JWK_CANONICAL_JCS_LENGTH = 8_192");
+assertContains("packages/ts/src/gen/jwk-contract.ts", "export const MAX_JWKS_KEYS = 1024;");
+assertContains("packages/ts/src/jwk.ts", "checkedList(keys, project, MAX_JWKS_KEYS)");
+assertContains("packages/ts/src/validateList.ts", "count > maximum");
+assertContains("packages/ts/src/validateList.ts", "Object.getOwnPropertyDescriptor(keys, index)");
+assertContains("packages/ts/src/jwk.ts", "projectJwkKeys(keys, (key: unknown) => ReallyMeJwk.fromJwk(key))");
+assertContains("packages/ts/src/gen/jwkValues.ts", "projectJwkKeys(value.keys, jsonWebKeyFromProto)");
+assertContains("packages/ts/src/gen/jwkValues.ts", "projectJwkKeys(keySet.keys, jsonWebKeyToProto)");
+assertContains("packages/ts/src/gen/jwk-contract.ts", "export const MAX_JWK_CANONICAL_JCS_LENGTH = 8192;");
+assertContains("packages/ts/src/protoJwk.ts", "ensureByteArrayAtMost(canonicalJcs, MAX_JWK_CANONICAL_JCS_LENGTH)");
 assertContains(
-  "packages/ts/src/protoJwk.ts",
+  "packages/ts/src/gen/jwkValues.ts",
   "ensureByteArrayAtMost(bytes, MAX_CRYPTO_INPUT_LENGTH)",
 );
 assertNotContains("packages/ts/src/protoJwk.ts", "String.fromCharCode(...codeUnits)");
-assertContains("packages/ts/src/mlDsa.ts", "value.length !== suite.signatureLength");
-assertContains(
-  "packages/ts/src/slhDsa.ts",
-  "value.length !== length",
-);
+assertContains("packages/ts/src/mlDsa.ts", "readIndependentProviderBytes(\n      suite.sign(secretKey, message),\n      suite.signatureLength,");
+assertContains("packages/ts/src/slhDsa.ts", "readIndependentProviderBytes(result, widths.signature, [secretKey, message])");
 assertContains("packages/ts/README.md", "JWKS ingress routes accept at most 1,024 keys");
 assertContains("packages/ts/README.md", "WebAssembly linear memory does not shrink");
 assertContains("packages/ts/README.md", "Treat a WebAssembly trap as fatal");
 assertContains("packages/ts/README.md", "verify those bytes against a deployment-controlled digest");
 assertContains("packages/ts/src/wasmProvider.ts", "createReallyMeWasmProvider");
 assertContains("packages/ts/src/wasmProvider.ts", "installedProvider !== undefined");
-assertContains("packages/ts/src/wasmModuleTypes.ts", "rsaVerifyPkcs1v15");
-assertContains("packages/ts/src/wasmModuleTypes.ts", "rsaVerifyPss");
+assertContains("packages/ts/src/gen/wasmModuleTypes.ts", "rsaVerifyPkcs1v15");
+assertContains("packages/ts/src/gen/wasmModuleTypes.ts", "rsaVerifyPss");
 assertContains("crates/wasm/src/rsa.rs", "use crypto_runtime::rsa::{");
 assertContains("crates/wasm/src/rsa.rs", "RSA_PUBLIC_KEY_DER_MAX_LEN");
 assertContains("crates/wasm/src/rsa.rs", "RSA_SIGNATURE_MAX_LEN");
@@ -1071,7 +1102,8 @@ assertNotContains(
 assertContains("packages/ts/src/aead.ts", "CHACHA20_POLY1305_KEY_LENGTH");
 assertContains("packages/ts/src/aead.ts", "return aeadSuiteWithProvider(algorithm, requireReallyMeWasmProvider())");
 assertContains("packages/ts/src/validateBytes.ts", "ensureByteArray");
-assertContains("packages/ts/src/protoErrors.ts", "Record<KnownErrorReason, ReallyMeCryptoErrorCode>");
+assertContains("packages/ts/src/gen/wireErrors.ts", 'from "./errorProjections.js"');
+assertContains("packages/ts/src/gen/errorProjections.ts", "Record<KnownErrorReason, ReallyMeCryptoErrorCode>");
 assertContains("packages/ts/src/cryptoFacade.ts", "createReallyMeCrypto");
 assertContains("packages/ts/src/cryptoFacade.ts", "ReallyMeCryptoProviders");
 assertContains("packages/ts/src/cryptoFacade.ts", "resolveWasmProvider");
@@ -1082,10 +1114,15 @@ assertContains("packages/ts/src/index.ts", "createReallyMeCrypto");
 assertContains("packages/ts/src/index.ts", "createReallyMeWasmProvider");
 assertContains("packages/ts/src/index.ts", "bestEffortClear");
 assertContains("packages/ts/src/memory.ts", "bestEffortClear");
-assertContains("packages/ts/src/jwaConcatKdf.ts", "bestEffortClear(hashInput)");
-assertContains("packages/ts/src/p256Ecdh.ts", "bestEffortClear(uncompressed)");
-assertContains("packages/ts/src/p384Ecdh.ts", "bestEffortClear(uncompressed)");
-assertContains("packages/ts/src/p521Ecdh.ts", "bestEffortClear(uncompressed)");
+for (const cleanup of ["bestEffortClear(block)", "bestEffortClear(output)", "state.destroy()"]) {
+  assertContains("packages/ts/src/jwaConcatKdf.ts", cleanup);
+}
+assertNotContains("packages/ts/src/jwaConcatKdf.ts", "concatBytes(");
+assertContains("packages/ts/src/primeAgreement.ts", "bestEffortClear(uncompressed)");
+assertContains("packages/ts/src/primeKeys.ts", "bestEffortClear(secretKey)");
+for (const curve of ["P256", "P384", "P521"]) {
+  assertContains("packages/ts/src/gen/primeAgreement.ts", curve.toLowerCase() + "Agreement = bindPrimeAgreement(" + curve.toLowerCase());
+}
 assertContains(
   "packages/ts/test/reallyme-crypto.test.mjs",
   "explicit crypto provider instances isolate WASM-backed routes",
@@ -1114,8 +1151,8 @@ assertContains(
   "packages/ts/test/provider-trust.test.mjs",
   "all explicit provider routes reject fabricated identities before reading hooks",
 );
-assertContains("packages/ts/src/mlDsa.ts", "value.length !== suite.signatureLength");
-assertContains("packages/ts/src/slhDsa.ts", "value.length !== length");
+assertContains("packages/ts/src/mlDsa.ts", "ensureBytes(signature, suite.signatureLength)");
+assertContains("packages/ts/src/slhDsa.ts", "ensureBytes(signature, widths.signature)");
 assertContains(
   "packages/ts/test/reallyme-crypto.test.mjs",
   "explicit crypto provider instances fail closed without WASM provider",
@@ -1124,7 +1161,7 @@ assertContains(
   "packages/ts/test/reallyme-crypto.test.mjs",
   "explicit crypto provider instances do not leak into one another",
 );
-assertContains("packages/ts/test/reallyme-crypto.test.mjs", "deriveArgon2id(ARGON2ID_V1");
+assertContains("packages/ts/test/reallyme-crypto.test.mjs", "deriveArgon2id(Argon2idKdfVersion.V1");
 assertContains("packages/ts/test/reallyme-crypto.test.mjs", "deriveJwaConcatKdfSha256(bad");
 assertContains("packages/ts/test/reallyme-crypto.test.mjs", "deriveKeyPair(bad");
 assertContains("packages/ts/test/reallyme-crypto.test.mjs", "deriveKeyAgreementKeyPair(bad");
@@ -1146,8 +1183,8 @@ assertContains(
   "readIndependentProviderBytes",
 );
 assertContains(
-  "crates/wasm/src/ml_kem.rs",
-  "Zeroizing::new(copy_exact",
+  "crates/wasm/src/gen/ml_kem.rs",
+  "Zeroizing::new(copy_exact(randomness, ML_KEM_ENCAPS_RANDOMNESS_LEN)?)",
 );
 
 const kotlinBuild = readText("packages/kotlin/build.gradle.kts");
@@ -1174,7 +1211,7 @@ assertContains(".github/workflows/release-readiness.yml", "touch .reallyme-crypt
 assertContains(".github/workflows/swift-package-preflight.yml", "touch .reallyme-crypto-runtime-ffi");
 assertContains(".github/workflows/swift-package-preflight.yml", "rm .reallyme-crypto-runtime-ffi");
 assertContains(
-  "packages/swift/Sources/ReallyMeCrypto/RustCAbiLinkedTypes.swift",
+  "packages/swift/Sources/ReallyMeCrypto/gen/RustCAbiLinkedTypes.swift",
   "enum LinkedRustCAbiSymbol: String, CaseIterable",
 );
 assertContains(
@@ -1188,13 +1225,14 @@ assertNotContains(
 );
 assertContains(
   "packages/swift/Sources/ReallyMeCrypto/RustCAbiLibrary.swift",
-  "ObjectIdentifier(requestedType) == ObjectIdentifier(Concrete.self)",
+  "ObjectIdentifier(type) == ObjectIdentifier(linkedSymbol.functionType)",
 );
 const swiftRustCAbiLibrary = [
   "packages/swift/Sources/ReallyMeCrypto/RustCAbiLibrary.swift",
-  "packages/swift/Sources/ReallyMeCrypto/RustCAbiLinkedTypes.swift",
-  "packages/swift/Sources/ReallyMeCrypto/RustCAbiLinkedClassicalSymbols.swift",
-  "packages/swift/Sources/ReallyMeCrypto/RustCAbiLinkedAdvancedSymbols.swift",
+  "packages/swift/Sources/ReallyMeCrypto/gen/RustCAbiLinkedTypes.swift",
+  "packages/swift/Sources/ReallyMeCrypto/gen/LinkedTransport.swift",
+  "packages/swift/Sources/ReallyMeCrypto/gen/LinkedBuffers.swift",
+  "packages/swift/Sources/ReallyMeCrypto/gen/LinkedKeyWrap.swift",
 ].map((path) => readText(path)).join("\n");
 const swiftLinkedSymbols = new Set(
   [...swiftRustCAbiLibrary.matchAll(/case\s+\w+\s*=\s*"(rm_crypto_[a-z0-9_]+)"/gu)].map(
@@ -1218,6 +1256,13 @@ for (const symbol of swiftLinkedSymbols) {
     fail(`Swift linked FFI symbol ${symbol} is absent from the canonical C header`);
   }
 }
+const swiftLoaderNames = [...swiftRustCAbiLibrary.matchAll(/loadFunction\(\s*"(rm_crypto_[a-z0-9_]+)"/gu)]
+  .map(match => match[1]);
+if (swiftLoaderNames.length !== swiftLinkedSymbols.size ||
+    new Set(swiftLoaderNames).size !== swiftLinkedSymbols.size ||
+    swiftLoaderNames.some(name => !swiftLinkedSymbols.has(name))) {
+  fail("Swift dynamic loaders must cover the linked registry exactly once");
+}
 const swiftSourceRoot = "packages/swift/Sources/ReallyMeCrypto";
 for (const entry of readdirSync(swiftSourceRoot, { withFileTypes: true })) {
   if (!entry.isFile() || !entry.name.endsWith(".swift")) {
@@ -1225,10 +1270,8 @@ for (const entry of readdirSync(swiftSourceRoot, { withFileTypes: true })) {
   }
   const path = `${swiftSourceRoot}/${entry.name}`;
   const source = readText(path);
-  for (const match of source.matchAll(/loadFunction\(\s*"(rm_crypto_[a-z0-9_]+)"/gu)) {
-    if (!swiftLinkedSymbols.has(match[1])) {
-      fail(`Swift FFI call site ${path} uses unregistered linked symbol ${match[1]}`);
-    }
+  if (/\bloadFunction\s*\(/u.test(source)) {
+    fail('Swift FFI adapters must use a generated typed loader in ' + path);
   }
 }
 assertContains(
@@ -1244,51 +1287,41 @@ assertContains(
   "packages/swift/Tests/ReallyMeCryptoTests/ReallyMeCryptoOperationResponseTests.swift",
   "testPrimaryOperationResponseProcessorExecutesNativeOnce",
 );
-for (const path of [
-  "packages/swift/Sources/ReallyMeCrypto/DeriveArgon2idWithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/EncapsulateMlKemWithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/EncapsulateXWingWithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/SealAeadWithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/SealHpkeWithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/SignBip340SchnorrWithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/SignEd25519WithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/SignMlDsaWithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/SignP256WithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/SignP384WithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/SignP521WithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/SignSlhDsaWithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/VerifyRsaWithRustCAbi.swift",
-  "packages/swift/Sources/ReallyMeCrypto/WrapAesKwWithRustCAbi.swift",
-]) {
-  assertContains(path, "private let library: ReallyMeRustCAbiLibrary");
-  assertContains(path, "self.library = library");
-}
+const swiftBindings = `${swiftSourceRoot}/gen/RustCAbiLinkedTypes.swift`;
+assertContains(swiftBindings, "private let library: ReallyMeRustCAbiLibrary");
+assertContains(swiftBindings, "private let address: Function");
+assertContains(swiftBindings, "withExtendedLifetime(library)");
+assertContains(`${swiftSourceRoot}/RustCAbiLibrary.swift`, "-> RustCAbiBinding<Function>");
+assertContains(
+  "packages/swift/Tests/ReallyMeCryptoTests/ReallyMeCryptoLinkedRustCAbiTypeSafetyTests.swift",
+  "testDynamicProcessorOwnsLibraryUntilCallbacksAreReleased",
+);
 assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "public struct ReallyMeCryptoProviders");
 assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "public enum ReallyMeRustCAbiProviderDiagnostic");
 assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "rustCAbiDiagnostic");
 assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "bundledProviderNotLinked");
-assertNotContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "ReallyMeKemKeyPair: Equatable");
-assertNotContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "ReallyMeKeyAgreementKeyPair: Equatable");
-assertNotContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "ReallyMeKemEncapsulation: Equatable");
-assertNotContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "ReallyMeHpkeSealedMessage: Equatable");
+assertNotContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift", "ReallyMeKemKeyPair: Equatable");
+assertNotContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift", "ReallyMeKeyAgreementKeyPair: Equatable");
+assertNotContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift", "ReallyMeKemEncapsulation: Equatable");
+assertNotContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift", "ReallyMeHpkeSealedMessage: Equatable");
 assertNotContains(
   "packages/swift/Sources/ReallyMeCrypto/P256SecureEnclaveEcdh.swift",
   "ReallyMeKeyAgreementHandleKeyPair: Equatable",
 );
 assertNotContains(
-  "packages/swift/Sources/ReallyMeCryptoProtoAdapters/ProtoAdapters.swift",
+  "packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/FacadeProtoModels.swift",
   "ReallyMeKeyAgreementKeyPairProtoValue: Equatable",
 );
 assertNotContains(
-  "packages/swift/Sources/ReallyMeCryptoProtoAdapters/ProtoAdapters.swift",
+  "packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/FacadeProtoModels.swift",
   "ReallyMeKemKeyPairProtoValue: Equatable",
 );
 assertNotContains(
-  "packages/swift/Sources/ReallyMeCryptoProtoAdapters/ProtoAdapters.swift",
+  "packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/FacadeProtoModels.swift",
   "ReallyMeKemEncapsulationProtoValue: Equatable",
 );
 assertNotContains(
-  "packages/swift/Sources/ReallyMeCryptoProtoAdapters/ProtoAdapters.swift",
+  "packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/FacadeProtoModels.swift",
   "ReallyMeHpkeSealedMessageProtoValue: Equatable",
 );
 assertContains(
@@ -1296,21 +1329,23 @@ assertContains(
   "public init(providers: ReallyMeCryptoProviders = .default)",
 );
 assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "ReallyMeRustCAbiLibrary.bundledProvider()");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacadeInstancePrimitives.swift", "deriveArgon2idKey");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacadeInstanceAsymmetric.swift", "auxRand32: [UInt8]");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacadeInstancePrimitives.swift", "deriveMlDsaKeyPair");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacadeInstancePrimitives.swift", "deriveSlhDsaSha2_128sKeyPair");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacadeInstanceAsymmetric.swift", "deriveXWingKeyPair");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacadeInstanceAsymmetric.swift", "deriveMlKemKeyPair");
-assertNotContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacadeInstanceAsymmetric.swift", "seed: [UInt8]");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacadeInstanceAsymmetric.swift", "publicKeyDer: [UInt8]");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "deriveArgon2idKey");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "auxRand32: [UInt8]");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "public func deriveKeyPair(");
+assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacadeInstancePrimitives.swift", "deriveSlhDsaKeyPair");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "public static func deriveKemKeyPair(");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "public func deriveKemKeyPair(");
+assertNotContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "seed: [UInt8]");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "publicKeyDer: [UInt8]");
 assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "func requireRustCAbiLibrary()");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "CustomDebugStringConvertible");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "secretKey: <redacted>");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "sharedSecret: <redacted>");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift", "CustomDebugStringConvertible");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift", "secretKey: <redacted>");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift", "sharedSecret: <redacted>");
 assertContains("packages/swift/Sources/ReallyMeCrypto/MemoryHygiene.swift", "ReallyMeCryptoMemory");
 assertContains("packages/swift/Sources/ReallyMeCrypto/MemoryHygiene.swift", "memset_s");
-assertContains("packages/swift/Sources/ReallyMeCrypto/JwaConcatKdf.swift", "bestEffortClear(&derived)");
+assertContains("packages/swift/Sources/ReallyMeCrypto/JwaConcatKdf.swift", "defer { ReallyMeCryptoMemory.bestEffortClear(&otherInfo) }");
+assertContains("packages/swift/Sources/ReallyMeCrypto/JwaConcatKdf.swift", "hasher.update(data: sharedSecret)");
+assertNotContains("packages/swift/Sources/ReallyMeCrypto/JwaConcatKdf.swift", "Data(sharedSecret)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/Pbkdf2.swift", "clear(&derived)");
 assertContains(
   "packages/swift/Tests/ReallyMeCryptoTests/Pbkdf2SecurityTests.swift",
@@ -1323,18 +1358,19 @@ assertContains(
 assertContains("packages/swift/Sources/ReallyMeCrypto/SealAeadWithRustCAbi.swift", "withAuthenticatedPlaintext");
 assertContains("packages/swift/Sources/ReallyMeCrypto/MapRustCAbiStatus.swift", "bestEffortClear(&plaintext)");
 assertContains(
-  "packages/swift/Sources/ReallyMeCrypto/SealAeadWithRustCAbi.swift",
+  "packages/swift/Sources/ReallyMeCrypto/gen/AeadProviders.swift",
   "return try ReallyMeAesGcm.sealAes192Gcm",
 );
 assertContains(
-  "packages/swift/Sources/ReallyMeCrypto/SealAeadWithRustCAbi.swift",
+  "packages/swift/Sources/ReallyMeCrypto/gen/AeadProviders.swift",
   "return try ReallyMeAesGcm.openAes192Gcm",
 );
 assertContains("packages/swift/Sources/ReallyMeCrypto/SealHpkeWithRustCAbi.swift", "withAuthenticatedPlaintext");
 assertContains("packages/swift/Sources/ReallyMeCrypto/WrapAesKwWithRustCAbi.swift", "bestEffortClear(&output)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/DeriveArgon2idWithRustCAbi.swift", "bestEffortClear(&derivedKey)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/SignEd25519WithRustCAbi.swift", "bestEffortClear(&secretKey)");
-assertContains("packages/swift/Sources/ReallyMeCrypto/SignP256WithRustCAbi.swift", "bestEffortClear(&returnedSecretKey)");
+assertContains("packages/swift/Sources/ReallyMeCrypto/PrimeSignatureProvider.swift", "bestEffortClear(&secretKey)");
+assertContains("packages/swift/Sources/ReallyMeCrypto/PrimeSignatureProvider.swift", "bestEffortClear(&returnedSecretKey)");
 assertContains(
   "packages/swift/Sources/ReallyMeCrypto/P256SecureEnclaveEcdh.swift",
   "kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave",
@@ -1394,7 +1430,12 @@ assertContains(
 );
 assertContains("packages/kotlin/build.gradle.kts", "writeHostNativeManifest");
 assertContains("packages/kotlin/build.gradle.kts", "inputs.file(stagedLibraryFile)");
-assertContains("packages/kotlin/build.gradle.kts", '"package": "reallyme-crypto-native"');
+for (const build of ["packages/kotlin/build.gradle.kts", "packages/kotlin-android/build.gradle.kts"]) {
+  assertContains(build, "native-manifest.pb");
+  assertContains(build, "scripts/write_native_manifest.mjs");
+  assertContains(build, "--from-digests");
+  assertNotContains(build, "native-manifest.json");
+}
 assertContains("packages/kotlin/build.gradle.kts", "me/really/crypto/native/linux-x86_64/libcrypto_ffi.so");
 assertContains("packages/kotlin/build.gradle.kts", "me/really/crypto/native/windows-x86_64/crypto_ffi.dll");
 assertContains("packages/kotlin/build.gradle.kts", "hostNativeSupported");
@@ -1421,13 +1462,13 @@ for (const path of gradleWrapperPaths) {
   assertContains(path, `retries=${gradleDownloadRetries}`);
   assertContains(path, `retryBackOffMs=${gradleRetryBackOffMs}`);
 }
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/CryptoFacade.kt", "@JvmStatic");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacade.kt", "@JvmStatic");
 assertContains(
-  "packages/kotlin/src/main/kotlin/me/really/crypto/CryptoFacadeModels.kt",
+  "packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacadeModels.kt",
   "public class ReallyMeSignatureKeyPair",
 );
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/CryptoFacadeModels.kt", "secretKey=<redacted>");
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/CryptoFacadeModels.kt", "sharedSecret=<redacted>");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacadeModels.kt", "secretKey=<redacted>");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacadeModels.kt", "sharedSecret=<redacted>");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/RustNativeResult.kt", "ReallyMeNativeStatus");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/RustNativeResult.kt", "decodeRustNativeResult");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/RustNativeResult.kt", "PROVIDER_UNAVAILABLE");
@@ -1485,11 +1526,11 @@ for (const name of ["MlKem", "MlDsa", "SlhDsa", "Hpke", "XWing"]) {
 }
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/RustProtocols.kt", "bytes.fill(0)");
 assertContains("crates/ffi/src/kotlin_protocol_support.rs", "Zeroizing");
-assertContains("crates/ffi/src/kotlin_key_agreement.rs", "key_agreement::derive_shared_secret");
+assertContains("crates/ffi/src/gen/kotlin_key_agreement.rs", "key_agreement::derive_shared_secret");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/RustKeyAgreement.kt", "bytes.fill(0)");
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/P256Ecdh.kt", "ReallyMeRustKeyAgreement");
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/P384Ecdh.kt", "ReallyMeRustKeyAgreement");
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/P521Ecdh.kt", "ReallyMeRustKeyAgreement");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/P256Ecdh.kt", "ReallyMeRustKeyAgreement");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/P384Ecdh.kt", "ReallyMeRustKeyAgreement");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/P521Ecdh.kt", "ReallyMeRustKeyAgreement");
 assertContains(
   "packages/kotlin/src/test/kotlin/me/really/crypto/ReallyMeCryptoTest.kt",
   "bestEffortMemoryCleanupOverwritesCallerOwnedKotlinBytes",
@@ -1517,56 +1558,15 @@ assertContains(
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/RustAead.kt", "requireRustNativeBytes");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/Argon2id.kt", "requireRustNativeBytes");
 assertContains("crates/ffi/src/kotlin_result.rs", "status_from_crypto_status");
-assertContains("crates/ffi/src/kotlin_aead.rs", "status_from_crypto_status(status)");
-assertContains("crates/ffi/src/kotlin_aead.rs", "let plaintext_bytes = match");
-assertContains("crates/ffi/src/kotlin_aead.rs", "Ok(value) => Zeroizing::new(value)");
-assertContains("crates/ffi/src/kotlin_aead.rs", "let mut output = Zeroizing::new");
-assertContains("crates/ffi/src/kotlin_argon2id.rs", "status_from_crypto_status(status)");
-assertContains("crates/ffi/src/kotlin_argon2id.rs", "let secret_bytes = match");
-assertContains("crates/ffi/src/kotlin_argon2id.rs", "let mut derived = Zeroizing::new");
-assertContains("crates/ffi/src/kotlin_argon2id.rs", "derived.zeroize()");
-assertContains(
-  "crates/wasm/src/aead.rs",
-  "let plaintext_bytes = Zeroizing::new(copy_bounded(plaintext, MAX_WASM_INPUT_LENGTH)?);",
-);
-assertContains("crates/wasm/src/hpke.rs", "copy_bounded(info, MAX_WASM_INPUT_LENGTH)?");
-assertContains(
-  "crates/wasm/src/argon2id.rs",
-  "copy_bounded_nonempty(secret, ARGON2ID_SECRET_MAX_LENGTH)?",
-);
-assertNotContains("crates/wasm/src/aead.rs", "plaintext.to_vec()");
-assertNotContains("crates/wasm/src/hpke.rs", "plaintext.to_vec()");
-assertNotContains("crates/wasm/src/argon2id.rs", "secret.to_vec()");
-assertContains("crates/wasm/src/aead.rs", "publish_plaintext(opened,");
-assertContains("crates/wasm/src/hpke.rs", "publish_plaintext(opened,");
-assertContains(
-  "crates/wasm/src/publish_plaintext.rs",
-  "opened: Result<Zeroizing<Vec<u8>>, CryptoError>",
-);
-assertContains(
-  "packages/kotlin/src/test/java/me/really/crypto/ReallyMeCryptoJavaTest.java",
-  "ReallyMeCrypto.hash",
-);
-assertContains("packages/kotlin/build.gradle.kts", `implementation("me.really:codec") {\n        version { strictly("${mavenCodecRequirement}") }\n    }`);
-assertNotContains("packages/kotlin/settings.gradle.kts", "includeBuild");
-assertNotContains("packages/kotlin/settings.gradle.kts", "../../../codec");
-assertContains(
-  "crates/ffi/src/kotlin_argon2id.rs",
-  "Java_me_really_crypto_ReallyMeRustNativeProvider_probeNative",
-);
-assertContains(
-  "crates/ffi/src/kotlin_argon2id.rs",
-  "Java_me_really_crypto_ReallyMeArgon2id_deriveKeyNative",
-);
-assertContains(
-  "crates/ffi/src/kotlin_aead.rs",
-  "Java_me_really_crypto_ReallyMeRustAead_aes256GcmSivSealNative",
-);
-if (readText("crates/ffi/src/kotlin_aead.rs").includes("Java_com_reallyme_crypto")) {
-  fail("Kotlin JNI symbols must use the me.really.crypto package prefix");
-}
-if (readText("crates/ffi/src/kotlin_argon2id.rs").includes("Java_com_reallyme_crypto")) {
-  fail("Kotlin Argon2id JNI symbols must use the me.really.crypto package prefix");
+for (const module of ["aead", "argon2id", "hpke", "key_agreement", "kmac", "post_quantum", "proto"]) {
+  const file = `kotlin_${module}.rs`;
+  const source = `crates/ffi/src/${file}`;
+  const generated = `crates/ffi/src/gen/${file}`;
+  assertContains(source, `include!("gen/${file}")`);
+  assertContains(generated, "Java_me_really_crypto_");
+  for (const path of [source, generated]) {
+    assertNotContains(path, "Java_com_reallyme_crypto");
+  }
 }
 assertContains("crates/ffi/src/kotlin_proto.rs", "fn process_operation_response");
 assertContains("crates/ffi/src/kotlin_proto.rs", "reallyme_crypto::operation_contract");
@@ -1607,9 +1607,9 @@ const systemLoad = extractedLoad.indexOf("System.load(loadedPath.toString())");
 if (finalValidation < 0 || systemLoad <= finalValidation) {
   fail("Kotlin classpath native loader must revalidate the extracted library immediately before load");
 }
-assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/P256Ecdh.kt", "org.bouncycastle");
-assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/P384Ecdh.kt", "org.bouncycastle");
-assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/P521Ecdh.kt", "org.bouncycastle");
+assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/P256Ecdh.kt", "org.bouncycastle");
+assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/P384Ecdh.kt", "org.bouncycastle");
+assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/P521Ecdh.kt", "org.bouncycastle");
 assertNotContains(
   "packages/kotlin/src/test/kotlin/me/really/crypto/ReallyMeCryptoTest.kt",
   "loadCodecProviderForTest",
@@ -1656,7 +1656,7 @@ assertContains("packages/kotlin-android/build.gradle.kts", "release AAR JNI entr
 assertContains("packages/kotlin-android/build.gradle.kts", 'ndkVersion = androidNdkVersion');
 assertContains("packages/kotlin-android/build.gradle.kts", 'keepDebugSymbols.add("**/libcrypto_ffi.so")');
 assertContains("packages/kotlin-android/build.gradle.kts", "assets.directories += nativeAssetsDir.get().path");
-assertContains("packages/kotlin-android/build.gradle.kts", "reallyme-crypto/native-manifest.json");
+assertContains("packages/kotlin-android/build.gradle.kts", "reallyme-crypto/native-manifest.pb");
 assertContains("packages/kotlin-android/build.gradle.kts", "buildAndroidJniLibs");
 assertContains("packages/kotlin-android/build.gradle.kts", "androidJniLib64BitLoadAlignments");
 assertContains("packages/kotlin-android/build.gradle.kts", "verifyElf64LoadAlignment");
@@ -1690,7 +1690,7 @@ assertContains("packages/kotlin-android/src/androidTest/kotlin/me/really/crypto/
 assertContains("packages/kotlin-android/src/androidTest/kotlin/me/really/crypto/ReallyMeCryptoAndroidInstrumentedTest.kt", "rsaPkcs1v15AndPssVerifyOnAndroid");
 assertContains("packages/kotlin-android/src/androidTest/kotlin/me/really/crypto/ReallyMeCryptoAndroidInstrumentedTest.kt", "rustJniArgon2idRouteLoadsFromBundledAndroidLibrary");
 assertContains("packages/kotlin-android/src/androidTest/kotlin/me/really/crypto/ReallyMeCryptoAndroidInstrumentedTest.kt", "bip340SchnorrSignsAndVerifiesOnAndroidSecp256k1Lane");
-assertContains("packages/kotlin-android/README.md", "native-manifest.json` is a release and");
+assertContains("packages/kotlin-android/README.md", "native-manifest.pb` is a release and");
 assertContains("packages/kotlin-android/README.md", "ReallyMeAndroidPlatformKeys");
 assertContains("packages/kotlin-android/README.md", "A StrongBox request is strict and never");
 assertContains("packages/kotlin/README.md", "`me.really:crypto`");
@@ -1908,7 +1908,7 @@ assertContains("packages/kotlin/src/test/kotlin/me/really/crypto/ReallyMeCryptoT
 assertContains("packages/ts/test/reallyme-crypto.test.mjs", "rejects mismatched EC coordinates in both parity classes");
 assertContains("packages/swift/Sources/ReallyMeCrypto/Jwk.swift", "canonicalizeJson(json)");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/Jwk.kt", "ReallyMeCodec.canonicalizeJson(json)");
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/Jwk.kt", "JsonParser.parseString(canonical)");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/JwkDocument.kt", "JsonParser.parseString(canonical)");
 assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/Jwk.kt", "FlatJwkJsonParser");
 assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/Jwk.kt", "FlatJwksJsonParser");
 assertContains("packages/swift/Tests/ReallyMeCryptoTests/ReallyMeCryptoJwkTests.swift", "testJwkParserRejectsDuplicateUnknownAndMixedShapeMembers");
@@ -1916,8 +1916,8 @@ assertContains("packages/kotlin/src/test/kotlin/me/really/crypto/ReallyMeCryptoT
 assertContains("vectors/negative/fail_closed.json", "jwk-ec-mismatched-y-same-parity");
 assertContains("vectors/negative/fail_closed.json", "jwk-ec-mismatched-y-opposite-parity");
 assertContains("fuzz/fuzz_targets/key_encodings.rs", "private_key_from_pkcs8_der(data)");
-assertContains("fuzz/fuzz_targets/key_encodings.rs", "verify_p384_der_prehash");
-assertContains("fuzz/fuzz_targets/key_encodings.rs", "verify_p521_der_prehash");
+assertContains("fuzz/fuzz_targets/key_encodings.rs", "verify_p384_sha384_message_der");
+assertContains("fuzz/fuzz_targets/key_encodings.rs", "verify_p521_sha512_message_der");
 assertContains("fuzz/fuzz_targets/key_encodings.rs", "secp256k1_ecdsa_der_to_jose_signature(data)");
 assertNotContains("crates/p256/src/lib.rs", "der_to_jose_signature_permissive");
 assertNotContains("crates/secp256k1/src/lib.rs", "der_to_jose_signature_permissive");
@@ -1953,12 +1953,16 @@ assertContains(
   "operation_response_rejects_excessive_pbkdf2_work_before_derivation",
 );
 assertContains(
-  "packages/ts/src/algorithms.ts",
+  "packages/ts/src/gen/algorithms.ts",
   "export type ReallyMePbkdf2Algorithm = Extract<",
 );
 assertContains(
+  "packages/ts/src/gen/operations.ts",
+  "deriveKey: (algorithm: ReallyMePbkdf2Algorithm,",
+);
+assertContains(
   "packages/ts/src/cryptoFacadeSymmetric.ts",
-  "algorithm: ReallyMePbkdf2Algorithm",
+  "): SymmetricOperations => ({",
 );
 assertContains(
   "packages/ts/src/cryptoFacadeSymmetric.ts",
@@ -1969,24 +1973,24 @@ assertNotContains(
   'case "Argon2id":\n        throw new ReallyMeCryptoError("unsupported-algorithm")',
 );
 assertContains(
-  "packages/swift/Sources/ReallyMeCrypto/CryptoFacadeInstancePrimitives.swift",
+  "packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift",
   "case .argon2id:\n      throw ReallyMeCryptoError.unsupportedAlgorithm",
 );
 assertContains(
-  "packages/kotlin/src/main/kotlin/me/really/crypto/CryptoFacade.kt",
+  "packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacade.kt",
   "public fun deriveArgon2id(",
 );
 assertContains(
-  "packages/ts/src/pbkdf2.ts",
-  "PBKDF2_MAX_ITERATIONS = 10_000_000",
+  "packages/ts/src/gen/pbkdf2Limits.ts",
+  "PBKDF2_MAX_ITERATIONS = 10000000",
 );
 assertContains(
-  "packages/swift/Sources/ReallyMeCrypto/Pbkdf2.swift",
-  "maxIterations: UInt32 = 10_000_000",
+  "packages/swift/Sources/ReallyMeCrypto/gen/Pbkdf2Limits.swift",
+  "maxIterations: UInt32 = 10000000",
 );
 assertContains(
-  "packages/kotlin/src/main/kotlin/me/really/crypto/Pbkdf2.kt",
-  "MAX_ITERATIONS: UInt = 10_000_000u",
+  "packages/kotlin/src/main/kotlin/me/really/crypto/gen/Pbkdf2Limits.kt",
+  "MAX_ITERATIONS: UInt = 10000000u",
 );
 assertContains(
   "crates/ffi/abi/reallyme_crypto_ffi.h",
@@ -2026,7 +2030,7 @@ assertContains("vectors/platform_key_lifecycle.json", "swift-secure-enclave-sign
 assertContains("vectors/platform_key_lifecycle.json", '"outcome": "success"');
 assertContains("vectors/platform_key_lifecycle.json", '"evidence"');
 assertContains("vectors/platform_key_lifecycle.json", "android-strongbox-signing-round-trip");
-assertContains("crates/conformance/src/bin/gen_vectors/model.rs", "lifecycle_vectors");
+assertContains("crates/conformance/src/bin/gen_vectors/gen/models.rs", "lifecycle_vectors");
 assertContains("crates/conformance/src/bin/gen_vectors/manifest.rs", "platform_key_lifecycle.json");
 assertContains("crates/conformance/scripts/verify-ts-native-vectors.mjs", '"hmac_sha384"');
 assertContains("crates/conformance/scripts/verify-ts-native-vectors.mjs", '"hkdf_sha384.json"');
@@ -2053,7 +2057,7 @@ assertNotContains("crates/crypto/src/lib.rs", "pub mod proto_process");
 assertContains("crates/ffi/src/lib.rs", "pub mod operation_response");
 assertNotContains("crates/ffi/src/lib.rs", "pub mod proto_process");
 assertContains(
-  "crates/ffi/src/operation_response.rs",
+  "crates/ffi/src/gen/operation_response.rs",
   "rm_crypto_process_operation_response",
 );
 assertContains("crates/ffi/src/operation_response.rs", "fn process_request(");
@@ -2073,14 +2077,14 @@ assertContains("crates/ffi/src/kotlin_result.rs", "backend_internal_result");
 assertContains("crates/ffi/src/kotlin_result.rs", "clear_pending_exception");
 assertContains("crates/ffi/src/kotlin_result.rs", "CRYPTO_BUFFER_TOO_SMALL => KOTLIN_NATIVE_BACKEND_INTERNAL");
 assertContains(
-  "crates/ffi/src/kotlin_argon2id.rs",
+  "crates/ffi/src/gen/kotlin_result.rs",
   "Java_me_really_crypto_ReallyMeRustNativeProvider_probeNative<'local>",
 );
 assertContains("crates/wasm/src/ml_kem.rs", "use crate::validate_bytes::copy_exact;");
-assertContains("crates/wasm/src/ml_kem.rs", "Zeroizing::new(copy_exact(secret_key, ML_KEM_SECRET_KEY_LEN)?)");
+assertContains("crates/wasm/src/ml_kem.rs", "copy_exact(secret_key, ML_KEM_SECRET_KEY_LEN).map(Zeroizing::new)");
 assertNotContains("crates/wasm/src/ml_kem.rs", "fn require_len(");
 assertNotContains("crates/wasm/src/ml_kem.rs", "let bytes = bytes.to_vec();");
-assertContains("crates/wasm/src/ml_dsa.rs", "Zeroizing::new(copy_exact(secret_key, ML_DSA_SECRET_KEY_LEN)?)");
+assertContains("crates/wasm/src/ml_dsa.rs", "copy_exact(secret_key, ML_DSA_SECRET_KEY_LEN).map(Zeroizing::new)");
 assertContains("crates/proto/src/lib.rs", "pub mod wire");
 assertContains("crates/proto/src/wire/error.rs", "CryptoWireErrorBranch");
 assertNotContains("crates/proto/src/wire/mod.rs", "CryptoProtoResult");
@@ -2091,7 +2095,10 @@ assertContains("crates/proto/src/operation_response_wire.rs", "CryptoOperationRe
 assertContains("crates/proto/src/wire/error.rs", "pub use crate::error_types::CryptoErrorBranch as CryptoWireErrorBranch;");
 assertContains("crates/proto/src/wire/error.rs", "pub fn try_new");
 assertContains("crates/proto/src/wire/codec.rs", "decode_protobuf_with_limit");
-assertContains("crates/proto/src/wire/codec.rs", "pub(crate) fn decode_json");
+assertNotContains("crates/proto/src/wire/codec.rs", "decode_json");
+assertContains("crates/proto/src/operation_request_wire.rs", "decode_admitted_json(bytes, decode_reviewed_request)");
+assertContains("crates/proto/src/generated/json_admission.rs", "serde_json::from_slice::<CryptoOperationRequest>");
+assertContains("crates/proto/src/generated/json_admission.rs", "None => return Err(malformed_json_error())");
 assertContains("crates/proto/src/operation_response_wire.rs", "encode_operation_response");
 assertContains(
   "crates/proto/src/wire/codec.rs",
@@ -2104,11 +2111,11 @@ assertContains(
 assertContains("crates/proto/src/operation_response_wire.rs", "decode_operation_response");
 assertContains("crates/proto/src/operation_response_wire.rs", "with_unknown_field_limit");
 assertContains("crates/proto/src/operation_response_wire.rs", "with_max_message_size");
-assertContains("crates/proto/src/wire/error.rs", "CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_PROTOBUF");
-assertContains("crates/proto/src/wire/codec.rs", "CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_JSON");
+assertContains("crates/proto/src/wire/error.rs", "CryptoError::PRIMITIVE_MALFORMED_PROTOBUF");
+assertContains("crates/proto/src/wire/codec.rs", "CryptoError::PRIMITIVE_MALFORMED_JSON");
 assertContains(
   "crates/proto/src/wire/codec.rs",
-  "CRYPTO_ERROR_REASON_PRIMITIVE_RESOURCE_LIMIT_EXCEEDED",
+  "CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED",
 );
 assertContains("crates/proto/src/wire/limits.rs", "MAX_CRYPTO_PROTO_MESSAGE_BYTES");
 assertContains("crates/crypto/core/src/error/taxonomy.rs", "crypto_proto::error_types");
@@ -2117,12 +2124,15 @@ assertContains(
   "crates/crypto/src/lib.rs",
   "AeadAlgorithm, Algorithm, CryptoError, HashAlgorithm, KeyWrapAlgorithm, MacAlgorithm",
 );
+assertContains("crates/crypto/signer/src/lib.rs", "pub use crypto_core::CryptoError;");
+for (const role of ["signer", "verifier"]) {
+  const path = "crates/crypto/signer/src/gen/" + role + ".rs";
+  assertContains(path, ", CryptoError>;");
+}
 // Native areas expose the same validated schema error; independent error
 // enums would recreate the vocabulary and lossy-conversion drift.
 for (const [path, alias] of [
   ["crates/crypto/dispatch/src/error.rs", "AlgorithmError"],
-  ["crates/crypto/signer/src/error.rs", "SignerError"],
-  ["crates/crypto/signer/src/error.rs", "VerifierError"],
   ["crates/jwk/src/error.rs", "JwtError"],
   ["crates/jwk-multikey/src/error.rs", "JwkMultikeyError"],
   ["crates/hpke/src/error.rs", "HpkeError"],
@@ -2144,9 +2154,15 @@ assertContains("crates/crypto/src/operations/hpke.rs", "pub fn sender_export(");
 assertContains("crates/crypto/src/operations/hpke.rs", "pub fn receiver_export(");
 assertContains("crates/crypto/src/operations/hpke.rs", "pub fn seal_psk(");
 assertContains("crates/crypto/src/operations/hpke.rs", "pub fn open_psk(");
-assertContains("crates/crypto/src/operations/platform_key.rs", "pub enum PlatformKeyOperation");
-assertContains("crates/crypto/src/operations/platform_key.rs", "produces_secret_material");
+assertContains("crates/crypto/src/operations/platform_key.rs", 'include!("../gen/operations/platform_key.rs");');
+assertContains("crates/crypto/src/gen/operations/platform_key.rs", "pub enum PlatformKeyOperation");
+assertContains("crates/crypto/src/gen/operations/convert_platform_key.rs", "impl TryFrom<EnumValue<ProtoPlatformKeyOperation>>");
+for (const method of ["family", "requires_existing_key", "produces_secret_material"]) {
+  assertContains("crates/crypto/src/gen/operations/platform_key.rs", "pub const fn " + method + "(");
+}
 assertContains("crates/crypto/src/hpke.rs", "pub use crate::operations::hpke");
+const hpkeSurface = readText("crates/crypto/src/hpke.rs")
+  .match(/pub use crate::operations::hpke::\{([^}]+)\}/u)?.[1].split(",").map(name => name.trim());
 for (const hpkeFunction of [
   "keygen",
   "derive_keypair",
@@ -2160,15 +2176,12 @@ for (const hpkeFunction of [
   "seal_psk",
   "open_psk",
 ]) {
-  assertContains("crates/crypto/src/hpke.rs", `${hpkeFunction} as ${hpkeFunction}_raw`);
-  assertContains(
-    "crates/crypto/src/hpke.rs",
-    `${hpkeFunction} as ${hpkeFunction}_operation`,
-  );
+  if (!hpkeSurface?.includes(hpkeFunction)) fail("missing HPKE facade operation " + hpkeFunction);
+  assertContains("crates/crypto/src/operations/hpke.rs", `pub fn ${hpkeFunction}(`);
+  assertNotContains("crates/crypto/src/hpke.rs", `${hpkeFunction}_raw`);
+  assertNotContains("crates/crypto/src/hpke.rs", `${hpkeFunction}_operation`);
 }
-assertContains("crates/crypto/src/hpke.rs", "RawHpkePskSenderContext");
-assertContains("crates/crypto/src/hpke.rs", "RawHpkePskSenderSetupOutput");
-assertContains("crates/crypto/src/hpke.rs", "RawHpkeReceiverContext");
+assertNotContains("crates/crypto/src/hpke.rs", "RawHpke");
 assertContains("crates/crypto/src/hpke.rs", "HpkePskRef");
 assertContains("crates/crypto/src/hpke.rs", "HpkePskIdRef");
 assertContains("crates/crypto/src/operations/hpke.rs", "pub fn seal_base_derand(");
@@ -2243,8 +2256,15 @@ assertContains(
   "crates/ffi/tests/operation_response_ffi_tests.rs",
   "ffi_operation_contract_executes_post_quantum_hpke_suite_matrix",
 );
+assertContains("crates/crypto/src/gen/hash_operations.rs", "SecretMaterialOperation::Hash");
+assertNotContains("crates/crypto/src/gen/hash_operations.rs", ".into_bytes()");
 assertContains("crates/crypto/src/operations/random.rs", "pub fn fill_bytes(");
-assertContains("crates/crypto/src/operations/key_encoding.rs", "pub fn copy_fixed_public_key(");
+assertNotContains("crates/crypto/src/operations/key_encoding.rs", "copy_fixed_public_key");
+assertContains("crates/ffi/src/key_buffers.rs", "match validate(public_key)");
+for (const suite of ["ml_kem_512", "ml_kem_768", "ml_kem_1024", "ml_dsa_44", "ml_dsa_65", "ml_dsa_87"]) {
+  assertContains("crates/crypto/src/gen/key_encoding.rs", "crypto_" + suite + "::assert_public_key(public_key)");
+  assertContains("crates/ffi/src/gen/" + suite + ".rs", "key_encoding::validate_" + suite + "_public_key");
+}
 assertContains(
   "crates/proto/src/operation_response_wire.rs",
   "pub const MAX_CRYPTO_OPERATION_RESPONSE_BYTES",
@@ -2265,7 +2285,7 @@ assertContains(
   "nested_ffi_guard_fails_without_clearing_outer_input_ranges",
 );
 assertContains(
-  "crates/ffi/src/aes256_gcm_siv.rs",
+  "crates/ffi/src/aead_buffers.rs",
   "reallyme_crypto::operations::aead::seal",
 );
 assertContains(
@@ -2287,31 +2307,28 @@ assertContains(
 );
 assertNotContains("Cargo.toml", '"crates/operation-contract"');
 assertContains("crates/crypto/src/lib.rs", "pub mod secret_material;");
-assertContains(
-  "crates/crypto/src/secret_material/policy.rs",
-  "pub enum SecretMaterialOperation",
-);
-assertContains(
-  "crates/crypto/src/secret_material/policy.rs",
-  "pub struct OperationSecretMaterialPolicy",
-);
-for (const policyFile of [
-  "destruction.rs",
-  "export.rs",
-  "output.rs",
-  "owner.rs",
-  "retention.rs",
-  "sensitivity.rs",
-  "zeroization.rs",
+const policyRoot = "crates/crypto/src/gen/secret_material/";
+for (const policyType of [
+  "SecretMaterialOperation", "DestructionPolicy", "ExportPolicy", "OutputMaterial",
+  "BufferOwner", "RetentionPolicy", "SecretSensitivity", "ZeroizationPolicy",
 ]) {
-  assertContains(`crates/crypto/src/secret_material/${policyFile}`, "pub enum ");
+  assertContains(policyRoot + "enums.rs", "pub enum " + policyType + " {");
+  assertContains(policyRoot + "convert_enums.rs", "impl TryFrom<EnumValue<Proto" + policyType + ">> for " + policyType);
+  assertContains(policyRoot + "convert_enums.rs", "impl From<" + policyType + "> for Proto" + policyType);
+}
+assertContains(policyRoot + "policy_views.rs", "pub struct OperationSecretMaterialPolicy");
+assertContains("crates/crypto/src/secret_material/policy.rs", 'include!("../gen/secret_material/enums.rs");');
+assertContains("crates/crypto/src/secret_material/convert_proto_policy.rs", 'include!("../gen/secret_material/convert_enums.rs");');
+assertContains("crates/crypto/src/gen/kdf_operations.rs", "bind_operation_policy(SecretMaterialOperation::KeyDerivation)");
+for (const operation of ["AeadOpen", "AeadSeal"]) {
+  assertContains("crates/crypto/src/gen/aead_operations.rs", `bind_operation_policy(SecretMaterialOperation::${operation})`);
 }
 for (const [operationFile, policyBinding] of [
-  ["aead.rs", "SecretMaterialOperation::AeadOpen"],
+  ["aead.rs", 'include!("../gen/aead_operations.rs");'],
   ["constant_time.rs", "SecretMaterialOperation::ConstantTimeCompare"],
-  ["hash.rs", "SecretMaterialOperation::Hash"],
+  ["hash.rs", 'include!("../gen/hash_operations.rs");'],
   ["hpke.rs", "SecretMaterialOperation::HpkeOpen"],
-  ["kdf.rs", "SecretMaterialOperation::KeyDerivation"],
+  ["kdf.rs", 'include!("../gen/kdf_operations.rs");'],
   ["kem.rs", "SecretMaterialOperation::KemDecapsulate"],
   ["key_agreement.rs", "SecretMaterialOperation::KeyAgreementSharedSecret"],
   ["key_encoding.rs", "SecretMaterialOperation::PublicKeyEncoding"],
@@ -2323,7 +2340,7 @@ for (const [operationFile, policyBinding] of [
   assertContains(`crates/crypto/src/operations/${operationFile}`, policyBinding);
 }
 assertContains(
-  "crates/crypto/dispatch/src/provider.rs",
+  "crates/crypto/dispatch/src/gen/provider.rs",
   "pub struct ProviderDecision",
 );
 for (const field of [
@@ -2338,7 +2355,7 @@ for (const field of [
   "pub output_policy: ProviderOutputPolicy",
   "pub fallback: FallbackPolicy",
 ]) {
-  assertContains("crates/crypto/dispatch/src/provider.rs", field);
+  assertContains("crates/crypto/dispatch/src/gen/provider.rs", field);
 }
 for (const registryFile of ["key_exchange.rs", "key_management.rs", "signature.rs"]) {
   assertContains(
@@ -2364,7 +2381,8 @@ if (readdirSync("gen/java/me/really/crypto/v1").some((name) => name.startsWith("
 if (readdirSync("gen/kotlin/me/really/crypto/v1").some((name) => name.startsWith("CryptoProtoResult"))) {
   fail("retired Kotlin result-envelope bindings must remain absent");
 }
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/proto/ProtoErrorAdapters.kt", "wireErrorFromNativeStatus");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/proto/WireErrorAdapters.kt", "wireErrorFromNativeStatus");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/proto/ProtoErrorAdapters.kt", "nativeStatusError");
 assertContains("buf.yaml", "modules:");
 assertContains("buf.yaml", "- path: crates/proto/proto");
 assertContains(".github/workflows/protobuf-ci.yml", `BUFFA_VERSION: ${buffaVersion}`);
@@ -2376,7 +2394,9 @@ assertContains(".github/workflows/protobuf-ci.yml", "buf breaking --against '.gi
 // Protobuf CI independently verifies generation against committed bytes.
 assertNotContains(".github/workflows/protobuf-ci.yml", "cargo test -p");
 assertContains(".github/workflows/rust-ci.yml", "cargo +1.100.1 test --locked --workspace --all-features");
-assertContains("scripts/release-readiness/core.mjs", "assertReallyMeProtobufReleasePolicy");
+if (typeof readinessContext.assertReallyMeProtobufReleasePolicy !== "function") {
+  fail("the reviewed package must enforce protobuf release policy");
+}
 const primaryOperationBoundaryPolicy = {
   protoPath: "crates/proto/proto/reallyme/crypto/v1/crypto.proto",
   operationRequest: "CryptoOperationRequest",
@@ -2393,7 +2413,7 @@ const primaryOperationBoundaryPolicy = {
   allowServices: false,
   sdkAdapters: [
     {
-      path: "crates/wasm/src/operation_response.rs",
+      path: "crates/wasm/src/gen/operation_response.rs",
       processOperationNeedle: "pub fn process_operation_response(",
       processOperationJsonNeedle: "pub fn process_operation_response_json(",
       binaryResponseNeedle: "process_operation_response_request(request.as_slice())",
@@ -2411,7 +2431,7 @@ const primaryOperationBoundaryPolicy = {
       binaryResponseNeedle: "ReallyMeRustCAbiOperationResponseProcessor(library: library)",
     },
     {
-      path: "packages/kotlin/src/main/kotlin/me/really/crypto/CryptoFacade.kt",
+      path: "packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacade.kt",
       processOperationNeedle: "public fun processOperationResponse(",
       processOperationJsonNeedle: "public fun processOperationResponseJson(",
       binaryResponseNeedle: "ReallyMeCryptoSymmetricFacade.processOperationResponse(request)",
@@ -2421,10 +2441,9 @@ const primaryOperationBoundaryPolicy = {
 
 const repositoryPolicy = {
   generatedFreshnessMode,
-  vendoredCore: {
-    version: "0.9.18",
+  releasePackage: {
+    version: "0.9.23",
     scriptPath: "scripts/check_release_readiness.mjs",
-    corePath: "scripts/release-readiness/core.mjs",
   },
   workflowActions: {},
   nodeWorkflows: {
@@ -2453,7 +2472,7 @@ const repositoryPolicy = {
   },
   // SDK jobs own source policy and runtime checks in CI. Full local and release
   // validation still execute all three policies through this same definition.
-  typescriptSource: (checkerMode !== undefined && sdkSourceMode === undefined) ? undefined : {
+  typescriptSource: {
     roots: ["."],
     generatedPrefixes: [
       "gen/es",
@@ -2487,7 +2506,7 @@ const repositoryPolicy = {
       },
     ],
   },
-  swiftSource: (checkerMode !== undefined && sdkSourceMode === undefined) ? undefined : {
+  swiftSource: {
     roots: ["."],
     generatedPrefixes: ["gen/swift"],
     configuration: {
@@ -2526,7 +2545,7 @@ const repositoryPolicy = {
       },
     ],
   },
-  kotlinSource: (checkerMode !== undefined && sdkSourceMode === undefined) ? undefined : {
+  kotlinSource: {
     roots: ["."],
     generatedPrefixes: ["gen/kotlin"],
     houseStyle: {
@@ -2719,7 +2738,7 @@ const repositoryPolicy = {
         path: "scripts/run_pinned_release_readiness.mjs",
         required: [
           `const RELEASE_READINESS_COMMIT = "${releaseReadinessCommit}";`,
-          'const RELEASE_READINESS_CORE_SHA256 =\n  "37109f53b6420bc5fc88319c165254bf85e88364485a6557a356e10c0c74aafc";',
+          'const RELEASE_READINESS_CORE_SHA256 =\n  "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";',
           "const LOCAL_CHECKER_SHA256 =",
           "const LOCAL_CHECKER_DEPENDENCIES =",
           "scripts/crypto_operation_route_readiness.mjs",
@@ -2758,19 +2777,13 @@ const repositoryPolicy = {
 
 // Each attested SDK job runs the real source policy and its verification
 // commands. Routing selects an owner; it never substitutes a successful no-op.
-if (sdkSourceMode !== undefined) {
-  const sourcePolicies = new Map([
-    ["--typescript-source", [assertTypeScriptSourcePolicy, repositoryPolicy.typescriptSource]],
-    ["--swift-source", [assertSwiftSourcePolicy, repositoryPolicy.swiftSource]],
-    ["--kotlin-source", [assertKotlinSourcePolicy, repositoryPolicy.kotlinSource]],
-  ]);
-  const selected = sourcePolicies.get(sdkSourceMode);
-  if (selected === undefined || selected[1] === undefined) {
-    fail("SDK source policy is unavailable");
-  }
-  selected[0](selected[1]);
-  process.exit(0);
-}
+// The official runner requires evidence for every language in the tracked tree,
+// including when CI requests only the source checks.
+assertRustSourcePolicy(repositoryPolicy.rustSource);
+assertTypeScriptSourcePolicy(repositoryPolicy.typescriptSource);
+assertSwiftSourcePolicy(repositoryPolicy.swiftSource);
+assertKotlinSourcePolicy(repositoryPolicy.kotlinSource);
+if (sdkSourceMode !== undefined) process.exit(0);
 
 const assertReleaseWorkflowCredentialGates = () => {
   const lanes = [
@@ -2931,7 +2944,7 @@ const assertCryptoOperationBindings = (policy) => {
 
 const assertRepositoryPolicy = () => {
   assertNoTemplateMarkers(repositoryPolicy);
-  assertReallyMeVendoredCorePolicy(repositoryPolicy.vendoredCore);
+  assertReallyMeReleasePackagePolicy(repositoryPolicy.releasePackage);
   assertWorkflowActionsPinned(repositoryPolicy.workflowActions);
   assertNodeWorkflowJobsPinNode(repositoryPolicy.nodeWorkflows);
   for (const { workflow, job } of repositoryPolicy.cargoFuzz) {
@@ -2942,7 +2955,6 @@ const assertRepositoryPolicy = () => {
     });
   }
   assertCargoWorkspacePolicy(repositoryPolicy.cargoWorkspace);
-  assertRustSourcePolicy(repositoryPolicy.rustSource);
   if (managedPolicy) {
     const workspace = JSON.parse(run("cargo", ["metadata", "--locked", "--no-deps", "--format-version", "1"], { capture: true }).stdout);
     const workflow = ".github/workflows/rust-ci.yml";
@@ -2954,9 +2966,6 @@ const assertRepositoryPolicy = () => {
       dependencyReview: { workflow, job: "rust", step: "Dependency policy" },
     });
   }
-  if (repositoryPolicy.typescriptSource !== undefined) assertTypeScriptSourcePolicy(repositoryPolicy.typescriptSource);
-  if (repositoryPolicy.swiftSource !== undefined) assertSwiftSourcePolicy(repositoryPolicy.swiftSource);
-  if (repositoryPolicy.kotlinSource !== undefined) assertKotlinSourcePolicy(repositoryPolicy.kotlinSource);
   assertSpdxHeaders(repositoryPolicy.spdx);
   // The shared Buffa policy does not recognize rustfmt's multiline trait
   // implementations. Verify the generated owners with Crypto's checker.
@@ -3000,9 +3009,14 @@ assertDocumented(
 );
 assertContains(
   "packages/ts/src/aesKw.ts",
-  "readIndependentProviderBytes(value, expectedLength, inputs)",
+  "readIndependentProviderBytes(\n      wrap(wrappingKey, keyToWrap),",
 );
-assertContains("packages/ts/src/kmac.ts", "readIndependentProviderBytes(value, outputLength, inputs)");
+assertContains(
+  "packages/ts/src/aesKw.ts",
+  "readIndependentProviderBytes(\n      unwrap(wrappingKey, wrappedKey),",
+);
+assertContains("packages/ts/src/gen/kmac.ts", "const inputs = [key, context, customization];");
+assertContains("packages/ts/src/gen/kmac.ts", "readIndependentProviderBytes(value, outputLength, inputs)");
 assertContains(
   "packages/swift/Sources/ReallyMeCrypto/WrapAesKwWithRustCAbi.swift",
   "guard producedLength == output.count else",
@@ -3031,7 +3045,9 @@ assertContains("packages/ts/src/proto.ts", "cryptoWireErrorTryNew");
 assertContains("packages/swift/Sources/ReallyMeCryptoProtoAdapters/ProtoAdapters.swift", "tryNew");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/proto/ProtoModels.kt", "tryNew");
 assertContains("scripts/stage_kotlin_native_resource.mjs", '["me", "really", "crypto", "native"]');
-assertContains("scripts/write_native_manifest.mjs", "reallyme-crypto-native");
+assertContains("scripts/write_native_manifest.mjs", "nativeManifestBytes");
+assertContains("contracts/native/scripts/native_manifest.mjs", "reallyme-crypto-native");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/NativeResourceManifest.kt", "NativeManifest.parseFrom(bytes)");
 assertContains("scripts/verify_native_artifact_handoff.mjs", "NATIVE_SHA256_LINUX_X86_64");
 assertContains("scripts/verify_native_artifact_handoff.mjs", "exact expected file set");
 assertContains("scripts/verify_native_artifact_handoff.test.mjs", "rejects a substituted native library");
@@ -3065,7 +3081,7 @@ assertContains(
 assertNotContains(".github/workflows/kotlin-android-package-release.yml", "write_native_manifest.mjs");
 assertContains(
   ".github/workflows/kotlin-android-package-preflight.yml",
-  "write_native_manifest.mjs build/kotlin-native-resources/me/really/crypto/native build/kotlin-native-resources/me/really/crypto/native/native-manifest.json",
+  "write_native_manifest.mjs build/kotlin-native-resources/me/really/crypto/native build/kotlin-native-resources/me/really/crypto/native/native-manifest.pb",
 );
 assertContains("Cargo.toml", "[profile.release-ffi]");
 assertContains("Cargo.toml", 'panic = "unwind"');
@@ -3098,7 +3114,11 @@ assertContains(
 assertContains("crates/p256/abi/p256_abi.h", "P256_SIGNATURE_DER_MAX_LEN       72");
 assertContains(
   "packages/swift/Sources/ReallyMeCrypto/P256SecureEnclaveEcdsa.swift",
-  "signatureDerMaxLength = 72",
+  "signatureDerMaxLength = CurveWidths.p256EcdsaDerSignatureMaxLength",
+);
+assertContains(
+  "packages/swift/Sources/ReallyMeCrypto/gen/CurveWidths.swift",
+  "static let p256EcdsaDerSignatureMaxLength = 72\n",
 );
 assertContains("scripts/build_kotlin_native_resource.sh", "--profile release-ffi");
 assertNotContains("scripts/build_kotlin_native_resource.sh", "-C panic=unwind");
@@ -3302,7 +3322,7 @@ for (const workflow of [
   assertContains(`.github/workflows/${workflow}.yml`, `default: ${rustRootVersion}`);
 }
 assertContains(".github/workflows/npm-package-preflight.yml", "node scripts/run_pinned_release_readiness.mjs --release-packages");
-assertContains(".github/workflows/npm-package-preflight.yml", "wasm-pack@0.15.1");
+assertContains(".github/workflows/npm-package-preflight.yml", "wasm-pack@0.15.2");
 assertContains(".github/workflows/npm-package-preflight.yml", "wasm-bindgen-cli@0.2.130");
 assertContains(".github/workflows/npm-package-preflight.yml", "npm test");
 assertContains(".github/workflows/npm-package-preflight.yml", "npm run pack:check");

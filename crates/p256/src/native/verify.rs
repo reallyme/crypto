@@ -41,16 +41,3 @@ pub fn verify_p256_sha256_message_der_interoperable(
         Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE)
     }
 }
-
-/// Compatibility name for interoperable P-256/SHA-256 message verification.
-#[deprecated(
-    since = "0.3.16",
-    note = "use verify_p256_sha256_message_der_interoperable; this legacy name accepts message bytes"
-)]
-pub fn verify_p256_der_prehash(
-    signature_der: &[u8],
-    message: &[u8],
-    public_key_sec1: &[u8],
-) -> Result<(), CryptoError> {
-    verify_p256_sha256_message_der_interoperable(signature_der, message, public_key_sec1)
-}

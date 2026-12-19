@@ -15,8 +15,6 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoNativeAgreementResult, CryptoNativePublicKeyRequest, CryptoNativeSignatureResult,
     CryptoNativeVerificationResult, EcdsaCurve as ProtoCurve, NativeKeySource,
 };
-use secrecy::{ExposeSecret, SecretSlice};
-use zeroize::Zeroizing;
 
 use super::{EcdsaCurve, EcdsaEncoding, EcdsaHash, EcdsaInput, EcdsaKey, OpaqueEcdsaSigner};
 use crate::native_contract_support::{capabilities, copy_bytes, verified};
@@ -65,9 +63,17 @@ impl TryFrom<&CryptoEcdsaKeyImportRequest> for EcdsaKey {
     }
 }
 
-fn options(value: &CryptoEcdsaSignOptions) -> Result<EcdsaEncoding, CryptoError> {
-    EcdsaEncoding::try_from(value.encoding)
+// All three routes must reject absent fields and preserve the distinction
+// between a message and a prehash before consulting a provider.
+fn parameters<'a>(
+    input: Option<&'a CryptoEcdsaInput>,
+    options: Option<&CryptoEcdsaSignOptions>,
+) -> Result<(EcdsaInput<'a>, EcdsaEncoding), CryptoError> {
+    let input = EcdsaInput::try_from(input.ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?)?;
+    let options = options.ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?;
+    Ok((input, EcdsaEncoding::try_from(options.encoding)?))
 }
+
 fn identifier(curve: EcdsaCurve) -> CryptoEcdsaCurveIdentifier {
     CryptoEcdsaCurveIdentifier {
         curve: ProtoCurve::from(curve).into(),
@@ -153,44 +159,20 @@ pub fn sign(
     key: &EcdsaKey,
     request: &CryptoEcdsaSignRequest,
 ) -> Result<CryptoNativeSignatureResult, CryptoError> {
-    let input = EcdsaInput::try_from(
-        request
-            .input
-            .as_option()
-            .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
-    )?;
-    let encoding = options(
-        request
-            .options
-            .as_option()
-            .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
-    )?;
-    let signature = Zeroizing::new(key.sign(input, encoding)?);
-    let mut output = CryptoNativeSignatureResult::default();
-    copy_bytes(&mut output.signature, &signature)?;
-    Ok(output)
+    let (input, encoding) = parameters(request.input.as_option(), request.options.as_option())?;
+    Ok(CryptoNativeSignatureResult {
+        signature: key.sign(input, encoding)?.into(),
+    })
 }
 /// Sign through the native provider path, which verifies exact bytes/key association.
 pub fn sign_opaque(
     provider: &impl OpaqueEcdsaSigner,
     request: &CryptoEcdsaSignRequest,
 ) -> Result<CryptoNativeSignatureResult, CryptoError> {
-    let input = EcdsaInput::try_from(
-        request
-            .input
-            .as_option()
-            .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
-    )?;
-    let encoding = options(
-        request
-            .options
-            .as_option()
-            .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
-    )?;
-    let signature = Zeroizing::new(super::sign_with_provider(provider, input, encoding)?);
-    let mut output = CryptoNativeSignatureResult::default();
-    copy_bytes(&mut output.signature, &signature)?;
-    Ok(output)
+    let (input, encoding) = parameters(request.input.as_option(), request.options.as_option())?;
+    Ok(CryptoNativeSignatureResult {
+        signature: super::sign_with_provider(provider, input, encoding)?.into(),
+    })
 }
 /// Verify without guessing a hash, representation or message/prehash boundary.
 pub fn verify(
@@ -206,33 +188,17 @@ pub fn verify(
             .as_option()
             .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
     )?;
-    let input = EcdsaInput::try_from(
-        request
-            .input
-            .as_option()
-            .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
-    )?;
-    let encoding = options(
-        request
-            .options
-            .as_option()
-            .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
-    )?;
+    let (input, encoding) = parameters(request.input.as_option(), request.options.as_option())?;
     super::verify(curve, &public.sec1, input, &request.signature, encoding)?;
     Ok(verified())
 }
-/// Return the unchanged native clearing agreement owner.
+/// Bind the protected transport result to the validated peer and signing key.
+/// Native callers that do not require protobuf can borrow the key directly.
 pub fn agree(
     key: &EcdsaKey,
     request: &CryptoEcdsaAgreementRequest,
-) -> Result<SecretSlice<u8>, CryptoError> {
-    key.agree(&request.peer_sec1)
-}
-/// Explicit protected copy for transports that require the native shared secret.
-pub fn agreement_result(
-    secret: &SecretSlice<u8>,
 ) -> Result<CryptoNativeAgreementResult, CryptoError> {
-    let mut output = CryptoNativeAgreementResult::default();
-    copy_bytes(&mut output.shared_secret, secret.expose_secret())?;
-    Ok(output)
+    crate::native_contract_support::agreement_result(key.agree(&request.peer_sec1)?)
 }
+
+include!("../gen/ecdsa_contract.rs");

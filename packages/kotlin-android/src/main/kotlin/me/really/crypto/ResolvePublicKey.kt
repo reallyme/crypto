@@ -16,7 +16,7 @@ import me.really.crypto.v1.SignatureAlgorithm.SIGNATURE_ALGORITHM_ECDSA_P256_SHA
 internal fun resolvePublicKeyHandle(handle: CryptoPlatformPrivateKeyHandle): ResolvedHandle {
     if (handle.provider != PLATFORM_KEY_PROVIDER_ANDROID_KEYSTORE ||
         handle.opaqueHandle.size() != HANDLE_LENGTH ||
-        handle.publicKey.size() != ReallyMeAndroidPlatformKeys.COMPRESSED_PUBLIC_KEY_LENGTH
+        handle.publicKey.size() != ReallyMeAndroidKeyLimits.COMPRESSED_PUBLIC_KEY_LENGTH
     ) {
         throw ReallyMeCryptoException.InvalidInput()
     }

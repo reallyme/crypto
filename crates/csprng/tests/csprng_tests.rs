@@ -184,3 +184,37 @@ fn generated_secret_owners_still_clear_on_drop() {
     require_cleanup::<MlDsa87Seed>();
     require_cleanup::<crypto_csprng::RandomBytes<32>>();
 }
+
+#[test]
+fn key_and_seed_generation_fill_the_final_secret_allocation() -> Result<(), CryptoError> {
+    #[derive(Default)]
+    struct RecordingRng {
+        destination: Option<*const u8>,
+        kind: Option<RngOutputKind>,
+    }
+
+    impl SecureRandom for RecordingRng {
+        fn fill_secure(
+            &mut self,
+            output: &mut [u8],
+            kind: RngOutputKind,
+        ) -> Result<(), CryptoError> {
+            self.destination = Some(output.as_ptr());
+            self.kind = Some(kind);
+            output.fill(0x55);
+            Ok(())
+        }
+    }
+
+    let mut rng = RecordingRng::default();
+    let key = generate_aes256_gcm_key(&mut rng)?;
+    assert_eq!(rng.destination, Some(key.as_bytes().as_ptr()));
+    assert_eq!(rng.kind, Some(RngOutputKind::Aes256GcmKey));
+    let kem = generate_ml_kem_1024_seed(&mut rng)?;
+    assert_eq!(rng.destination, Some(kem.as_bytes().as_ptr()));
+    assert_eq!(rng.kind, Some(RngOutputKind::MlKem1024Seed));
+    let dsa = generate_ml_dsa_87_seed(&mut rng)?;
+    assert_eq!(rng.destination, Some(dsa.as_bytes().as_ptr()));
+    assert_eq!(rng.kind, Some(RngOutputKind::MlDsa87Seed));
+    Ok(())
+}

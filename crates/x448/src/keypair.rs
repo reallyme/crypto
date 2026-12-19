@@ -7,6 +7,8 @@ use zeroize::Zeroizing;
 
 use crate::{X448PrivateKey, X448PublicKey, X448_PRIVATE_KEY_LEN};
 
+include!("gen/keypair.rs");
+
 /// Generates an X448 keypair with operating-system randomness.
 pub fn generate_x448_keypair() -> Result<(X448PrivateKey, X448PublicKey), CryptoError> {
     let mut seed = Zeroizing::new([0_u8; X448_PRIVATE_KEY_LEN]);
@@ -18,7 +20,12 @@ pub fn generate_x448_keypair() -> Result<(X448PrivateKey, X448PublicKey), Crypto
 pub fn generate_x448_keypair_from_seed(
     seed: &[u8; X448_PRIVATE_KEY_LEN],
 ) -> Result<(X448PrivateKey, X448PublicKey), CryptoError> {
-    let private_key = X448PrivateKey::from_bytes(seed)?;
-    let public_key = X448PublicKey::from(&private_key);
-    Ok((private_key, public_key))
+    Ok(X448PrivateKey::from_bytes(seed)?.into_keypair())
+}
+
+impl X448PrivateKey {
+    pub(super) fn into_keypair(self) -> (Self, X448PublicKey) {
+        let public_key = X448PublicKey::from(&self);
+        (self, public_key)
+    }
 }

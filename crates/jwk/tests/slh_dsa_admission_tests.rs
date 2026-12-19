@@ -12,7 +12,7 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 #[cfg(feature = "proto")]
 use envelopes_jwk::proto_options::ProtectedJwk;
-use envelopes_jwk::{public_key_bytes_from_jwk, AkpJwk, Jwk, JwtError};
+use envelopes_jwk::{AkpJwk, Jwk, JwtError};
 
 const CASES: [(&str, usize, KeyAlgorithm); 12] = [
     (
@@ -89,7 +89,7 @@ fn akp(alg: &str, public_key: &[u8], usage: Option<&str>) -> AkpJwk {
 
 fn assert_rejected(akp: AkpJwk, error: JwtError, context: &str) {
     let jwk = Jwk::Akp(akp);
-    assert_eq!(public_key_bytes_from_jwk(&jwk), Err(error), "{context}");
+    assert_eq!(jwk.public_key_bytes(), Err(error), "{context}");
     #[cfg(feature = "proto")]
     assert_eq!(ProtectedJwk::try_from(jwk).err(), Some(error), "{context}");
 }
@@ -101,7 +101,7 @@ fn all_pure_labels_admit_exact_public_keys_with_optional_signature_use() -> Resu
         let public_key = vec![0xfb; length];
         for usage in [None, Some("sig")] {
             let jwk = Jwk::Akp(akp(alg, &public_key, usage));
-            assert_eq!(public_key_bytes_from_jwk(&jwk)?, public_key, "{alg}");
+            assert_eq!(jwk.public_key_bytes()?, public_key, "{alg}");
             #[cfg(feature = "proto")]
             {
                 let owner = ProtectedJwk::try_from(jwk)?;

@@ -224,9 +224,9 @@ dependencies = [
 
 [[package]]
 name = "autocfg"
-version = "1.5.1"
+version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "base16ct"
@@ -314,9 +314,9 @@ checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
 name = "cc"
-version = "1.14.0"
+version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9"
+checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
 dependencies = [
  "find-msvc-tools",
  "jobserver",
@@ -433,7 +433,7 @@ dependencies = [
 
 [[package]]
 name = "crypto-fuzz"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "libfuzzer-sys",
  "reallyme-crypto",
@@ -800,9 +800,9 @@ dependencies = [
 
 [[package]]
 name = "hpke"
-version = "0.15.2"
+version = "0.15.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "34d620bb85b79e01a3447fa82ac496a7b8e1c4e63d961c18593f0a80f2f4741b"
+checksum = "3b4701beb608543585b5bfe6bb8e8b3cad9ed9164146917f438d40bd02878b38"
 dependencies = [
  "aead",
  "aes-gcm",
@@ -863,9 +863,9 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "jobserver"
-version = "0.1.35"
+version = "0.1.36"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c00acbd29eabad4a2392fa0e921c874934dbbf4194312ad20f04a0ed67a3cb3"
+checksum = "a1cd2b3c7d559deea925c21c9ec750b70fccb124d77d9d66bdaad54796a61be2"
 dependencies = [
  "getrandom 0.4.4",
  "libc",
@@ -898,12 +898,13 @@ dependencies = [
 
 [[package]]
 name = "keccak"
-version = "0.2.3"
+version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6e02f1e37c90b7e3bbc99980de74d43c7e4c926069ab6265c66237d9b1e90fa8"
+checksum = "28996985e93b439ec41d932c04b414f8cdfacc0d6b7e98814eee1fe68f1eceb8"
 dependencies = [
  "cfg-if",
  "cpufeatures",
+ "hybrid-array",
 ]
 
 [[package]]
@@ -955,11 +956,13 @@ dependencies = [
 
 [[package]]
 name = "ml-kem"
-version = "0.3.7"
+version = "0.3.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "db23cb70644d33429056b818d723b97a1c4f830086d8240a6650c6e87331f7f1"
+checksum = "9925a4d0a6f32ee14147ecbc92a268e7caf4d763225c7c71241d2bae0ac61d4c"
 dependencies = [
+ "cpufeatures",
  "hybrid-array",
+ "keccak",
  "kem",
  "module-lattice",
  "pkcs8",
@@ -971,9 +974,9 @@ dependencies = [
 
 [[package]]
 name = "module-lattice"
-version = "0.2.6"
+version = "0.2.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd2d44726fa99101900dbaee1ee3821fecffe3eac435ac75ffa18be3a538e8aa"
+checksum = "c396ab437b035a3a853cb605424c527a62400ce0388cdd6391c2167b3e1e54b4"
 dependencies = [
  "ctutils",
  "hybrid-array",
@@ -1282,9 +1285,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec"
-version = "0.4.9"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "935931a9fa9bcbed5d136802a6fdbc3b036349e2071a2f732ec546281f203eec"
+checksum = "8b286658aeda29ef9d938a04800299c0ed1439e810fa73aa4a1c3b47ee94adac"
 dependencies = [
  "der",
  "reallyme-codec-proto",
@@ -1293,9 +1296,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-base64url"
-version = "0.4.9"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2dc0026604e402ff0d06dec82a2a33debe0f7e7b7a83ad5c072bc200c4457a93"
+checksum = "3d79e94b1268759506e601784cfa6e78a0b53599544375df2ff8cb62f224d998"
 dependencies = [
  "base64",
  "thiserror",
@@ -1304,23 +1307,21 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-jcs"
-version = "0.4.9"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d6d48582954746fbee2637338b4cedf2ae651fb72a077d5619ae7414a7f030a"
+checksum = "6e5138a841f8eb475ccde472a4fde4053dab2e61d116b2c01127766694d87b97"
 dependencies = [
  "itoa",
  "ryu-js",
- "serde",
- "serde_json",
  "thiserror",
  "zeroize",
 ]
 
 [[package]]
 name = "reallyme-codec-multibase"
-version = "0.4.9"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "882f5410d4d779431f12c50dad77ac528b347f4a293eef48261df2b7bfacae37"
+checksum = "0550609b82f1ecb29e8617e3f354e0ea195da0cb00d975a525dfcc2c1759098d"
 dependencies = [
  "base64",
  "bs58",
@@ -1331,18 +1332,18 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-multicodec"
-version = "0.4.9"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8a9314a7c68dacfd9ae0acc29db2b1e9388bd11e56cf60c985e1d77a4740b46b"
+checksum = "603ef2e658daa1391184bd86a12fd26a1707e14437a2c23003f7c79655ef2857"
 dependencies = [
  "thiserror",
 ]
 
 [[package]]
 name = "reallyme-codec-multikey"
-version = "0.4.9"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bf274c096cf2b8213486a72e28e4180382ae141489085c3068ef68e3f37958fd"
+checksum = "6a498ef178d04e936350e70caf52dd722be942f67ebf39a2c1da1ca67ffdce5b"
 dependencies = [
  "reallyme-codec-multibase",
  "reallyme-codec-multicodec",
@@ -1352,9 +1353,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-pem"
-version = "0.4.9"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2896fde190ae7175b50e293e91428559cf750a296d97f9352c55678aa27eed16"
+checksum = "d9c472dc9750ea897e09dd02e1867bddc3b37665537c2f6286ec7c513ccf97ab"
 dependencies = [
  "base64",
  "reallyme-codec-proto",
@@ -1364,9 +1365,9 @@ dependencies = [
 
 [[package]]
 name = "reallyme-codec-proto"
-version = "0.4.9"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d44ff9816daf2ade7dfc118bcdfd0d2b4b60638faf0f03976dff39fef0271b64"
+checksum = "e962965bf6bb5131a4dbc62b1602e3d939c96a941fc99e0e767cb74b2777a885"
 dependencies = [
  "base64",
  "reallyme-buffa",
@@ -1378,7 +1379,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "bp256",
  "bp384",
@@ -1443,7 +1444,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-aes-kw"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "aes-kw",
  "reallyme-crypto-core",
@@ -1452,7 +1453,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-aes256-gcm"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -1462,7 +1463,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-aes256-gcm-siv"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "aes",
  "aes-gcm-siv",
@@ -1473,7 +1474,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-argon2id"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "argon2",
  "reallyme-buffa",
@@ -1484,7 +1485,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-chacha20-poly1305"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "chacha20poly1305",
  "getrandom 0.4.4",
@@ -1495,7 +1496,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-concat-kdf"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "reallyme-buffa",
  "reallyme-crypto-core",
@@ -1506,7 +1507,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-constant-time"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "reallyme-crypto-core",
  "reallyme-crypto-proto",
@@ -1516,7 +1517,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-core"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "cpufeatures",
  "reallyme-buffa",
@@ -1526,7 +1527,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-csprng"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "getrandom 0.4.4",
  "reallyme-crypto-core",
@@ -1538,7 +1539,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-dispatch"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "reallyme-buffa",
  "reallyme-codec-multikey",
@@ -1564,7 +1565,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ed25519"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "curve25519-dalek",
  "ed25519-dalek",
@@ -1575,7 +1576,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-hkdf"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "hkdf",
  "hybrid-array",
@@ -1589,7 +1590,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-hmac"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "hmac",
  "reallyme-crypto-core",
@@ -1600,7 +1601,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-hpke"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "aes-gcm",
  "chacha20poly1305",
@@ -1627,7 +1628,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-jwk"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "reallyme-buffa",
  "reallyme-buffa-types",
@@ -1645,7 +1646,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-jwk-multikey"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "reallyme-buffa",
  "reallyme-codec-multikey",
@@ -1657,7 +1658,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-kmac"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "cshake",
  "reallyme-crypto-core",
@@ -1666,7 +1667,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-dsa-44"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "ml-dsa",
  "reallyme-crypto-core",
@@ -1675,7 +1676,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-dsa-65"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "ml-dsa",
  "reallyme-crypto-core",
@@ -1684,7 +1685,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-dsa-87"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "ml-dsa",
  "reallyme-crypto-core",
@@ -1693,7 +1694,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-kem-1024"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "getrandom 0.4.4",
  "ml-kem",
@@ -1703,7 +1704,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-kem-512"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "getrandom 0.4.4",
  "ml-kem",
@@ -1713,7 +1714,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-ml-kem-768"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "getrandom 0.4.4",
  "ml-kem",
@@ -1723,7 +1724,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-p256"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "ecdsa",
  "p256",
@@ -1736,7 +1737,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-p384"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "ecdsa",
  "getrandom 0.4.4",
@@ -1748,7 +1749,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-p521"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "ecdsa",
  "getrandom 0.4.4",
@@ -1760,7 +1761,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-pbkdf2"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "pbkdf2",
  "reallyme-buffa",
@@ -1772,7 +1773,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-poseidon2"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "ark-bn254",
  "ark-ff",
@@ -1784,7 +1785,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-proto"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "base64",
  "reallyme-buffa",
@@ -1797,7 +1798,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-rsa"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "const-oid",
  "crypto-bigint",
@@ -1816,7 +1817,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-secp256k1"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "ecdsa",
  "k256",
@@ -1828,7 +1829,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-sha2"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "reallyme-crypto-proto",
  "sha2",
@@ -1837,7 +1838,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-sha2-256"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "reallyme-crypto-proto",
  "sha2",
@@ -1846,7 +1847,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-sha3"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "reallyme-crypto-proto",
  "sha3",
@@ -1856,7 +1857,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-sha3-256"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "reallyme-crypto-proto",
  "sha3",
@@ -1865,7 +1866,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-signer"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "reallyme-crypto-core",
  "reallyme-crypto-dispatch",
@@ -1876,7 +1877,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-slh-dsa"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "hybrid-array",
  "reallyme-crypto-core",
@@ -1887,7 +1888,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-x-wing"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "getrandom 0.4.4",
  "ml-kem",
@@ -1900,7 +1901,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-x25519"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "getrandom 0.4.4",
  "reallyme-crypto-core",
@@ -1910,7 +1911,7 @@ dependencies = [
 
 [[package]]
 name = "reallyme-crypto-x448"
-version = "0.5.7"
+version = "0.6.0"
 dependencies = [
  "getrandom 0.4.4",
  "reallyme-crypto-core",

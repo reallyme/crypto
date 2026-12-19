@@ -16,14 +16,8 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// Protected native inputs whose requested output length must equal N exactly.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct ConcatKdfInputs<const N: usize> {
-    shared_secret: JwaSharedSecret,
-    algorithm_id: JwaAlgorithmId,
-    party_u_info: JwaPartyInfo,
-    party_v_info: JwaPartyInfo,
-}
+include!("gen/inputs.rs");
+
 impl<const N: usize> TryFrom<&CryptoJwaConcatKdfSha256DeriveRequest> for ConcatKdfInputs<N> {
     type Error = CryptoError;
     fn try_from(request: &CryptoJwaConcatKdfSha256DeriveRequest) -> Result<Self, Self::Error> {
@@ -59,21 +53,8 @@ impl<const N: usize> TryFrom<&CryptoJwaConcatKdfSha256DeriveRequest> for ConcatK
     }
 }
 impl<const N: usize> ConcatKdfInputs<N> {
-    /// Borrow the native request with exact original AlgorithmID and party bytes.
-    pub fn as_request(&self) -> JwaConcatKdfRequest<'_> {
-        JwaConcatKdfRequest {
-            shared_secret: &self.shared_secret,
-            algorithm_id: &self.algorithm_id,
-            party_u_info: &self.party_u_info,
-            party_v_info: &self.party_v_info,
-        }
-    }
-    /// Invoke the unchanged leaf for N, including widths outside root dispatch.
-    pub fn derive(&self) -> Result<JwaConcatKdfOutput<N>, CryptoError> {
-        crate::derive_jwa_concat_kdf_sha256::<N>(&self.as_request())
-    }
     /// Derive through the unchanged native owner and copy into a clearing result.
-    pub fn derive_result(&self) -> Result<CryptoJwaConcatKdfSha256DeriveResult, CryptoError> {
+    fn protected_result(&self) -> Result<CryptoJwaConcatKdfSha256DeriveResult, CryptoError> {
         let output = self.derive()?;
         let mut result = CryptoJwaConcatKdfSha256DeriveResult {
             algorithm: MessageField::some(CryptoAlgorithmIdentifier {

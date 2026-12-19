@@ -11,11 +11,11 @@ use crypto_aes256_gcm::{
     decrypt, decrypt_aes128_gcm, decrypt_aes192_gcm, encrypt, encrypt_aes128_gcm,
     encrypt_aes192_gcm, Aes128GcmDecryptRequest, Aes128GcmEncryptRequest, Aes128GcmKey,
     Aes128GcmNonce, Aes192GcmDecryptRequest, Aes192GcmEncryptRequest, Aes192GcmKey, Aes192GcmNonce,
-    Aes256GcmKey, Aes256GcmNonce, CiphertextWithTag, DecryptRequest, EncryptRequest,
+    Aes256GcmKey, Aes256GcmNonce, CiphertextWithTagRef, DecryptRequest, EncryptRequest,
 };
 use crypto_aes256_gcm_siv::{
     decrypt as gcm_siv_decrypt, encrypt as gcm_siv_encrypt, Aes256GcmSivKey, Aes256GcmSivNonce,
-    CiphertextWithTag as GcmSivCiphertextWithTag, DecryptRequest as GcmSivDecryptRequest,
+    CiphertextWithTagRef as GcmSivCiphertextWithTagRef, DecryptRequest as GcmSivDecryptRequest,
     EncryptRequest as GcmSivEncryptRequest,
 };
 use crypto_aes_kw::{
@@ -28,7 +28,7 @@ use crypto_argon2id::{
 use crypto_chacha20_poly1305::{
     decrypt as chacha_decrypt, decrypt_xchacha20_poly1305, encrypt as chacha_encrypt,
     encrypt_xchacha20_poly1305, ChaCha20Poly1305Key, ChaCha20Poly1305Nonce,
-    CiphertextWithTag as ChaChaCiphertextWithTag, DecryptRequest as ChaChaDecryptRequest,
+    CiphertextWithTagRef as ChaChaCiphertextWithTagRef, DecryptRequest as ChaChaDecryptRequest,
     EncryptRequest as ChaChaEncryptRequest, XChaCha20Poly1305DecryptRequest,
     XChaCha20Poly1305EncryptRequest, XChaCha20Poly1305Nonce,
 };
@@ -47,13 +47,12 @@ use crypto_hpke::{
     HpkeOpenRequest, HpkeSuite,
 };
 use crypto_kmac::{derive_kmac256, Kmac256Key};
-#[allow(deprecated)]
 use crypto_p256::{
-    decompress_p256, derive_p256_shared_secret, sign_p256_der_prehash,
+    decompress_public_key as decompress_p256, derive_p256_shared_secret, sign_p256_sha256_message_der,
     verify_p256_sha256_message_der_interoperable,
 };
-use crypto_p384::{decompress_p384, derive_p384_shared_secret, sign_p384_der_prehash};
-use crypto_p521::{decompress_p521, derive_p521_shared_secret, sign_p521_der_prehash};
+use crypto_p384::{decompress_public_key as decompress_p384, derive_p384_shared_secret, sign_p384_sha384_message_der};
+use crypto_p521::{decompress_public_key as decompress_p521, derive_p521_shared_secret, sign_p521_sha512_message_der};
 use crypto_pbkdf2::{
     derive_key as derive_pbkdf2_key, Pbkdf2Iterations, Pbkdf2Password, Pbkdf2Prf, Pbkdf2Request,
     Pbkdf2Salt,
@@ -111,6 +110,5 @@ use ml_kem_conformance::{
 use p256_conformance::{ecdsa::SigningKey as P256SigningKey, SecretKey as P256SecretKey};
 use p384_conformance::{ecdsa::SigningKey as P384SigningKey, SecretKey as P384SecretKey};
 use p521_conformance::{ecdsa::SigningKey as P521SigningKey, SecretKey as P521SecretKey};
-use serde::Serialize;
 use thiserror::Error;
 use x25519_dalek_conformance::{PublicKey as X25519PublicKey, StaticSecret as X25519StaticSecret};

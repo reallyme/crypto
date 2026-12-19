@@ -2,52 +2,16 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-private let rustCAbiXWing768PublicKeyLength = 1_216
-private let rustCAbiXWing768CiphertextLength = 1_120
-private let rustCAbiXWingSecretKeyLength = 32
-private let rustCAbiXWingSharedSecretLength = 32
-
-private typealias XWingGenerateKeyPairFunction =
-  @convention(c) (
-    UnsafeMutablePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<UInt8>?,
-    Int
-  ) -> Int32
-
-private typealias XWingDeriveKeyPairFunction =
-  @convention(c) (
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<UInt8>?,
-    Int
-  ) -> Int32
-
-private typealias XWingEncapsulateFunction =
-  @convention(c) (
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<UInt8>?,
-    Int
-  ) -> Int32
-
-private typealias XWingDecapsulateFunction =
-  @convention(c) (
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<UInt8>?,
-    Int
-  ) -> Int32
+private let rustCAbiXWing768PublicKeyLength = PrimitiveWidths.xWing768PublicKeyLength
+private let rustCAbiXWing768CiphertextLength = PrimitiveWidths.xWing768CiphertextLength
+private let rustCAbiXWingSecretKeyLength = PrimitiveWidths.xWingSecretKeyLength
+private let rustCAbiXWingSharedSecretLength = PrimitiveWidths.xWingSharedSecretLength
 
 private struct RustCAbiXWingSuite {
   let publicKeyLength: Int
   let ciphertextLength: Int
   let generateKeyPairFunction: XWingGenerateKeyPairFunction
-  let deriveKeyPairFunction: XWingDeriveKeyPairFunction
+  let deriveKeyPairFunction: XWingGenerateKeyPairDerandFunction
   let encapsulateFunction: XWingEncapsulateFunction
   let decapsulateFunction: XWingDecapsulateFunction
 }
@@ -58,30 +22,16 @@ private struct RustCAbiXWingSuite {
 /// Rust implementation so the combiner and serialization stay identical across
 /// Rust, Swift, Kotlin, and WASM package lanes.
 public struct ReallyMeRustCAbiXWing: Sendable {
-  private let library: ReallyMeRustCAbiLibrary
   private let xWing768GenerateKeyPairFunction: XWingGenerateKeyPairFunction
-  private let xWing768DeriveKeyPairFunction: XWingDeriveKeyPairFunction
+  private let xWing768DeriveKeyPairFunction: XWingGenerateKeyPairDerandFunction
   private let xWing768EncapsulateFunction: XWingEncapsulateFunction
   private let xWing768DecapsulateFunction: XWingDecapsulateFunction
 
   public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {
-    self.library = library
-    xWing768GenerateKeyPairFunction = try library.loadFunction(
-      "rm_crypto_x_wing_768_generate_keypair",
-      as: XWingGenerateKeyPairFunction.self
-    )
-    xWing768DeriveKeyPairFunction = try library.loadFunction(
-      "rm_crypto_x_wing_768_generate_keypair_derand",
-      as: XWingDeriveKeyPairFunction.self
-    )
-    xWing768EncapsulateFunction = try library.loadFunction(
-      "rm_crypto_x_wing_768_encapsulate",
-      as: XWingEncapsulateFunction.self
-    )
-    xWing768DecapsulateFunction = try library.loadFunction(
-      "rm_crypto_x_wing_768_decapsulate",
-      as: XWingDecapsulateFunction.self
-    )
+    xWing768GenerateKeyPairFunction = try library.loadXWing768GenerateKeyPair()
+    xWing768DeriveKeyPairFunction = try library.loadXWing768GenerateKeyPairDerand()
+    xWing768EncapsulateFunction = try library.loadXWing768Encapsulate()
+    xWing768DecapsulateFunction = try library.loadXWing768Decapsulate()
   }
 
   public func generateKeyPair(_ algorithm: ReallyMeKemAlgorithm) throws(ReallyMeCryptoError)
@@ -228,69 +178,6 @@ public struct ReallyMeRustCAbiXWing: Sendable {
       )
     case .mlKem512, .mlKem768, .mlKem1024:
       throw ReallyMeCryptoError.unsupportedAlgorithm
-    }
-  }
-}
-
-extension ReallyMeCrypto {
-  public static func generateKemKeyPair(
-    _ algorithm: ReallyMeKemAlgorithm,
-    rustCAbiLibrary: ReallyMeRustCAbiLibrary
-  ) throws(ReallyMeCryptoError) -> ReallyMeKemKeyPair {
-    switch algorithm {
-    case .mlKem512, .mlKem768, .mlKem1024:
-      return try ReallyMeRustCAbiMlKem(library: rustCAbiLibrary).generateKeyPair(algorithm)
-    case .xWing768:
-      return try ReallyMeRustCAbiXWing(library: rustCAbiLibrary).generateKeyPair(algorithm)
-    }
-  }
-
-  public static func deriveXWingKeyPair(
-    _ algorithm: ReallyMeKemAlgorithm,
-    secretKey: [UInt8],
-    rustCAbiLibrary: ReallyMeRustCAbiLibrary
-  ) throws(ReallyMeCryptoError) -> ReallyMeKemKeyPair {
-    try ReallyMeRustCAbiXWing(library: rustCAbiLibrary)
-      .deriveKeyPair(algorithm, secretKey: secretKey)
-  }
-
-  public static func deriveMlKemKeyPair(
-    _ algorithm: ReallyMeKemAlgorithm,
-    secretKey: [UInt8],
-    rustCAbiLibrary: ReallyMeRustCAbiLibrary
-  ) throws(ReallyMeCryptoError) -> ReallyMeKemKeyPair {
-    try ReallyMeRustCAbiMlKem(library: rustCAbiLibrary)
-      .deriveKeyPair(algorithm, secretKey: secretKey)
-  }
-
-  public static func encapsulate(
-    _ algorithm: ReallyMeKemAlgorithm,
-    publicKey: [UInt8],
-    rustCAbiLibrary: ReallyMeRustCAbiLibrary
-  ) throws(ReallyMeCryptoError) -> ReallyMeKemEncapsulation {
-    switch algorithm {
-    case .mlKem512, .mlKem768, .mlKem1024:
-      return try ReallyMeRustCAbiMlKem(library: rustCAbiLibrary)
-        .encapsulate(algorithm, publicKey: publicKey)
-    case .xWing768:
-      return try ReallyMeRustCAbiXWing(library: rustCAbiLibrary)
-        .encapsulate(algorithm, publicKey: publicKey)
-    }
-  }
-
-  public static func decapsulate(
-    _ algorithm: ReallyMeKemAlgorithm,
-    ciphertext: [UInt8],
-    secretKey: [UInt8],
-    rustCAbiLibrary: ReallyMeRustCAbiLibrary
-  ) throws(ReallyMeCryptoError) -> [UInt8] {
-    switch algorithm {
-    case .mlKem512, .mlKem768, .mlKem1024:
-      return try ReallyMeRustCAbiMlKem(library: rustCAbiLibrary)
-        .decapsulate(algorithm, ciphertext: ciphertext, secretKey: secretKey)
-    case .xWing768:
-      return try ReallyMeRustCAbiXWing(library: rustCAbiLibrary)
-        .decapsulate(algorithm, ciphertext: ciphertext, secretKey: secretKey)
     }
   }
 }

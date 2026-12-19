@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{
-    assert_ml_kem_512_public_key, parse_encoded_public_key, EncapsulationKey,
-    ML_KEM_512_PUBLIC_KEY_LEN,
+    assert_public_key, parse_encoded_public_key, EncapsulationKey, ML_KEM_512_PUBLIC_KEY_LEN,
 };
 use crate::native::encapsulate::{ml_kem_512_encapsulate, ml_kem_512_encapsulate_derand};
 use crypto_core::CryptoError;
@@ -29,7 +28,7 @@ fn key_import_and_encapsulation_share_the_fail_closed_gate() {
     let key = &bytes[..len];
 
     let invalid = Some(CryptoError::PRIMITIVE_INVALID_KEY);
-    assert_eq!(assert_ml_kem_512_public_key(key).err(), invalid);
+    assert_eq!(assert_public_key(key).err(), invalid);
     assert_eq!(ml_kem_512_encapsulate(key).err(), invalid);
     assert_eq!(ml_kem_512_encapsulate_derand(key, &[0; 32]).err(), invalid);
 }

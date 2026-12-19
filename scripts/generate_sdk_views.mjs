@@ -1,0 +1,263 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+import { swiftSymbolRegistry, transportBindings } from "./generate_transport_bindings.mjs";
+import { bundledWasmBindings, wasmDeclarations, wasmProviderBindings } from "./generate_wasm_declarations.mjs";
+import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
+import { label } from "./generate_algorithm_views.mjs";
+import { sdkOperations } from "./generate_sdk_operations.mjs";
+import { byteReader, kotlinStatus, pbkdf2Limits, primitiveWidths, swiftStatus } from "./generate_sdk_widths.mjs";
+import { kotlinFacade, kotlinFixedSignatures, kotlinPostQuantum } from "./generate_kotlin_facade.mjs";
+import { swiftFacade } from "./generate_swift_facade.mjs";
+import { typescriptFacade } from "./generate_typescript_facade.mjs";
+import { kotlinAead, platformGcm, swiftAead } from "./generate_aead_bindings.mjs";
+import { bufferProjections, hashProfiles, nativeBufferBindings } from "./generate_buffer_bindings.mjs";
+import { keyWrapBindings, platformKeyWrap, typescriptKeyWrap } from "./generate_key_wrap_views.mjs";
+import { primeAgreementBindings, primeSignatureBindings } from "./generate_prime_agreement.mjs";
+import { androidKeystore, curveWidths, secureEnclaveHandles, secureEnclavePolicies } from "./generate_curve_widths.mjs";
+import { latticeApi, latticeSuites, latticeWidths, slhWidths } from "./generate_lattice_widths.mjs";
+import { sdkErrorViews } from "./generate_sdk_errors.mjs";
+import { algorithmSources } from "./generate_sdk_algorithms.mjs";
+import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
+import { concatSdk, kmacSdk } from "./generate_concat_views.mjs";
+import { facadeViews } from "./generate_facade_views.mjs";
+import { jwkSdkViews } from "./generate_jwk_views.mjs";
+import { header } from "./generate_rust_views.mjs";
+
+export const sdkRoots = new Map([
+  ["swift-adapters", "packages/swift/Sources/ReallyMeCryptoProtoAdapters/"],
+  ["swift", "packages/swift/Sources/ReallyMeCrypto/"],
+  ["kotlin", "packages/kotlin/src/main/kotlin/me/really/crypto/"],
+  ["android", "packages/kotlin-android/src/main/kotlin/me/really/crypto/"],
+  ["typescript", "packages/ts/src/"],
+]);
+
+export function sdkViews(document, lane) {
+  const root = sdkRoots.get(lane);
+  if (!root) throw new TypeError("unknown SDK projection");
+  const metadata = sdkDescriptor();
+  const banner = header.slice(0, 4).join("\n") + "\n";
+  const files = new Map(algorithmSources(document, metadata, lane));
+  const options = metadata.file.find(file => file.name === "reallyme/crypto/sdk/v1/selectors.proto").options;
+  if (lane === "kotlin") {
+    files.set("PostQuantum.kt", kotlinPostQuantum(document));
+    files.set("FixedSignatures.kt", kotlinFixedSignatures(document));
+  }
+  if (lane === "swift") files.set("SecureEnclavePostQuantum.swift", enclaveFactories(options));
+  if (lane === "android") files.set("HardwareProfiles.kt", hardwareProfiles(options, metadata));
+  if (lane === "android") files.set("AndroidPlatformKeyTypes.kt", androidKeystore(document, metadata));
+  for (const [file, source] of sdkErrorViews(document, metadata, lane)) files.set(file, source);
+  if (["typescript", "swift", "kotlin"].includes(lane)) {
+    for (const [name, source] of [
+      latticeWidths(document, metadata, lane),
+      latticeSuites(document, lane),
+      slhWidths(document, metadata, lane),
+      curveWidths(metadata, lane),
+      primitiveWidths(metadata, lane),
+      concatSdk(document, lane),
+      kmacSdk(document, lane),
+      digestBindings(document, metadata, lane),
+      pbkdf2Limits(metadata, lane, document, lane === "typescript" ? undefined : bufferProjections(document).pbkdf2),
+    ]) {
+      files.set(name, source);
+    }
+  }
+  if (lane === "kotlin" || lane === "swift") {
+    const [wrapFile, wrapSource] = platformKeyWrap(document, bufferProjections(document), lane);
+    files.set(wrapFile, wrapSource);
+    for (const [name, source] of primeSignatureBindings(document, lane)) files.set(name, source);
+    for (const [name, source] of primeAgreementBindings(document, lane)) files.set(name, source);
+    files.set(lane === "swift" ? "AesGcm.swift" : "PlatformGcm.kt", platformGcm(document, bufferProjections(document), lane));
+  }
+  if (lane === "kotlin") {
+    files.set("NativeStatus.kt", kotlinStatus(metadata));
+    files.set("RustAead.kt", kotlinAead(document, bufferProjections(document)));
+    for (const [file, content] of kotlinFacade(document)) files.set(file, content);
+  }
+  if (lane === "swift") {
+    files.set("CryptoFacadeOperations.swift", swiftFacade(document));
+    files.set("AeadProviders.swift", swiftAead(document, bufferProjections(document)));
+    files.set("RustCAbiStatus.swift", swiftStatus(metadata));
+    files.set("SecureEnclavePolicies.swift", secureEnclavePolicies(metadata));
+    files.set("SecureEnclaveHandles.swift", secureEnclaveHandles(metadata));
+    const registry = [];
+    files.set("LinkedTransport.swift", transportBindings(document, registry).swift);
+    files.set("LinkedBuffers.swift", nativeBufferBindings(document, "swift", registry));
+    files.set("LinkedKeyWrap.swift", keyWrapBindings(document, registry).swift);
+    files.set("RustCAbiLinkedTypes.swift", swiftSymbolRegistry(registry));
+  }
+  if (lane === "typescript") {
+    // Verify positional byte arguments against the native provider before
+    // exposing them through the structurally typed TypeScript facade.
+    for (const [name, source] of primeAgreementBindings(document, lane)) files.set(name, source);
+    files.set("keyWrap.ts", typescriptKeyWrap(document, bufferProjections(document)));
+    for (const [name, source] of primeSignatureBindings(document, lane)) files.set(name, source);
+    files.set("latticeApi.ts", latticeApi(document));
+    files.set("operations.ts", typescriptFacade(document));
+    files.set("bundledWasmFunctions.ts", bundledWasmBindings(document));
+    files.set("wasmModuleTypes.ts", wasmDeclarations(document));
+    files.set("wasmProviderBindings.ts", wasmProviderBindings(document, metadata));
+  }
+  for (const [path, source] of [...facadeViews(document, metadata, banner), ...jwkSdkViews(document, banner, metadata)]) {
+    if (!path.startsWith(root)) continue;
+    const name = path.slice(root.length);
+    if (files.has(name)) throw new TypeError("duplicate SDK projection");
+    files.set(name, source);
+  }
+  if (!files.size) throw new TypeError("missing SDK projection");
+  return files;
+}
+
+function hardwareHeader() {
+  return [...header.slice(0, 4), "// Generated by protoc-gen-crypto-views. Do not edit.",
+    "// source: reallyme/crypto/sdk/v1/selectors.proto", ""];
+}
+
+function enclaveFactories(options) {
+  const operations = options["[reallyme.crypto.sdk.v1.secure_enclave_pq]"];
+  if (!operations?.length || new Set(operations).size !== operations.length) {
+    throw new TypeError("invalid Secure Enclave registry");
+  }
+  const lines = [...hardwareHeader(), "import CryptoKit", "import LocalAuthentication",
+    "import ReallyMeCryptoProto", "", "extension ReallyMeCrypto {"];
+  const cases = [];
+  for (const operation of operations) {
+    const match = /^PLATFORM_KEY_CAPABILITY_OPERATION_ML_(DSA|KEM)_(\d+)_(SIGNING|DECAPSULATION)$/.exec(operation);
+    if (!match || (match[1] === "DSA") !== (match[3] === "SIGNING")) {
+      throw new TypeError("invalid Secure Enclave operation");
+    }
+    const type = "ML" + match[1] + match[2];
+    const name = match[1] === "DSA" ? "Dsa" + match[2] + "Signing" : "Kem" + match[2] + "Decapsulation";
+    cases.push("    .ml" + name + ",");
+    lines.push("  /// Creates a hardware-bound CryptoKit key. No software fallback is permitted.",
+      "  @available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *)",
+      "  public static func generateSecureEnclaveMl" + name + "Key(",
+      "    accessControl: ReallyMeSecureEnclaveAccessControl = .privateKeyUsage,",
+      "    authenticationContext: LAContext? = nil",
+      "  ) throws(ReallyMeCryptoError) -> SecureEnclave." + type + ".PrivateKey {",
+      "    try makeEnclaveKey(accessControl) { protection in",
+      "      try SecureEnclave." + type + ".PrivateKey(",
+      "        accessControl: protection, authenticationContext: authenticationContext)",
+      "    }", "  }", "");
+  }
+  lines.push("  static let enclavePqOperations: [ReallyMeProtoPlatformKeyCapabilityOperation] = [",
+    ...cases, "  ]", "}", "");
+  return lines.join("\n");
+}
+
+function hardwareProfiles(options, metadata) {
+  const profiles = options["[reallyme.crypto.sdk.v1.android_hardware_profile]"];
+  if (!profiles?.length || new Set(profiles.map(p => p.operation)).size !== profiles.length) {
+    throw new TypeError("invalid Android hardware registry");
+  }
+  const lines = [...hardwareHeader(), "package me.really.crypto", "",
+    "import me.really.crypto.v1.PlatformKeyCapabilityOperation", "import java.security.KeyPair",
+    "import javax.crypto.SecretKey", "",
+    "internal class AndroidHardwareProfile("];
+  const message = metadata.file.find(file => file.name === "reallyme/crypto/sdk/v1/selectors.proto")
+    .messageType.find(type => type.name === "AndroidHardwareProfile");
+  for (const field of message.field) {
+    const type = field.typeName === ".reallyme.crypto.v1.PlatformKeyCapabilityOperation"
+      ? "PlatformKeyCapabilityOperation" : field.type === "TYPE_UINT32" ? "Int" : null;
+    if (!type) throw new TypeError("unsupported hardware profile field");
+    lines.push("    val " + field.jsonName + ": " + type + (field.proto3Optional ? "?" : "") + ",");
+  }
+  lines.push(")", "", "internal val hardwareProfiles =", "    listOf(");
+  for (const { operation, minimumApi, teeVersion, strongBoxVersion } of profiles) {
+    if (!(minimumApi >= 31 && teeVersion > 0) || strongBoxVersion === 0) {
+      throw new TypeError("invalid hardware feature requirement");
+    }
+    lines.push("        AndroidHardwareProfile(", "            operation =" + (56 + operation.length > 120 ? "\n                " : " ") + "PlatformKeyCapabilityOperation." + operation + ",",
+      "            minimumApi = " + minimumApi + ",", "            teeVersion = " + teeVersion + ",",
+      "            strongBoxVersion = " + (strongBoxVersion ?? "null") + ",", "        ),");
+  }
+  lines.push("    ).associateBy { it.operation }", "",
+    "/** Non-exportable AndroidKeyStore keys. Use a unique application tag per key.",
+    " * The application must serialize creation and deletion across its processes. */",
+    "public object ReallyMeAndroidHardwareKeys {");
+  for (const { operation } of profiles) {
+    const suffix = operation.replace(/^PLATFORM_KEY_CAPABILITY_OPERATION_/, "");
+    const name = suffix.toLowerCase().split("_").map(part => part[0].toUpperCase() + part.slice(1)).join("");
+    const symmetric = /^(AES_|HMAC_)/.test(suffix);
+    const result = symmetric ? "SecretKey" : "KeyPair";
+    for (const action of ["generate", "load", "delete"]) {
+      const generate = action === "generate";
+      const method = action === "delete" ? "deleteHardwareKey" : action + "Hardware" + result;
+      const start = "    public fun " + action + name + "(";
+      const tag = "applicationTag: ByteArray";
+      const policy = generate ? "policy: ReallyMeAndroidPlatformKeyPolicy" : "level: ReallyMeAndroidPlatformKeySecurityLevel";
+      const end = "): " + (action === "delete" ? "Unit" : result) + " =";
+      const signature = start + tag + ", " + policy + end;
+      if (signature.length <= 120) lines.push(signature);
+      else lines.push(start, "        " + tag + ",", "        " + policy + ",", "    " + end);
+      lines.push("        " + method + "(", "            PlatformKeyCapabilityOperation." + operation + ",",
+        "            applicationTag,", generate ? "            policy," : "            level,", "        )", "");
+    }
+  }
+  lines.pop();
+  return [...lines, "}", ""].join("\n");
+}
+
+// Rust, C and all three SDKs select the same hash profiles. Derive provider
+// names only after checking the selector against its registered byte width.
+export function digestBindings(document, metadata, lane) {
+  const modules = parseContractConstantsDescriptor(metadata).modules;
+  const profiles = hashProfiles(document).map(({key, id, family, module}) => {
+    const length = byteReader(modules, module)(key + "_DIGEST_LENGTH");
+    if (length * 8 !== Number(key.split("_")[1])) throw new TypeError("inconsistent digest width " + key);
+    return {key, id, family, method: id.replace("sha2_", "sha"), length};
+  });
+  const operation = [...sdkOperations(document)].find(item => item.key === "hash");
+  if (operation.params.length !== 2 || operation.params[0][1] !== "ReallyMeHashAlgorithm" ||
+      operation.params[1][0] !== "bytes" || operation.params[1][1] !== "bytes" ||
+      operation.outputs[1]?.name !== "digest" || operation.result !== "bytes") {
+    throw new TypeError("incompatible digest operation");
+  }
+  const out = [...header, ""];
+  if (lane === "swift") {
+    out.push("import CryptoKit", "import Digest", "import Foundation", "",
+      "/// SHA-2 and SHA-3 digests of the supplied bytes.", "public enum ReallyMeDigest {");
+    for (const {method, family, key} of profiles) {
+      const invoke = family === "sha2" ? "Array(" + method.toUpperCase() + ".hash(data: bytes))"
+        : "MessageDigest(." + key + ").digest(bytes)";
+      out.push("  public static func " + method + "(_ bytes: [UInt8]) -> [UInt8] {", "    " + invoke, "  }", "");
+    }
+    out.pop();
+    out.push("}", "", "extension ReallyMeCrypto {",
+      "  public static func hash(_ algorithm: ReallyMeHashAlgorithm, _ bytes: [UInt8])",
+      "    throws(ReallyMeCryptoError) -> [UInt8]", "  {", "    switch algorithm {",
+      ...profiles.map(({id, method}) => "    case ." + id + ": return ReallyMeDigest." + method + "(bytes)"),
+      "    }", "  }", "}", "");
+    return ["DigestApi.swift", out.join("\n")];
+  }
+  if (lane === "kotlin") {
+    out.push("package me.really.crypto", "", "/** SHA-2 and SHA-3 digests of the supplied bytes. */",
+      "public object ReallyMeDigest {");
+    for (const {method, family, length} of profiles) {
+      out.push("    public fun " + method + "(bytes: ByteArray): ByteArray = DigestProvider." +
+        family + "(bytes, " + length + ")", "");
+    }
+    out.push("    internal fun hash(algorithm: ReallyMeHashAlgorithm, bytes: ByteArray): ByteArray =",
+      "        when (algorithm) {", ...profiles.map(({key, method}) =>
+        "            ReallyMeHashAlgorithm." + key + " -> " + method + "(bytes)"), "        }", "}", "");
+    return ["DigestApi.kt", out.join("\n")];
+  }
+  for (const family of ["sha2", "sha3"]) {
+    const functions = profiles.filter(row => row.family === family).map(row => row.method);
+    out.push("import { " + functions.join(", ") + ' } from "@noble/hashes/' + family + '.js";');
+  }
+  out.push('import { ReallyMeCryptoError } from "../errors.js";',
+    'import { ensureByteArray, readIndependentProviderBytes } from "../validateBytes.js";',
+    'import type { SymmetricOperations } from "./operations.js";', "",
+    "/** SHA-2 and SHA-3 digests of the supplied bytes. */", "export const ReallyMeDigest = {");
+  for (const {method, length} of profiles) {
+    out.push("  " + method + "(bytes: Uint8Array): Uint8Array {", "    ensureByteArray(bytes);",
+      "    return readIndependentProviderBytes(" + method + "(bytes), " + length + ", [bytes]);", "  },");
+  }
+  out.push("} as const;", "", 'export const hash: SymmetricOperations["hash"] = (algorithm, bytes) => {',
+    "  switch (algorithm) {", ...profiles.map(({key, method}) =>
+      '    case "' + label(key) + '": return ReallyMeDigest.' + method + "(bytes);"),
+    '    default: throw new ReallyMeCryptoError("unsupported-algorithm");', "  }", "};", "");
+  return ["digest.ts", out.join("\n")];
+}

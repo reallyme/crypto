@@ -30,64 +30,6 @@ use crate::{JwkOptions, JwtError};
 use crate::canonicalize_jwk::canonicalize_jwk;
 use codec_base64url::bytes_to_base64url;
 
-use serde::Serialize;
+pub use crate::jwk::MlDsa87Jwk;
 
-/// Predicted / experimental public JWK for ML-DSA-87.
-///
-/// This encoder output is serialization-only. Parse untrusted JWK JSON through
-/// [`crate::Jwk`], which rejects private-key members before constructing a key.
-#[derive(Debug, Clone, Serialize)]
-pub struct MlDsa87Jwk {
-    /// Key type. Always `AKP`.
-    pub kty: &'static str,
-    /// Base64url-encoded raw ML-DSA-87 public key.
-    #[serde(rename = "pub")]
-    pub public_key: String,
-
-    /// ReallyMe algorithm identifier. Always `ML-DSA-87`.
-    pub alg: String,
-
-    /// Optional JOSE public key use.
-    #[serde(rename = "use", skip_serializing_if = "Option::is_none")]
-    pub use_: Option<String>,
-
-    /// Optional key identifier.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub kid: Option<String>,
-}
-
-/// Convert a raw ML-DSA-87 public key (2592 bytes) into a JWK.
-///
-/// This is a **best-effort, non-standard** representation.
-pub fn mldsa87_public_key_to_jwk(
-    public_key: &[u8],
-    options: JwkOptions,
-) -> Result<MlDsa87Jwk, JwtError> {
-    if public_key.len() != 2592 {
-        return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
-    }
-
-    let mut jwk = MlDsa87Jwk {
-        kty: "AKP",
-        public_key: bytes_to_base64url(public_key),
-        alg: "ML-DSA-87".into(),
-        use_: None,
-        kid: options.kid,
-    };
-
-    if options.use_sig {
-        jwk.use_ = Some("sig".into());
-    }
-
-    Ok(jwk)
-}
-
-/// Convert ML-DSA-87 public key → **JCS-canonicalized JWK string** (RFC 8785).
-pub fn mldsa87_public_key_to_jwk_jcs(
-    public_key: &[u8],
-    options: JwkOptions,
-) -> Result<String, JwtError> {
-    let jwk = mldsa87_public_key_to_jwk(public_key, options)?;
-
-    canonicalize_jwk(&jwk)
-}
+include!("gen/mldsa87_encoders.rs");

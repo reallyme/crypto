@@ -4,17 +4,11 @@
 
 import Foundation
 
-private typealias Ed25519DecodePublicKeyFunction =
-  @convention(c) (
-    UnsafePointer<UInt8>?, Int,
-    UnsafeMutablePointer<UInt8>?, Int
-  ) -> Int32
-
 /// Identity-bearing Ed25519 envelopes must use the same point policy as Rust verification.
 /// CryptoKit accepts low-order and noncanonical encodings as public-key objects, so the
 /// bundled Rust decoder is the authority for these boundaries.
 enum ReallyMeEd25519Identity {
-  private static let publicKeyLength = 32
+  private static let publicKeyLength = CurveWidths.ed25519PublicKeyLength
 
   static func validate(_ publicKey: [UInt8]) throws(ReallyMeCryptoError) {
     guard publicKey.count == publicKeyLength else {
@@ -31,8 +25,7 @@ enum ReallyMeEd25519Identity {
       }
       library = try ReallyMeRustCAbiLibrary(path: path)
     #endif
-    let decode = try library.loadFunction(
-      "rm_crypto_ed25519_decode_public_key", as: Ed25519DecodePublicKeyFunction.self)
+    let decode = try library.loadEd25519DecodePublicKey()
     var decoded = [UInt8](repeating: 0, count: publicKeyLength)
     defer {
       for index in decoded.indices {

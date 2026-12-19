@@ -8,33 +8,8 @@ import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
 
 /** JNI transport for Rust-owned software P-curve key agreement. */
 internal object ReallyMeRustKeyAgreement {
-    private data class KeySizes(val publicLength: Int, val secretLength: Int, val sharedLength: Int)
-
-    private fun sizes(algorithm: ReallyMeKeyAgreementAlgorithm): KeySizes =
-        when (algorithm) {
-            ReallyMeKeyAgreementAlgorithm.P256_ECDH ->
-                KeySizes(
-                    ReallyMeP256Ecdh.COMPRESSED_PUBLIC_KEY_LENGTH,
-                    ReallyMeP256Ecdh.SECRET_KEY_LENGTH,
-                    ReallyMeP256Ecdh.SHARED_SECRET_LENGTH,
-                )
-            ReallyMeKeyAgreementAlgorithm.P384_ECDH ->
-                KeySizes(
-                    ReallyMeP384Ecdh.COMPRESSED_PUBLIC_KEY_LENGTH,
-                    ReallyMeP384Ecdh.SECRET_KEY_LENGTH,
-                    ReallyMeP384Ecdh.SHARED_SECRET_LENGTH,
-                )
-            ReallyMeKeyAgreementAlgorithm.P521_ECDH ->
-                KeySizes(
-                    ReallyMeP521Ecdh.COMPRESSED_PUBLIC_KEY_LENGTH,
-                    ReallyMeP521Ecdh.SECRET_KEY_LENGTH,
-                    ReallyMeP521Ecdh.SHARED_SECRET_LENGTH,
-                )
-            ReallyMeKeyAgreementAlgorithm.X25519 -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-        }
-
     fun generateKeyPair(algorithm: ReallyMeKeyAgreementAlgorithm): Pair<ByteArray, ByteArray> {
-        val sizes = sizes(algorithm)
+        val sizes = algorithm.primeAgreementSizes()
         return ReallyMeRustProtocols.decodePair(
             ReallyMeRustProtocols.invoke {
                 generateKeyPairNative(ReallyMeCryptoProtoAdapters.toProto(algorithm).number)
@@ -45,7 +20,7 @@ internal object ReallyMeRustKeyAgreement {
     }
 
     fun derivePublicKey(algorithm: ReallyMeKeyAgreementAlgorithm, secretKey: ByteArray): ByteArray {
-        val sizes = sizes(algorithm)
+        val sizes = algorithm.primeAgreementSizes()
         if (secretKey.size != sizes.secretLength) throw ReallyMeCryptoException.InvalidInput()
         return requireLength(
             ReallyMeRustProtocols.invoke {
@@ -60,7 +35,7 @@ internal object ReallyMeRustKeyAgreement {
         publicKey: ByteArray,
         secretKey: ByteArray,
     ): ByteArray {
-        val sizes = sizes(algorithm)
+        val sizes = algorithm.primeAgreementSizes()
         requireCompressedSec1PublicKey(publicKey, sizes.publicLength)
         if (secretKey.size != sizes.secretLength) throw ReallyMeCryptoException.InvalidInput()
         return requireLength(

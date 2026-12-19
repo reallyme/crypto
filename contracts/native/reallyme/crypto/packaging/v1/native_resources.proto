@@ -1,0 +1,26 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.crypto.packaging.v1;
+
+option java_multiple_files = true;
+option java_package = "me.really.crypto.packaging.v1";
+
+// Bundled JVM and Android native libraries in ascending resource path order.
+// Separate from the application protocol because the loader reads this before
+// the native provider can execute any operation.
+message NativeManifest {
+  uint32 schema_version = 1;
+  string package_name = 2;
+  string commit_sha = 3;
+  repeated NativeLibrary entries = 4;
+}
+
+message NativeLibrary {
+  string path = 1;
+  string sha256 = 2;
+  uint32 size = 3;
+}

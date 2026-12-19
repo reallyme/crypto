@@ -18,7 +18,7 @@ on:
         description: Release version without leading v
         required: true
         type: string
-        default: 0.5.7
+        default: 0.6.0
 
 permissions:
   contents: read
@@ -56,7 +56,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: reallyme/release-readiness
-          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          ref: 4221096d62e0a92cfb517045be9f2d0b31949a18
           path: .release-readiness
           persist-credentials: false
 
@@ -74,7 +74,7 @@ jobs:
         run: node scripts/run_pinned_release_readiness.mjs --check-pins
 
       - name: Install dependency maintenance tools
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-audit@0.23.0
           checksum: true
@@ -148,7 +148,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          ref: 4221096d62e0a92cfb517045be9f2d0b31949a18
           path: .release-readiness
           persist-credentials: false
 
@@ -201,7 +201,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          ref: 4221096d62e0a92cfb517045be9f2d0b31949a18
           path: .release-readiness
           persist-credentials: false
 
@@ -212,6 +212,8 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
+      - name: Install locked protobuf tooling for native manifests
+        run: npm ci --prefix contracts/native --ignore-scripts --no-audit --no-fund
 
       - name: Install Rust toolchain for release readiness
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
@@ -241,7 +243,7 @@ jobs:
           NATIVE_SHA256_WINDOWS_X86_64: ${{ needs.jvm-native.outputs.windows_x86_64_sha256 }}
 
       - name: Write native checksum manifest
-        run: node scripts/write_native_manifest.mjs build/kotlin-native-resources/me/really/crypto/native build/kotlin-native-resources/me/really/crypto/native/native-manifest.json
+        run: node scripts/write_native_manifest.mjs build/kotlin-native-resources/me/really/crypto/native build/kotlin-native-resources/me/really/crypto/native/native-manifest.pb
 
       - name: Check package versions and release policy
         run: node scripts/run_pinned_release_readiness.mjs --release-packages
@@ -325,7 +327,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: reallyme/release-readiness
-          ref: edded9c6625f9fca72dd523fa900989e261f8a5d
+          ref: 4221096d62e0a92cfb517045be9f2d0b31949a18
           path: .release-readiness
           persist-credentials: false
 
@@ -336,6 +338,8 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
+      - name: Install locked protobuf tooling for native manifests
+        run: npm ci --prefix contracts/native --ignore-scripts --no-audit --no-fund
 
       - name: Install Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -358,7 +362,7 @@ jobs:
         run: scripts/build_android_native_resources.sh build/android-jniLibs
 
       - name: Write Android native checksum manifest
-        run: node scripts/write_native_manifest.mjs build/android-jniLibs build/android-native-assets/reallyme-crypto/native-manifest.json
+        run: node scripts/write_native_manifest.mjs build/android-jniLibs build/android-native-assets/reallyme-crypto/native-manifest.pb
 
       - name: Build Android AAR
         run: packages/kotlin-android/gradlew --dependency-verification strict -p packages/kotlin-android ktlintCheck verifyAndroidJniLibs bundleReleaseAar verifyReleaseAarContainsJniLibs publishAndroidReleasePublicationToLocalReleaseRepository -Preallyme.crypto.androidJniLibsDir=${{ github.workspace }}/build/android-jniLibs -Preallyme.crypto.androidNativeAssetsDir=${{ github.workspace }}/build/android-native-assets -Preallyme.crypto.requireAndroidJniLibs=true
@@ -415,6 +419,8 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
+      - name: Install locked protobuf tooling for native manifests
+        run: npm ci --prefix contracts/native --ignore-scripts --no-audit --no-fund
 
       - name: Install Java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -458,7 +464,7 @@ jobs:
           archive="$RUNNER_TEMP/android-package/me/really/crypto-android/$RELEASE_VERSION/crypto-android-$RELEASE_VERSION.aar"
           extract="$RUNNER_TEMP/android-extract"
           mkdir "$extract"
-          (cd "$extract" && jar xf "$archive" jni assets/reallyme-crypto/native-manifest.json)
+          (cd "$extract" && jar xf "$archive" jni assets/reallyme-crypto/native-manifest.pb)
           mkdir -p build
           mv "$extract/jni" build/android-jniLibs
           mv "$extract/assets" build/android-native-assets

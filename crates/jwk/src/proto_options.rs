@@ -4,54 +4,33 @@
 
 //! Protected protobuf adapters for the existing public-only JWK model.
 
-use crate::jwk::decode_akp_public_key;
-use crate::{AkpJwk, EcJwk, Jwk, JwkOptions, Jwks, OkpJwk};
+use crate::jwk::copy_text::{check_length, copy_optional_string};
+use crate::jwk::{decode_akp_public_key, BorrowedJwk};
+use crate::{Jwk, JwkOptions, Jwks};
 use crypto_core::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
-    __buffa::oneof::public_jwk::Key, CryptoJwkOptions, KeyAlgorithm, PublicAkpJwk, PublicEcJwk,
-    PublicJwk, PublicJwks, PublicOkpJwk,
+    __buffa::oneof::public_jwk::Key, CryptoJwkOptions, PublicAkpJwk, PublicEcJwk, PublicJwk,
+    PublicJwks, PublicOkpJwk,
 };
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 mod identify_key;
 
-use identify_key::{akp_identity, metadata, Shape};
+use identify_key::{identity, metadata, Shape};
 
-/// Owns copied option metadata and clears its legacy KID string on every exit.
-pub struct ProtectedJwkOptions {
-    options: JwkOptions,
-}
-impl ProtectedJwkOptions {
-    /// Borrows the unchanged legacy options API.
-    pub fn as_options(&self) -> &JwkOptions {
-        &self.options
-    }
-}
-impl Zeroize for ProtectedJwkOptions {
-    fn zeroize(&mut self) {
-        self.options.kid.zeroize();
-    }
-}
-impl Drop for ProtectedJwkOptions {
-    fn drop(&mut self) {
-        self.zeroize();
-    }
-}
-impl ZeroizeOnDrop for ProtectedJwkOptions {}
-impl TryFrom<&CryptoJwkOptions> for ProtectedJwkOptions {
+impl TryFrom<&CryptoJwkOptions> for JwkOptions {
     type Error = CryptoError;
     fn try_from(value: &CryptoJwkOptions) -> Result<Self, Self::Error> {
         let kid = read_optional_text(value.kid.as_deref())?;
-        let mut owner = Self {
-            options: JwkOptions {
-                alg: value.alg,
-                use_sig: value.use_sig,
-                use_enc: value.use_enc,
-                kid: None,
-            },
+        // Install the generated clearing owner before allocating a correlating ID.
+        let mut options = Self {
+            alg: value.alg,
+            use_sig: value.use_sig,
+            use_enc: value.use_enc,
+            kid: None,
         };
-        copy_optional_string(&mut owner.options.kid, kid)?;
-        Ok(owner)
+        copy_optional_string(&mut options.kid, kid)?;
+        Ok(options)
     }
 }
 impl TryFrom<&JwkOptions> for CryptoJwkOptions {
@@ -71,35 +50,8 @@ impl TryFrom<&JwkOptions> for CryptoJwkOptions {
     }
 }
 
-/// Owns a converted legacy public JWK and clears every owned string on drop.
-/// No `Debug`, `Clone` or extraction API exposes an unmanaged copied KID.
-pub struct ProtectedJwk {
-    jwk: Jwk,
-}
-impl ProtectedJwk {
-    /// Borrows the unchanged native public-key model.
-    pub fn as_jwk(&self) -> &Jwk {
-        &self.jwk
-    }
-    /// Replaces KID through this owner without changing key identity or encoding.
-    /// Failure drops the consumed owner and clears every owned field.
-    pub fn with_key_id(mut self, kid: Option<&str>) -> Result<Self, CryptoError> {
-        let target = match &mut self.jwk {
-            Jwk::Ec(value) => &mut value.kid,
-            Jwk::Okp(value) => &mut value.kid,
-            Jwk::Akp(value) => &mut value.kid,
-        };
-        target.zeroize();
-        *target = None;
-        copy_optional_string(target, kid)?;
-        Ok(self)
-    }
+include!("gen/protected_keys.rs");
 
-    fn take_jwk(&mut self) -> Jwk {
-        // Used only after the destination set has reserved its full capacity.
-        core::mem::replace(&mut self.jwk, empty_jwk())
-    }
-}
 impl TryFrom<Jwk> for ProtectedJwk {
     type Error = CryptoError;
     fn try_from(jwk: Jwk) -> Result<Self, Self::Error> {
@@ -111,20 +63,13 @@ impl TryFrom<Jwk> for ProtectedJwk {
 
 impl Zeroize for ProtectedJwk {
     fn zeroize(&mut self) {
-        clear_jwk(&mut self.jwk);
+        self.jwk.zeroize();
     }
 }
-impl Drop for ProtectedJwk {
-    fn drop(&mut self) {
-        self.zeroize();
-    }
-}
-impl ZeroizeOnDrop for ProtectedJwk {}
 impl TryFrom<&PublicJwk> for ProtectedJwk {
     type Error = CryptoError;
     fn try_from(value: &PublicJwk) -> Result<Self, Self::Error> {
-        let mut owner = Self { jwk: empty_jwk() };
-        match &value.key {
+        let fields = match &value.key {
             Some(Key::Ec(value)) => {
                 let metadata = metadata(value.key_algorithm, Shape::Ec)?;
                 let alg = read_optional_text(value.alg.as_deref())?;
@@ -132,25 +77,13 @@ impl TryFrom<&PublicJwk> for ProtectedJwk {
                 let x = read_text(&value.x_base64url)?;
                 let y = read_text(&value.y_base64url)?;
                 let kid = read_optional_text(value.kid.as_deref())?;
-                owner.jwk = Jwk::Ec(EcJwk {
-                    kty: String::new(),
-                    crv: String::new(),
-                    x: String::new(),
-                    y: String::new(),
-                    alg: None,
-                    use_: None,
-                    kid: None,
-                });
-                if let Jwk::Ec(native) = &mut owner.jwk {
-                    copy_string(&mut native.kty, metadata.kty)?;
-                    copy_string(&mut native.crv, metadata.curve)?;
-                    copy_string(&mut native.x, x)?;
-                    copy_string(&mut native.y, y)?;
-                    copy_optional_string(&mut native.alg, alg)?;
-                    copy_optional_string(&mut native.use_, usage)?;
-                    copy_optional_string(&mut native.kid, kid)?;
-                } else {
-                    return Err(CryptoError::BACKEND_INTERNAL);
+                BorrowedJwk::Ec {
+                    crv: metadata.curve,
+                    x,
+                    y,
+                    alg,
+                    use_: usage,
+                    kid,
                 }
             }
             Some(Key::Okp(value)) => {
@@ -159,16 +92,12 @@ impl TryFrom<&PublicJwk> for ProtectedJwk {
                 let usage = read_optional_text(value.usage.as_deref())?;
                 let x = read_text(&value.x_base64url)?;
                 let kid = read_optional_text(value.kid.as_deref())?;
-                owner.jwk = empty_jwk();
-                if let Jwk::Okp(native) = &mut owner.jwk {
-                    copy_string(&mut native.kty, metadata.kty)?;
-                    copy_string(&mut native.crv, metadata.curve)?;
-                    copy_string(&mut native.x, x)?;
-                    copy_optional_string(&mut native.alg, alg)?;
-                    copy_optional_string(&mut native.use_, usage)?;
-                    copy_optional_string(&mut native.kid, kid)?;
-                } else {
-                    return Err(CryptoError::BACKEND_INTERNAL);
+                BorrowedJwk::Okp {
+                    crv: metadata.curve,
+                    x,
+                    alg,
+                    use_: usage,
+                    kid,
                 }
             }
             Some(Key::Akp(value)) => {
@@ -183,30 +112,19 @@ impl TryFrom<&PublicJwk> for ProtectedJwk {
                     usage,
                     public_key,
                 )?);
-                owner.jwk = Jwk::Akp(AkpJwk {
-                    kty: String::new(),
-                    alg: String::new(),
-                    public_key: String::new(),
-                    use_: None,
-                    kid: None,
+                return Ok(Self {
+                    jwk: BorrowedJwk::Akp {
+                        alg: metadata.algorithm,
+                        public_key,
+                        use_: usage,
+                        kid,
+                    }
+                    .into_native()?,
                 });
-                if let Jwk::Akp(native) = &mut owner.jwk {
-                    copy_string(&mut native.kty, metadata.kty)?;
-                    copy_string(&mut native.alg, metadata.algorithm)?;
-                    copy_string(&mut native.public_key, public_key)?;
-                    copy_optional_string(&mut native.use_, usage)?;
-                    copy_optional_string(&mut native.kid, kid)?;
-                } else {
-                    return Err(CryptoError::BACKEND_INTERNAL);
-                }
-                return Ok(owner);
             }
             None => return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER),
-        }
-        // Existing native validation remains authoritative for key identity,
-        // metadata and backend availability. Protect its returned copy at once.
-        let _public_key = Zeroizing::new(owner.jwk.public_key_bytes()?);
-        Ok(owner)
+        };
+        Self::try_from(fields.into_native()?)
     }
 }
 impl TryFrom<&Jwk> for PublicJwk {
@@ -217,11 +135,7 @@ impl TryFrom<&Jwk> for PublicJwk {
         let _public_key = Zeroizing::new(value.public_key_bytes()?);
         let key = match value {
             Jwk::Ec(value) => {
-                let identity = match value.crv.as_str() {
-                    "P-256" => KeyAlgorithm::KEY_ALGORITHM_P256,
-                    "secp256k1" => KeyAlgorithm::KEY_ALGORITHM_SECP256K1,
-                    _ => return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
-                };
+                let identity = identity(Shape::Ec, &value.crv)?;
                 check_length(value.x.as_bytes())?;
                 check_length(value.y.as_bytes())?;
                 check_optional_text(&value.kid)?;
@@ -235,11 +149,7 @@ impl TryFrom<&Jwk> for PublicJwk {
                 Key::Ec(Box::new(output))
             }
             Jwk::Okp(value) => {
-                let identity = match value.crv.as_str() {
-                    "Ed25519" => KeyAlgorithm::KEY_ALGORITHM_ED25519,
-                    "X25519" => KeyAlgorithm::KEY_ALGORITHM_X25519,
-                    _ => return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
-                };
+                let identity = identity(Shape::Okp, &value.crv)?;
                 check_length(value.x.as_bytes())?;
                 check_optional_text(&value.kid)?;
                 let mut output = PublicOkpJwk::default();
@@ -251,7 +161,7 @@ impl TryFrom<&Jwk> for PublicJwk {
                 Key::Okp(Box::new(output))
             }
             Jwk::Akp(value) => {
-                let identity = akp_identity(&value.alg)?;
+                let identity = identity(Shape::Akp, &value.alg)?;
                 check_length(value.public_key.as_bytes())?;
                 check_optional_text(&value.kid)?;
                 let mut output = PublicAkpJwk::default();
@@ -269,110 +179,54 @@ impl TryFrom<&Jwk> for PublicJwk {
     }
 }
 
-/// Owns a converted native JWKS and clears all nested fields on failure/drop.
-pub struct ProtectedJwks {
-    jwks: Jwks,
-}
-impl ProtectedJwks {
-    /// Borrows the unchanged native set API.
-    pub fn as_jwks(&self) -> &Jwks {
-        &self.jwks
-    }
-}
 impl Zeroize for ProtectedJwks {
     fn zeroize(&mut self) {
-        for key in &mut self.jwks.keys {
-            clear_jwk(key);
+        self.jwks.clear_keys();
+    }
+}
+// Native sets enforce the size limit. Validate each public point as well
+// before exposing a protected set, including through Serde's try_from.
+impl TryFrom<Jwks> for ProtectedJwks {
+    type Error = CryptoError;
+
+    fn try_from(jwks: Jwks) -> Result<Self, Self::Error> {
+        let owner = Self { jwks };
+        for key in owner.jwks.keys() {
+            let _public_key = Zeroizing::new(key.public_key_bytes()?);
         }
+        Ok(owner)
     }
 }
-impl Drop for ProtectedJwks {
-    fn drop(&mut self) {
-        self.zeroize();
-    }
-}
-impl ZeroizeOnDrop for ProtectedJwks {}
 impl TryFrom<&PublicJwks> for ProtectedJwks {
     type Error = CryptoError;
     fn try_from(value: &PublicJwks) -> Result<Self, Self::Error> {
-        check_count(value.keys.len())?;
-        let mut owner = Self {
-            jwks: Jwks::new(Vec::new()),
-        };
-        owner
-            .jwks
-            .keys
-            .try_reserve_exact(value.keys.len())
+        Jwks::check_count(value.keys.len())?;
+        let mut keys = Vec::new();
+        keys.try_reserve_exact(value.keys.len())
             .map_err(|_| CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
         for key in &value.keys {
-            let mut key = ProtectedJwk::try_from(key)?;
-            owner.jwks.keys.push(key.take_jwk());
+            keys.push(ProtectedJwk::try_from(key)?.jwk);
         }
-        Ok(owner)
+        Ok(Self {
+            jwks: Jwks::new(keys)?,
+        })
     }
 }
 impl TryFrom<&Jwks> for PublicJwks {
     type Error = CryptoError;
     fn try_from(value: &Jwks) -> Result<Self, Self::Error> {
-        check_count(value.keys.len())?;
         // Reserve before inserting any guarded element. List takes ownership of
         // this allocation without copying; a failed conversion drops each owner.
         let mut keys = Vec::new();
-        keys.try_reserve_exact(value.keys.len())
+        keys.try_reserve_exact(value.keys().len())
             .map_err(|_| CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
-        for key in &value.keys {
+        for key in value.keys() {
             keys.push(PublicJwk::try_from(key)?);
         }
         Ok(Self { keys: keys.into() })
     }
 }
 
-fn empty_jwk() -> Jwk {
-    Jwk::Okp(OkpJwk {
-        kty: String::new(),
-        crv: String::new(),
-        x: String::new(),
-        alg: None,
-        use_: None,
-        kid: None,
-    })
-}
-fn clear_jwk(value: &mut Jwk) {
-    match value {
-        Jwk::Ec(value) => {
-            value.kty.zeroize();
-            value.crv.zeroize();
-            value.x.zeroize();
-            value.y.zeroize();
-            value.alg.zeroize();
-            value.use_.zeroize();
-            value.kid.zeroize();
-        }
-        Jwk::Okp(value) => {
-            value.kty.zeroize();
-            value.crv.zeroize();
-            value.x.zeroize();
-            value.alg.zeroize();
-            value.use_.zeroize();
-            value.kid.zeroize();
-        }
-        Jwk::Akp(value) => {
-            value.kty.zeroize();
-            value.alg.zeroize();
-            value.public_key.zeroize();
-            value.use_.zeroize();
-            value.kid.zeroize();
-        }
-    }
-}
-fn check_count(length: usize) -> Result<(), CryptoError> {
-    u32::try_from(length)
-        .map(|_| ())
-        .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)
-}
-fn check_length(value: &[u8]) -> Result<(), CryptoError> {
-    check_count(value.len())
-}
 fn check_optional_text(value: &Option<String>) -> Result<(), CryptoError> {
     if let Some(value) = value {
         check_length(value.as_bytes())?;
@@ -409,50 +263,4 @@ fn copy_optional_bytes(
         copy_into(field, value.as_bytes())?;
     }
     Ok(())
-}
-fn copy_string(output: &mut String, value: &str) -> Result<(), CryptoError> {
-    check_length(value.as_bytes())?;
-    if !output.is_empty() {
-        return Err(CryptoError::BACKEND_INVALID_STATE);
-    }
-    output
-        .try_reserve_exact(value.len())
-        .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
-    output.push_str(value);
-    Ok(())
-}
-fn copy_optional_string(
-    output: &mut Option<String>,
-    value: Option<&str>,
-) -> Result<(), CryptoError> {
-    if output.is_some() {
-        return Err(CryptoError::BACKEND_INVALID_STATE);
-    }
-    if let Some(value) = value {
-        let field = output.get_or_insert_with(String::new);
-        copy_string(field, value)?;
-    }
-    Ok(())
-}
-
-// Serde may reject trailing input after a value's Deserialize implementation
-// returns. Establish the protected return owner inside Deserialize so that
-// rejection also clears the otherwise completed native key or key set.
-impl<'de> serde::Deserialize<'de> for ProtectedJwk {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let key = <Jwk as serde::Deserialize>::deserialize(deserializer)?;
-        Self::try_from(key).map_err(serde::de::Error::custom)
-    }
-}
-impl<'de> serde::Deserialize<'de> for ProtectedJwks {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let owner = Self {
-            jwks: <Jwks as serde::Deserialize>::deserialize(deserializer)?,
-        };
-        for key in &owner.jwks.keys {
-            let _public_key =
-                Zeroizing::new(key.public_key_bytes().map_err(serde::de::Error::custom)?);
-        }
-        Ok(owner)
-    }
 }

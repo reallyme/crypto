@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#[allow(deprecated)]
 fn write_key_vectors(dir: &Path, keys: &GeneratedKeys) -> Result<(), VectorGenError> {
     let p256_uncompressed =
         decompress_p256(&keys.p256_public).map_err(|_| VectorGenError::P256Decompress)?;
@@ -16,7 +15,7 @@ fn write_key_vectors(dir: &Path, keys: &GeneratedKeys) -> Result<(), VectorGenEr
     if p256_shared_secret.as_slice() != p256_peer_shared_secret.as_slice() {
         return Err(VectorGenError::P256Ecdh);
     }
-    let p256_signature = sign_p256_der_prehash(&keys.p256_secret, SIGNATURE_MESSAGE)
+    let p256_signature = sign_p256_sha256_message_der(&keys.p256_secret, SIGNATURE_MESSAGE)
         .map_err(|_| VectorGenError::P256Sign)?;
     verify_p256_sha256_message_der_interoperable(
         &p256_signature,
@@ -54,7 +53,7 @@ fn write_key_vectors(dir: &Path, keys: &GeneratedKeys) -> Result<(), VectorGenEr
     if p384_shared_secret.as_slice() != p384_peer_shared_secret.as_slice() {
         return Err(VectorGenError::P384Keypair);
     }
-    let p384_signature = sign_p384_der_prehash(&keys.p384_secret, SIGNATURE_MESSAGE)
+    let p384_signature = sign_p384_sha384_message_der(&keys.p384_secret, SIGNATURE_MESSAGE)
         .map_err(|_| VectorGenError::P384Sign)?;
     write_json(
         &dir.join("p384.json"),
@@ -86,7 +85,7 @@ fn write_key_vectors(dir: &Path, keys: &GeneratedKeys) -> Result<(), VectorGenEr
     if p521_shared_secret.as_slice() != p521_peer_shared_secret.as_slice() {
         return Err(VectorGenError::P521Keypair);
     }
-    let p521_signature = sign_p521_der_prehash(&keys.p521_secret, SIGNATURE_MESSAGE)
+    let p521_signature = sign_p521_sha512_message_der(&keys.p521_secret, SIGNATURE_MESSAGE)
         .map_err(|_| VectorGenError::P521Sign)?;
     write_json(
         &dir.join("p521.json"),

@@ -13,7 +13,7 @@
 
 use crypto_core::CryptoError;
 use crypto_p256::{
-    compress_p256, decompress_p256, derive_p256_shared_secret, generate_p256_keypair,
+    compress_public_key, decompress_public_key, derive_p256_shared_secret, generate_p256_keypair,
     generate_p256_keypair_from_secret_key, sign_p256_sha256_message_low_s_der,
     verify_p256_sha256_message_der_interoperable, P256_SIGNATURE_DER_MAX_LEN,
 };
@@ -77,8 +77,8 @@ fn signature_helper_fails_closed_on_modified_message() -> Result<(), CryptoError
 #[test]
 fn compression_roundtrip() -> Result<(), CryptoError> {
     let (pk, _sk) = generate_p256_keypair()?;
-    let uncompressed = decompress_p256(&pk)?;
-    let recompressed = compress_p256(&uncompressed)?;
+    let uncompressed = decompress_public_key(&pk)?;
+    let recompressed = compress_public_key(&uncompressed)?;
     assert_eq!(pk, recompressed);
     Ok(())
 }
@@ -86,18 +86,18 @@ fn compression_roundtrip() -> Result<(), CryptoError> {
 #[test]
 fn compression_helpers_reject_wrong_sec1_shapes() -> Result<(), CryptoError> {
     let (compressed, _secret_key) = generate_p256_keypair()?;
-    let uncompressed = decompress_p256(&compressed)?;
+    let uncompressed = decompress_public_key(&compressed)?;
 
-    assert!(compress_p256(&compressed).is_err());
-    assert!(decompress_p256(&uncompressed).is_err());
+    assert!(compress_public_key(&compressed).is_err());
+    assert!(decompress_public_key(&uncompressed).is_err());
 
     let mut wrong_compressed_prefix = compressed;
     wrong_compressed_prefix[0] = 0x04;
-    assert!(decompress_p256(&wrong_compressed_prefix).is_err());
+    assert!(decompress_public_key(&wrong_compressed_prefix).is_err());
 
     let mut wrong_uncompressed_prefix = uncompressed;
     wrong_uncompressed_prefix[0] = 0x02;
-    assert!(compress_p256(&wrong_uncompressed_prefix).is_err());
+    assert!(compress_public_key(&wrong_uncompressed_prefix).is_err());
     Ok(())
 }
 
@@ -119,7 +119,7 @@ fn ecdh_shared_secret_matches_for_both_participants() -> Result<(), CryptoError>
 fn ecdh_accepts_uncompressed_public_key() -> Result<(), CryptoError> {
     let (alice_public, alice_secret) = generate_p256_keypair()?;
     let (bob_public, bob_secret) = generate_p256_keypair()?;
-    let bob_public_uncompressed = decompress_p256(&bob_public)?;
+    let bob_public_uncompressed = decompress_public_key(&bob_public)?;
     let alice_shared = derive_p256_shared_secret(&alice_secret, &bob_public_uncompressed)?;
     let bob_shared = derive_p256_shared_secret(&bob_secret, &alice_public)?;
 
@@ -186,7 +186,7 @@ fn signature_does_not_verify_under_different_key() -> Result<(), CryptoError> {
 #[test]
 fn verify_accepts_uncompressed_public_key() -> Result<(), CryptoError> {
     let (pk_compressed, sk) = generate_p256_keypair()?;
-    let pk_uncompressed = decompress_p256(&pk_compressed)?;
+    let pk_uncompressed = decompress_public_key(&pk_compressed)?;
 
     let msg = b"p256 test";
     let sig = sign_p256_sha256_message_low_s_der(&sk, msg)?;

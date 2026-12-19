@@ -1,0 +1,150 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.crypto.sdk.v1;
+
+import "google/protobuf/descriptor.proto";
+import "reallyme/crypto/v1/crypto.proto";
+
+// SDK errors intentionally collapse several wire reasons. Overrides apply
+// only when decoding. Encoding always uses the category's canonical reason.
+option (sdk_error) = {
+  category: SDK_ERROR_CATEGORY_INVALID_INPUT
+  description: "Input had the wrong shape: bad length, undecodable key, invalid scalar."
+  canonical_reason: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PARAMETER
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_LENGTH
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_KEY
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PUBLIC_KEY
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PRIVATE_KEY
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_NONCE
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SALT
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PASSWORD
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_ENCODING
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_CIPHERTEXT
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_TAG
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SHARED_SECRET
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_PROTOBUF
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_JSON
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_RESOURCE_LIMIT_EXCEEDED
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_MISSING_OPERATION
+};
+option (sdk_error) = {
+  category: SDK_ERROR_CATEGORY_INVALID_SIGNATURE
+  description: "A well-formed signature did not verify."
+  canonical_reason: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SIGNATURE
+  additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_VERIFICATION_FAILED
+};
+option (sdk_error) = {
+  category: SDK_ERROR_CATEGORY_AUTHENTICATION_FAILED
+  description: "Authentication or key-wrap integrity verification failed."
+  canonical_reason: CRYPTO_ERROR_REASON_PRIMITIVE_AUTHENTICATION_FAILED
+};
+option (sdk_error) = {
+  category: SDK_ERROR_CATEGORY_UNSUPPORTED_ALGORITHM
+  description: "The package facade does not expose the requested algorithm yet."
+  canonical_reason: CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_ALGORITHM
+};
+option (sdk_error) = {
+  category: SDK_ERROR_CATEGORY_UNSUPPORTED_PLATFORM
+  description: "The requested operation is unavailable on this runtime or API level."
+  canonical_reason: CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_BACKEND
+  swift_projection: SDK_ERROR_CATEGORY_UNSUPPORTED_ALGORITHM
+  typescript_projection: SDK_ERROR_CATEGORY_UNSUPPORTED_ALGORITHM
+};
+option (sdk_error) = {
+  category: SDK_ERROR_CATEGORY_PLATFORM_KEY_ALREADY_EXISTS
+  description: "A persistent platform key already exists for the requested identifier."
+  canonical_reason: CRYPTO_ERROR_REASON_PROVIDER_KEY_EXISTS
+  swift_projection: SDK_ERROR_CATEGORY_PROVIDER_FAILURE
+  typescript_projection: SDK_ERROR_CATEGORY_PROVIDER_FAILURE
+};
+option (sdk_error) = {
+  category: SDK_ERROR_CATEGORY_PLATFORM_KEY_NOT_FOUND
+  description: "The requested persistent platform key does not exist."
+  canonical_reason: CRYPTO_ERROR_REASON_PROVIDER_KEY_NOT_FOUND
+  swift_projection: SDK_ERROR_CATEGORY_PROVIDER_FAILURE
+  typescript_projection: SDK_ERROR_CATEGORY_PROVIDER_FAILURE
+};
+option (sdk_error) = {
+  category: SDK_ERROR_CATEGORY_PLATFORM_AUTHENTICATION_REQUIRED
+  description: "The platform requires user authentication before the key can be used."
+  canonical_reason: CRYPTO_ERROR_REASON_PROVIDER_USER_AUTHENTICATION_REQUIRED
+  swift_projection: SDK_ERROR_CATEGORY_PROVIDER_FAILURE
+  typescript_projection: SDK_ERROR_CATEGORY_PROVIDER_FAILURE
+};
+option (sdk_error) = {
+  category: SDK_ERROR_CATEGORY_HARDWARE_UNAVAILABLE
+  description: "The requested hardware-backed security level is unavailable."
+  canonical_reason: CRYPTO_ERROR_REASON_PROVIDER_HARDWARE_UNAVAILABLE
+  swift_projection: SDK_ERROR_CATEGORY_UNSUPPORTED_PLATFORM
+  typescript_projection: SDK_ERROR_CATEGORY_PROVIDER_FAILURE
+};
+option (sdk_error) = {
+  category: SDK_ERROR_CATEGORY_HARDWARE_REJECTED_KEY
+  description: "The hardware provider rejected or permanently invalidated the key."
+  canonical_reason: CRYPTO_ERROR_REASON_PROVIDER_HARDWARE_REJECTED_KEY
+  swift_projection: SDK_ERROR_CATEGORY_PROVIDER_FAILURE
+  typescript_projection: SDK_ERROR_CATEGORY_PROVIDER_FAILURE
+};
+option (sdk_error) = {
+  category: SDK_ERROR_CATEGORY_PROVIDER_FAILURE
+  swift_loader_errors: SWIFT_LOADER_ERROR_DYNAMIC_LIBRARY_NOT_FOUND
+  swift_loader_errors: SWIFT_LOADER_ERROR_DYNAMIC_LIBRARY_LOAD_FAILED
+  swift_loader_errors: SWIFT_LOADER_ERROR_SYMBOL_NOT_FOUND
+  description: "The backing provider failed internally."
+  canonical_reason: CRYPTO_ERROR_REASON_BACKEND_INTERNAL
+  additional_reasons: CRYPTO_ERROR_REASON_PROVIDER_UNAVAILABLE
+  additional_reasons: CRYPTO_ERROR_REASON_PROVIDER_RANDOMNESS_UNAVAILABLE
+  additional_reasons: CRYPTO_ERROR_REASON_PROVIDER_ACCESS_DENIED
+  additional_reasons: CRYPTO_ERROR_REASON_PROVIDER_USER_CANCELED
+  additional_reasons: CRYPTO_ERROR_REASON_BACKEND_INVALID_STATE
+};
+
+enum SdkErrorCategory {
+  SDK_ERROR_CATEGORY_UNSPECIFIED = 0;
+  SDK_ERROR_CATEGORY_INVALID_INPUT = 1;
+  SDK_ERROR_CATEGORY_INVALID_SIGNATURE = 2;
+  SDK_ERROR_CATEGORY_AUTHENTICATION_FAILED = 3;
+  SDK_ERROR_CATEGORY_UNSUPPORTED_ALGORITHM = 4;
+  SDK_ERROR_CATEGORY_UNSUPPORTED_PLATFORM = 5;
+  SDK_ERROR_CATEGORY_PLATFORM_KEY_ALREADY_EXISTS = 6;
+  SDK_ERROR_CATEGORY_PLATFORM_KEY_NOT_FOUND = 7;
+  SDK_ERROR_CATEGORY_PLATFORM_AUTHENTICATION_REQUIRED = 8;
+  SDK_ERROR_CATEGORY_HARDWARE_UNAVAILABLE = 9;
+  SDK_ERROR_CATEGORY_HARDWARE_REJECTED_KEY = 10;
+  SDK_ERROR_CATEGORY_PROVIDER_FAILURE = 11;
+}
+
+// Loader errors are local to Swift. Encoding suppresses loader details.
+enum SwiftLoaderError {
+  SWIFT_LOADER_ERROR_UNSPECIFIED = 0;
+  SWIFT_LOADER_ERROR_DYNAMIC_LIBRARY_NOT_FOUND = 1;
+  SWIFT_LOADER_ERROR_DYNAMIC_LIBRARY_LOAD_FAILED = 2;
+  SWIFT_LOADER_ERROR_SYMBOL_NOT_FOUND = 3;
+}
+
+message SdkErrorProjection {
+  SdkErrorCategory category = 1;
+  reallyme.crypto.v1.CryptoErrorReason canonical_reason = 2;
+  repeated reallyme.crypto.v1.CryptoErrorReason additional_reasons = 3;
+  optional SdkErrorCategory swift_projection = 4;
+  optional SdkErrorCategory typescript_projection = 5;
+  string description = 6;
+  repeated SwiftLoaderError swift_loader_errors = 7;
+}
+
+extend google.protobuf.FileOptions {
+  repeated SdkErrorProjection sdk_error = 51012;
+}
+
+// Constructor failures are local diagnostics, never reasons sent to peers.
+// A future numeric reason remains valid inside its assigned branch.
+enum WireErrorValidationError {
+  WIRE_ERROR_VALIDATION_ERROR_UNSPECIFIED = 0;
+  WIRE_ERROR_VALIDATION_ERROR_UNSPECIFIED_REASON = 1;
+  WIRE_ERROR_VALIDATION_ERROR_BRANCH_REASON_MISMATCH = 2;
+  WIRE_ERROR_VALIDATION_ERROR_REASON_CODE_OUT_OF_RANGE = 3;
+}

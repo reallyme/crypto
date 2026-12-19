@@ -10,61 +10,49 @@ import org.bouncycastle.crypto.digests.SHA512Digest
 import org.bouncycastle.crypto.generators.HKDFBytesGenerator
 import org.bouncycastle.crypto.params.HKDFParameters
 
-public object ReallyMeHkdf {
-    public const val MIN_INPUT_KEY_MATERIAL_LENGTH: Int = 1
-    public const val MAX_INPUT_LENGTH: Int = 4096
-    public const val MIN_OUTPUT_LENGTH: Int = 1
-    public const val MAX_OUTPUT_LENGTH: Int = 4096
-
-    public fun deriveSha256(
+internal object ReallyMeHkdf {
+    internal fun deriveHkdf(
+        algorithm: ReallyMeKdfAlgorithm,
         inputKeyMaterial: ByteArray,
         salt: ByteArray,
         info: ByteArray,
         outputLength: Int,
     ): ByteArray {
-        validate(inputKeyMaterial, salt, info, outputLength)
-        val generator = HKDFBytesGenerator(SHA256Digest())
-        generator.init(HKDFParameters(inputKeyMaterial, salt, info))
-        val output = ByteArray(outputLength)
-        generator.generateBytes(output, 0, output.size)
-        return output
-    }
-
-    public fun deriveSha384(
-        inputKeyMaterial: ByteArray,
-        salt: ByteArray,
-        info: ByteArray,
-        outputLength: Int,
-    ): ByteArray {
-        validate(inputKeyMaterial, salt, info, outputLength)
-        val generator = HKDFBytesGenerator(SHA384Digest())
-        generator.init(HKDFParameters(inputKeyMaterial, salt, info))
-        val output = ByteArray(outputLength)
-        generator.generateBytes(output, 0, output.size)
-        return output
-    }
-
-    public fun deriveSha512(
-        inputKeyMaterial: ByteArray,
-        salt: ByteArray,
-        info: ByteArray,
-        outputLength: Int,
-    ): ByteArray {
-        validate(inputKeyMaterial, salt, info, outputLength)
-        val generator = HKDFBytesGenerator(SHA512Digest())
-        generator.init(HKDFParameters(inputKeyMaterial, salt, info))
-        val output = ByteArray(outputLength)
-        generator.generateBytes(output, 0, output.size)
-        return output
-    }
-
-    private fun validate(inputKeyMaterial: ByteArray, salt: ByteArray, info: ByteArray, outputLength: Int) {
-        if (inputKeyMaterial.size !in MIN_INPUT_KEY_MATERIAL_LENGTH..MAX_INPUT_LENGTH ||
-            salt.size > MAX_INPUT_LENGTH ||
-            info.size > MAX_INPUT_LENGTH ||
-            outputLength !in MIN_OUTPUT_LENGTH..MAX_OUTPUT_LENGTH
+        val digest =
+            when (algorithm) {
+                ReallyMeKdfAlgorithm.HKDF_SHA256 -> SHA256Digest()
+                ReallyMeKdfAlgorithm.HKDF_SHA384 -> SHA384Digest()
+                ReallyMeKdfAlgorithm.HKDF_SHA512 -> SHA512Digest()
+                ReallyMeKdfAlgorithm.ARGON2ID,
+                ReallyMeKdfAlgorithm.KMAC256,
+                ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA256,
+                ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA512,
+                ReallyMeKdfAlgorithm.JWA_CONCAT_KDF_SHA256,
+                -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
+            }
+        val maxInput = PrimitiveWidths.HKDF_MAX_INPUT_LENGTH
+        if (inputKeyMaterial.size !in PrimitiveWidths.HKDF_MIN_INPUT_KEY_MATERIAL_LENGTH..maxInput ||
+            salt.size > maxInput ||
+            info.size > maxInput ||
+            outputLength !in PrimitiveWidths.HKDF_MIN_OUTPUT_LENGTH..PrimitiveWidths.HKDF_MAX_OUTPUT_LENGTH
         ) {
             throw ReallyMeCryptoException.InvalidInput()
         }
+        val output = ByteArray(outputLength)
+        var complete = false
+        try {
+            val generator = HKDFBytesGenerator(digest)
+            generator.init(HKDFParameters(inputKeyMaterial, salt, info))
+            complete = generator.generateBytes(output, 0, output.size) == output.size
+        } catch (_: org.bouncycastle.crypto.RuntimeCryptoException) {
+            throw ReallyMeCryptoException.ProviderFailure()
+        } catch (_: IllegalArgumentException) {
+            throw ReallyMeCryptoException.ProviderFailure()
+        } finally {
+            // A failed or short provider write still leaves key material in the buffer.
+            if (!complete) output.fill(0)
+        }
+        if (!complete) throw ReallyMeCryptoException.ProviderFailure()
+        return output
     }
 }

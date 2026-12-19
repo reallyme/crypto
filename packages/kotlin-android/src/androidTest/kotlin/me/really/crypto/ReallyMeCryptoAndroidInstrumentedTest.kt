@@ -10,6 +10,7 @@ import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.protobuf.ByteString
+import me.really.crypto.v1.Argon2idKdfVersion
 import me.really.crypto.v1.CryptoAlgorithmIdentifier
 import me.really.crypto.v1.CryptoPlatformKeyGetPublicKeyRequest
 import me.really.crypto.v1.CryptoPlatformKeyGetPublicKeyResult
@@ -73,7 +74,7 @@ class ReallyMeCryptoAndroidInstrumentedTest {
 
     @Test
     fun aesKwUsesBundledBouncyCastleProviderOnAndroid() {
-        val wrappingKey = ByteArray(ReallyMeAesKw.WRAPPING_KEY_LENGTH) { index -> (index + 1).toByte() }
+        val wrappingKey = ByteArray(ReallyMeAesKw.AES_256_WRAPPING_KEY_LENGTH) { index -> (index + 1).toByte() }
         val keyToWrap = ByteArray(ReallyMeAesKw.MIN_KEY_DATA_LENGTH) { index -> (index + 33).toByte() }
         val cipher = ReallyMeJceProviders.bouncyCastleCipher("AESWrap")
 
@@ -149,7 +150,7 @@ class ReallyMeCryptoAndroidInstrumentedTest {
         assertEquals(ReallyMeNativeStatus.OK, ReallyMeRustNativeProvider.loadBundledLibraryStatus())
         val derived =
             ReallyMeArgon2id.deriveKey(
-                ReallyMeArgon2id.V1,
+                Argon2idKdfVersion.ARGON2ID_KDF_VERSION_V1,
                 "android-rust-jni-secret".toByteArray(Charsets.UTF_8),
                 "reallyme-argon2id-salt".toByteArray(Charsets.UTF_8),
             )
@@ -328,12 +329,12 @@ class ReallyMeCryptoAndroidInstrumentedTest {
                 )
             peerSecret = ReallyMeP256Ecdh.deriveSharedSecret(keyPair.publicKey, peer.second)
             assertEquals(ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT, keyPair.purpose)
-            assertEquals(ReallyMeAndroidPlatformKeys.SHARED_SECRET_LENGTH, platformSecret.size)
+            assertEquals(ReallyMeAndroidKeyLimits.SHARED_SECRET_LENGTH, platformSecret.size)
             assertArrayEquals(peerSecret, platformSecret)
             assertTypedFailure<ReallyMeCryptoException.InvalidInput> {
                 ReallyMeAndroidPlatformKeys.deriveSharedSecret(
                     peerPublicKey =
-                        ByteArray(ReallyMeAndroidPlatformKeys.COMPRESSED_PUBLIC_KEY_LENGTH),
+                        ByteArray(ReallyMeAndroidKeyLimits.COMPRESSED_PUBLIC_KEY_LENGTH),
                     privateKeyHandle = keyPair.privateKeyHandle,
                 )
             }
@@ -458,7 +459,7 @@ class ReallyMeCryptoAndroidInstrumentedTest {
         }
         assertTypedFailure<ReallyMeCryptoException.InvalidInput> {
             ReallyMeAndroidPlatformKeys.generateSigningKeyPair(
-                ByteArray(ReallyMeAndroidPlatformKeys.MAX_APPLICATION_TAG_LENGTH + 1),
+                ByteArray(ReallyMeAndroidKeyLimits.MAX_APPLICATION_TAG_LENGTH + 1),
             )
         }
         assertTypedFailure<ReallyMeCryptoException.InvalidInput> {
@@ -466,7 +467,7 @@ class ReallyMeCryptoAndroidInstrumentedTest {
                 "oversized-attestation".toByteArray(Charsets.UTF_8),
                 ReallyMeAndroidPlatformKeyPolicy(
                     attestationChallenge =
-                        ByteArray(ReallyMeAndroidPlatformKeys.MAX_ATTESTATION_CHALLENGE_LENGTH + 1),
+                        ByteArray(ReallyMeAndroidKeyLimits.MAX_ATTESTATION_CHALLENGE_LENGTH + 1),
                 ),
             )
         }
@@ -475,7 +476,7 @@ class ReallyMeCryptoAndroidInstrumentedTest {
                 "short-attestation".toByteArray(Charsets.UTF_8),
                 ReallyMeAndroidPlatformKeyPolicy(
                     attestationChallenge =
-                        ByteArray(ReallyMeAndroidPlatformKeys.MIN_ATTESTATION_CHALLENGE_LENGTH - 1),
+                        ByteArray(ReallyMeAndroidKeyLimits.MIN_ATTESTATION_CHALLENGE_LENGTH - 1),
                 ),
             )
         }

@@ -164,36 +164,20 @@ fn canonical_digest_verifier_rejects_high_s_twin() -> Result<(), CryptoError> {
 }
 
 #[test]
-#[allow(deprecated)]
-fn deprecated_byte_slice_apis_preserve_existing_semantics() -> Result<(), CryptoError> {
-    use crypto_p256::{
-        sign_p256_der_prehash, sign_p256_digest_der, verify_p256_der_prehash,
-        verify_p256_digest_der,
-    };
-
+fn message_signer_preserves_backend_der_and_rejects_invalid_key_lengths() -> Result<(), CryptoError>
+{
     let (public_key, _) = generate_p256_keypair_from_secret_key(&SECRET_KEY)?;
-    let digest_bytes: [u8; P256_SHA256_DIGEST_LEN] = Sha256::digest(MESSAGE).into();
-
-    let legacy_message_signature = sign_p256_der_prehash(&SECRET_KEY, MESSAGE)?;
-    let legacy_digest_signature = sign_p256_digest_der(&SECRET_KEY, &digest_bytes)?;
-    assert_eq!(legacy_message_signature, EXPECTED_DER);
-    assert_eq!(legacy_digest_signature, EXPECTED_DER);
-    verify_p256_der_prehash(&legacy_message_signature, MESSAGE, &public_key)?;
-    verify_p256_digest_der(&legacy_digest_signature, &digest_bytes, &public_key)?;
-
-    assert_eq!(
-        sign_p256_der_prehash(&[0u8; 31], MESSAGE),
-        Err(CryptoError::PRIMITIVE_INVALID_KEY)
-    );
-
-    for invalid_digest in [&[][..], &[0u8; 31], &[0u8; 33]] {
+    let signature = crypto_p256::sign_p256_sha256_message_der(&SECRET_KEY, MESSAGE)?;
+    assert_eq!(signature, EXPECTED_DER);
+    verify_p256_sha256_message_der_interoperable(&signature, MESSAGE, &public_key)?;
+    for invalid in [&[][..], &[0u8; 31], &[0u8; 33]] {
         assert_eq!(
-            sign_p256_digest_der(&SECRET_KEY, invalid_digest),
-            Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
+            crypto_p256::sign_p256_sha256_message_der(invalid, MESSAGE),
+            Err(CryptoError::PRIMITIVE_INVALID_KEY)
         );
         assert_eq!(
-            verify_p256_digest_der(&legacy_digest_signature, invalid_digest, &public_key),
-            Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
+            P256Sha256Digest::try_from_slice(invalid).err(),
+            Some(P256Sha256DigestError::PRIMITIVE_INVALID_LENGTH)
         );
     }
     Ok(())

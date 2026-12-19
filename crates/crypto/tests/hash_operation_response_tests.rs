@@ -42,6 +42,7 @@ fn operation_response_hash_branch_uses_operation_owner_for_sha3() {
         hash.digest,
         reallyme_crypto::operations::hash::digest(reallyme_crypto::HashAlgorithm::Sha3_512, b"abc")
             .expect("operation hash succeeds")
+            .as_slice()
     );
 }
 

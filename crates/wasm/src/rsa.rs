@@ -22,9 +22,7 @@ fn parse_hash(value: u32) -> Result<RsaHash, JsValue> {
     RsaHash::from_ffi_id(value).ok_or_else(invalid_input)
 }
 
-#[wasm_bindgen(js_name = rsaVerifyPkcs1v15)]
-/// Verify an RSASSA-PKCS1-v1_5 signature against a DER RSA public key.
-pub fn rsa_verify_pkcs1v15(
+fn verify_pkcs1v15(
     public_key_der: &Uint8Array,
     public_key_encoding: u32,
     hash_suite: u32,
@@ -43,9 +41,7 @@ pub fn rsa_verify_pkcs1v15(
         .map_err(map_crypto_error)
 }
 
-#[wasm_bindgen(js_name = rsaVerifyPss)]
-/// Verify an RSASSA-PSS signature against a DER RSA public key.
-pub fn rsa_verify_pss(
+fn verify_pss(
     public_key_der: &Uint8Array,
     public_key_encoding: u32,
     message_hash_suite: u32,
@@ -77,3 +73,5 @@ pub fn rsa_verify_pss(
     )
     .map_err(map_crypto_error)
 }
+
+include!("gen/rsa.rs");

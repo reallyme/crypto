@@ -4,26 +4,21 @@
 
 #![allow(clippy::needless_return)]
 use crate::AlgorithmError;
-use crypto_core::Algorithm;
 use zeroize::Zeroizing;
 
 /// ML-KEM-768 algorithm adapter.
 ///
 /// This adapter provides key generation and KEM operations.
 /// It does NOT implement SignatureAlgorithm.
-pub struct MlKem768Algo;
+pub(crate) struct MlKem768Algo;
 
 impl MlKem768Algo {
-    /// The algorithm selector this adapter implements.
-    pub const ALG: Algorithm = Algorithm::MlKem768;
-
     /// Generate an ML-KEM-768 keypair.
-    pub fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
+    pub(crate) fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             return crate::algorithms::KeypairResultExt::into_algorithm_keypair(
                 crypto_ml_kem_768::generate_ml_kem_768_keypair(),
-                Self::ALG,
             );
         }
 
@@ -34,14 +29,15 @@ impl MlKem768Algo {
     }
 
     /// Reconstruct an ML-KEM-768 keypair from a 64-byte FIPS 203 seed.
-    pub fn derive_keypair(secret: &[u8]) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
+    pub(crate) fn derive_keypair(
+        secret: &[u8],
+    ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             let seed = <&[u8; crypto_ml_kem_768::ML_KEM_768_SECRET_KEY_LEN]>::try_from(secret)
                 .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
             return crate::algorithms::KeypairResultExt::into_algorithm_keypair(
                 crypto_ml_kem_768::generate_ml_kem_768_keypair_from_seed(seed),
-                Self::ALG,
             );
         }
 
@@ -56,7 +52,9 @@ impl MlKem768Algo {
     ///
     /// Returns (shared_secret, ciphertext); the shared secret zeroizes on
     /// drop.
-    pub fn encapsulate(public_key: &[u8]) -> Result<(Zeroizing<Vec<u8>>, Vec<u8>), AlgorithmError> {
+    pub(crate) fn encapsulate(
+        public_key: &[u8],
+    ) -> Result<(Zeroizing<Vec<u8>>, Vec<u8>), AlgorithmError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             let (ct, ss) = crypto_ml_kem_768::ml_kem_768_encapsulate(public_key)?;
@@ -74,7 +72,7 @@ impl MlKem768Algo {
     /// Decapsulate using the secret key.
     ///
     /// Returns shared_secret; it zeroizes on drop.
-    pub fn decapsulate(
+    pub(crate) fn decapsulate(
         ciphertext: &[u8],
         secret_key: &[u8],
     ) -> Result<Zeroizing<Vec<u8>>, AlgorithmError> {

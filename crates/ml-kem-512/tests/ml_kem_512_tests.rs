@@ -11,9 +11,11 @@
 )]
 #![cfg(any(feature = "native", feature = "wasm"))]
 
+#[cfg(feature = "test-vectors")]
+use crypto_ml_kem_512::ml_kem_512_encapsulate_derand;
 use crypto_ml_kem_512::{
     generate_ml_kem_512_keypair, generate_ml_kem_512_keypair_from_seed, ml_kem_512_decapsulate,
-    ml_kem_512_encapsulate, ml_kem_512_encapsulate_derand,
+    ml_kem_512_encapsulate,
 };
 use zeroize::Zeroizing;
 
@@ -61,6 +63,7 @@ fn seeded_keypair_is_deterministic_and_round_trips() {
 }
 
 #[test]
+#[cfg(feature = "test-vectors")]
 fn derandomized_encapsulation_is_deterministic() {
     let (pk, sk) = generate_ml_kem_512_keypair_from_seed(&[7u8; 64]).unwrap();
     let randomness = [9u8; 32];
@@ -77,6 +80,7 @@ fn derandomized_encapsulation_is_deterministic() {
 }
 
 #[test]
+#[cfg(feature = "test-vectors")]
 fn derandomized_encapsulation_rejects_bad_lengths() {
     let (pk, _sk) = generate_ml_kem_512_keypair_from_seed(&[8u8; 64]).unwrap();
     assert!(ml_kem_512_encapsulate_derand(&pk, &[0u8; 31]).is_err());

@@ -414,7 +414,11 @@ fn legacy_schema_adapters_retain_independent_multiplication_reduction_and_icart_
             input: decode(&row.answers.reduction_input).into(),
         };
         let reduced = contract::reduce_to_field(&reduction).expect("protected field reduction");
-        assert_eq!(reduced.as_bytes(), decode(&row.answers.reduction_expected));
+        assert_eq!(reduced.group.as_option(), Some(&identifier()));
+        assert_eq!(
+            reduced.value.as_slice(),
+            decode(&row.answers.reduction_expected)
+        );
         for answer in &row.answers.field_encodings {
             let input = CryptoPrimeGroupFieldValue {
                 group: MessageField::some(identifier()),

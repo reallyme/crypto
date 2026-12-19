@@ -2,82 +2,23 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { fromJson, toJsonString } from "@bufbuild/protobuf";
+import { PublicJwkJsonFieldsSchema } from "./proto/generated/reallyme/crypto/v1/crypto_pb.js";
+import { MAX_JWKS_KEYS, privateJwkMemberNames, findJwkSpec, type JwkSpec, type ReallyMeJwkAlgorithm, jwkNames, makeAkpJwk, makeEcJwk, makeJwks, makeOkpJwk } from "./gen/jwk-contract.js";
 import { p256 } from "@noble/curves/nist.js";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import {
   base64urlDecode as codecBase64urlDecodeValue,
   base64urlEncode as codecBase64urlEncodeValue,
-  canonicalizeJson as codecCanonicalizeJson,
+  canonicalizeJsonText,
   ReallyMeCodecError,
 } from "@reallyme/codec";
 import { ReallyMeCryptoError } from "./errors.js";
 import { validateEd25519PublicKeyIdentity } from "./ed25519.js";
+import type { ReallyMeJwkKey, ReallyMeJwks, ReallyMeJwksKeySet } from "./gen/sdk-models.js";
+import { checkedList } from "./validateList.js";
 
-export type ReallyMeJwkAlgorithm =
-  | "Ed25519"
-  | "X25519"
-  | "P-256"
-  | "secp256k1"
-  | "ML-DSA-44"
-  | "ML-DSA-65"
-  | "ML-DSA-87"
-  | "ML-KEM-512"
-  | "ML-KEM-768"
-  | "ML-KEM-1024"
-  | "SLH-DSA-SHA2-128s"
-  | "X-Wing-768";
-
-export type ReallyMeOkpJwk = Readonly<{
-  alg: string;
-  crv: "Ed25519" | "X25519";
-  kty: "OKP";
-  use: "enc" | "sig";
-  x: string;
-}>;
-
-export type ReallyMeAkpJwk = Readonly<{
-  alg: string;
-  kty: "AKP";
-  pub: string;
-  use: "enc" | "sig";
-}>;
-
-export type ReallyMeEcJwk = Readonly<{
-  alg: string;
-  crv: "P-256" | "secp256k1";
-  kty: "EC";
-  use: "sig";
-  x: string;
-  y: string;
-}>;
-
-export type ReallyMeJwk = ReallyMeOkpJwk | ReallyMeAkpJwk | ReallyMeEcJwk;
-
-export type ReallyMeJwkKey = Readonly<{
-  algorithm: ReallyMeJwkAlgorithm;
-  publicKey: Uint8Array;
-  jwk: ReallyMeJwk;
-}>;
-
-export type ReallyMeJwks = Readonly<{
-  keys: ReadonlyArray<ReallyMeJwk>;
-}>;
-
-export type ReallyMeJwksKeySet = Readonly<{
-  keys: ReadonlyArray<ReallyMeJwkKey>;
-}>;
-
-type JwkSpec = Readonly<{
-  alg: string;
-  crv?: ReallyMeJwkAlgorithm;
-  kty: "AKP" | "EC" | "OKP";
-  publicKeyLength: number;
-  use: "enc" | "sig";
-}>;
-
-// JSON and protobuf JWKS ingress routes share this limit so neither boundary
-// can amplify a small public-key record into unbounded curve validation work.
-export const MAX_JWKS_KEYS = 1_024;
+export type ReallyMeJwk = import("./gen/jwk-contract.js").ReallyMeJwk;
 
 const withJwkBoundaryErrors = <T>(operation: () => T): T => {
   try {
@@ -90,33 +31,12 @@ const withJwkBoundaryErrors = <T>(operation: () => T): T => {
   }
 };
 
-const jwkSpec = (algorithm: ReallyMeJwkAlgorithm): JwkSpec => {
-  switch (algorithm) {
-    case "Ed25519":
-      return { alg: "EdDSA", crv: "Ed25519", kty: "OKP", publicKeyLength: 32, use: "sig" };
-    case "X25519":
-      return { alg: "ECDH-ES", crv: "X25519", kty: "OKP", publicKeyLength: 32, use: "enc" };
-    case "P-256":
-      return { alg: "ES256", crv: "P-256", kty: "EC", publicKeyLength: 33, use: "sig" };
-    case "secp256k1":
-      return { alg: "ES256K", crv: "secp256k1", kty: "EC", publicKeyLength: 33, use: "sig" };
-    case "ML-DSA-44":
-      return { alg: "ML-DSA-44", kty: "AKP", publicKeyLength: 1_312, use: "sig" };
-    case "ML-DSA-65":
-      return { alg: "ML-DSA-65", kty: "AKP", publicKeyLength: 1_952, use: "sig" };
-    case "ML-DSA-87":
-      return { alg: "ML-DSA-87", kty: "AKP", publicKeyLength: 2_592, use: "sig" };
-    case "ML-KEM-512":
-      return { alg: "ML-KEM-512", kty: "AKP", publicKeyLength: 800, use: "enc" };
-    case "ML-KEM-768":
-      return { alg: "ML-KEM-768", kty: "AKP", publicKeyLength: 1_184, use: "enc" };
-    case "ML-KEM-1024":
-      return { alg: "ML-KEM-1024", kty: "AKP", publicKeyLength: 1_568, use: "enc" };
-    case "SLH-DSA-SHA2-128s":
-      return { alg: "SLH-DSA-SHA2-128s", kty: "AKP", publicKeyLength: 32, use: "sig" };
-    case "X-Wing-768":
-      return { alg: "X-Wing-768", kty: "AKP", publicKeyLength: 1_216, use: "enc" };
+const jwkSpec = (name: string): JwkSpec => {
+  const spec = findJwkSpec(name);
+  if (spec === undefined) {
+    throw new ReallyMeCryptoError("unsupported-algorithm");
   }
+  return spec;
 };
 
 const ensureLength = (bytes: Uint8Array, expectedLength: number): void => {
@@ -153,11 +73,11 @@ const ensureExactMembers = (
   }
   for (const name of names) {
     if (typeof name !== "string" ||
-      (!allowedNames.includes(name) && name !== "kid" && !name.startsWith("x-"))) {
+      (!allowedNames.includes(name) && name !== jwkNames.kid && !name.startsWith("x-"))) {
       throw new ReallyMeCryptoError("invalid-input");
     }
   }
-  optionalString(value, "kid");
+  optionalString(value, jwkNames.kid);
 };
 
 const optionalString = (value: unknown, name: string): void => {
@@ -170,20 +90,6 @@ const optionalString = (value: unknown, name: string): void => {
     throw new ReallyMeCryptoError("invalid-input");
   }
 };
-
-const privateJwkMemberNames: ReadonlyArray<string> = [
-  "d",
-  "p",
-  "q",
-  "dp",
-  "dq",
-  "qi",
-  "oth",
-  "k",
-  "priv",
-  "privateKey",
-  "secretKey",
-];
 
 const rejectPrivateKeyMaterial = (value: unknown): void => {
   if (typeof value !== "object" || value === null) {
@@ -213,33 +119,10 @@ const optionalStringMatches = (
   }
 };
 
-const specFromCurve = (curve: string): JwkSpec => {
-  switch (curve) {
-    case "Ed25519":
-    case "X25519":
-    case "P-256":
-    case "secp256k1":
-      return jwkSpec(curve);
-    default:
-      throw new ReallyMeCryptoError("unsupported-algorithm");
-  }
-};
-
-const specFromAlgorithm = (algorithm: string): JwkSpec => {
-  switch (algorithm) {
-    case "ML-DSA-44":
-    case "ML-DSA-65":
-    case "ML-DSA-87":
-    case "ML-KEM-512":
-    case "ML-KEM-768":
-    case "ML-KEM-1024":
-    case "SLH-DSA-SHA2-128s":
-    case "X-Wing-768":
-      return jwkSpec(algorithm);
-    default:
-      throw new ReallyMeCryptoError("unsupported-algorithm");
-  }
-};
+function ecCurve(spec: JwkSpec): "P-256" | "secp256k1" {
+  if (spec.crv === "P-256" || spec.crv === "secp256k1") return spec.crv;
+  throw new ReallyMeCryptoError("unsupported-algorithm");
+}
 
 const decompressEc = (
   algorithm: "P-256" | "secp256k1",
@@ -250,7 +133,10 @@ const decompressEc = (
       algorithm === "P-256"
         ? p256.Point.fromBytes(publicKey)
         : secp256k1.Point.fromBytes(publicKey);
-    return point.toBytes(false);
+    const decoded = point.toBytes(false);
+    ensureLength(decoded, 2 * publicKey.length - 1);
+    if (decoded[0] !== 4) throw new ReallyMeCryptoError("invalid-input");
+    return decoded;
   } catch {
     throw new ReallyMeCryptoError("invalid-input");
   }
@@ -261,12 +147,13 @@ const compressEc = (
   x: Uint8Array,
   y: Uint8Array,
 ): Uint8Array => {
-  ensureLength(x, 32);
-  ensureLength(y, 32);
-  const uncompressed = new Uint8Array(65);
+  const width = jwkSpec(algorithm).publicKeyLength;
+  ensureLength(x, width - 1);
+  ensureLength(y, width - 1);
+  const uncompressed = new Uint8Array(2 * width - 1);
   uncompressed[0] = 0x04;
   uncompressed.set(x, 1);
-  uncompressed.set(y, 33);
+  uncompressed.set(y, width);
   try {
     const point =
       algorithm === "P-256"
@@ -309,10 +196,16 @@ const codecBase64urlDecodeCanonical = (encoded: string): Uint8Array => {
   return bytes;
 };
 
-const toJcs = (jwk: ReallyMeJwk): string => {
+// Both JSON and protobuf key sets enforce the bound before curve validation.
+export function projectJwkKeys<T, U>(keys: readonly T[], project: (key: T) => U): U[] {
+  return checkedList(keys, project, MAX_JWKS_KEYS);
+}
+
+export const canonicalJwkKey = (jwk: ReallyMeJwk): Readonly<{ key: ReallyMeJwkKey; jcs: string }> => {
   const key = ReallyMeJwk.fromJwk(jwk);
   try {
-    return codecCanonicalizeJson(key.jwk);
+    const fields = fromJson(PublicJwkJsonFieldsSchema, { ...key.jwk });
+    return { key, jcs: canonicalizeJsonText(toJsonString(PublicJwkJsonFieldsSchema, fields)) };
   } catch (error: unknown) {
     throw mapCodecError(error);
   }
@@ -345,58 +238,45 @@ export const ReallyMeJwk = {
       throw new ReallyMeCryptoError("invalid-input");
     }
     if (spec.kty === "EC") {
-      const ecAlgorithm = spec.crv === "P-256" ? "P-256" : "secp256k1";
+      const ecAlgorithm = ecCurve(spec);
       const uncompressed = decompressEc(ecAlgorithm, publicKey);
-      return {
-        alg: spec.alg,
-        crv: ecAlgorithm,
-        kty: "EC",
-        use: "sig",
-        x: codecBase64urlEncode(uncompressed.slice(1, 33)),
-        y: codecBase64urlEncode(uncompressed.slice(33, 65)),
-      };
+      return makeEcJwk(
+        spec.alg,
+        ecAlgorithm,
+        codecBase64urlEncode(uncompressed.subarray(1, spec.publicKeyLength)),
+        codecBase64urlEncode(uncompressed.subarray(spec.publicKeyLength)),
+      );
     }
     if (spec.kty === "AKP") {
-      return {
-        alg: spec.alg,
-        kty: "AKP",
-        pub: codecBase64urlEncode(publicKey),
-        use: spec.use,
-      };
+      return makeAkpJwk(spec.alg, spec.use, codecBase64urlEncode(publicKey));
     }
 
     const crv = spec.crv;
     if (crv !== "Ed25519" && crv !== "X25519") {
       throw new ReallyMeCryptoError("unsupported-algorithm");
     }
-    return {
-      alg: spec.alg,
-      crv,
-      kty: "OKP",
-      use: spec.use,
-      x: codecBase64urlEncode(publicKey),
-    };
+    return makeOkpJwk(spec.alg, spec.use, crv, codecBase64urlEncode(publicKey));
   },
 
   fromJwk(value: unknown): ReallyMeJwkKey {
     return withJwkBoundaryErrors(() => {
       rejectPrivateKeyMaterial(value);
-      const kty = readString(value, "kty");
-      const spec =
-        kty === "AKP"
-          ? specFromAlgorithm(readString(value, "alg"))
-          : specFromCurve(readString(value, "crv"));
+      const kty = readString(value, jwkNames.kty);
+      const spec = jwkSpec(readString(value, kty === "AKP" ? jwkNames.alg : jwkNames.crv));
+      if ((kty === "AKP") !== (spec.kty === "AKP")) {
+        throw new ReallyMeCryptoError("unsupported-algorithm");
+      }
       if (kty !== spec.kty) {
         throw new ReallyMeCryptoError("invalid-input");
       }
 
       if (spec.kty === "EC") {
-        ensureExactMembers(value, ["alg", "crv", "kty", "use", "x", "y"]);
-        optionalStringMatches(value, "alg", spec.alg);
-        optionalStringMatches(value, "use", spec.use);
-        const ecAlgorithm = spec.crv === "P-256" ? "P-256" : "secp256k1";
-        const x = codecBase64urlDecodeCanonical(readString(value, "x"));
-        const y = codecBase64urlDecodeCanonical(readString(value, "y"));
+        ensureExactMembers(value, jwkNames.ec);
+        optionalStringMatches(value, jwkNames.alg, spec.alg);
+        optionalStringMatches(value, jwkNames.usage, spec.use);
+        const ecAlgorithm = ecCurve(spec);
+        const x = codecBase64urlDecodeCanonical(readString(value, jwkNames.x));
+        const y = codecBase64urlDecodeCanonical(readString(value, jwkNames.y));
         const publicKey = compressEc(ecAlgorithm, x, y);
         ensureLength(publicKey, spec.publicKeyLength);
         const jwk = ReallyMeJwk.toJwk(ecAlgorithm, publicKey);
@@ -404,45 +284,32 @@ export const ReallyMeJwk = {
       }
 
       if (spec.kty === "OKP") {
-        ensureExactMembers(value, ["alg", "crv", "kty", "use", "x"]);
-        optionalStringMatches(value, "alg", spec.alg);
-        optionalStringMatches(value, "use", spec.use);
+        ensureExactMembers(value, jwkNames.okp);
+        optionalStringMatches(value, jwkNames.alg, spec.alg);
+        optionalStringMatches(value, jwkNames.usage, spec.use);
         const crv = spec.crv;
         if (crv !== "Ed25519" && crv !== "X25519") {
           throw new ReallyMeCryptoError("unsupported-algorithm");
         }
-        const publicKey = codecBase64urlDecodeCanonical(readString(value, "x"));
+        const publicKey = codecBase64urlDecodeCanonical(readString(value, jwkNames.x));
         ensureLength(publicKey, spec.publicKeyLength);
         const jwk = ReallyMeJwk.toJwk(crv, publicKey);
         return { algorithm: crv, publicKey, jwk };
       }
 
-      const algorithm = readString(value, "alg");
-      ensureExactMembers(value, ["alg", "kty", "pub", "use"]);
-      optionalStringMatches(value, "use", spec.use);
-      const akpSpec = specFromAlgorithm(algorithm);
-      const publicKey = codecBase64urlDecodeCanonical(readString(value, "pub"));
-      ensureLength(publicKey, akpSpec.publicKeyLength);
-      switch (algorithm) {
-        case "ML-DSA-44":
-        case "ML-DSA-65":
-        case "ML-DSA-87":
-        case "ML-KEM-512":
-        case "ML-KEM-768":
-        case "ML-KEM-1024":
-        case "SLH-DSA-SHA2-128s":
-        case "X-Wing-768": {
-          const jwk = ReallyMeJwk.toJwk(algorithm, publicKey);
-          return { algorithm, publicKey, jwk };
-        }
-        default:
-          throw new ReallyMeCryptoError("unsupported-algorithm");
-      }
+      ensureExactMembers(value, jwkNames.akp);
+      optionalStringMatches(value, jwkNames.usage, spec.use);
+      const publicKey = codecBase64urlDecodeCanonical(readString(value, jwkNames.publicKey));
+      ensureLength(publicKey, spec.publicKeyLength);
+      const jwk = ReallyMeJwk.toJwk(spec.name, publicKey);
+      return { algorithm: spec.name, publicKey, jwk };
     });
   },
 
   toJwks(keys: ReadonlyArray<ReallyMeJwk>): ReallyMeJwks {
-    return { keys: [...keys] };
+    return withJwkBoundaryErrors(() =>
+      makeJwks(projectJwkKeys(keys, (key) => ReallyMeJwk.fromJwk(key).jwk)),
+    );
   },
 
   fromJwks(value: unknown): ReallyMeJwksKeySet {
@@ -452,15 +319,12 @@ export const ReallyMeJwk = {
       if (typeof value !== "object" || value === null) {
         throw new ReallyMeCryptoError("invalid-input");
       }
-      const descriptor = Object.getOwnPropertyDescriptor(value, "keys");
-      const keys =
-        descriptor !== undefined && "value" in descriptor
-          ? descriptor.value
-          : undefined;
-      if (!Array.isArray(keys) || keys.length > MAX_JWKS_KEYS) {
-        throw new ReallyMeCryptoError("invalid-input");
-      }
-      return { keys: keys.map((key: unknown) => ReallyMeJwk.fromJwk(key)) };
+      const descriptor = Object.getOwnPropertyDescriptor(value, jwkNames.keys);
+      const keys: unknown = descriptor !== undefined && Object.hasOwn(descriptor, "value")
+        ? descriptor.value
+        : undefined;
+      if (!Array.isArray(keys)) throw new ReallyMeCryptoError("invalid-input");
+      return { keys: projectJwkKeys(keys, (key: unknown) => ReallyMeJwk.fromJwk(key)) };
     });
   },
 
@@ -469,6 +333,6 @@ export const ReallyMeJwk = {
   },
 
   toJcs(jwk: ReallyMeJwk): string {
-    return toJcs(jwk);
+    return canonicalJwkKey(jwk).jcs;
   },
 } as const;

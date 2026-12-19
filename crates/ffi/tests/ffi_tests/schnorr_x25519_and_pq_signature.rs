@@ -276,6 +276,7 @@ fn ml_dsa_44_ffi_covers_keygen_sign_verify_and_encoding() {
 
 #[test]
 fn slh_dsa_sha2_128s_ffi_covers_keygen_sign_verify_and_encoding() {
+    let suite = crypto_proto::generated::proto::reallyme::crypto::v1::SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S as i32;
     let message = b"slh-dsa-sha2-128s ffi";
     let sk_seed = [0x11u8; slh_dsa::SLH_DSA_SHA2_128S_KEYGEN_SEED_LEN];
     let sk_prf = [0x22u8; slh_dsa::SLH_DSA_SHA2_128S_KEYGEN_SEED_LEN];
@@ -283,7 +284,7 @@ fn slh_dsa_sha2_128s_ffi_covers_keygen_sign_verify_and_encoding() {
     let mut public = [0u8; slh_dsa::SLH_DSA_SHA2_128S_PUBLIC_KEY_LEN];
     let mut secret = [0u8; slh_dsa::SLH_DSA_SHA2_128S_SECRET_KEY_LEN];
     let key_status = unsafe {
-        slh_dsa::rm_crypto_slh_dsa_sha2_128s_derive_keypair(
+        slh_dsa::rm_crypto_slh_dsa_derive_keypair(suite,
             sk_seed.as_ptr(),
             sk_seed.len(),
             sk_prf.as_ptr(),
@@ -300,7 +301,7 @@ fn slh_dsa_sha2_128s_ffi_covers_keygen_sign_verify_and_encoding() {
 
     let mut signature = [0u8; slh_dsa::SLH_DSA_SHA2_128S_SIGNATURE_LEN];
     let sign_status = unsafe {
-        slh_dsa::rm_crypto_slh_dsa_sha2_128s_sign(
+        slh_dsa::rm_crypto_slh_dsa_sign(suite,
             secret.as_ptr(),
             secret.len(),
             message.as_ptr(),
@@ -311,7 +312,7 @@ fn slh_dsa_sha2_128s_ffi_covers_keygen_sign_verify_and_encoding() {
     };
     assert_eq!(sign_status, status::CRYPTO_OK);
     let verify_status = unsafe {
-        slh_dsa::rm_crypto_slh_dsa_sha2_128s_verify(
+        slh_dsa::rm_crypto_slh_dsa_verify(suite,
             public.as_ptr(),
             public.len(),
             message.as_ptr(),
@@ -323,7 +324,7 @@ fn slh_dsa_sha2_128s_ffi_covers_keygen_sign_verify_and_encoding() {
     assert_eq!(verify_status, status::CRYPTO_OK);
 
     let tampered_status = unsafe {
-        slh_dsa::rm_crypto_slh_dsa_sha2_128s_verify(
+        slh_dsa::rm_crypto_slh_dsa_verify(suite,
             public.as_ptr(),
             public.len(),
             b"tampered".as_ptr(),
@@ -336,7 +337,7 @@ fn slh_dsa_sha2_128s_ffi_covers_keygen_sign_verify_and_encoding() {
 
     let mut encoded = [0u8; slh_dsa::SLH_DSA_SHA2_128S_PUBLIC_KEY_LEN];
     let encode_status = unsafe {
-        slh_dsa::rm_crypto_slh_dsa_sha2_128s_encode_public_key(
+        slh_dsa::rm_crypto_slh_dsa_encode_public_key(suite,
             public.as_ptr(),
             public.len(),
             encoded.as_mut_ptr(),
@@ -348,7 +349,7 @@ fn slh_dsa_sha2_128s_ffi_covers_keygen_sign_verify_and_encoding() {
 
     let mut decoded = [0u8; slh_dsa::SLH_DSA_SHA2_128S_PUBLIC_KEY_LEN];
     let decode_status = unsafe {
-        slh_dsa::rm_crypto_slh_dsa_sha2_128s_decode_public_key(
+        slh_dsa::rm_crypto_slh_dsa_decode_public_key(suite,
             encoded.as_ptr(),
             encoded.len(),
             decoded.as_mut_ptr(),
@@ -359,7 +360,7 @@ fn slh_dsa_sha2_128s_ffi_covers_keygen_sign_verify_and_encoding() {
     assert_eq!(decoded, public);
 
     let invalid_key_status = unsafe {
-        slh_dsa::rm_crypto_slh_dsa_sha2_128s_sign(
+        slh_dsa::rm_crypto_slh_dsa_sign(suite,
             secret[1..].as_ptr(),
             secret[1..].len(),
             message.as_ptr(),

@@ -33,7 +33,9 @@ pub fn sign_with_provider(
     let public = provider.public_key();
     super::verify::validate_public_key(curve, public)?;
     with_digest(input, |hash, bytes| {
-        let signature = provider.sign_prehash(hash, bytes, encoding)?;
+        // Rejected output is untrusted provider data. Clear it on every failure
+        // and transfer the original allocation only after verification.
+        let mut signature = zeroize::Zeroizing::new(provider.sign_prehash(hash, bytes, encoding)?);
         verify(
             curve,
             public,
@@ -41,6 +43,6 @@ pub fn sign_with_provider(
             &signature,
             encoding,
         )?;
-        Ok(signature)
+        Ok(core::mem::take(&mut *signature))
     })
 }

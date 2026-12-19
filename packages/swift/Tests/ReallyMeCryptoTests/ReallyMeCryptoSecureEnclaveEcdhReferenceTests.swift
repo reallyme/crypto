@@ -7,6 +7,41 @@ import Security
 import XCTest
 
 extension ReallyMeCryptoTests {
+  func testSecureEnclavePolicyPairs() {
+    let signing: [(ReallyMeSecureEnclaveAccessControl, SecAccessControlCreateFlags)] = [
+      (.privateKeyUsage, [.privateKeyUsage]),
+      (.userPresence, [.privateKeyUsage, .userPresence]),
+      (.biometryAny, [.privateKeyUsage, .biometryAny]),
+      (.biometryCurrentSet, [.privateKeyUsage, .biometryCurrentSet]),
+    ]
+    for (policy, flags) in signing {
+      XCTAssertTrue(CFEqual(policy.accessibility, kSecAttrAccessibleWhenUnlockedThisDeviceOnly))
+      XCTAssertEqual(policy.accessControlFlags, flags)
+    }
+    let background = ReallyMeSecureEnclaveEcdhAccessPolicy.backgroundWhenUnlocked
+    XCTAssertTrue(CFEqual(background.accessibility, kSecAttrAccessibleWhenUnlockedThisDeviceOnly))
+    XCTAssertEqual(background.accessControlFlags, [.privateKeyUsage])
+    let protected = ReallyMeSecureEnclaveEcdhAccessPolicy.biometryCurrentSetWhenPasscodeSet
+    XCTAssertTrue(CFEqual(protected.accessibility, kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly))
+    XCTAssertEqual(protected.accessControlFlags, [.privateKeyUsage, .biometryCurrentSet])
+  }
+
+  func testInstalledKeyNamespacesAndReferenceLimits() throws {
+    let agreement = Array("me.really.crypto.secure-enclave.ecdh.v1:".utf8)
+    let signing = Array("me.really.crypto.secure-enclave.signing.v1:".utf8)
+    XCTAssertEqual(ReallyMeP256SecureEnclaveEcdh.storageTagPrefix, agreement)
+    XCTAssertEqual(ReallyMeP256SecureEnclaveEcdsa.storageTagPrefix, signing)
+    for prefix in [agreement, signing] {
+      XCTAssertThrowsError(try ReallyMeP256SecureEnclaveEcdhKeyReference(applicationTag: prefix + [1])) {
+        XCTAssertEqual($0 as? ReallyMeCryptoError, .invalidInput)
+      }
+    }
+    let tag = [UInt8](repeating: 1, count: 512)
+    _ = try ReallyMeP256SecureEnclaveEcdhKeyReference(applicationTag: tag)
+    XCTAssertEqual(ReallyMeP256SecureEnclaveEcdh.maxTagLength, 256)
+    XCTAssertEqual(ReallyMeP256SecureEnclaveEcdsa.maxTagLength, 256)
+  }
+
   func testP256SecureEnclaveReferenceRejectsInvalidApplicationTags() {
     XCTAssertThrowsError(
       try ReallyMeP256SecureEnclaveEcdhKeyReference(applicationTag: [])

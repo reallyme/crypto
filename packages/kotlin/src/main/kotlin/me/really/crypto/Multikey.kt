@@ -7,32 +7,10 @@ package me.really.crypto
 import me.really.codec.ReallyMeCodec
 import me.really.codec.ReallyMeCodecException
 
-public class ReallyMeParsedMultikey(
-    public val algorithm: ReallyMeMulticodecKeyAlgorithm,
-    public val algorithmName: String,
-    public val publicKey: ByteArray,
-    public val expectedPublicKeyLength: Int?,
-) {
-    override fun equals(other: Any?): Boolean =
-        other is ReallyMeParsedMultikey &&
-            algorithm == other.algorithm &&
-            algorithmName == other.algorithmName &&
-            publicKey.contentEquals(other.publicKey) &&
-            expectedPublicKeyLength == other.expectedPublicKeyLength
-
-    override fun hashCode(): Int {
-        var result = algorithm.hashCode()
-        result = 31 * result + algorithmName.hashCode()
-        result = 31 * result + publicKey.contentHashCode()
-        result = 31 * result + (expectedPublicKeyLength ?: 0)
-        return result
-    }
-}
-
 public object ReallyMeMultikey {
     public fun encode(algorithm: ReallyMeMulticodecKeyAlgorithm, publicKey: ByteArray): String {
         if (algorithm == ReallyMeMulticodecKeyAlgorithm.ED25519_PUBLIC_KEY) {
-            ReallyMeEd25519.validatePublicKeyIdentity(publicKey)
+            Ed25519Provider.validatePublicKeyIdentity(publicKey)
         }
         if (
             algorithm == ReallyMeMulticodecKeyAlgorithm.X25519_PUBLIC_KEY &&
@@ -56,7 +34,7 @@ public object ReallyMeMultikey {
             }
         val publicKey = parsed.publicKey()
         if (algorithm == ReallyMeMulticodecKeyAlgorithm.ED25519_PUBLIC_KEY) {
-            ReallyMeEd25519.validatePublicKeyIdentity(publicKey)
+            Ed25519Provider.validatePublicKeyIdentity(publicKey)
         }
         if (
             algorithm == ReallyMeMulticodecKeyAlgorithm.X25519_PUBLIC_KEY &&

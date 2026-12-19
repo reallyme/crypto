@@ -19,11 +19,11 @@ fn aes256gcm_vector_round_trips() -> Result<(), VectorTestError> {
         key: &key,
         nonce,
         aad: &aad,
-        ciphertext: &ciphertext,
+        ciphertext: ciphertext.as_view(),
     })
     .map_err(|_| VectorTestError::AesDecrypt)?;
 
-    assert_eq!(decrypted, plaintext);
+    assert_eq!(decrypted.as_slice(), plaintext);
 
     // A one-bit flip of the authentication tag must fail authentication.
     let mut tampered_tag = ciphertext_bytes.clone();
@@ -35,7 +35,7 @@ fn aes256gcm_vector_round_trips() -> Result<(), VectorTestError> {
         key: &key,
         nonce,
         aad: &aad,
-        ciphertext: &tampered_tag,
+        ciphertext: tampered_tag.as_view(),
     })
     .is_ok()
     {
@@ -49,7 +49,7 @@ fn aes256gcm_vector_round_trips() -> Result<(), VectorTestError> {
         key: &key,
         nonce,
         aad: &tampered_aad,
-        ciphertext: &ciphertext,
+        ciphertext: ciphertext.as_view(),
     })
     .is_ok()
     {
@@ -87,10 +87,10 @@ fn aes128gcm_vector_round_trips_and_reproduces_ciphertext() -> Result<(), Vector
         key: &key,
         nonce,
         aad: &aad,
-        ciphertext: &ciphertext,
+        ciphertext: ciphertext.as_view(),
     })
     .map_err(|_| VectorTestError::AesDecrypt)?;
-    assert_eq!(decrypted, plaintext);
+    assert_eq!(decrypted.as_slice(), plaintext);
 
     let mut tampered_tag = ciphertext_bytes.clone();
     let last = tampered_tag.len() - 1;
@@ -101,7 +101,7 @@ fn aes128gcm_vector_round_trips_and_reproduces_ciphertext() -> Result<(), Vector
         key: &key,
         nonce,
         aad: &aad,
-        ciphertext: &tampered_tag,
+        ciphertext: tampered_tag.as_view(),
     })
     .is_ok()
     {
@@ -139,10 +139,10 @@ fn aes192gcm_vector_round_trips_and_reproduces_ciphertext() -> Result<(), Vector
         key: &key,
         nonce,
         aad: &aad,
-        ciphertext: &ciphertext,
+        ciphertext: ciphertext.as_view(),
     })
     .map_err(|_| VectorTestError::AesDecrypt)?;
-    assert_eq!(decrypted, plaintext);
+    assert_eq!(decrypted.as_slice(), plaintext);
 
     let mut tampered_tag = ciphertext_bytes.clone();
     let last = tampered_tag.len() - 1;
@@ -153,7 +153,7 @@ fn aes192gcm_vector_round_trips_and_reproduces_ciphertext() -> Result<(), Vector
         key: &key,
         nonce,
         aad: &aad,
-        ciphertext: &tampered_tag,
+        ciphertext: tampered_tag.as_view(),
     })
     .is_ok()
     {

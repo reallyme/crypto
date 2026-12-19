@@ -8,26 +8,8 @@ use k256::elliptic_curve::Generate;
 use k256::SecretKey;
 use zeroize::{Zeroize, Zeroizing};
 
-/// Generate a secp256k1 keypair with typed entropy failures.
-///
-/// The public key retains its 33-byte compressed SEC1 representation, and the
-/// returned private scalar remains in its existing zeroizing owner. In 0.4 this
-/// compatibility name returns `Result`, so an unavailable entropy provider
-/// cannot reach the historical infallible provider path.
-///
-/// # Errors
-///
-/// Returns [`CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE`] when OS entropy
-/// cannot be obtained. Other existing native validation failures propagate.
-#[deprecated(note = "use try_generate_secp256k1_keypair")]
-pub fn generate_secp256k1_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    try_generate_secp256k1_keypair()
-}
-
-/// Generate a secp256k1 keypair with explicit entropy failure handling.
-///
-/// This is the preferred entry point. The compatibility name delegates here
-/// with the same typed error and successful-generation semantics.
+/// Generate a 33-byte compressed SEC1 public key and a zeroizing private scalar.
+/// Entropy failures return a typed error without releasing partial key material.
 pub fn try_generate_secp256k1_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
     let secret = SecretKey::try_generate()
         .map_err(|_| crypto_core::CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)?;

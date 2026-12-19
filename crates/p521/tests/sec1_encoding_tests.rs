@@ -8,7 +8,7 @@
 use crypto_core::CryptoError;
 use crypto_p521::{
     decompress_public_key, derive_p521_shared_secret, generate_p521_keypair_from_secret_key,
-    sign_p521_der_prehash, verify_p521_der_prehash,
+    sign_p521_sha512_message_der, verify_p521_sha512_message_der,
 };
 use zeroize::Zeroizing;
 
@@ -22,10 +22,10 @@ fn verify_and_ecdh_require_standard_sec1_encodings() -> Result<(), CryptoError> 
             .ok_or(CryptoError::PRIMITIVE_INVALID_KEY)? = scalar;
         let (compressed, _owned_secret) = generate_p521_keypair_from_secret_key(&secret)?;
         let uncompressed = decompress_public_key(&compressed)?;
-        let signature = sign_p521_der_prehash(secret.as_slice(), MESSAGE)?;
+        let signature = sign_p521_sha512_message_der(secret.as_slice(), MESSAGE)?;
         let expected = derive_p521_shared_secret(secret.as_slice(), &compressed)?;
         for public_key in [&compressed, &uncompressed] {
-            verify_p521_der_prehash(&signature, MESSAGE, public_key)?;
+            verify_p521_sha512_message_der(&signature, MESSAGE, public_key)?;
             let shared = derive_p521_shared_secret(secret.as_slice(), public_key)?;
             assert_eq!(shared.as_slice(), expected.as_slice());
         }
@@ -36,7 +36,7 @@ fn verify_and_ecdh_require_standard_sec1_encodings() -> Result<(), CryptoError> 
             let mut invalid = compressed.clone();
             invalid[0] = prefix;
             assert_eq!(
-                verify_p521_der_prehash(&signature, MESSAGE, &invalid),
+                verify_p521_sha512_message_der(&signature, MESSAGE, &invalid),
                 Err(CryptoError::PRIMITIVE_INVALID_KEY),
             );
             assert_eq!(
@@ -56,7 +56,7 @@ fn verify_and_ecdh_require_standard_sec1_encodings() -> Result<(), CryptoError> 
         hybrid[0] = 0x06;
         for invalid in [Vec::new(), truncated, oversized, invalid_point, hybrid] {
             assert_eq!(
-                verify_p521_der_prehash(&signature, MESSAGE, &invalid),
+                verify_p521_sha512_message_der(&signature, MESSAGE, &invalid),
                 Err(CryptoError::PRIMITIVE_INVALID_KEY),
             );
             assert_eq!(

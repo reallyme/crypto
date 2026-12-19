@@ -88,7 +88,7 @@ fn ed25519_sign(_secret: &[u8], message: &[u8]) -> Result<Vec<u8>, CryptoError> 
 
 #[kani::proof]
 #[kani::unwind(18)]
-#[kani::stub(<crypto_dispatch::algorithms::ed25519::Ed25519Algo as crypto_dispatch::traits::SignatureAlgorithm>::sign, ed25519_sign)]
+#[kani::stub(crypto_ed25519::sign_ed25519, ed25519_sign)]
 fn signature_gate_requires_the_enabled_id_in_the_signature_family() {
     let id = kani::any::<i32>();
     let signature_family = kani::any::<bool>();

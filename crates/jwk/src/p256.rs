@@ -22,77 +22,48 @@ use crypto_p256::compress_public_key;
 #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
 use crypto_p256::decompress_public_key;
 
-/// Convert a SEC1 P-256 public key (compressed or uncompressed) into a JWK.
-pub fn p256_public_key_to_jwk(
-    public_key_sec1: &[u8],
-    options: JwkOptions,
-) -> Result<EcJwk, JwtError> {
+fn coordinates(public_key_sec1: &[u8]) -> Result<(String, String), JwtError> {
     #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
     return {
-        let _ = (public_key_sec1, options);
+        let _ = public_key_sec1;
         Err(JwtError::PROVIDER_UNSUPPORTED_BACKEND)
     };
 
     #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
     {
-        // Normalize to uncompressed SEC1
+        use crypto_core::contract_constants::p256::{
+            P256_PUBLIC_KEY_COMPRESSED_LEN, P256_PUBLIC_KEY_UNCOMPRESSED_LEN,
+        };
+        use zeroize::Zeroizing;
+
+        // Both routes parse the point before exporting coordinates. Only a
+        // compressed input needs new storage for its uncompressed form.
+        let expanded;
         let uncompressed = match public_key_sec1.len() {
-            // compressed SEC1
-            33 => {
-                #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
-                {
+            P256_PUBLIC_KEY_COMPRESSED_LEN => {
+                expanded = Zeroizing::new(
                     decompress_public_key(public_key_sec1)
-                        .map_err(crate::error::public_key_error)?
-                }
+                        .map_err(crate::error::public_key_error)?,
+                );
+                expanded.as_slice()
             }
-
-            // already uncompressed
-            65 => {
-                #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
-                {
-                    compress_public_key(public_key_sec1).map_err(crate::error::public_key_error)?;
-                    public_key_sec1.to_vec()
-                }
+            P256_PUBLIC_KEY_UNCOMPRESSED_LEN => {
+                let _validated = Zeroizing::new(
+                    compress_public_key(public_key_sec1).map_err(crate::error::public_key_error)?,
+                );
+                public_key_sec1
             }
-
             _ => return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY),
         };
-
-        // SEC1 uncompressed format: 0x04 || X || Y
-        if uncompressed.len() != 65 || uncompressed[0] != 0x04 {
+        let [0x04, coordinates @ ..] = uncompressed else {
+            return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+        };
+        if uncompressed.len() != P256_PUBLIC_KEY_UNCOMPRESSED_LEN {
             return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
         }
-
-        let x = &uncompressed[1..33];
-        let y = &uncompressed[33..65];
-
-        let mut jwk = EcJwk {
-            kty: "EC".to_string(),
-            crv: "P-256".to_string(),
-            x: bytes_to_base64url(x),
-            y: bytes_to_base64url(y),
-            alg: None,
-            use_: None,
-            kid: options.kid,
-        };
-
-        if options.alg {
-            jwk.alg = Some("ES256".into());
-        }
-        if options.use_sig {
-            jwk.use_ = Some("sig".into());
-        }
-
-        Ok(jwk)
+        let (x, y) = coordinates.split_at(coordinates.len() / 2);
+        Ok((bytes_to_base64url(x), bytes_to_base64url(y)))
     }
 }
 
-/// Convert P-256 public key → JCS-canonicalized JWK string (RFC 8785).
-pub fn p256_public_key_to_jwk_jcs(
-    public_key_sec1: &[u8],
-    options: JwkOptions,
-) -> Result<String, JwtError> {
-    let jwk = p256_public_key_to_jwk(public_key_sec1, options)?;
-
-    canonicalize_jwk(&jwk)
-}
+include!("gen/p256_encoders.rs");

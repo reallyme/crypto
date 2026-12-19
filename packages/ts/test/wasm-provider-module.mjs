@@ -52,14 +52,10 @@ import {
   processOperationResponseJson,
   rsaVerifyPkcs1v15,
   rsaVerifyPss,
-  slhDsaSha2128sDeriveKeypair,
   slhDsaGenerateKeypair,
   slhDsaDeriveKeypair,
   slhDsaSign,
   slhDsaVerify,
-  slhDsaSha2128sGenerateKeypair,
-  slhDsaSha2128sSign,
-  slhDsaSha2128sVerify,
   xchacha20Poly1305Open,
   xchacha20Poly1305Seal,
   xWing768Decapsulate,
@@ -69,7 +65,7 @@ import {
 } from "../dist/wasm/reallyme_crypto_wasm.js";
 
 export { mlDsa44DeriveKeypair, mlKem512DeriveKeypair, processOperationResponse };
-export { slhDsaDeriveKeypair, slhDsaSha2128sDeriveKeypair };
+export { slhDsaDeriveKeypair };
 
 export const initializeWasm = (wasmBytes) => {
   initSync({ module: wasmBytes });
@@ -126,14 +122,10 @@ export const wasmProviderModule = Object.freeze({
   processOperationResponseJson,
   rsaVerifyPkcs1v15,
   rsaVerifyPss,
-  slhDsaSha2128sDeriveKeypair,
   slhDsaGenerateKeypair,
   slhDsaDeriveKeypair,
   slhDsaSign,
   slhDsaVerify,
-  slhDsaSha2128sGenerateKeypair,
-  slhDsaSha2128sSign,
-  slhDsaSha2128sVerify,
   xchacha20Poly1305Open,
   xchacha20Poly1305Seal,
   xWing768Decapsulate,

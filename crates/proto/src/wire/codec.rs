@@ -3,15 +3,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use buffa::{DecodeOptions, Message};
-use serde::de::DeserializeOwned;
 use zeroize::{ZeroizeOnDrop, Zeroizing};
-
-use crate::generated::proto::reallyme::crypto::v1::CryptoErrorReason;
 
 use super::error::CryptoWireError;
 use super::limits::{
-    CRYPTO_PROTO_RECURSION_LIMIT, CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT, MAX_CRYPTO_PROTO_JSON_BYTES,
-    MAX_CRYPTO_PROTO_MESSAGE_BYTES,
+    CRYPTO_PROTO_RECURSION_LIMIT, CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT, MAX_CRYPTO_PROTO_MESSAGE_BYTES,
 };
 
 /// Encodes a generated message directly into bounded clearing storage.
@@ -37,15 +33,13 @@ pub(crate) fn encode_protobuf_with_limit<M: Message>(
     Ok(encoded)
 }
 
-fn encoded_length<M: Message>(message: &M) -> Result<usize, CryptoWireError> {
+pub(crate) fn encoded_length<M: Message>(message: &M) -> Result<usize, CryptoWireError> {
     let length = message.try_encoded_len().map_err(|_| resource_limit())?;
     usize::try_from(length).map_err(|_| resource_limit())
 }
 
 fn resource_limit() -> CryptoWireError {
-    CryptoWireError::primitive_internal(
-        CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
-    )
+    CryptoWireError::from_native(crate::error_types::CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)
 }
 
 /// Admits an untrusted protobuf message under the crypto wire budgets.
@@ -101,28 +95,4 @@ fn check_size(bytes: &[u8], max_bytes: usize) -> Result<(), CryptoWireError> {
         return Err(resource_limit());
     }
     Ok(())
-}
-
-/// Decodes a generated protobuf message from proto3-compatible JSON bytes.
-///
-/// This helper is crate-private because executable operation JSON must first
-/// pass the operation-specific secret policy in `operation_request_wire`.
-pub(crate) fn decode_json<M: DeserializeOwned + Message>(
-    bytes: &[u8],
-) -> Result<M, CryptoWireError> {
-    if bytes.len() > MAX_CRYPTO_PROTO_JSON_BYTES {
-        return Err(CryptoWireError::primitive_internal(
-            CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
-        ));
-    }
-
-    let message: M = serde_json::from_slice(bytes).map_err(|_| {
-        CryptoWireError::primitive_internal(
-            CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_JSON,
-        )
-    })?;
-    if encoded_length(&message)? > MAX_CRYPTO_PROTO_MESSAGE_BYTES {
-        return Err(resource_limit());
-    }
-    Ok(message)
 }

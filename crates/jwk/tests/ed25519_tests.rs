@@ -18,7 +18,8 @@ fn x25519_jwk_basic() {
         JwkOptions {
             alg: true,
             use_sig: false, // key agreement, not signature
-            ..Default::default()
+            use_enc: false,
+            kid: None,
         },
     )
     .unwrap();

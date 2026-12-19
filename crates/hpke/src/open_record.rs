@@ -9,14 +9,14 @@ use hpke::{
 };
 use zeroize::Zeroizing;
 
-use crate::{HpkeError, HPKE_AEAD_TAG_LEN};
+use crate::HpkeError;
 
 pub(crate) fn open_record<A: Aead, D: Kdf, K: Kem>(
     context: &mut AeadCtxR<A, D, K>,
     aad: &[u8],
     record: &[u8],
 ) -> Result<Zeroizing<Vec<u8>>, HpkeError> {
-    crypto_core::authenticate_record::<HPKE_AEAD_TAG_LEN>(record, |output, tag| {
+    crypto_core::open_record::hpke(record, |output, tag| {
         let tag =
             AeadTag::<A>::from_bytes(tag).map_err(|_| HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
         context

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::publish_plaintext;
-use crypto_core::{authenticate_record, CryptoError};
+use crypto_core::CryptoError;
 
 const TAG_LEN: usize = crypto_core::contract_constants::aes256_gcm::AES_256_GCM_TAG_LENGTH;
 const TEXT_LEN: usize = 4;
@@ -17,7 +17,7 @@ fn failed_open_cannot_invoke_the_javascript_plaintext_copy() {
     let writes: [bool; TEXT_LEN] = kani::any();
     let accepts: bool = kani::any();
     let mut invoked = false;
-    let opened = authenticate_record::<TAG_LEN>(&record, |staging, _| {
+    let opened = crypto_core::open_record::aes_gcm(&record, |staging, _| {
         invoked = true;
         for (index, writes_byte) in writes.into_iter().enumerate() {
             if writes_byte {

@@ -47,7 +47,7 @@ fn encrypt_then_decrypt_roundtrip() {
         key: &key,
         nonce,
         aad: b"associated-data",
-        ciphertext: &encrypted,
+        ciphertext: encrypted.as_view(),
     });
     assert!(decrypted.is_ok());
 
@@ -56,17 +56,8 @@ fn encrypt_then_decrypt_roundtrip() {
         Err(_) => return,
     };
 
-    assert_eq!(decrypted, b"top secret payload");
-    let owned = crypto_aes256_gcm_siv::decrypt_zeroizing(&DecryptRequest {
-        key: &key,
-        nonce,
-        aad: b"associated-data",
-        ciphertext: &encrypted,
-    });
-    assert!(owned.is_ok());
-    if let Ok(plaintext) = owned {
-        assert_eq!(plaintext.as_slice(), b"top secret payload");
-    }
+    assert_eq!(decrypted.as_slice(), b"top secret payload");
+    let _: &zeroize::Zeroizing<Vec<u8>> = &decrypted;
 }
 
 #[test]
@@ -99,7 +90,7 @@ fn empty_plaintext_is_supported() {
         key: &key,
         nonce,
         aad: b"",
-        ciphertext: &encrypted,
+        ciphertext: encrypted.as_view(),
     });
     assert!(decrypted.is_ok());
 
@@ -172,7 +163,7 @@ fn decryption_fails_with_wrong_key() {
         key: &wrong_key,
         nonce,
         aad: b"aad",
-        ciphertext: &encrypted,
+        ciphertext: encrypted.as_view(),
     });
     assert!(matches!(
         result,
@@ -217,7 +208,7 @@ fn decryption_fails_with_tampered_ciphertext() {
         key: &key,
         nonce,
         aad: b"aad",
-        ciphertext: &tampered,
+        ciphertext: tampered.as_view(),
     });
     assert!(matches!(
         result,
@@ -253,7 +244,7 @@ fn decryption_fails_when_aad_does_not_match() {
         key: &key,
         nonce,
         aad: b"aad-two",
-        ciphertext: &encrypted,
+        ciphertext: encrypted.as_view(),
     });
     assert!(matches!(
         result,

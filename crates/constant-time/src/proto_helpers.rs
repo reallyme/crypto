@@ -11,43 +11,15 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-/// Owns comparison inputs without diagnostic or serialization exposure.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct ConstantTimeInputs {
-    left: Zeroizing<Vec<u8>>,
-    right: Zeroizing<Vec<u8>>,
-}
-impl ConstantTimeInputs {
-    /// Unequal lengths remain public metadata and compare false.
-    pub fn equal(&self) -> bool {
-        crate::ct_eq(&self.left, &self.right)
-    }
-    /// Returns the native fixed-array comparison after validating both widths.
-    pub fn equal_fixed<const N: usize>(&self) -> Result<bool, CryptoError> {
-        let left = <&[u8; N]>::try_from(self.left.as_slice())
-            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
-        let right = <&[u8; N]>::try_from(self.right.as_slice())
-            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
-        Ok(crate::ct_eq_fixed(left, right))
-    }
-    /// Preserves invalid-length versus equal-width verification failure.
-    pub fn require_equal(&self) -> Result<CryptoConstantTimeRequireEqualResult, CryptoError> {
-        crate::require_ct_eq(&self.left, &self.right)?;
-        Ok(CryptoConstantTimeRequireEqualResult::default())
-    }
-    /// Reports comparison only; it is not a caller-supplied verification override.
-    pub fn compare_result(&self) -> CryptoConstantTimeCompareResult {
-        CryptoConstantTimeCompareResult {
-            equal: self.equal(),
-        }
-    }
-}
+include!("gen/inputs.rs");
+
 impl TryFrom<&CryptoConstantTimeCompareRequest> for ConstantTimeInputs {
     type Error = CryptoError;
     fn try_from(value: &CryptoConstantTimeCompareRequest) -> Result<Self, Self::Error> {
         Ok(Self {
             left: copy_bytes(&value.left)?,
             right: copy_bytes(&value.right)?,
+            live: true,
         })
     }
 }

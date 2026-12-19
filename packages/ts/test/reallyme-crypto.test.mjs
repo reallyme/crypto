@@ -59,14 +59,10 @@ import {
   processOperationResponseJson as wasmProcessOperationResponseJson,
   rsaVerifyPkcs1v15,
   rsaVerifyPss,
-  slhDsaSha2128sDeriveKeypair,
   slhDsaGenerateKeypair,
   slhDsaDeriveKeypair,
   slhDsaSign,
   slhDsaVerify,
-  slhDsaSha2128sGenerateKeypair,
-  slhDsaSha2128sSign,
-  slhDsaSha2128sVerify,
   xchacha20Poly1305Open,
   xchacha20Poly1305Seal,
   xWing768Decapsulate,
@@ -75,13 +71,11 @@ import {
   xWing768GenerateKeypair,
 } from "../dist/wasm/reallyme_crypto_wasm.js";
 import {
-  canonicalizeJson as codecCanonicalizeJson,
   canonicalizeJsonText as codecCanonicalizeJsonText,
   ReallyMeCodecError,
 } from "@reallyme/codec";
 import { installCodecWasmProvider } from "../scripts/codec-wasm-provider.mjs";
 import { readIndependentProviderBytes, readIndependentProviderBytesInRange } from "../dist/validateBytes.js";
-import { deriveSlhDsaSha2128sKeypairForTest } from "../dist/slhDsa.js";
 
 import {
   compiledProviders,
@@ -127,7 +121,7 @@ import {
   ReallyMeSlhDsa,
   ReallyMeX25519,
   ReallyMeXWing,
-  ARGON2ID_V1,
+  Argon2idKdfVersion,
   HPKE_P256_PUBLIC_KEY_LENGTH,
   HPKE_X25519_PUBLIC_KEY_LENGTH,
   ML_DSA_44_PUBLIC_KEY_LENGTH,
@@ -174,6 +168,7 @@ import {
   CryptoPrimitiveErrorSchema,
   CryptoProviderErrorSchema,
   CryptoProviderSupportStatus,
+  CryptoVerificationResultSchema,
   CryptoVerificationStatus,
   HashAlgorithm,
   KdfAlgorithm,
@@ -305,14 +300,10 @@ const wasmProviderModule = {
   mlKem768GenerateKeypair,
   rsaVerifyPkcs1v15,
   rsaVerifyPss,
-  slhDsaSha2128sDeriveKeypair,
   slhDsaGenerateKeypair,
   slhDsaDeriveKeypair,
   slhDsaSign,
   slhDsaVerify,
-  slhDsaSha2128sGenerateKeypair,
-  slhDsaSha2128sSign,
-  slhDsaSha2128sVerify,
   xchacha20Poly1305Open,
   xchacha20Poly1305Seal,
   xWing768Decapsulate,
@@ -331,7 +322,7 @@ test("explicit facades reject untrusted WASM verification providers", () => {
   const forgedModule = {
     ...wasmProviderModule,
     mlDsa44Verify: () => undefined,
-    slhDsaSha2128sVerify: () => undefined,
+    slhDsaVerify: () => undefined,
     rsaVerifyPss: () => undefined,
   };
   assertReallyMeError(() => createReallyMeWasmProvider(forgedModule), "provider-failure");
@@ -425,7 +416,7 @@ test("explicit crypto provider instances fail closed without WASM provider", () 
     "unsupported-algorithm",
   );
   assertReallyMeError(
-    () => crypto.deriveArgon2id(ARGON2ID_V1, new TextEncoder().encode("password"), salt),
+    () => crypto.deriveArgon2id(Argon2idKdfVersion.V1, new TextEncoder().encode("password"), salt),
     "provider-failure",
   );
   assertReallyMeError(
@@ -489,7 +480,7 @@ test("low-level WASM provider creation and throws map to typed failures", () => 
   assertReallyMeError(
     () =>
       throwingProvider.argon2idDeriveKey(
-        ARGON2ID_V1,
+        Argon2idKdfVersion.V1,
         new TextEncoder().encode("password"),
         new TextEncoder().encode("somesaltvalue1234"),
       ),
@@ -712,6 +703,16 @@ test("malformed crypto error envelopes become primitive invalid-input failures",
   }
 });
 
+test("proto facade rejects contradictory authentication failures", () => {
+  const reason = CryptoErrorReason.PRIMITIVE_AUTHENTICATION_FAILED;
+  for (const error of [
+    { branch: "provider", reason },
+    { branch: "primitive", reason, reasonCode: CryptoErrorReason.PRIMITIVE_INVALID_KEY },
+  ]) {
+    assert.equal(cryptoWireErrorToFacadeError(error).code, "provider-failure");
+  }
+});
+
 test("proto facade projection does not collapse invalid input to authentication", () => {
   for (const reason of [
     CryptoErrorReason.PRIMITIVE_INVALID_PARAMETER,
@@ -899,36 +900,50 @@ test("proto adapters round-trip verification and provider capability envelopes",
   assert.equal(CryptoProviderSupportStatus.SUPPORTED, 1);
 });
 
-test("proto verification decoder rejects absent and contradictory outcomes", () => {
+test("proto verification encoder and decoder reject absent and contradictory outcomes", () => {
   const algorithm = signatureKeyPairToProto("Ed25519", {
     publicKey: new Uint8Array([1]),
     secretKey: new Uint8Array([2]),
   }).algorithm;
   assert.ok(algorithm);
 
+  for (const invalid of ["false", 0, 1, {}, [], null, undefined]) {
+    assertReallyMeError(() => verificationResultToProto(algorithm, invalid), "invalid-input");
+  }
+  assert.equal(verificationResultToProto(algorithm, false).status, CryptoVerificationStatus.INVALID);
   const cases = [new Uint8Array()];
+  const addInvalid = (value) => {
+    assertReallyMeError(() => verificationResultToProtoBytes(value), "invalid-input");
+    // Feed the decoder independent wire inputs even when the SDK refuses to encode them.
+    cases.push(toBinary(CryptoVerificationResultSchema, value));
+  };
+  for (const code of [0, 999999]) {
+    const unknown = verificationResultToProto(algorithm, true);
+    unknown.algorithm = { ...algorithm, algorithm: { case: "signature", value: code } };
+    addInvalid(unknown);
+  }
   const absentAlgorithm = verificationResultToProto(algorithm, true);
   absentAlgorithm.algorithm = undefined;
-  cases.push(verificationResultToProtoBytes(absentAlgorithm));
+  addInvalid(absentAlgorithm);
 
   const unspecified = verificationResultToProto(algorithm, true);
   unspecified.status = CryptoVerificationStatus.UNSPECIFIED;
-  cases.push(verificationResultToProtoBytes(unspecified));
+  addInvalid(unspecified);
 
   const contradictory = verificationErrorToProto(
     algorithm, new ReallyMeCryptoError("invalid-signature"),
   );
   contradictory.status = CryptoVerificationStatus.VALID;
-  cases.push(verificationResultToProtoBytes(contradictory));
+  addInvalid(contradictory);
 
   const missingError = verificationResultToProto(algorithm, true);
   missingError.status = CryptoVerificationStatus.ERROR;
-  cases.push(verificationResultToProtoBytes(missingError));
+  addInvalid(missingError);
 
   const emptyError = verificationResultToProto(algorithm, true);
   emptyError.status = CryptoVerificationStatus.ERROR;
   emptyError.error = create(CryptoErrorSchema);
-  cases.push(verificationResultToProtoBytes(emptyError));
+  addInvalid(emptyError);
 
   for (const wire of cases) {
     assertReallyMeError(() => verificationResultFromProtoBytes(wire), "invalid-input");
@@ -1290,7 +1305,7 @@ test("explicit crypto provider facade exercises representative WASM-backed famil
   const slhSignature = base64UrlBytes(vectorString(slhDsaVector, "signature"));
 
   assert.deepEqual(
-    crypto.deriveArgon2id(ARGON2ID_V1, argon2idSecret, argon2idSalt),
+    crypto.deriveArgon2id(Argon2idKdfVersion.V1, argon2idSecret, argon2idSalt),
     argon2idDerivedKey,
   );
   assert.deepEqual(
@@ -1474,8 +1489,9 @@ test("JWK vectors canonicalize through the published Codec package", () => {
     const publicKey = base64UrlBytes(vectorString(vector, "public_key"));
     const jwk = ReallyMeJwk.toJwk(alg, publicKey);
 
-    assert.equal(ReallyMeJwk.toJcs(jwk), codecCanonicalizeJson(jwk));
-    assert.equal(codecCanonicalizeJson(jwk), vectorString(vector, "jwk_jcs"));
+    const expectedJcs = vectorString(vector, "jwk_jcs");
+    assert.equal(ReallyMeJwk.toJcs(jwk), expectedJcs);
+    assert.equal(codecCanonicalizeJsonText(expectedJcs), expectedJcs);
   }
 });
 
@@ -1602,7 +1618,21 @@ test("JWK protobuf bytes round-trip through the TypeScript facade", () => {
     jwk: ReallyMeJwk.toJwk(alg, publicKey),
   };
 
-  const decoded = jsonWebKeyFromProtoBytes(jsonWebKeyToProtoBytes(key));
+  const different = ReallyMeEd25519.derivePublicKey(new Uint8Array(32).fill(7));
+  assertReallyMeError(() => jsonWebKeyToProto({ ...key, publicKey: different }), "invalid-input");
+  const snapshot = jsonWebKeyToProto(key);
+  assert.notEqual(snapshot.publicKey.buffer, publicKey.buffer);
+  assertReallyMeError(
+    () => jsonWebKeyFromProto({ ...snapshot, canonicalJcs: [] }),
+    "invalid-input",
+  );
+
+  const messageKey = jsonWebKeyFromProto(snapshot);
+  snapshot.publicKey.fill(0);
+  assert.deepEqual(messageKey.publicKey, publicKey);
+  const wire = jsonWebKeyToProtoBytes(key);
+  const decoded = jsonWebKeyFromProtoBytes(wire);
+  wire.fill(0);
   assert.equal(decoded.algorithm, key.algorithm);
   assert.deepEqual(decoded.publicKey, key.publicKey);
   assert.equal(ReallyMeJwk.toJcs(decoded.jwk), ReallyMeJwk.toJcs(key.jwk));
@@ -1610,6 +1640,32 @@ test("JWK protobuf bytes round-trip through the TypeScript facade", () => {
   const decodedSet = jsonWebKeySetFromProtoBytes(jsonWebKeySetToProtoBytes({ keys: [key] }));
   assert.equal(decodedSet.keys.length, 1);
   assert.deepEqual(decodedSet.keys[0].publicKey, key.publicKey);
+});
+
+test("JWKS rejects holes and cannot delegate validation to hostile arrays", () => {
+  const malformed = [undefined];
+  malformed.map = () => [];
+  let reads = 0;
+  const accessor = Object.defineProperty([], 0, { get() { reads += 1; } });
+  for (const keys of [new Array(1), malformed, accessor]) {
+    assertReallyMeError(() => ReallyMeJwk.fromJwks({ keys }), "invalid-input");
+    assertReallyMeError(() => ReallyMeJwk.toJwks(keys), "invalid-input");
+    assertReallyMeError(() => jsonWebKeySetFromProto({ keys }), "invalid-input");
+    assertReallyMeError(() => jsonWebKeySetToProtoBytes({ keys }), "invalid-input");
+  }
+  assert.equal(reads, 0);
+});
+
+test("JWKS protobuf byte budget includes canonical keys", () => {
+  const algorithm = "ML-DSA-87";
+  const publicKey = new Uint8Array(2592);
+  const key = { algorithm, publicKey, jwk: ReallyMeJwk.toJwk(algorithm, publicKey) };
+  const single = jsonWebKeySetToProtoBytes({ keys: [key] });
+  const count = Math.floor(1_048_576 / single.length);
+  const keys = Array.from({ length: count }, () => key);
+  const encoded = jsonWebKeySetToProtoBytes({ keys });
+  assert.equal(jsonWebKeySetFromProtoBytes(encoded).keys.length, count);
+  assertReallyMeError(() => jsonWebKeySetToProtoBytes({ keys: [...keys, key] }), "invalid-input");
 });
 
 test("JSON and protobuf JWKS boundaries enforce the same key-count limit", () => {
@@ -1626,6 +1682,9 @@ test("JSON and protobuf JWKS boundaries enforce the same key-count limit", () =>
     jwk: ReallyMeJwk.toJwk(algorithm, publicKey),
   };
   const protoKey = jsonWebKeyToProto(key);
+  const single = [key.jwk];
+  single[Symbol.iterator] = () => { assert.fail("caller iterator invoked"); };
+  assert.deepEqual(ReallyMeJwk.toJwks(single).keys, [key.jwk]);
   const acceptedJsonKeys = Array.from({ length: maximumJwksKeys }, () => key.jwk);
   const acceptedProtoKeys = Array.from({ length: maximumJwksKeys }, () => protoKey);
 
@@ -2099,6 +2158,15 @@ test("generic facade JWA Concat KDF rejects invalid inputs and unsupported KDF",
   );
 });
 
+test("argon2id rejects unspecified and unassigned versions before provider access", () => {
+  for (const version of [Argon2idKdfVersion.UNSPECIFIED, 99, -1, 1.5, "1"]) {
+    assertReallyMeError(
+      () => ReallyMeArgon2id.deriveKey(version, new Uint8Array(1), new Uint8Array(16)),
+      "invalid-input",
+    );
+  }
+});
+
 test("argon2id known answer derives through WASM", () => {
   const secret = new TextEncoder().encode("password");
   const salt = new TextEncoder().encode("somesaltvalue1234");
@@ -2106,8 +2174,8 @@ test("argon2id known answer derives through WASM", () => {
     "53334265f014b5a46f2b3fce4de2c965669b6cd3a4879366385dfc301c234757",
   );
 
-  assert.deepEqual(ReallyMeArgon2id.deriveKey(1, secret, salt), expected);
-  assert.deepEqual(ReallyMeCrypto.deriveArgon2id(ARGON2ID_V1, secret, salt), expected);
+  assert.deepEqual(ReallyMeArgon2id.deriveKey(Argon2idKdfVersion.V1, secret, salt), expected);
+  assert.deepEqual(ReallyMeCrypto.deriveArgon2id(Argon2idKdfVersion.V1, secret, salt), expected);
 });
 
 test("pbkdf2 rejects a work factor below the public minimum", () => {
@@ -2129,8 +2197,8 @@ test("argon2id shared vector derives through WASM", () => {
   const salt = base64UrlBytes(vectorString(argon2idVector, "salt"));
   const expected = base64UrlBytes(vectorString(argon2idVector, "derived_key"));
 
-  assert.deepEqual(ReallyMeArgon2id.deriveKey(1, secret, salt), expected);
-  assert.deepEqual(ReallyMeCrypto.deriveArgon2id(ARGON2ID_V1, secret, salt), expected);
+  assert.deepEqual(ReallyMeArgon2id.deriveKey(Argon2idKdfVersion.V1, secret, salt), expected);
+  assert.deepEqual(ReallyMeCrypto.deriveArgon2id(Argon2idKdfVersion.V1, secret, salt), expected);
 });
 
 test("aes-256-gcm-siv shared vector seals and opens through WASM", () => {
@@ -2433,6 +2501,15 @@ test("aes-kw rejects malformed and tampered inputs through typed errors", () => 
     (error) =>
       error instanceof ReallyMeCryptoError && error.code === "authentication-failed",
   );
+});
+
+test("aes-kw rejects unknown suites and missing injected providers before key use", () => {
+  const kek = new Uint8Array(32).fill(0x31);
+  const key = new Uint8Array(16).fill(0x42);
+  assertReallyMeError(() => ReallyMeCrypto.wrapKey("AES-512-KW", kek, key), "unsupported-algorithm");
+  assertReallyMeError(() => ReallyMeAesKw.wrapKey("AES-512-KW", kek, key), "invalid-input");
+  assertReallyMeError(() => ReallyMeAesKw.wrapKeyWithProvider("AES-256-KW", undefined, kek, key), "provider-failure");
+  assert.deepEqual(key, new Uint8Array(16).fill(0x42));
 });
 
 test("aes-kw output reader wipes malformed wrapped and plaintext keys", () => {
@@ -3058,7 +3135,7 @@ test("slh-dsa vector derives, signs, and verifies through WASM", () => {
   assert.equal(vectorNumber(slhDsaVector, "secret_key_length"), secretKey.length);
   assert.equal(vectorNumber(slhDsaVector, "signature_length"), signature.length);
 
-  const derived = deriveSlhDsaSha2128sKeypairForTest(skSeed, skPrf, pkSeed);
+  const derived = ReallyMeSlhDsa.deriveKeyPair("SLH-DSA-SHA2-128s", skSeed, skPrf, pkSeed);
   assert.deepEqual(derived.publicKey, publicKey);
   assert.deepEqual(derived.secretKey, secretKey);
   assert.equal(publicKey.length, SLH_DSA_SHA2_128S_PUBLIC_KEY_LENGTH);
@@ -3132,7 +3209,8 @@ test("slh-dsa rejects tampered and malformed inputs through typed errors", () =>
   );
   assert.throws(
     () =>
-      deriveSlhDsaSha2128sKeypairForTest(
+      ReallyMeSlhDsa.deriveKeyPair(
+        "SLH-DSA-SHA2-128s",
         new Uint8Array(15),
         new Uint8Array(16),
         new Uint8Array(16),

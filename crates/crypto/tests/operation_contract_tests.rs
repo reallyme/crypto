@@ -52,7 +52,9 @@ fn operation_contract_json_returns_typed_provider_error_for_secret_operation() {
         Some(CryptoOperationOutcome::Error(_))
     ));
     let error = match response.outcome.as_ref() {
-        Some(CryptoOperationOutcome::Error(error)) => CryptoWireError::from_proto(error),
+        Some(CryptoOperationOutcome::Error(error)) => {
+            CryptoWireError::try_from(error.as_ref()).expect("validated error envelope")
+        }
         _ => return,
     };
 
@@ -92,7 +94,9 @@ fn proto_json_open_selectors_serialize_only_the_pre_dispatch_policy_error() {
         let output = reallyme_crypto::operation_contract::process_operation_response_json(request);
         let response = decode_operation_response(&output).expect("response decodes");
         let error = match response.outcome.as_ref() {
-            Some(CryptoOperationOutcome::Error(error)) => Some(CryptoWireError::from_proto(error)),
+            Some(CryptoOperationOutcome::Error(error)) => {
+                Some(CryptoWireError::try_from(error.as_ref()).expect("validated error envelope"))
+            }
             _ => None,
         };
         assert_eq!(

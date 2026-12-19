@@ -3,6 +3,25 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Bounded public RSA operation for independently specified signature encodings.
+//!
+//! Exact-width public representatives s^e mod n and n-(s^e mod n).
+//!
+//! Ownership is protected because a recovered message can contain identity or
+//! session evidence. Neither result establishes signature validity or trust.
+//!
+//! ```compile_fail
+//! use crypto_rsa::RsaPublicRepresentatives;
+//! fn duplicate(value: RsaPublicRepresentatives) { let _ = value.clone(); }
+//! ```
+//! ```compile_fail
+//! use crypto_rsa::RsaPublicRepresentatives;
+//! fn disclose(value: RsaPublicRepresentatives) { let _ = format!("{value:?}"); }
+//! ```
+//! ```compile_fail
+//! use crypto_rsa::RsaPublicRepresentatives;
+//! fn serialize(value: RsaPublicRepresentatives) { let _ = serde_json::to_vec(&value); }
+//! ```
+
 use crate::{key::parse_public_key, RsaPublicKeyDerEncoding};
 use crypto_bigint::{
     modular::{BoxedMontyForm, BoxedMontyParams},
@@ -12,41 +31,7 @@ use crypto_core::CryptoError;
 use secrecy::{ExposeSecret, ExposeSecretMut, SecretSlice};
 use zeroize::Zeroizing;
 
-/// Canonical schema-defined error returned by the public RSA operation.
-pub use crypto_core::CryptoError as RsaRepresentativeError;
-
-/// Exact-width public representatives s^e mod n and n-(s^e mod n).
-///
-/// Ownership is protected because a recovered message can contain identity or
-/// session evidence. Neither result establishes signature validity or trust.
-///
-/// ```compile_fail
-/// use crypto_rsa::RsaPublicRepresentatives;
-/// fn duplicate(value: RsaPublicRepresentatives) { let _ = value.clone(); }
-/// ```
-/// ```compile_fail
-/// use crypto_rsa::RsaPublicRepresentatives;
-/// fn disclose(value: RsaPublicRepresentatives) { let _ = format!("{value:?}"); }
-/// ```
-/// ```compile_fail
-/// use crypto_rsa::RsaPublicRepresentatives;
-/// fn serialize(value: RsaPublicRepresentatives) { let _ = serde_json::to_vec(&value); }
-/// ```
-pub struct RsaPublicRepresentatives {
-    ordinary: SecretSlice<u8>,
-    complement: SecretSlice<u8>,
-}
-impl RsaPublicRepresentatives {
-    /// RFC 8017 RSAVP1 output in the exact key width.
-    pub fn ordinary(&self) -> &[u8] {
-        self.ordinary.expose_secret()
-    }
-    /// The modulus complement, for protocols that explicitly specify its use.
-    pub fn complement(&self) -> &[u8] {
-        self.complement.expose_secret()
-    }
-}
-impl zeroize::ZeroizeOnDrop for RsaPublicRepresentatives {}
+include!("gen/representatives_binding.rs");
 
 /// RFC 8017 5.2.2 public RSA operation without signature-format interpretation.
 ///
@@ -56,7 +41,7 @@ pub fn rsa_public_representatives(
     public_key_der: &[u8],
     encoding: RsaPublicKeyDerEncoding,
     signature: &[u8],
-) -> Result<RsaPublicRepresentatives, CryptoError> {
+) -> RsaPublicRepresentativesResult {
     let key = parse_public_key(public_key_der, encoding).map_err(public_key_error)?;
     if signature.len() != key.size() {
         return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);

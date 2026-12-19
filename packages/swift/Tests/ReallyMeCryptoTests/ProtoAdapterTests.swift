@@ -8,6 +8,22 @@ import ReallyMeCryptoProtoAdapters
 import XCTest
 
 extension ReallyMeCryptoTests {
+  func testProtoKeyPairBudgetIncludesWireFraming() throws {
+    let maximum = 1_048_576
+    func encode(_ count: Int) throws -> [UInt8] {
+      let key = ReallyMeSignatureKeyPair(publicKey: [1], secretKey: Array(repeating: 7, count: count))
+      return try ReallyMeCryptoProtoAdapters.signatureKeyPairToProtoBytes(
+        algorithm: .ed25519, keyPair: key)
+    }
+    let overhead = try encode(maximum / 2).count - maximum / 2
+    XCTAssertEqual(try encode(maximum - overhead).count, maximum)
+    for count in [maximum - overhead + 1, maximum + 1] {
+      XCTAssertThrowsError(try encode(count)) {
+        XCTAssertEqual($0 as? ReallyMeCryptoError, .invalidInput)
+      }
+    }
+  }
+
   func testProtoValueDecodersRejectOversizedInput() {
     let oversized = [UInt8](repeating: 0, count: 1_048_577)
     XCTAssertThrowsError(
@@ -127,6 +143,24 @@ extension ReallyMeCryptoTests {
       try ReallyMeCryptoWireError.tryNew(branch: .provider, reason: .backendInternal)
     ) { error in
       XCTAssertEqual(error as? ReallyMeCryptoWireErrorValidationError, .branchReasonMismatch)
+    }
+  }
+
+  func testStandaloneErrorEnvelopeLimitsAndUnknownFields() throws {
+    // Repeated scalar fields yield a small decoded message despite the wire size.
+    let padding = Array(repeating: [UInt8(8), UInt8(100)], count: 509).flatMap { $0 }
+    let exact: [UInt8] = [10, 253, 7] + padding + [8, 199, 1]
+    XCTAssertEqual(exact.count, 1024)
+    let accepted = try ReallyMeCryptoProtoAdapters.wireError(fromProtoErrorBytes: exact)
+    XCTAssertEqual(accepted.reasonCode, 199)
+    let rejected: [[UInt8]] = [
+      [10, 254, 7] + padding + [8, 100, 8, 100],
+      [10, 2, 8, 100, 32, 1],
+      [10, 4, 8, 100, 16, 1],
+    ]
+    for bytes in rejected {
+      let wire = try ReallyMeCryptoProtoAdapters.wireError(fromProtoErrorBytes: bytes)
+      XCTAssertEqual(wire.reason, .primitiveMalformedProtobuf)
     }
   }
 
@@ -300,11 +334,34 @@ extension ReallyMeCryptoTests {
     )
   }
 
+  func testJwksByteBudgetIncludesCanonicalKeys() throws {
+    try installReallyMeCodecProviderForTest()
+    let publicKey = [UInt8](repeating: 0, count: 2592)
+    let jwk = try ReallyMeJwk.toJwk(algorithm: .mlDsa87, publicKey: publicKey)
+    let key = ReallyMeJwkKey(algorithm: .mlDsa87, publicKey: publicKey, jwk: jwk)
+    let single = try ReallyMeCryptoProtoAdapters.toProtoJsonWebKeySetBytes([key])
+    let count = 1_048_576 / single.count
+    let keys = Array(repeating: key, count: count)
+    let bytes = try ReallyMeCryptoProtoAdapters.toProtoJsonWebKeySetBytes(keys)
+    XCTAssertEqual(try ReallyMeCryptoProtoAdapters.fromProtoJsonWebKeySetBytes(bytes).count, count)
+    XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.toProtoJsonWebKeySetBytes(keys + [key])) {
+      XCTAssertEqual($0 as? ReallyMeCryptoError, .invalidInput)
+    }
+  }
+
   func testProtoJsonWebKeyBytesRoundTripThroughCodecPackage() throws {
     try installReallyMeCodecProviderForTest()
     let publicKey = try Self.base64UrlBytes("bd_77DacquIWpfuZCAps4BN5nYvqANOYBNepDXNQLYI")
     let jwk = try ReallyMeJwk.toJwk(algorithm: .ed25519, publicKey: publicKey)
     let key = ReallyMeJwkKey(algorithm: .ed25519, publicKey: publicKey, jwk: jwk)
+
+    let other = try Self.base64UrlBytes("11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo")
+    let mismatch = ReallyMeJwkKey(algorithm: .ed25519, publicKey: other, jwk: jwk)
+    XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.toProto(mismatch))
+    XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.toProto(Array(repeating: key, count: 1025)))
+    var oversized = ReallyMeCryptoProto.ReallyMeProtoJsonWebKeySet()
+    oversized.keys = Array(repeating: try ReallyMeCryptoProtoAdapters.toProto(key), count: 1025)
+    XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.fromProto(oversized))
 
     let decoded = try ReallyMeCryptoProtoAdapters.fromProtoJsonWebKeyBytes(
       try ReallyMeCryptoProtoAdapters.toProtoBytes(key)
@@ -405,17 +462,18 @@ extension ReallyMeCryptoTests {
     )
     XCTAssertEqual(verificationError.status, .error)
 
-    let decodedCapabilities = try ReallyMeCryptoProtoAdapters.providerCapabilitySet(
-      fromProtoBytes: ReallyMeCryptoProtoAdapters.providerCapabilitySetToProtoBytes([
-        ReallyMeProviderCapabilityProtoValue(
-          algorithm: algorithm,
-          family: .signature,
-          providerNames: ["rust"],
-          status: .supported,
-          usesRust: true
-        )
-      ])
-    )
+    var valid = ReallyMeProtoCryptoProviderCapability()
+    valid.algorithm = algorithm
+    valid.family = .signature
+    valid.providerNames = ["rust"]
+    valid.status = .supported
+    valid.usesRust = true
+    var capabilities = ReallyMeProtoCryptoProviderCapabilitySet()
+    capabilities.capabilities = [valid]
+    let wire: [UInt8] = try capabilities.serializedBytes() + [0x78, 1]
+    let decoded = try ReallyMeCryptoProtoAdapters.providerCapabilitySet(fromProtoBytes: wire)
+    XCTAssertEqual(try ReallyMeCryptoProtoAdapters.providerCapabilitySetToProtoBytes(decoded), wire)
+    let decodedCapabilities = decoded.capabilities
     XCTAssertEqual(decodedCapabilities.count, 1)
     XCTAssertEqual(
       decodedCapabilities[0].family,
@@ -427,39 +485,70 @@ extension ReallyMeCryptoTests {
       ReallyMeCryptoProto.ReallyMeProtoCryptoProviderSupportStatus.supported
     )
     XCTAssertTrue(decodedCapabilities[0].usesRust)
+
+    var invalidFamily = valid
+    invalidFamily.family = .UNRECOGNIZED(999)
+    var invalidStatus = valid
+    invalidStatus.status = .UNRECOGNIZED(999)
+    var emptyIdentifier = valid
+    emptyIdentifier.algorithm = ReallyMeCryptoProto.ReallyMeProtoCryptoAlgorithmIdentifier()
+    var mismatched = valid
+    mismatched.family = .kem
+    for invalid in [invalidFamily, mismatched, invalidStatus, emptyIdentifier] {
+      var set = ReallyMeCryptoProto.ReallyMeProtoCryptoProviderCapabilitySet()
+      set.capabilities = [valid, invalid]
+      XCTAssertThrowsError(
+        try ReallyMeCryptoProtoAdapters.providerCapabilitySet(fromProtoBytes: set.serializedBytes()))
+      XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.providerCapabilitySetToProtoBytes(set))
+    }
   }
 
   func testProtoVerificationDecoderRejectsAbsentAndContradictoryOutcomes() throws {
     var algorithm = ReallyMeCryptoProto.ReallyMeProtoCryptoAlgorithmIdentifier()
     algorithm.signature = .ed25519
 
-    var absentAlgorithm = ReallyMeCryptoProtoAdapters.verificationResultToProto(
+    var absentAlgorithm = try ReallyMeCryptoProtoAdapters.verificationResultToProto(
       algorithm: algorithm, valid: true)
     absentAlgorithm.clearAlgorithm()
 
-    var unspecified = ReallyMeCryptoProtoAdapters.verificationResultToProto(
+    var unspecified = try ReallyMeCryptoProtoAdapters.verificationResultToProto(
       algorithm: algorithm, valid: true)
     unspecified.status = .unspecified
 
-    var contradictory = ReallyMeCryptoProtoAdapters.verificationErrorToProto(
+    var contradictory = try ReallyMeCryptoProtoAdapters.verificationErrorToProto(
       algorithm: algorithm, error: .invalidSignature)
     contradictory.status = .valid
 
-    var missingError = ReallyMeCryptoProtoAdapters.verificationResultToProto(
+    var missingError = try ReallyMeCryptoProtoAdapters.verificationResultToProto(
       algorithm: algorithm, valid: true)
     missingError.status = .error
 
     var emptyError = missingError
     emptyError.error = ReallyMeCryptoProto.ReallyMeProtoCryptoError()
 
-    let malformed: [[UInt8]] = [
-      [],
-      try ReallyMeCryptoProtoAdapters.verificationResultToProtoBytes(absentAlgorithm),
-      try ReallyMeCryptoProtoAdapters.verificationResultToProtoBytes(unspecified),
-      try ReallyMeCryptoProtoAdapters.verificationResultToProtoBytes(contradictory),
-      try ReallyMeCryptoProtoAdapters.verificationResultToProtoBytes(missingError),
-      try ReallyMeCryptoProtoAdapters.verificationResultToProtoBytes(emptyError),
+    var wrongBranch = missingError
+    wrongBranch.error.primitive.reason = .providerUnavailable
+    var validReport = missingError
+    validReport.error.primitive.reason = .primitiveMalformedProtobuf
+    let report = try ReallyMeCryptoProtoAdapters.verificationResult(
+      fromProtoBytes: validReport.serializedBytes())
+    XCTAssertEqual(report.error.primitive.reason, .primitiveMalformedProtobuf)
+
+    var unknown = validReport
+    unknown.algorithm.signature = .UNRECOGNIZED(999999)
+    var zero = validReport
+    zero.algorithm.signature = .unspecified
+    var incomplete = validReport
+    incomplete.algorithm.hpkeSuite = .init()
+    let invalid = [
+      absentAlgorithm, unspecified, contradictory, missingError, emptyError, wrongBranch,
+      unknown, zero, incomplete,
     ]
+    var malformed: [[UInt8]] = [[]]
+    for value in invalid {
+      XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.verificationResultToProtoBytes(value))
+      malformed.append(try value.serializedBytes())
+    }
     for wire in malformed {
       XCTAssertThrowsError(try ReallyMeCryptoProtoAdapters.verificationResult(fromProtoBytes: wire))
       {

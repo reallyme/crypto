@@ -13,12 +13,12 @@ type Generation = fn() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError>;
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-#[allow(deprecated, clippy::expect_used)]
-fn compatibility_generator_keeps_name_and_returns_the_canonical_result() {
-    let generate: Generation = crypto_x25519::generate_x25519_keypair;
+#[allow(clippy::expect_used)]
+fn fallible_generator_returns_a_usable_keypair() {
+    let generate: Generation = crypto_x25519::try_generate_x25519_keypair;
     let (public, secret) = generate().expect("configured OS entropy");
-    assert!(!public.is_empty());
-    assert!(!secret.is_empty());
+    assert_eq!(public.len(), 32);
+    assert_eq!(secret.len(), 32);
     let (peer_public, peer_secret) = crypto_x25519::generate_x25519_keypair_from_seed(&[7u8; 32]);
     let shared =
         crypto_x25519::derive_x25519_shared_secret(&secret, &peer_public).expect("agreement");

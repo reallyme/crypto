@@ -27,7 +27,7 @@ use crypto_core::Algorithm;
 /// - KEM algorithms
 ///
 /// Returns (public_key, secret_key); the secret half zeroizes on drop.
-pub fn generate_keypair(alg: Algorithm) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
+pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
     let _decision = crate::provider::require_provider(ProviderOperation::GenerateKeyPair, alg)?;
     match alg {
         Algorithm::Ed25519 => {
@@ -191,10 +191,7 @@ pub fn generate_keypair(alg: Algorithm) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>),
 /// ML-DSA, ML-KEM, and X-Wing use seed-form secret keys; NIST and secp256k1
 /// curve algorithms use validated private scalars. This is import, not
 /// password-based key generation.
-pub fn derive_keypair(
-    alg: Algorithm,
-    secret: &[u8],
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
+pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
     let _decision = crate::provider::require_provider(ProviderOperation::DeriveKeyPair, alg)?;
     match alg {
         Algorithm::Ed25519 => {
@@ -377,3 +374,5 @@ pub fn derive_keypair(
         }
     }
 }
+
+include!("../gen/key_management.rs");

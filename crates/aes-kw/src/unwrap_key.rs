@@ -10,13 +10,8 @@ use aes_kw::{Error as AesKwError, KeyInit, KwAes128, KwAes192, KwAes256};
 use crypto_core::CryptoError;
 use zeroize::Zeroizing;
 
-/// Unwraps RFC 3394 AES-256-KW wrapped key material.
-pub fn unwrap_key(kek: &Aes256KwKek, wrapped_key: &[u8]) -> Result<AesKwKeyData, CryptoError> {
-    unwrap_key_aes256(kek, wrapped_key)
-}
-
 /// Unwraps RFC 3394 AES-128-KW wrapped key material.
-pub fn unwrap_key_aes128(
+pub(crate) fn unwrap_key_aes128(
     kek: &Aes128KwKek,
     wrapped_key: &[u8],
 ) -> Result<AesKwKeyData, CryptoError> {
@@ -27,7 +22,7 @@ pub fn unwrap_key_aes128(
 }
 
 /// Unwraps RFC 3394 AES-192-KW wrapped key material.
-pub fn unwrap_key_aes192(
+pub(crate) fn unwrap_key_aes192(
     kek: &Aes192KwKek,
     wrapped_key: &[u8],
 ) -> Result<AesKwKeyData, CryptoError> {
@@ -38,7 +33,7 @@ pub fn unwrap_key_aes192(
 }
 
 /// Unwraps RFC 3394 AES-256-KW wrapped key material.
-pub fn unwrap_key_aes256(
+pub(crate) fn unwrap_key_aes256(
     kek: &Aes256KwKek,
     wrapped_key: &[u8],
 ) -> Result<AesKwKeyData, CryptoError> {

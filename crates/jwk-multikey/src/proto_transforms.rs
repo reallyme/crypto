@@ -12,31 +12,19 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoJwkToMultikeyRequest, CryptoJwkToMultikeyResult, CryptoMultikeyToJwkRequest,
     CryptoMultikeyToJwkResult, PublicJwk,
 };
-use envelopes_jwk::{
-    proto_options::{ProtectedJwk, ProtectedJwkOptions},
-    JwkOptions,
-};
+use envelopes_jwk::{proto_options::ProtectedJwk, JwkOptions};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-/// Owns a validated public JWK without an alternative parser.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct JwkToMultikeyInputs {
-    jwk: ProtectedJwk,
+include!("gen/transforms.rs");
+
+fn encode_multikey(jwk: &envelopes_jwk::Jwk) -> Result<CryptoJwkToMultikeyResult, CryptoError> {
+    let mut encoded = Zeroizing::new(crate::jwk_to_multikey(jwk)?);
+    u32::try_from(encoded.len()).map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
+    Ok(CryptoJwkToMultikeyResult {
+        multikey: core::mem::take(&mut *encoded).into_bytes().into(),
+    })
 }
-impl JwkToMultikeyInputs {
-    /// Keeps the existing reviewed codec names and exact support policy.
-    pub fn multikey(&self) -> Result<CryptoJwkToMultikeyResult, CryptoError> {
-        let encoded = Zeroizing::new(crate::jwk_to_multikey(self.jwk.as_jwk())?);
-        u32::try_from(encoded.len()).map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
-        let mut output = CryptoJwkToMultikeyResult::default();
-        output
-            .multikey
-            .try_reserve_exact(encoded.len())
-            .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
-        output.multikey.extend_from_slice(encoded.as_bytes())?;
-        Ok(output)
-    }
-}
+
 impl TryFrom<&CryptoJwkToMultikeyRequest> for JwkToMultikeyInputs {
     type Error = CryptoError;
     fn try_from(value: &CryptoJwkToMultikeyRequest) -> Result<Self, Self::Error> {
@@ -55,50 +43,22 @@ impl TryFrom<&CryptoJwkToMultikeyRequest> for JwkToMultikeyInputs {
         })
     }
 }
-/// Owns exact UTF-8 multikey bytes and the caller-selected JWK options.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct MultikeyToJwkInputs {
-    multikey: Zeroizing<String>,
-    options: ProtectedJwkOptions,
-}
-impl MultikeyToJwkInputs {
-    /// Uses only the existing multikey parser and native JWK encoder policy.
-    pub fn jwk(&self) -> Result<ProtectedJwk, CryptoError> {
-        let options = self.options.as_options();
-        let selection = JwkOptions {
-            alg: options.alg,
-            use_sig: options.use_sig,
-            use_enc: options.use_enc,
-            kid: None,
-        };
-        ProtectedJwk::try_from(crate::multikey_to_jwk(&self.multikey, selection)?)?
-            .with_key_id(options.kid.as_deref())
-    }
-    /// Returns the typed model without exporting unguarded strings.
-    pub fn jwk_result(&self) -> Result<CryptoMultikeyToJwkResult, CryptoError> {
-        let owner = self.jwk()?;
-        Ok(CryptoMultikeyToJwkResult {
-            jwk: MessageField::some(PublicJwk::try_from(owner.as_jwk())?),
-        })
-    }
-}
-impl TryFrom<&CryptoMultikeyToJwkRequest> for MultikeyToJwkInputs {
+
+impl<'a> TryFrom<&'a CryptoMultikeyToJwkRequest> for MultikeyToJwkInputs<'a> {
     type Error = CryptoError;
-    fn try_from(value: &CryptoMultikeyToJwkRequest) -> Result<Self, Self::Error> {
+    fn try_from(value: &'a CryptoMultikeyToJwkRequest) -> Result<Self, Self::Error> {
         u32::try_from(value.multikey.len()).map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
         let text = core::str::from_utf8(&value.multikey)
             .map_err(|_| CryptoError::PRIMITIVE_INVALID_ENCODING)?;
-        let options = ProtectedJwkOptions::try_from(
+        let options = JwkOptions::try_from(
             value
                 .options
                 .as_option()
                 .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
         )?;
-        let mut multikey = Zeroizing::new(String::new());
-        multikey
-            .try_reserve_exact(text.len())
-            .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
-        multikey.push_str(text);
-        Ok(Self { multikey, options })
+        Ok(Self {
+            multikey: text,
+            options,
+        })
     }
 }

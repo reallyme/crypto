@@ -13,6 +13,22 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoNativeKeyCapabilities, NativeKeySource,
 };
 
+#[cfg(any(feature = "ecdsa-explicit", feature = "prime-groups"))]
+use crypto_proto::generated::proto::reallyme::crypto::v1::CryptoNativeAgreementResult;
+
+// Consume the temporary native owner so its bytes are cleared as soon as
+// the generated result owns them, including when allocation fails.
+#[cfg(any(feature = "ecdsa-explicit", feature = "prime-groups"))]
+pub(crate) fn agreement_result(
+    secret: secrecy::SecretSlice<u8>,
+) -> Result<CryptoNativeAgreementResult, crypto_core::CryptoError> {
+    use secrecy::ExposeSecret;
+
+    Ok(CryptoNativeAgreementResult {
+        shared_secret: crypto_proto::SecretBytes::try_from_slice(secret.expose_secret())?,
+    })
+}
+
 // The destination must already belong to a clearing generated message. Install
 // capacity and initialized length before copying any secret or privacy bytes.
 #[cfg(any(

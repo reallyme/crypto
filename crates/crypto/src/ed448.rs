@@ -21,27 +21,13 @@ pub use key::Ed448Key;
 pub use verify::verify;
 
 /// RFC 8032 Ed448 public-key length.
-pub const PUBLIC_KEY_LEN: usize = crypto_core::contract_constants::ed448::PUBLIC_KEY_LEN;
-/// RFC 8032 Ed448 signature length.
-pub const SIGNATURE_LEN: usize = crypto_core::contract_constants::ed448::SIGNATURE_LEN;
+pub use crypto_core::contract_constants::ed448::PUBLIC_KEY_LEN;
 /// RFC 8032 private seed length.
-pub const SEED_LEN: usize = crypto_core::contract_constants::ed448::SEED_LEN;
+pub use crypto_core::contract_constants::ed448::SEED_LEN;
+/// RFC 8032 Ed448 signature length.
+pub use crypto_core::contract_constants::ed448::SIGNATURE_LEN;
 
-/// Canonical schema-defined error returned by ordinary Ed448 operations.
-pub use crypto_core::CryptoError as Ed448Error;
-
-/// Distinct operations so feature presence cannot imply private-key support.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Ed448Operation {
-    /// Ordinary Ed448 signature verification.
-    Verify,
-    /// Signing by an explicitly injected non-exporting key provider.
-    OpaqueSign,
-    /// Protected software private-key generation.
-    SoftwareKeyGeneration,
-    /// Protected software private-key import.
-    SoftwareKeyImport,
-}
+include!("gen/operations/ed448.rs");
 
 /// Check an operation before advertising it to a caller.
 pub fn require_support(operation: Ed448Operation) -> Result<(), CryptoError> {
@@ -74,7 +60,9 @@ pub fn sign_with_provider(
 ) -> Result<[u8; SIGNATURE_LEN], CryptoError> {
     require_support(Ed448Operation::OpaqueSign)?;
     let public = provider.public_key();
-    let signature = provider.sign_message(message)?;
-    verify(public, message, &signature)?;
-    Ok(signature)
+    // A failed provider may have returned arbitrary bytes. Keep the local
+    // buffer guarded until the message and public key have been verified.
+    let signature = zeroize::Zeroizing::new(provider.sign_message(message)?);
+    verify(public, message, signature.as_ref())?;
+    Ok(*signature)
 }

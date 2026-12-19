@@ -12,37 +12,6 @@ public struct ReallyMeSignatureHandleKeyPair: Sendable {
   public let privateKeyHandle: [UInt8]
 }
 
-/// Keychain access policy for Secure Enclave private-key operations.
-///
-/// The raw deterministic ECDSA facade uses Rust so signatures can match the
-/// cross-lane vector contract byte-for-byte. This policy is for a different
-/// security boundary: a platform-held P-256 signing key whose private material
-/// is not exported to Swift or Rust.
-public enum ReallyMeSecureEnclaveAccessControl: Sendable {
-  /// Allow private-key use while the device is unlocked.
-  case privateKeyUsage
-  /// Require user presence. On Apple platforms this may be satisfied by
-  /// biometrics or the device passcode, depending on device policy.
-  case userPresence
-  /// Require any enrolled biometric.
-  case biometryAny
-  /// Require the current biometric enrollment set.
-  case biometryCurrentSet
-
-  fileprivate var secAccessControlFlags: SecAccessControlCreateFlags {
-    switch self {
-    case .privateKeyUsage:
-      return [.privateKeyUsage]
-    case .userPresence:
-      return [.privateKeyUsage, .userPresence]
-    case .biometryAny:
-      return [.privateKeyUsage, .biometryAny]
-    case .biometryCurrentSet:
-      return [.privateKeyUsage, .biometryCurrentSet]
-    }
-  }
-}
-
 /// P-256 ECDSA with the private key held by Secure Enclave / Keychain.
 ///
 /// This API is intentionally handle-backed and separate from
@@ -51,13 +20,6 @@ public enum ReallyMeSecureEnclaveAccessControl: Sendable {
 /// control policy; they are not expected to match the deterministic Rust ECDSA
 /// test vectors byte-for-byte.
 public enum ReallyMeP256SecureEnclaveEcdsa {
-  public static let handlePrefix = Array("SES:".utf8)
-  public static let minTagLength = 1
-  public static let maxTagLength = 256
-  public static let compressedPublicKeyLength = 33
-  public static let signatureDerMaxLength = 72
-  internal static let storageTagPrefix =
-    Array("me.really.crypto.secure-enclave.signing.v1:".utf8)
   private static let lifecycleLock = NSLock()
 
   public static func encodePrivateKeyHandle(tag: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
@@ -228,8 +190,8 @@ public enum ReallyMeP256SecureEnclaveEcdsa {
     guard
       let access = SecAccessControlCreateWithFlags(
         nil,
-        kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-        accessControl.secAccessControlFlags,
+        accessControl.accessibility,
+        accessControl.accessControlFlags,
         &accessError
       )
     else {

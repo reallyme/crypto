@@ -28,16 +28,7 @@ const MAX_PRIVATE_KEY_DER_BYTES: usize = 16_384;
 #[cfg(any(feature = "native", feature = "wasm"))]
 const MAX_PUBLIC_EXPONENT_BYTES: usize = 4;
 
-/// Public, canonical RSA material suitable for SPKI and JWK publication.
-#[derive(Debug, Clone, PartialEq, Eq, zeroize::Zeroize, zeroize::ZeroizeOnDrop)]
-pub struct RsaSigningPublicKey {
-    /// DER SubjectPublicKeyInfo containing rsaEncryption and a NULL parameter.
-    pub spki_der: Vec<u8>,
-    /// Minimal, unsigned, big-endian modulus; never includes a DER sign octet.
-    pub modulus: Vec<u8>,
-    /// Minimal, unsigned, big-endian public exponent.
-    pub exponent: Vec<u8>,
-}
+include!("gen/signing_binding.rs");
 
 /// An imported signing key. No private export, cloning, or formatting is exposed.
 /// The backend clears private factors, exponents and CRT precomputations on drop.

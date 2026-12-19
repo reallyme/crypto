@@ -7,14 +7,8 @@
 //! Keeping binary protobuf and ProtoJSON decoding in this crate prevents the
 //! semantic operation contract from growing a parallel wire-format policy.
 
-use crate::generated::proto::reallyme::crypto::v1::{CryptoErrorReason, CryptoOperationRequest};
-use crate::wire::{decode_json, decode_protobuf, CryptoWireError, MAX_CRYPTO_PROTO_JSON_BYTES};
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum JsonOperationPolicy {
-    Allowed,
-    SecretBearing,
-}
+use crate::generated::proto::reallyme::crypto::v1::CryptoOperationRequest;
+use crate::wire::{decode_protobuf, CryptoWireError, MAX_CRYPTO_PROTO_JSON_BYTES};
 
 /// Decodes an untrusted binary `CryptoOperationRequest` under the repository's
 /// strict protobuf limits.
@@ -33,7 +27,7 @@ pub fn decode_operation_request(bytes: &[u8]) -> Result<CryptoOperationRequest, 
 pub fn decode_operation_request_json(
     bytes: &[u8],
 ) -> Result<CryptoOperationRequest, CryptoWireError> {
-    decode_admitted_json(bytes, decode_json::<CryptoOperationRequest>)
+    decode_admitted_json(bytes, decode_reviewed_request)
 }
 
 fn decode_admitted_json<R>(
@@ -145,45 +139,7 @@ fn ensure_single_top_level_member(bytes: &[u8], mut cursor: usize) -> Result<(),
     Err(malformed_json_error())
 }
 
-fn classify_json_operation(key: &[u8]) -> Option<JsonOperationPolicy> {
-    let policy = match key {
-        b"hash"
-        | b"signatureGenerateKeyPair"
-        | b"signatureVerify"
-        | b"rsaVerify"
-        | b"kemGenerateKeyPair"
-        | b"kemEncapsulate"
-        | b"hpkeGenerateKeyPair"
-        | b"hpkeSenderExport" => JsonOperationPolicy::Allowed,
-        b"aeadSeal"
-        | b"aeadOpen"
-        | b"shakeExpand"
-        | b"macAuthenticate"
-        | b"macVerify"
-        | b"signatureDeriveKeyPair"
-        | b"signatureSign"
-        | b"bip340SchnorrSign"
-        | b"keyAgreementDeriveSharedSecret"
-        | b"keyAgreementDeriveKeyPair"
-        | b"kemDecapsulate"
-        | b"kemDeriveKeyPair"
-        | b"hkdfDerive"
-        | b"kdfDeriveKey"
-        | b"jwaConcatKdfSha256Derive"
-        | b"kmac256Derive"
-        | b"argon2idDerive"
-        | b"keyWrap"
-        | b"keyUnwrap"
-        | b"hpkeSeal"
-        | b"hpkeOpen"
-        | b"hpkeDeriveKeyPair"
-        | b"hpkeReceiverExport"
-        | b"hpkePskSeal"
-        | b"hpkePskOpen" => JsonOperationPolicy::SecretBearing,
-        _ => return None,
-    };
-    Some(policy)
-}
+include!("generated/json_admission.rs");
 
 fn skip_json_whitespace(bytes: &[u8], mut cursor: usize) -> usize {
     while matches!(bytes.get(cursor), Some(b' ' | b'\t' | b'\n' | b'\r')) {
@@ -193,21 +149,15 @@ fn skip_json_whitespace(bytes: &[u8], mut cursor: usize) -> usize {
 }
 
 const fn malformed_json_error() -> CryptoWireError {
-    CryptoWireError::primitive_internal(
-        CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_JSON,
-    )
+    CryptoWireError::from_native(crate::error_types::CryptoError::PRIMITIVE_MALFORMED_JSON)
 }
 
 const fn resource_limit_error() -> CryptoWireError {
-    CryptoWireError::primitive_internal(
-        CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
-    )
+    CryptoWireError::from_native(crate::error_types::CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)
 }
 
 const fn secret_json_operation_error() -> CryptoWireError {
-    CryptoWireError::provider_internal(
-        CryptoErrorReason::CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_BACKEND,
-    )
+    CryptoWireError::from_native(crate::error_types::CryptoError::PROVIDER_UNSUPPORTED_BACKEND)
 }
 
 #[cfg(kani)]

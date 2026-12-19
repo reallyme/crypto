@@ -10,20 +10,18 @@ use crate::constants::ARGON2ID_DERIVED_KEY_LENGTH;
 use crate::material::{Argon2Salt, Argon2Secret, Argon2idDerivedKey};
 use crate::profile::{Argon2KdfVersion, Argon2Profile};
 
-/// Inputs for a single Argon2id key-derivation operation.
-pub struct DeriveKeyRequest<'a> {
-    /// Parameter profile selecting the cost tuple.
-    pub profile: Argon2Profile,
-    /// Secret input (e.g. password) to hash.
-    pub secret: &'a Argon2Secret,
-    /// Salt to bind the derivation to.
-    pub salt: &'a Argon2Salt,
-}
+include!("gen/derive_requests.rs");
+
+include!("gen/derive.rs");
 
 /// Derives a 32-byte key with Argon2id using the request's profile, secret, and
 /// salt. Returns an error on invalid parameters or derivation failure. Derived
 /// bytes are written directly into their final clearing owner.
-pub fn derive_key(request: &DeriveKeyRequest<'_>) -> Result<Argon2idDerivedKey, CryptoError> {
+pub fn derive_key(request: &DeriveKeyRequest<'_>) -> DerivationResult {
+    // Explicit wiping can invalidate an owner between construction and use.
+    // Reject it before allocating the memory matrix.
+    Argon2Secret::validate(request.secret.as_bytes())?;
+    Argon2Salt::validate(request.salt.as_bytes())?;
     let profile = request.profile;
     let (m_cost, t_cost, p_cost) = profile.params_tuple();
 
@@ -62,11 +60,7 @@ pub fn derive_key(request: &DeriveKeyRequest<'_>) -> Result<Argon2idDerivedKey, 
 /// Derives a 32-byte key from raw secret and salt bytes, selecting the profile
 /// from the KDF version integer. Returns an error if the version is unrecognized,
 /// the secret or salt length is invalid, or derivation fails.
-pub fn derive_key_for_version(
-    kdf_version: u32,
-    secret: &[u8],
-    salt: &[u8],
-) -> Result<Argon2idDerivedKey, CryptoError> {
+pub fn derive_key_for_version(kdf_version: u32, secret: &[u8], salt: &[u8]) -> DerivationResult {
     let version = Argon2KdfVersion::try_from(kdf_version)?;
     let profile = Argon2Profile::from(version);
 

@@ -176,7 +176,7 @@ extension ReallyMeCryptoRustCAbiTests {
 
     XCTAssertEqual(
       try ReallyMeCrypto.deriveArgon2idKey(
-        kdfVersion: 1,
+        kdfVersion: .v1,
         secret: secret,
         salt: salt,
         rustCAbiLibrary: library
@@ -186,7 +186,7 @@ extension ReallyMeCryptoRustCAbiTests {
     // Shared conformance vector (vectors/argon2id.json), V1 profile.
     XCTAssertEqual(
       try ReallyMeCrypto.deriveArgon2idKey(
-        kdfVersion: 1,
+        kdfVersion: .v1,
         secret: Array("ReallyMe Argon2id conformance secret".utf8),
         salt: Self.bytes("e0e1e2e3e4e5e6e7e8e9eaebecedeeef"),
         rustCAbiLibrary: library
@@ -195,7 +195,7 @@ extension ReallyMeCryptoRustCAbiTests {
     )
     XCTAssertThrowsError(
       try ReallyMeCrypto.deriveArgon2idKey(
-        kdfVersion: 1,
+        kdfVersion: .v1,
         secret: [],
         salt: salt,
         rustCAbiLibrary: library
@@ -205,7 +205,7 @@ extension ReallyMeCryptoRustCAbiTests {
     }
     XCTAssertThrowsError(
       try ReallyMeCrypto.deriveArgon2idKey(
-        kdfVersion: 1,
+        kdfVersion: .v1,
         secret: secret,
         salt: Array(salt.prefix(15)),
         rustCAbiLibrary: library
@@ -213,16 +213,9 @@ extension ReallyMeCryptoRustCAbiTests {
     ) { error in
       XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
     }
-    XCTAssertThrowsError(
-      try ReallyMeCrypto.deriveArgon2idKey(
-        kdfVersion: 99,
-        secret: secret,
-        salt: salt,
-        rustCAbiLibrary: library
-      )
-    ) { error in
-      XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
-    }
+    XCTAssertNil(ReallyMeArgon2idKdfVersion(rawValue: 0))
+    XCTAssertNil(ReallyMeArgon2idKdfVersion(rawValue: 99))
+    XCTAssertEqual(ReallyMeArgon2idKdfVersion.v2.rawValue, 2)
   }
 
   func testRustCAbiEd25519KnownAnswerWhenLibraryConfigured() throws {

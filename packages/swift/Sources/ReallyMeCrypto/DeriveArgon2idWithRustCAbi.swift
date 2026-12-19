@@ -6,35 +6,19 @@ private let rustCAbiArgon2idDerivedKeyLength = 32
 private let rustCAbiArgon2idSaltMinLength = 16
 private let rustCAbiArgon2idSaltMaxLength = 32
 
-private typealias Argon2idDeriveKeyFunction =
-  @convention(c) (
-    UInt32,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<UInt8>?,
-    Int
-  ) -> Int32
-
 /// Argon2id key derivation backed by the ReallyMe Rust C ABI.
 ///
 /// Argon2id uses versioned fixed-cost profiles in Rust rather than arbitrary
 /// caller-supplied iteration/output parameters. The Swift facade preserves
 /// that contract so package callers do not accidentally weaken unlock costs.
 public struct ReallyMeRustCAbiArgon2id: Sendable {
-  private let library: ReallyMeRustCAbiLibrary
   private let deriveKeyFunction: Argon2idDeriveKeyFunction
 
   public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {
-    self.library = library
-    deriveKeyFunction = try library.loadFunction(
-      "rm_crypto_argon2id_derive_key",
-      as: Argon2idDeriveKeyFunction.self
-    )
+    deriveKeyFunction = try library.loadArgon2idDeriveKey()
   }
 
-  public func deriveKey(kdfVersion: UInt32, secret: [UInt8], salt: [UInt8])
+  public func deriveKey(kdfVersion: ReallyMeArgon2idKdfVersion, secret: [UInt8], salt: [UInt8])
     throws(ReallyMeCryptoError) -> [UInt8]
   {
     guard secret.isEmpty == false,
@@ -49,7 +33,7 @@ public struct ReallyMeRustCAbiArgon2id: Sendable {
       salt.withUnsafeBufferPointer { saltBuffer in
         derivedKey.withUnsafeMutableBufferPointer { outputBuffer in
           deriveKeyFunction(
-            kdfVersion,
+            kdfVersion.rawValue,
             secretBuffer.baseAddress,
             secret.count,
             saltBuffer.baseAddress,
@@ -73,7 +57,7 @@ public struct ReallyMeRustCAbiArgon2id: Sendable {
 
 extension ReallyMeCrypto {
   public static func deriveArgon2idKey(
-    kdfVersion: UInt32,
+    kdfVersion: ReallyMeArgon2idKdfVersion,
     secret: [UInt8],
     salt: [UInt8],
     rustCAbiLibrary: ReallyMeRustCAbiLibrary

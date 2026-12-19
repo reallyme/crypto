@@ -3,84 +3,76 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::encoding::parse_public_key;
+use super::{EncapsulationResult, SharedSecretResult};
 use crypto_core::CryptoError;
 use ml_kem::{
     kem::Decapsulate,
     ml_kem_512::{Ciphertext, DecapsulationKey},
     Seed, B32,
 };
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::Zeroizing;
 
 /// Encapsulate a shared secret to an ML-KEM-512 public key.
 ///
 /// Returns (ciphertext, shared_secret); the shared secret is returned in a
 /// zeroizing wrapper so it is wiped when the caller drops it.
-pub fn ml_kem_512_encapsulate(
-    public_key: &[u8],
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
+pub fn ml_kem_512_encapsulate(public_key: &[u8]) -> EncapsulationResult {
     encapsulate_with_rng(public_key, &mut getrandom::SysRng)
 }
 
 fn encapsulate_with_rng(
     public_key: &[u8],
     rng: &mut impl getrandom::rand_core::TryCryptoRng,
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    let pk = parse_public_key(public_key)?;
-
-    // The provider's convenience encapsulate() unwraps OS entropy failures.
-    // Own and wipe the randomness even if the OS only partially fills it.
-    let mut randomness = Zeroizing::new(B32::default());
-    rng.try_fill_bytes(randomness.as_mut_slice())
-        .map_err(|_| crypto_core::CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)?;
-    let (ct, mut ss) = pk.encapsulate_deterministic(&randomness);
-
-    // Wipe the temporary stack copy of the shared secret after moving it to
-    // the heap.
-    let shared_secret = Zeroizing::new(ss.to_vec());
-    ss.zeroize();
-
-    Ok((ct.to_vec(), shared_secret))
+) -> EncapsulationResult {
+    encapsulate_with(public_key, |randomness| {
+        rng.try_fill_bytes(randomness.as_mut_slice())
+            .map_err(|_| CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+    })
 }
 
-/// Encapsulate to an ML-KEM-512 public key using caller-supplied 32-byte
-/// message randomness (FIPS 203 `m`).
-/// Reusing randomness with the same public key repeats the shared secret.
-/// Production callers should use [`ml_kem_512_encapsulate`], which obtains
-/// fresh randomness from the configured CSPRNG.
-pub fn ml_kem_512_encapsulate_derand(
+// Validate the key before consuming entropy. Both input sources fill the same
+// guarded storage, including when the OS returns a partial fill and an error.
+fn encapsulate_with(
     public_key: &[u8],
-    randomness: &[u8],
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
+    fill: impl FnOnce(&mut B32) -> Result<(), CryptoError>,
+) -> EncapsulationResult {
     let pk = parse_public_key(public_key)?;
-    let m =
-        Zeroizing::new(B32::try_from(randomness).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?);
+    let mut randomness = Zeroizing::new(B32::default());
+    fill(&mut randomness)?;
+    let output = Zeroizing::new(pk.encapsulate_deterministic(&randomness));
+    Ok((
+        super::export_ciphertext(&output.0)?,
+        super::export_shared_secret(output.1.as_slice())?,
+    ))
+}
 
-    let (ct, mut ss) = pk.encapsulate_deterministic(&m);
-
-    let shared_secret = Zeroizing::new(ss.to_vec());
-    ss.zeroize();
-
-    Ok((ct.to_vec(), shared_secret))
+/// Reproduce a conformance vector with explicit randomness. Reusing the
+/// same input for a recipient repeats the shared secret. Production builds
+/// obtain fresh randomness through [`ml_kem_512_encapsulate`].
+#[cfg(any(kani, feature = "test-vectors"))]
+pub fn ml_kem_512_encapsulate_derand(public_key: &[u8], randomness: &[u8]) -> EncapsulationResult {
+    encapsulate_with(public_key, |target| {
+        if randomness.len() != target.len() {
+            return Err(CryptoError::PRIMITIVE_INVALID_KEY);
+        }
+        target.copy_from_slice(randomness);
+        Ok(())
+    })
 }
 
 /// Decapsulate an ML-KEM-512 ciphertext with the secret key seed.
 ///
 /// Returns the shared secret in a zeroizing wrapper so it is wiped when the
 /// caller drops it; errors if the key or ciphertext is malformed.
-pub fn ml_kem_512_decapsulate(
-    ciphertext: &[u8],
-    secret_key: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
+pub fn ml_kem_512_decapsulate(ciphertext: &[u8], secret_key: &[u8]) -> SharedSecretResult {
     let secret_seed =
         Zeroizing::new(Seed::try_from(secret_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?);
     let sk = DecapsulationKey::from_seed(*secret_seed);
     let ciphertext =
         Ciphertext::try_from(ciphertext).map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
 
-    let mut ss = sk.decapsulate(&ciphertext);
-    let shared_secret = Zeroizing::new(ss.to_vec());
-    ss.zeroize();
-    Ok(shared_secret)
+    let secret = Zeroizing::new(sk.decapsulate(&ciphertext));
+    super::export_shared_secret(secret.as_slice())
 }
 
 #[cfg(test)]

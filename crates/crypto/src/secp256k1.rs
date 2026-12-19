@@ -19,39 +19,11 @@ pub use crypto_secp256k1::{
     encode_bip340_schnorr_public_key, encode_public_key,
 };
 
-/// Generate a secp256k1 ECDSA keypair through the signature operation owner.
-pub fn generate_secp256k1_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    crate::operations::signature::generate_key_pair(Algorithm::Secp256k1)
-        .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}
+include!("gen/secp256k1_facade.rs");
 
-/// Reconstruct a secp256k1 ECDSA keypair from a validated 32-byte scalar.
-pub fn generate_secp256k1_keypair_from_secret_key(
-    secret_key: &[u8; 32],
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    crate::operations::signature::derive_key_pair(Algorithm::Secp256k1, secret_key)
-        .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}
-
-/// Sign a message with secp256k1 ECDSA and return a 64-byte compact `r || s`
-/// signature.
-pub fn sign_secp256k1(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    crate::operations::signature::sign(Algorithm::Secp256k1, secret_key, message)
-}
-
-/// Verify a 64-byte compact `r || s` secp256k1 ECDSA signature.
-pub fn verify_secp256k1(
-    signature: &[u8],
-    message: &[u8],
-    public_key: &[u8],
-) -> Result<(), CryptoError> {
-    crate::operations::signature::verify(Algorithm::Secp256k1, public_key, message, signature)
-}
-
-/// Derive a BIP-340 x-only public key from a secp256k1 secret scalar.
-pub fn derive_bip340_schnorr_public_key(secret_key: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    crate::operations::signature::derive_bip340_public_key(secret_key)
-}
+pub use crate::operations::signature::derive_bip340_public_key as derive_bip340_schnorr_public_key;
+pub use crate::operations::signature::sign_bip340 as sign_bip340_schnorr;
+pub use crate::operations::signature::verify_bip340 as verify_bip340_schnorr;
 
 /// Generate a BIP-340 keypair with a canonical x-only public key.
 pub fn generate_bip340_schnorr_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
@@ -65,22 +37,4 @@ pub fn generate_bip340_schnorr_keypair_from_secret_key(
 ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
     crate::operations::signature::derive_bip340_key_pair(secret_key)
         .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}
-
-/// Sign a 32-byte BIP-340 message with explicit 32-byte auxiliary randomness.
-pub fn sign_bip340_schnorr(
-    secret_key: &[u8],
-    message32: &[u8],
-    aux_rand32: &[u8],
-) -> Result<Vec<u8>, CryptoError> {
-    crate::operations::signature::sign_bip340(secret_key, message32, aux_rand32)
-}
-
-/// Verify a BIP-340 Schnorr signature over a 32-byte message.
-pub fn verify_bip340_schnorr(
-    signature: &[u8],
-    message32: &[u8],
-    public_key_xonly: &[u8],
-) -> Result<(), CryptoError> {
-    crate::operations::signature::verify_bip340(signature, message32, public_key_xonly)
 }

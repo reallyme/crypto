@@ -134,6 +134,18 @@ pub enum PlatformKeyCapabilityOperation {
     PLATFORM_KEY_CAPABILITY_OPERATION_P256_SIGNING = 1i32,
     PLATFORM_KEY_CAPABILITY_OPERATION_P256_KEY_AGREEMENT = 2i32,
     PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION = 3i32,
+    /// Algorithm-specific private operations require independent hardware evidence.
+    /// Support for P-256 does not imply support for a post-quantum parameter set.
+    PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_44_SIGNING = 1000i32,
+    PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_65_SIGNING = 1010i32,
+    PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_87_SIGNING = 1020i32,
+    PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_768_DECAPSULATION = 2010i32,
+    PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_1024_DECAPSULATION = 2020i32,
+    PLATFORM_KEY_CAPABILITY_OPERATION_AES_128_GCM = 3000i32,
+    PLATFORM_KEY_CAPABILITY_OPERATION_AES_256_GCM = 3020i32,
+    PLATFORM_KEY_CAPABILITY_OPERATION_HMAC_SHA256 = 4000i32,
+    PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_PSS_SHA256_SIGNING = 5000i32,
+    PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_OAEP_SHA256_DECRYPTION = 5010i32,
 }
 impl PlatformKeyCapabilityOperation {
     ///Idiomatic alias for [`Self::PLATFORM_KEY_CAPABILITY_OPERATION_UNSPECIFIED`]; `Debug` prints the variant name.
@@ -148,6 +160,36 @@ impl PlatformKeyCapabilityOperation {
     ///Idiomatic alias for [`Self::PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION`]; `Debug` prints the variant name.
     #[allow(non_upper_case_globals)]
     pub const P256Attestation: Self = Self::PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION;
+    ///Idiomatic alias for [`Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_44_SIGNING`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlDsa44Signing: Self = Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_44_SIGNING;
+    ///Idiomatic alias for [`Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_65_SIGNING`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlDsa65Signing: Self = Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_65_SIGNING;
+    ///Idiomatic alias for [`Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_87_SIGNING`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlDsa87Signing: Self = Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_87_SIGNING;
+    ///Idiomatic alias for [`Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_768_DECAPSULATION`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlKem768Decapsulation: Self = Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_768_DECAPSULATION;
+    ///Idiomatic alias for [`Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_1024_DECAPSULATION`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const MlKem1024Decapsulation: Self = Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_1024_DECAPSULATION;
+    ///Idiomatic alias for [`Self::PLATFORM_KEY_CAPABILITY_OPERATION_AES_128_GCM`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Aes128Gcm: Self = Self::PLATFORM_KEY_CAPABILITY_OPERATION_AES_128_GCM;
+    ///Idiomatic alias for [`Self::PLATFORM_KEY_CAPABILITY_OPERATION_AES_256_GCM`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Aes256Gcm: Self = Self::PLATFORM_KEY_CAPABILITY_OPERATION_AES_256_GCM;
+    ///Idiomatic alias for [`Self::PLATFORM_KEY_CAPABILITY_OPERATION_HMAC_SHA256`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const HmacSha256: Self = Self::PLATFORM_KEY_CAPABILITY_OPERATION_HMAC_SHA256;
+    ///Idiomatic alias for [`Self::PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_PSS_SHA256_SIGNING`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Rsa2048PssSha256Signing: Self = Self::PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_PSS_SHA256_SIGNING;
+    ///Idiomatic alias for [`Self::PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_OAEP_SHA256_DECRYPTION`]; `Debug` prints the variant name.
+    #[allow(non_upper_case_globals)]
+    pub const Rsa2048OaepSha256Decryption: Self = Self::PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_OAEP_SHA256_DECRYPTION;
 }
 impl ::core::default::Default for PlatformKeyCapabilityOperation {
     fn default() -> Self {
@@ -210,6 +252,56 @@ impl ::buffa::Enumeration for PlatformKeyCapabilityOperation {
                     Self::PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION,
                 )
             }
+            1000i32 => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_44_SIGNING,
+                )
+            }
+            1010i32 => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_65_SIGNING,
+                )
+            }
+            1020i32 => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_87_SIGNING,
+                )
+            }
+            2010i32 => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_768_DECAPSULATION,
+                )
+            }
+            2020i32 => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_1024_DECAPSULATION,
+                )
+            }
+            3000i32 => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_AES_128_GCM,
+                )
+            }
+            3020i32 => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_AES_256_GCM,
+                )
+            }
+            4000i32 => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_HMAC_SHA256,
+                )
+            }
+            5000i32 => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_PSS_SHA256_SIGNING,
+                )
+            }
+            5010i32 => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_OAEP_SHA256_DECRYPTION,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -229,6 +321,36 @@ impl ::buffa::Enumeration for PlatformKeyCapabilityOperation {
             }
             Self::PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION => {
                 "PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION"
+            }
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_44_SIGNING => {
+                "PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_44_SIGNING"
+            }
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_65_SIGNING => {
+                "PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_65_SIGNING"
+            }
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_87_SIGNING => {
+                "PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_87_SIGNING"
+            }
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_768_DECAPSULATION => {
+                "PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_768_DECAPSULATION"
+            }
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_1024_DECAPSULATION => {
+                "PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_1024_DECAPSULATION"
+            }
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_AES_128_GCM => {
+                "PLATFORM_KEY_CAPABILITY_OPERATION_AES_128_GCM"
+            }
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_AES_256_GCM => {
+                "PLATFORM_KEY_CAPABILITY_OPERATION_AES_256_GCM"
+            }
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_HMAC_SHA256 => {
+                "PLATFORM_KEY_CAPABILITY_OPERATION_HMAC_SHA256"
+            }
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_PSS_SHA256_SIGNING => {
+                "PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_PSS_SHA256_SIGNING"
+            }
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_OAEP_SHA256_DECRYPTION => {
+                "PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_OAEP_SHA256_DECRYPTION"
             }
         }
     }
@@ -254,6 +376,56 @@ impl ::buffa::Enumeration for PlatformKeyCapabilityOperation {
                     Self::PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION,
                 )
             }
+            "PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_44_SIGNING" => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_44_SIGNING,
+                )
+            }
+            "PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_65_SIGNING" => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_65_SIGNING,
+                )
+            }
+            "PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_87_SIGNING" => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_87_SIGNING,
+                )
+            }
+            "PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_768_DECAPSULATION" => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_768_DECAPSULATION,
+                )
+            }
+            "PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_1024_DECAPSULATION" => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_1024_DECAPSULATION,
+                )
+            }
+            "PLATFORM_KEY_CAPABILITY_OPERATION_AES_128_GCM" => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_AES_128_GCM,
+                )
+            }
+            "PLATFORM_KEY_CAPABILITY_OPERATION_AES_256_GCM" => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_AES_256_GCM,
+                )
+            }
+            "PLATFORM_KEY_CAPABILITY_OPERATION_HMAC_SHA256" => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_HMAC_SHA256,
+                )
+            }
+            "PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_PSS_SHA256_SIGNING" => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_PSS_SHA256_SIGNING,
+                )
+            }
+            "PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_OAEP_SHA256_DECRYPTION" => {
+                ::core::option::Option::Some(
+                    Self::PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_OAEP_SHA256_DECRYPTION,
+                )
+            }
             _ => ::core::option::Option::None,
         }
     }
@@ -263,6 +435,16 @@ impl ::buffa::Enumeration for PlatformKeyCapabilityOperation {
             Self::PLATFORM_KEY_CAPABILITY_OPERATION_P256_SIGNING,
             Self::PLATFORM_KEY_CAPABILITY_OPERATION_P256_KEY_AGREEMENT,
             Self::PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION,
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_44_SIGNING,
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_65_SIGNING,
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_87_SIGNING,
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_768_DECAPSULATION,
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_1024_DECAPSULATION,
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_AES_128_GCM,
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_AES_256_GCM,
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_HMAC_SHA256,
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_PSS_SHA256_SIGNING,
+            Self::PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_OAEP_SHA256_DECRYPTION,
         ]
     }
 }

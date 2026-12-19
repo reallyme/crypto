@@ -33,6 +33,10 @@ fn kmac256_matches_nist_sp800_185_sample() {
         0x77, 0x73, 0xa8, 0xdd,
     ];
     assert_eq!(output.as_bytes(), expected);
+    let allocation = output.as_bytes().as_ptr();
+    let owned: Zeroizing<Vec<u8>> = output.into();
+    assert_eq!(owned.as_ptr(), allocation);
+    assert_eq!(owned.as_slice(), expected);
 }
 
 #[test]
@@ -120,5 +124,16 @@ fn kmac256_rejects_short_keys_and_invalid_output_lengths() {
     assert_eq!(
         derive_kmac256(&key, b"", &oversized_customization, 32).err(),
         Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
+    );
+}
+
+#[test]
+fn cleared_keys_cannot_derive() {
+    use zeroize::Zeroize;
+    let mut key = Kmac256Key::from_slice(&[1; KMAC256_MIN_KEY_LENGTH]).expect("valid key");
+    key.zeroize();
+    assert_eq!(
+        derive_kmac256(&key, b"context", b"", 32).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PASSWORD)
     );
 }

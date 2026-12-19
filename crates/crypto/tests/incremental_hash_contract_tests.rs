@@ -57,7 +57,7 @@ fn generated_binary_requests_match_existing_digest_outputs() {
         } else {
             reallyme_crypto::sha3::digest(b"abc").into_bytes()
         };
-        assert_eq!(result.digest.as_slice(), expected);
+        assert_eq!(result.digest.as_slice(), expected.as_slice());
     }
 }
 

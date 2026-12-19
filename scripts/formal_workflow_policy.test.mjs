@@ -54,7 +54,8 @@ test("formal policy rejects omitted proofs, tolerated failures, and a wrong-SHA 
   const check = (workflow) => {
     writeFileSync(join(temporary, path), workflow);
     return spawnSync(process.execPath, ["--input-type=module", "-e", `
-      import { createReleaseReadinessContext } from ${JSON.stringify(new URL("./release-readiness/core.mjs", import.meta.url).href)};
+      import { loadReleaseReadinessCore } from ${JSON.stringify(new URL("./load_release_readiness_core.mjs", import.meta.url).href)};
+      const { createReleaseReadinessContext } = await loadReleaseReadinessCore();
       const context = createReleaseReadinessContext({ scriptUrl: ${JSON.stringify(import.meta.url)}, repoRoot: process.argv[1] });
       context.assertFormalVerificationWorkflow(${JSON.stringify(path)}, "proofs");
     `, temporary], { encoding: "utf8", timeout: 10_000 });

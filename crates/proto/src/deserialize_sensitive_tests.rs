@@ -11,6 +11,32 @@ use base64::{
 use zeroize::Zeroizing;
 
 #[test]
+fn guarded_export_matches_buffa_and_private_export_never_writes() -> Result<(), serde_json::Error> {
+    use crate::{PrivateBytes, SecretBytes};
+    use buffa::json_helpers::ProtoBytesJson;
+
+    for length in 0..=64 {
+        let input = vec![0xfb; length];
+        let mut expected = Vec::new();
+        buffa::json_helpers::bytes::serialize(
+            &input,
+            &mut serde_json::Serializer::new(&mut expected),
+        )?;
+        let mut actual = Vec::new();
+        SecretBytes::serialize_json(&input, &mut serde_json::Serializer::new(&mut actual))?;
+        assert_eq!(actual, expected);
+        let mut denied = Vec::new();
+        assert!(PrivateBytes::serialize_json(
+            &input,
+            &mut serde_json::Serializer::new(&mut denied)
+        )
+        .is_err());
+        assert!(denied.is_empty());
+    }
+    Ok(())
+}
+
+#[test]
 fn protected_decoding_preserves_each_base64_quantum_boundary() -> Result<(), serde_json::Error> {
     for length in 0..=64 {
         let input = vec![0xfb; length];
@@ -71,7 +97,17 @@ fn null_protojson_bytes_decode_as_empty() -> Result<(), serde_json::Error> {
 }
 
 #[test]
-fn malformed_base64_clears_both_alphabet_attempts_in_live_storage() {
+fn short_destination_is_cleared_on_decode_failure() {
+    let mut output = [0xa5; 5];
+    assert_eq!(
+        decode_into("QUJDREVG", &mut output),
+        Err(CryptoError::PRIMITIVE_INVALID_ENCODING),
+    );
+    assert_eq!(output, [0; 5]);
+}
+
+#[test]
+fn malformed_base64_clears_live_storage_for_either_alphabet() {
     let mut output = Zeroizing::new(vec![0xa5; 64]);
     assert_eq!(
         decode_into("QUJDREVGSEk=%%%%", output.as_mut_slice()),

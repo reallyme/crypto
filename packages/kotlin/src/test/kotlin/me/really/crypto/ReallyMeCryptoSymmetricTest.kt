@@ -7,6 +7,7 @@ package me.really.crypto
 import com.google.protobuf.ByteString
 import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
 import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
+import me.really.crypto.v1.Argon2idKdfVersion
 import me.really.crypto.v1.CryptoErrorReason
 import me.really.crypto.v1.CryptoOperationRequest
 import me.really.crypto.v1.CryptoOperationResponse
@@ -397,7 +398,7 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
             ReallyMeRustAead.openAes256GcmSiv(key, nonce, ByteArray(0), oversizedAeadCiphertext)
         }
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeArgon2id.deriveKey(ReallyMeArgon2id.V1, oversizedArgonSecret, salt)
+            ReallyMeArgon2id.deriveKey(Argon2idKdfVersion.ARGON2ID_KDF_VERSION_V1, oversizedArgonSecret, salt)
         }
 
         oversizedAeadInput.fill(0)
@@ -587,40 +588,26 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
                 32,
             )
         }
-        try {
-            assertContentEquals(
-                bytes("53334265f014b5a46f2b3fce4de2c965669b6cd3a4879366385dfc301c234757"),
-                ReallyMeCrypto.deriveArgon2id(
-                    1u,
-                    password,
-                    "somesaltvalue1234".toByteArray(),
-                ),
-            )
-        } catch (_: ReallyMeCryptoException.UnsupportedAlgorithm) {
-            // The default test lane intentionally leaves the explicit Rust
-            // provider unloaded. Provider-enabled matrix jobs execute and
-            // assert the same known answer instead.
-        }
     }
 
     @Test
     fun pbkdf2IterationConversionEnforcesPublicWorkBounds() {
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMePbkdf2.checkedIterationCount(1u)
+            Pbkdf2Provider.checkedIterationCount(1u)
         }
         assertEquals(
             ReallyMePbkdf2.MIN_ITERATIONS.toInt(),
-            ReallyMePbkdf2.checkedIterationCount(ReallyMePbkdf2.MIN_ITERATIONS),
+            Pbkdf2Provider.checkedIterationCount(ReallyMePbkdf2.MIN_ITERATIONS),
         )
         assertEquals(
             ReallyMePbkdf2.MAX_ITERATIONS.toInt(),
-            ReallyMePbkdf2.checkedIterationCount(ReallyMePbkdf2.MAX_ITERATIONS),
+            Pbkdf2Provider.checkedIterationCount(ReallyMePbkdf2.MAX_ITERATIONS),
         )
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMePbkdf2.checkedIterationCount(ReallyMePbkdf2.MAX_ITERATIONS + 1u)
+            Pbkdf2Provider.checkedIterationCount(ReallyMePbkdf2.MAX_ITERATIONS + 1u)
         }
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMePbkdf2.checkedIterationCount(UInt.MAX_VALUE)
+            Pbkdf2Provider.checkedIterationCount(UInt.MAX_VALUE)
         }
     }
 
@@ -653,11 +640,20 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
         val salt = "somesaltvalue1234".toByteArray()
         val expected = bytes("53334265f014b5a46f2b3fce4de2c965669b6cd3a4879366385dfc301c234757")
 
-        assertContentEquals(expected, ReallyMeArgon2id.deriveKey(1u, secret, salt))
-        assertContentEquals(expected, ReallyMeCrypto.deriveArgon2id(1u, secret, salt))
+        assertContentEquals(
+            expected,
+            ReallyMeArgon2id.deriveKey(Argon2idKdfVersion.ARGON2ID_KDF_VERSION_V1, secret, salt),
+        )
+        assertContentEquals(
+            expected,
+            ReallyMeCrypto.deriveArgon2id(Argon2idKdfVersion.ARGON2ID_KDF_VERSION_V1, secret, salt),
+        )
 
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeArgon2id.deriveKey(99u, secret, salt)
+            ReallyMeArgon2id.deriveKey(Argon2idKdfVersion.UNRECOGNIZED, secret, salt)
+        }
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+            ReallyMeArgon2id.deriveKey(Argon2idKdfVersion.ARGON2ID_KDF_VERSION_UNSPECIFIED, secret, salt)
         }
         assertFailsWith<ReallyMeCryptoException.UnsupportedAlgorithm> {
             ReallyMeCrypto.deriveKey(ReallyMeKdfAlgorithm.ARGON2ID, secret, salt, 1u, 32)
@@ -735,5 +731,23 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
                 42,
             )
         }
+    }
+
+    @Test
+    fun hashProviderCannotReturnAliasesOrWrongWidths() {
+        val input = ByteArray(32) { 1 }
+        for (size in listOf(0, 31, 33)) {
+            val output = ByteArray(size) { 2 }
+            assertFailsWith<ReallyMeCryptoException.ProviderFailure> {
+                DigestProvider.checkedDigest(input, output, 32)
+            }
+            assertContentEquals(ByteArray(size), output)
+        }
+        for (output in listOf(input, null)) {
+            assertFailsWith<ReallyMeCryptoException.ProviderFailure> {
+                DigestProvider.checkedDigest(input, output, 32)
+            }
+        }
+        assertContentEquals(ByteArray(32) { 1 }, input)
     }
 }

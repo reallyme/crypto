@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #[test]
-#[allow(deprecated)]
 fn p256_vector_invariants() -> Result<(), VectorTestError> {
     let v = load("p256.json")?;
     let sk = b64u_to_bytes(field_string(&v, "secret_key")?)?;
@@ -45,7 +44,7 @@ fn p256_vector_invariants() -> Result<(), VectorTestError> {
     // without claiming deterministic or canonical-S emit.
     let message = b64u_to_bytes(field_string(&v, "ecdsa_message")?)?;
     let signature = b64u_to_bytes(field_string(&v, "ecdsa_signature_der")?)?;
-    let resigned = sign_p256_der_prehash(&sk, &message).map_err(|_| VectorTestError::EcdsaSign)?;
+    let resigned = sign_p256_sha256_message_der(&sk, &message).map_err(|_| VectorTestError::EcdsaSign)?;
     assert_eq!(
         resigned, signature,
         "P-256 ECDSA deterministic Rust signing must match the vector"
@@ -92,13 +91,13 @@ fn shared_ecdsa_encoding_vectors_reject_ber_and_hybrid_keys() -> Result<(), Vect
             "p384.json",
             "message",
             "signature_der",
-            verify_p384_der_prehash,
+            verify_p384_sha384_message_der,
         ),
         (
             "p521.json",
             "message",
             "signature_der",
-            verify_p521_der_prehash,
+            verify_p521_sha512_message_der,
         ),
     ];
     for (name, message_field, signature_field, verify) in cases {
@@ -205,7 +204,7 @@ fn p384_vector_invariants() -> Result<(), VectorTestError> {
         shared_secret_len: 48,
         decompress: decompress_p384,
         derive_shared_secret: derive_p384_shared_secret,
-        verify: verify_p384_der_prehash,
+        verify: verify_p384_sha384_message_der,
     })
 }
 
@@ -219,7 +218,7 @@ fn p521_vector_invariants() -> Result<(), VectorTestError> {
         shared_secret_len: 66,
         decompress: decompress_p521,
         derive_shared_secret: derive_p521_shared_secret,
-        verify: verify_p521_der_prehash,
+        verify: verify_p521_sha512_message_der,
     })
 }
 

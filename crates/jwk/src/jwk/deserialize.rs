@@ -4,7 +4,7 @@
 
 //! RFC 7517 syntax over schema-owned, clearing admission storage.
 
-use std::{collections::BTreeSet, fmt};
+use std::fmt;
 
 use buffa::json_helpers::ProtoStringJson;
 use crypto_proto::{
@@ -16,7 +16,7 @@ use serde::{
     Deserialize, Deserializer,
 };
 
-use super::{AkpJwk, EcJwk, Jwk, Jwks, OkpJwk};
+use super::{BorrowedJwk, Jwk, Jwks};
 use crate::JwtError;
 
 const MAX_JWK_MEMBER_COUNT: usize = 16;
@@ -74,32 +74,27 @@ impl<'de> Visitor<'de> for JwkVisitor {
     }
     fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<PublicJwkJsonFields, M::Error> {
         let mut fields = PublicJwkJsonFields::default();
-        let mut seen = BTreeSet::new();
+        // The fixed member bound allows one fallible allocation. Keep the
+        // guarded names in place until family validation is complete.
+        let mut seen = Vec::new();
+        seen.try_reserve_exact(MAX_JWK_MEMBER_COUNT)
+            .map_err(|_| M::Error::custom(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;
         while let Some(Text(name)) = map.next_key::<Text>()? {
             if seen.len() >= MAX_JWK_MEMBER_COUNT {
                 return Err(M::Error::custom(
                     JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
                 ));
             }
-            if is_private_member(&name) {
+            if super::is_private_member(&name) {
                 // Reject before visiting even null or syntactically invalid
                 // values. Private material must never enter an admission tree.
                 return Err(M::Error::custom(JwtError::PRIMITIVE_INVALID_PARAMETER));
             }
-            if !seen.insert(name.clone()) {
+            let target = super::jwk_member(&mut fields, name.as_str());
+            if seen.contains(&name) {
                 return Err(M::Error::custom(JwtError::PRIMITIVE_MALFORMED_JSON));
             }
-            let target = match name.as_str() {
-                "kty" => Some((&mut fields.kty, false)),
-                "crv" => Some((&mut fields.crv, false)),
-                "x" => Some((&mut fields.x, false)),
-                "y" => Some((&mut fields.y, false)),
-                "pub" => Some((&mut fields.public_key, false)),
-                "alg" => Some((&mut fields.alg, true)),
-                "use" => Some((&mut fields.usage, true)),
-                "kid" => Some((&mut fields.kid, true)),
-                _ => None,
-            };
+            seen.push(name);
             if let Some((slot, optional)) = target {
                 *slot = if optional {
                     map.next_value::<Option<Text>>()
@@ -126,129 +121,46 @@ impl<'de> Visitor<'de> for JwkVisitor {
     }
 }
 
-fn is_private_member(name: &str) -> bool {
-    matches!(
-        name,
-        "d" | "p" | "q" | "dp" | "dq" | "qi" | "oth" | "k" | "priv" | "privateKey" | "secretKey"
-    )
-}
-
-fn required(value: &Option<SecretString>) -> Result<&str, JwtError> {
-    value
-        .as_ref()
-        .map(SecretString::as_str)
-        .ok_or(JwtError::PRIMITIVE_MALFORMED_JSON)
-}
-// Borrowed validated shape, not a serializable record. Holding references
-// prevents an ordinary JWK allocation until the entire outer JSON succeeds.
-enum ValidatedJwk<'a> {
-    Ec {
-        crv: &'a str,
-        x: &'a str,
-        y: &'a str,
-        fields: &'a PublicJwkJsonFields,
-    },
-    Okp {
-        crv: &'a str,
-        x: &'a str,
-        fields: &'a PublicJwkJsonFields,
-    },
-    Akp {
-        alg: &'a str,
-        public_key: &'a str,
-        fields: &'a PublicJwkJsonFields,
-    },
-}
-impl ValidatedJwk<'_> {
-    fn into_native(self) -> Jwk {
-        fn optional(value: &Option<SecretString>) -> Option<String> {
-            value.as_ref().map(|value| value.as_str().to_owned())
-        }
-        match self {
-            Self::Ec { crv, x, y, fields } => Jwk::Ec(EcJwk {
-                kty: "EC".to_owned(),
-                crv: crv.to_owned(),
-                x: x.to_owned(),
-                y: y.to_owned(),
-                alg: optional(&fields.alg),
-                use_: optional(&fields.usage),
-                kid: optional(&fields.kid),
-            }),
-            Self::Okp { crv, x, fields } => Jwk::Okp(OkpJwk {
-                kty: "OKP".to_owned(),
-                crv: crv.to_owned(),
-                x: x.to_owned(),
-                alg: optional(&fields.alg),
-                use_: optional(&fields.usage),
-                kid: optional(&fields.kid),
-            }),
-            Self::Akp {
-                alg,
-                public_key,
-                fields,
-            } => Jwk::Akp(AkpJwk {
-                kty: "AKP".to_owned(),
-                alg: alg.to_owned(),
-                public_key: public_key.to_owned(),
-                use_: optional(&fields.usage),
-                kid: optional(&fields.kid),
-            }),
-        }
-    }
-}
 fn validate<'a>(
     fields: &'a PublicJwkJsonFields,
-    names: &BTreeSet<SecretString>,
+    names: &[SecretString],
     expected: Option<&str>,
-) -> Result<ValidatedJwk<'a>, JwtError> {
-    let kty = required(&fields.kty)?;
+) -> Result<BorrowedJwk<'a>, JwtError> {
+    let kty = fields
+        .kty
+        .as_deref()
+        .ok_or(JwtError::PRIMITIVE_MALFORMED_JSON)?;
     if expected.is_some_and(|expected| expected != kty) {
         return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
     }
-    let allowed: &[&str] = match kty {
-        "EC" => &["kty", "crv", "x", "y", "alg", "use", "kid"],
-        "OKP" => &["kty", "crv", "x", "alg", "use", "kid"],
-        "AKP" => &["kty", "alg", "pub", "use", "kid"],
-        _ => return Err(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM),
-    };
+    let allowed = super::jwk_members(kty).ok_or(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     if names
         .iter()
         .any(|name| !allowed.contains(&name.as_str()) && !name.starts_with("x-"))
     {
         return Err(JwtError::PRIMITIVE_MALFORMED_JSON);
     }
-    project(fields)
+    BorrowedJwk::project(fields)
 }
-fn project(fields: &PublicJwkJsonFields) -> Result<ValidatedJwk<'_>, JwtError> {
-    match required(&fields.kty)? {
-        "EC" => Ok(ValidatedJwk::Ec {
-            crv: required(&fields.crv)?,
-            x: required(&fields.x)?,
-            y: required(&fields.y)?,
-            fields,
-        }),
-        "OKP" => Ok(ValidatedJwk::Okp {
-            crv: required(&fields.crv)?,
-            x: required(&fields.x)?,
-            fields,
-        }),
-        "AKP" => Ok(ValidatedJwk::Akp {
-            alg: required(&fields.alg)?,
-            public_key: required(&fields.public_key)?,
-            fields,
-        }),
-        _ => Err(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM),
+
+// A seed is invoked only when another element exists. This permits exactly
+// the limit without parsing, allocating or retaining a surplus key.
+struct NextKey {
+    count: usize,
+}
+impl<'de> serde::de::DeserializeSeed<'de> for NextKey {
+    type Value = PublicJwkJsonFields;
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
+        if self.count >= super::MAX_JWKS_KEYS {
+            return Err(D::Error::custom(
+                JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
+            ));
+        }
+        deserializer.deserialize_map(JwkVisitor { expected: None })
     }
 }
 
-struct Fields(PublicJwkJsonFields);
-impl<'de> Deserialize<'de> for Fields {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer
-            .deserialize_map(JwkVisitor { expected: None })
-            .map(Self)
-    }
-}
 struct Keys(PublicJwksJsonFields);
 impl<'de> Deserialize<'de> for Keys {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
@@ -264,7 +176,9 @@ impl<'de> Deserialize<'de> for Keys {
                 mut sequence: A,
             ) -> Result<Self::Value, A::Error> {
                 let mut fields = PublicJwksJsonFields::default();
-                while let Some(Fields(value)) = sequence.next_element::<Fields>()? {
+                while let Some(value) = sequence.next_element_seed(NextKey {
+                    count: fields.keys.len(),
+                })? {
                     fields.keys.push(value);
                 }
                 Ok(fields)
@@ -285,7 +199,7 @@ impl<'de> Deserialize<'de> for Jwks {
             fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Self::Value, M::Error> {
                 let mut set = None;
                 while let Some(Text(name)) = map.next_key::<Text>()? {
-                    if name.as_str() == "keys" {
+                    if name.as_str() == super::JWKS_MEMBER {
                         if set.is_some() {
                             return Err(M::Error::custom(JwtError::PRIMITIVE_MALFORMED_JSON));
                         }
@@ -298,59 +212,28 @@ impl<'de> Deserialize<'de> for Jwks {
             }
         }
         let fields = deserializer.deserialize_any(SetVisitor)?;
-        let validated = fields
-            .keys
-            .iter()
-            .map(project)
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(D::Error::custom)?;
-        Ok(Jwks {
-            keys: validated
-                .into_iter()
-                .map(ValidatedJwk::into_native)
-                .collect(),
-        })
+        // The visitor has admitted every key before any native allocation.
+        // Reserve once and keep each converted element in its clearing owner.
+        let mut keys = Vec::new();
+        keys.try_reserve_exact(fields.keys.len())
+            .map_err(|_| D::Error::custom(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;
+        for key in &fields.keys {
+            keys.push(
+                BorrowedJwk::project(key)
+                    .and_then(BorrowedJwk::into_native)
+                    .map_err(D::Error::custom)?,
+            );
+        }
+        Jwks::new(keys).map_err(D::Error::custom)
     }
 }
 
-impl<'de> Deserialize<'de> for Jwk {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let fields = deserializer.deserialize_any(JwkVisitor { expected: None })?;
-        project(&fields)
-            .map(ValidatedJwk::into_native)
-            .map_err(D::Error::custom)
-    }
-}
-impl<'de> Deserialize<'de> for EcJwk {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let fields = deserializer.deserialize_any(JwkVisitor {
-            expected: Some("EC"),
-        })?;
-        match project(&fields).map_err(D::Error::custom)?.into_native() {
-            Jwk::Ec(value) => Ok(value),
-            _ => Err(D::Error::custom(JwtError::PRIMITIVE_INVALID_PARAMETER)),
-        }
-    }
-}
-impl<'de> Deserialize<'de> for OkpJwk {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let fields = deserializer.deserialize_any(JwkVisitor {
-            expected: Some("OKP"),
-        })?;
-        match project(&fields).map_err(D::Error::custom)?.into_native() {
-            Jwk::Okp(value) => Ok(value),
-            _ => Err(D::Error::custom(JwtError::PRIMITIVE_INVALID_PARAMETER)),
-        }
-    }
-}
-impl<'de> Deserialize<'de> for AkpJwk {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let fields = deserializer.deserialize_any(JwkVisitor {
-            expected: Some("AKP"),
-        })?;
-        match project(&fields).map_err(D::Error::custom)?.into_native() {
-            Jwk::Akp(value) => Ok(value),
-            _ => Err(D::Error::custom(JwtError::PRIMITIVE_INVALID_PARAMETER)),
-        }
-    }
+pub(super) fn read_key<'de, D: Deserializer<'de>>(
+    deserializer: D,
+    expected: Option<&'static str>,
+) -> Result<Jwk, D::Error> {
+    let fields = deserializer.deserialize_any(JwkVisitor { expected })?;
+    BorrowedJwk::project(&fields)
+        .and_then(BorrowedJwk::into_native)
+        .map_err(D::Error::custom)
 }

@@ -23,30 +23,58 @@ public enum EcdsaCurve
    */
   ECDSA_CURVE_UNSPECIFIED(0),
   /**
+   * <pre>
+   * NIST P-256.
+   * </pre>
+   *
    * <code>ECDSA_CURVE_NIST_P256 = 100;</code>
    */
   ECDSA_CURVE_NIST_P256(100),
   /**
+   * <pre>
+   * NIST P-384.
+   * </pre>
+   *
    * <code>ECDSA_CURVE_NIST_P384 = 110;</code>
    */
   ECDSA_CURVE_NIST_P384(110),
   /**
+   * <pre>
+   * NIST P-521 (66-byte scalars).
+   * </pre>
+   *
    * <code>ECDSA_CURVE_NIST_P521 = 120;</code>
    */
   ECDSA_CURVE_NIST_P521(120),
   /**
+   * <pre>
+   * brainpoolP256r1.
+   * </pre>
+   *
    * <code>ECDSA_CURVE_BRAINPOOL_P256R1 = 200;</code>
    */
   ECDSA_CURVE_BRAINPOOL_P256R1(200),
   /**
+   * <pre>
+   * brainpoolP320r1.
+   * </pre>
+   *
    * <code>ECDSA_CURVE_BRAINPOOL_P320R1 = 210;</code>
    */
   ECDSA_CURVE_BRAINPOOL_P320R1(210),
   /**
+   * <pre>
+   * brainpoolP384r1.
+   * </pre>
+   *
    * <code>ECDSA_CURVE_BRAINPOOL_P384R1 = 220;</code>
    */
   ECDSA_CURVE_BRAINPOOL_P384R1(220),
   /**
+   * <pre>
+   * brainpoolP512r1.
+   * </pre>
+   *
    * <code>ECDSA_CURVE_BRAINPOOL_P512R1 = 230;</code>
    */
   ECDSA_CURVE_BRAINPOOL_P512R1(230),
@@ -58,30 +86,58 @@ public enum EcdsaCurve
    */
   public static final int ECDSA_CURVE_UNSPECIFIED_VALUE = 0;
   /**
+   * <pre>
+   * NIST P-256.
+   * </pre>
+   *
    * <code>ECDSA_CURVE_NIST_P256 = 100;</code>
    */
   public static final int ECDSA_CURVE_NIST_P256_VALUE = 100;
   /**
+   * <pre>
+   * NIST P-384.
+   * </pre>
+   *
    * <code>ECDSA_CURVE_NIST_P384 = 110;</code>
    */
   public static final int ECDSA_CURVE_NIST_P384_VALUE = 110;
   /**
+   * <pre>
+   * NIST P-521 (66-byte scalars).
+   * </pre>
+   *
    * <code>ECDSA_CURVE_NIST_P521 = 120;</code>
    */
   public static final int ECDSA_CURVE_NIST_P521_VALUE = 120;
   /**
+   * <pre>
+   * brainpoolP256r1.
+   * </pre>
+   *
    * <code>ECDSA_CURVE_BRAINPOOL_P256R1 = 200;</code>
    */
   public static final int ECDSA_CURVE_BRAINPOOL_P256R1_VALUE = 200;
   /**
+   * <pre>
+   * brainpoolP320r1.
+   * </pre>
+   *
    * <code>ECDSA_CURVE_BRAINPOOL_P320R1 = 210;</code>
    */
   public static final int ECDSA_CURVE_BRAINPOOL_P320R1_VALUE = 210;
   /**
+   * <pre>
+   * brainpoolP384r1.
+   * </pre>
+   *
    * <code>ECDSA_CURVE_BRAINPOOL_P384R1 = 220;</code>
    */
   public static final int ECDSA_CURVE_BRAINPOOL_P384R1_VALUE = 220;
   /**
+   * <pre>
+   * brainpoolP512r1.
+   * </pre>
+   *
    * <code>ECDSA_CURVE_BRAINPOOL_P512R1 = 230;</code>
    */
   public static final int ECDSA_CURVE_BRAINPOOL_P512R1_VALUE = 230;

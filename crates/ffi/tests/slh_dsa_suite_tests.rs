@@ -8,10 +8,11 @@
 
 use crypto_core::{convert::signature_algorithm_to_proto, Algorithm};
 use crypto_ffi::slh_dsa::{
-    rm_crypto_slh_dsa_derive_keypair, rm_crypto_slh_dsa_generate_keypair, rm_crypto_slh_dsa_sign,
-    rm_crypto_slh_dsa_verify,
+    rm_crypto_slh_dsa_decode_public_key, rm_crypto_slh_dsa_derive_keypair,
+    rm_crypto_slh_dsa_encode_public_key, rm_crypto_slh_dsa_generate_keypair,
+    rm_crypto_slh_dsa_sign, rm_crypto_slh_dsa_verify,
 };
-use crypto_ffi::status::{CRYPTO_BUFFER_TOO_SMALL, CRYPTO_INVALID_KEY};
+use crypto_ffi::status::{CRYPTO_BUFFER_TOO_SMALL, CRYPTO_INVALID_KEY, CRYPTO_OK};
 use zeroize::Zeroizing;
 
 const SENTINEL: u8 = 0xa5;
@@ -27,6 +28,20 @@ fn unknown_suites_reject_every_entry_point_without_writing_outputs() {
         // separate writable allocation covering its stated capacity.
         let statuses = unsafe {
             [
+                rm_crypto_slh_dsa_encode_public_key(
+                    suite,
+                    input.as_ptr(),
+                    input.len(),
+                    public.as_mut_ptr(),
+                    public.len(),
+                ),
+                rm_crypto_slh_dsa_decode_public_key(
+                    suite,
+                    input.as_ptr(),
+                    input.len(),
+                    public.as_mut_ptr(),
+                    public.len(),
+                ),
                 rm_crypto_slh_dsa_generate_keypair(
                     suite,
                     public.as_mut_ptr(),
@@ -68,7 +83,7 @@ fn unknown_suites_reject_every_entry_point_without_writing_outputs() {
             ]
         };
         // The raw signature ABI preserves its invalid-key status for unsupported suites.
-        assert_eq!(statuses, [CRYPTO_INVALID_KEY; 4]);
+        assert_eq!(statuses, [CRYPTO_INVALID_KEY; 6]);
         assert!(public.iter().all(|byte| *byte == SENTINEL));
         assert!(secret.iter().all(|byte| *byte == SENTINEL));
         assert!(signature.iter().all(|byte| *byte == SENTINEL));
@@ -115,6 +130,41 @@ fn wider_suites_reject_short_keypair_outputs_atomically() {
             assert_eq!(status, CRYPTO_BUFFER_TOO_SMALL);
             assert!(public.iter().all(|byte| *byte == SENTINEL));
             assert!(secret.iter().all(|byte| *byte == SENTINEL));
+        }
+    }
+}
+
+#[test]
+fn raw_public_keys_use_the_selected_width_and_preserve_outputs_on_failure() {
+    for (algorithm, width) in [
+        (Algorithm::SlhDsaSha2_128s, 32),
+        (Algorithm::SlhDsaSha2_192f, 48),
+        (Algorithm::SlhDsaShake256f, 64),
+    ] {
+        let suite = signature_algorithm_to_proto(algorithm).expect("schema suite") as i32;
+        let input = [0x42; 64];
+        for call in [
+            rm_crypto_slh_dsa_encode_public_key,
+            rm_crypto_slh_dsa_decode_public_key,
+        ] {
+            for (length, expected) in [(width, CRYPTO_OK), (1, CRYPTO_INVALID_KEY)] {
+                let mut output = [SENTINEL; 64];
+                // SAFETY: The initialized input and exclusive output are distinct
+                // live arrays, each covering the length passed to this call.
+                let result = unsafe {
+                    call(
+                        suite,
+                        input.as_ptr(),
+                        length,
+                        output.as_mut_ptr(),
+                        output.len(),
+                    )
+                };
+                assert_eq!(result, expected);
+                let written = if expected == CRYPTO_OK { width } else { 0 };
+                assert_eq!(output[..written], input[..written]);
+                assert!(output[written..].iter().all(|byte| *byte == SENTINEL));
+            }
         }
     }
 }

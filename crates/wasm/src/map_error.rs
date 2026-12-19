@@ -5,36 +5,9 @@
 use crypto_core::{CryptoError, CryptoErrorReason};
 use wasm_bindgen::JsValue;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum WasmErrorCode {
-    InvalidInput,
-    InvalidSignature,
-    AuthenticationFailed,
-    ProviderFailure,
-    UnsupportedAlgorithm,
-}
+include!("gen/status.rs");
 
 impl WasmErrorCode {
-    const fn value(self) -> u32 {
-        match self {
-            Self::InvalidInput => {
-                crypto_core::contract_constants::wasm_status::WASM_ERROR_INVALID_INPUT
-            }
-            Self::InvalidSignature => {
-                crypto_core::contract_constants::wasm_status::WASM_ERROR_INVALID_SIGNATURE
-            }
-            Self::AuthenticationFailed => {
-                crypto_core::contract_constants::wasm_status::WASM_ERROR_AUTHENTICATION_FAILED
-            }
-            Self::ProviderFailure => {
-                crypto_core::contract_constants::wasm_status::WASM_ERROR_PROVIDER_FAILURE
-            }
-            Self::UnsupportedAlgorithm => {
-                crypto_core::contract_constants::wasm_status::WASM_ERROR_UNSUPPORTED_ALGORITHM
-            }
-        }
-    }
-
     fn into_js_value(self) -> JsValue {
         // Every u32 is represented exactly by a JavaScript number. No provider
         // text or caller bytes are carried into this numeric projection.
@@ -47,12 +20,6 @@ pub(crate) fn invalid_input() -> JsValue {
 }
 pub(crate) fn provider_failure() -> JsValue {
     WasmErrorCode::ProviderFailure.into_js_value()
-}
-pub(crate) fn invalid_signature() -> JsValue {
-    WasmErrorCode::InvalidSignature.into_js_value()
-}
-pub(crate) fn authentication_failed() -> JsValue {
-    WasmErrorCode::AuthenticationFailed.into_js_value()
 }
 pub(crate) fn unsupported_algorithm() -> JsValue {
     WasmErrorCode::UnsupportedAlgorithm.into_js_value()
@@ -105,13 +72,7 @@ fn classify(error: CryptoError) -> WasmErrorCode {
 }
 
 pub(crate) fn map_crypto_error(error: CryptoError) -> JsValue {
-    match classify(error) {
-        WasmErrorCode::InvalidInput => invalid_input(),
-        WasmErrorCode::InvalidSignature => invalid_signature(),
-        WasmErrorCode::AuthenticationFailed => authentication_failed(),
-        WasmErrorCode::ProviderFailure => provider_failure(),
-        WasmErrorCode::UnsupportedAlgorithm => unsupported_algorithm(),
-    }
+    classify(error).into_js_value()
 }
 
 #[cfg(test)]

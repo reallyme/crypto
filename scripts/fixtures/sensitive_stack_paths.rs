@@ -68,13 +68,13 @@ pub fn probe_hkdf_sha512(
 binary_probe!(probe_agree_p256, crypto_p256::derive_p256_shared_secret);
 binary_probe!(probe_agree_p384, crypto_p384::derive_p384_shared_secret);
 binary_probe!(probe_agree_p521, crypto_p521::derive_p521_shared_secret);
-binary_probe!(probe_sign_p256, crypto_p256::sign_p256_der_prehash);
+binary_probe!(probe_sign_p256, crypto_p256::sign_p256_sha256_message_der);
 binary_probe!(
     probe_sign_message_p256,
     crypto_p256::sign_p256_sha256_message_low_s_der
 );
-binary_probe!(probe_sign_p384, crypto_p384::sign_p384_der_prehash);
-binary_probe!(probe_sign_p521, crypto_p521::sign_p521_der_prehash);
+binary_probe!(probe_sign_p384, crypto_p384::sign_p384_sha384_message_der);
+binary_probe!(probe_sign_p521, crypto_p521::sign_p521_sha512_message_der);
 #[cfg(not(target_arch = "wasm32"))]
 #[unsafe(no_mangle)]
 pub fn probe_pkcs8_p256(input: &[u8]) {

@@ -17,75 +17,6 @@ use zeroize::{Zeroize, Zeroizing};
 
 type OperationResponseFunction = fn(&[u8]) -> Zeroizing<Vec<u8>>;
 
-/// Run a protobuf-facing crypto operation and return `CryptoOperationResponse`.
-///
-/// The C return status reports only ABI success or failure. Operation success
-/// and failure are represented by the generated response oneof.
-///
-/// # Safety
-///
-/// Non-empty request and output ranges must point to initialized caller-owned
-/// memory that remains valid for the duration of the call. `len_out` must point
-/// to writable, aligned `usize` storage and must not overlap `output`.
-#[no_mangle]
-pub unsafe extern "C" fn rm_crypto_process_operation_response(
-    request_ptr: *const u8,
-    request_len: usize,
-    output_ptr: *mut u8,
-    output_len: usize,
-    len_out: *mut usize,
-) -> CryptoStatus {
-    ffi_guard(|| {
-        // SAFETY: The caller keeps all declared input ranges live and immutable
-        // and outputs exclusively writable through this call. Scoped helpers
-        // check bounds and aliases; the caller retains their ownership.
-        unsafe {
-            process_request(
-                request_ptr,
-                request_len,
-                output_ptr,
-                output_len,
-                len_out,
-                process_operation_response,
-            )
-        }
-    })
-}
-
-/// Run a generated ProtoJSON crypto request and return `CryptoOperationResponse`.
-///
-/// JSON is request-only. The output is the same binary generated response
-/// returned by [`rm_crypto_process_operation_response`].
-///
-/// # Safety
-///
-/// The pointer, length, output, aliasing, and ownership requirements are
-/// identical to [`rm_crypto_process_operation_response`].
-#[no_mangle]
-pub unsafe extern "C" fn rm_crypto_process_operation_response_json(
-    request_ptr: *const u8,
-    request_len: usize,
-    output_ptr: *mut u8,
-    output_len: usize,
-    len_out: *mut usize,
-) -> CryptoStatus {
-    ffi_guard(|| {
-        // SAFETY: The caller keeps all declared input ranges live and immutable
-        // and outputs exclusively writable through this call. Scoped helpers
-        // check bounds and aliases; the caller retains their ownership.
-        unsafe {
-            process_request(
-                request_ptr,
-                request_len,
-                output_ptr,
-                output_len,
-                len_out,
-                process_operation_response_json,
-            )
-        }
-    })
-}
-
 /// # Safety
 ///
 /// Non-empty raw inputs must remain initialized, readable, and immutable
@@ -138,3 +69,5 @@ unsafe fn process_request(
     result.zeroize();
     CRYPTO_OK
 }
+
+include!("gen/operation_response.rs");

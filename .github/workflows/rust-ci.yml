@@ -36,6 +36,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: 4221096d62e0a92cfb517045be9f2d0b31949a18
+          path: .release-readiness
+          persist-credentials: false
+
       - name: Reject excluded repository files
         run: python3 -B scripts/check_repository_privacy.py --index
 
@@ -43,6 +51,8 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '26'
+      - name: Install locked protobuf tooling for native manifests
+        run: npm ci --prefix contracts/native --ignore-scripts --no-audit --no-fund
 
       - name: Verify release readiness pins
         run: node scripts/run_pinned_release_readiness.mjs --check-pins
@@ -54,7 +64,7 @@ jobs:
         run: python3 -B -m unittest discover -s scripts -p '*_test.py'
 
       - name: Install ShellCheck
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: shellcheck@0.11.0
           fallback: none
@@ -306,6 +316,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: 4221096d62e0a92cfb517045be9f2d0b31949a18
+          path: .release-readiness
+          persist-credentials: false
+
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -334,20 +352,20 @@ jobs:
           echo "OPENSSL_STATIC=1" >> "$GITHUB_ENV"
 
       - name: Install nextest
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: nextest@0.9.152
           fallback: none
 
       - name: Install cargo-deny
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-deny@0.22.3
           checksum: true
           fallback: none
 
       - name: Install cargo-audit
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-audit@0.23.0
           fallback: none
@@ -450,6 +468,14 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Checkout release-readiness runner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: reallyme/release-readiness
+          ref: 4221096d62e0a92cfb517045be9f2d0b31949a18
+          path: .release-readiness
+          persist-credentials: false
+
       - name: Install Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -474,13 +500,13 @@ jobs:
           shared-key: typescript-wasm
 
       - name: Install wasm-pack
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
-          tool: wasm-pack@0.15.1
+          tool: wasm-pack@0.15.2
           fallback: none
 
       - name: Install wasm-bindgen-cli
-        uses: taiki-e/install-action@b1bff72f9b577aab3eca17ec2d85fb5926c2c457 # v2.90.19
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: wasm-bindgen-cli@0.2.130
           fallback: none

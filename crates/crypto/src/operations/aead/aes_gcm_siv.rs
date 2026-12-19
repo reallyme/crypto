@@ -43,15 +43,14 @@ pub(super) fn open_aes256_gcm_siv(
 ) -> Result<Zeroizing<Vec<u8>>, OperationError> {
     let key = crypto_aes256_gcm_siv::Aes256GcmSivKey::from_slice(key)?;
     let nonce = crypto_aes256_gcm_siv::Aes256GcmSivNonce::from_slice(nonce)?;
-    let ciphertext =
-        crypto_aes256_gcm_siv::CiphertextWithTag::from_vec(ciphertext_with_tag.to_vec())?;
+    let ciphertext = crypto_aes256_gcm_siv::CiphertextWithTagRef::from_slice(ciphertext_with_tag)?;
     let request = crypto_aes256_gcm_siv::DecryptRequest {
         key: &key,
         nonce,
         aad,
-        ciphertext: &ciphertext,
+        ciphertext,
     };
-    crypto_aes256_gcm_siv::decrypt_zeroizing(&request)
+    crypto_aes256_gcm_siv::decrypt(&request)
 }
 
 #[cfg(not(all(feature = "aes-gcm-siv", any(feature = "native", feature = "wasm"))))]

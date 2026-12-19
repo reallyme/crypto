@@ -14,6 +14,6 @@ mod copy_inputs;
 mod encode_public_key;
 mod validate_binding;
 
-pub use convert_keypair::{GenerateMultikeyKeypairInputs, ProtectedGeneratedMultikeyKeypair};
+pub use convert_keypair::GenerateMultikeyKeypairInputs;
 pub use encode_public_key::PublicKeyToMultikeyInputs;
 pub use validate_binding::VerificationMethodMultikeyInputs;

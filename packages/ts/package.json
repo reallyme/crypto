@@ -1,6 +1,6 @@
 {
   "name": "@reallyme/crypto",
-  "version": "0.5.7",
+  "version": "0.6.0",
   "description": "ReallyMe crypto SDK for TypeScript/JavaScript with an explicit, pinned provider set.",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -29,7 +29,7 @@
       "default": "./dist/proto.js"
     },
     "./wasm/reallyme_crypto_wasm.js": {
-      "types": "./dist/wasmModuleTypes.d.ts",
+      "types": "./dist/gen/wasmModuleTypes.d.ts",
       "default": "./dist/wasm/reallyme_crypto_wasm.js"
     },
     "./wasm/reallyme_crypto_wasm_bg.wasm": {
@@ -54,12 +54,12 @@
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
-    "@noble/curves": "^2.5.0",
-    "@noble/hashes": "^2.5.0",
-    "@reallyme/codec": "^0.4.9"
+    "@noble/curves": "^2.5.1",
+    "@noble/hashes": "^2.5.1",
+    "@reallyme/codec": "^0.5.0"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "@bufbuild/protoc-gen-es": "2.17.0"
   },
   "engines": {

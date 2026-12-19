@@ -14,9 +14,7 @@ use zeroize::Zeroizing;
 use crate::map_error::{invalid_input, map_crypto_error};
 use crate::validate_bytes::{copy_bounded, copy_bounded_nonempty};
 
-#[wasm_bindgen(js_name = argon2idDeriveKey)]
-/// Derive the fixed 32-byte Argon2id key for a versioned ReallyMe profile.
-pub fn argon2id_derive_key(
+fn derive_key(
     kdf_version: u32,
     secret: &Uint8Array,
     salt: &Uint8Array,
@@ -31,3 +29,5 @@ pub fn argon2id_derive_key(
         .map_err(map_crypto_error)?;
     Ok(Uint8Array::from(derived_key.as_bytes().as_slice()))
 }
+
+include!("gen/argon2id.rs");

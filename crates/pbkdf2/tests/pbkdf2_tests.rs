@@ -169,3 +169,34 @@ fn derived_key_ownership_transfer_reuses_the_zeroizing_allocation() {
 
     assert_eq!(owned.as_ptr(), allocation);
 }
+
+#[test]
+fn rejects_cleared_inputs() {
+    use zeroize::Zeroize;
+
+    for prf in [Pbkdf2Prf::HmacSha256, Pbkdf2Prf::HmacSha512] {
+        let mut password = Pbkdf2Password::from_slice(b"password", prf).unwrap();
+        let mut salt = Pbkdf2Salt::from_slice(b"salt", prf).unwrap();
+        let iterations = Pbkdf2Iterations::from_u32_conformance_only(1, prf).unwrap();
+        let derive = |password: &Pbkdf2Password, salt: &Pbkdf2Salt| {
+            derive_key(&Pbkdf2Request {
+                prf,
+                password,
+                salt,
+                iterations,
+                output_len: 32,
+            })
+        };
+        salt.zeroize();
+        assert_eq!(
+            derive(&password, &salt).err(),
+            Some(CryptoError::PRIMITIVE_INVALID_SALT)
+        );
+        let salt = Pbkdf2Salt::from_slice(b"salt", prf).unwrap();
+        password.zeroize();
+        assert_eq!(
+            derive(&password, &salt).err(),
+            Some(CryptoError::PRIMITIVE_INVALID_PASSWORD)
+        );
+    }
+}

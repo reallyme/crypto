@@ -4,7 +4,7 @@
 
 [package]
 name = "reallyme-crypto-ml-kem-512"
-version = "0.5.7"
+version = "0.6.0"
 include = ["/src/**/*.rs", "/Cargo.toml", "/README.md", "/LICENSE", "/NOTICE"]
 edition.workspace = true
 rust-version.workspace = true
@@ -17,6 +17,7 @@ description = "ML-KEM-512 key encapsulation primitive for ReallyMe Crypto."
 name = "crypto_ml_kem_512"
 
 [features]
+test-vectors = []
 # Native Rust PQ crypto only
 default = [ ]
 
@@ -36,7 +37,7 @@ wasm = [
 ]
 
 [dependencies]
-crypto-core = { package = "reallyme-crypto-core", version = "^0.5.7", path = "../crypto/core", optional = true }
+crypto-core = { package = "reallyme-crypto-core", version = "^0.6.0", path = "../crypto/core", optional = true }
 zeroize = { workspace = true, optional = true }
 getrandom = { workspace = true, features = ["wasm_js"], optional = true }
 

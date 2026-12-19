@@ -24,143 +24,7 @@ mod proof_tests;
 #[path = "provider/profile_proof_tests.rs"]
 mod profile_proof_tests;
 
-/// Operation requested from the dispatch provider.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum ProviderOperation {
-    /// Generate a fresh raw keypair.
-    GenerateKeyPair,
-    /// Reconstruct a keypair from caller-owned secret material.
-    DeriveKeyPair,
-    /// Produce a detached signature.
-    Sign,
-    /// Verify a detached signature.
-    Verify,
-    /// Derive a raw key-agreement shared secret.
-    DeriveSharedSecret,
-    /// Encapsulate to a KEM public key.
-    KemEncapsulate,
-    /// Decapsulate a KEM ciphertext.
-    KemDecapsulate,
-}
-
-/// Concrete implementation class selected by dispatch.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum ProviderKind {
-    /// Package-owned Rust implementation selected by Cargo feature policy.
-    PackageOwnedRust,
-}
-
-/// Runtime lane in which the provider executes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum ProviderLane {
-    /// Native Rust target.
-    Native,
-    /// `wasm32` Rust target using package-owned implementations.
-    Wasm,
-}
-
-/// Residency of secret key material used by this dispatch package.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum KeyResidency {
-    /// Secret material resides in caller or provider process memory.
-    ProcessMemory,
-}
-
-/// Secret-input copy behavior at the provider boundary.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum KeyCopyBoundary {
-    /// The operation has no secret-key input.
-    NoSecretInput,
-    /// The provider borrows caller-owned secret bytes for the duration of one call.
-    BorrowedCallerSecret,
-    /// The provider creates a new secret owner for the result.
-    ProviderCreatesSecret,
-}
-
-/// Sensitivity and cleanup contract for the provider result.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum ProviderOutputPolicy {
-    /// The result contains no secret-bearing output.
-    PublicOnly,
-    /// Secret output is returned in a zeroizing Rust owner.
-    ZeroizingSecret,
-}
-
-/// Fixed provider-policy reason recorded for a decision.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum ProviderPolicyReason {
-    /// The requested operation and algorithm are supported in the compiled lane.
-    SelectedCompiledImplementation,
-    /// The algorithm does not implement the requested operation family.
-    RejectedOperationMismatch,
-    /// The matching implementation was not compiled into this package.
-    RejectedFeatureDisabled,
-}
-
-/// Whether dispatch selected or rejected the requested provider.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum ProviderDisposition {
-    /// The provider was selected.
-    Selected,
-    /// The provider was rejected without trying another implementation.
-    Rejected,
-}
-
-/// Explicit fallback policy attached to every provider decision.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum FallbackPolicy {
-    /// Cross-provider and cross-lane fallback is prohibited.
-    Prohibited,
-}
-
-/// Complete, non-secret provider decision produced before dispatch executes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub struct ProviderDecision {
-    /// Requested operation.
-    pub operation: ProviderOperation,
-    /// Requested algorithm.
-    pub algorithm: Algorithm,
-    /// Provider implementation class considered by policy.
-    pub provider_kind: ProviderKind,
-    /// Runtime lane considered by policy.
-    pub lane: ProviderLane,
-    /// Whether the provider was selected or rejected.
-    pub disposition: ProviderDisposition,
-    /// Fixed reason for the selection or rejection.
-    pub reason: ProviderPolicyReason,
-    /// Secret-key residency for the route.
-    pub key_residency: KeyResidency,
-    /// Secret-input copy behavior for the route.
-    pub key_copy_boundary: KeyCopyBoundary,
-    /// Output sensitivity and cleanup contract.
-    pub output_policy: ProviderOutputPolicy,
-    /// Explicit fallback disposition.
-    pub fallback: FallbackPolicy,
-}
-
-impl ProviderDecision {
-    /// Returns true only when the reviewed provider was selected.
-    #[must_use]
-    pub fn is_selected(self) -> bool {
-        self.disposition == ProviderDisposition::Selected
-    }
-}
-
-/// Resolve one provider decision without executing cryptographic work.
-#[must_use]
-pub fn provider_decision(operation: ProviderOperation, algorithm: Algorithm) -> ProviderDecision {
-    provider_decision_for_lane(operation, algorithm, compiled_lane())
-}
+include!("gen/provider.rs");
 
 fn provider_decision_for_lane(
     operation: ProviderOperation,
@@ -251,14 +115,8 @@ const fn operation_supports_algorithm(operation: ProviderOperation, algorithm: A
     match operation {
         ProviderOperation::GenerateKeyPair | ProviderOperation::DeriveKeyPair => true,
         ProviderOperation::Sign | ProviderOperation::Verify => algorithm.is_signature(),
-        ProviderOperation::DeriveSharedSecret => matches!(
-            algorithm,
-            Algorithm::P256 | Algorithm::P384 | Algorithm::P521 | Algorithm::X25519
-        ),
-        ProviderOperation::KemEncapsulate | ProviderOperation::KemDecapsulate => matches!(
-            algorithm,
-            Algorithm::MlKem512 | Algorithm::MlKem768 | Algorithm::MlKem1024 | Algorithm::XWing768
-        ),
+        ProviderOperation::DeriveSharedSecret => algorithm.is_key_agreement(),
+        ProviderOperation::KemEncapsulate | ProviderOperation::KemDecapsulate => algorithm.is_kem(),
     }
 }
 

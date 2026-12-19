@@ -4,6 +4,10 @@
 
 package me.really.crypto
 
+import me.really.crypto.ReallyMeAesKw.INTEGRITY_LENGTH
+import me.really.crypto.ReallyMeAesKw.MAX_KEY_DATA_LENGTH
+import me.really.crypto.ReallyMeAesKw.MIN_KEY_DATA_LENGTH
+import me.really.crypto.ReallyMeAesKw.MIN_WRAPPED_KEY_LENGTH
 import java.security.GeneralSecurityException
 import javax.crypto.Cipher
 import javax.crypto.spec.SecretKeySpec
@@ -14,20 +18,11 @@ import javax.crypto.spec.SecretKeySpec
  * The provider accepts only suite-matching KEK lengths and key data that RFC
  * 3394 can wrap: at least two 64-bit blocks and a multiple of 64 bits.
  */
-public object ReallyMeAesKw {
-    public const val AES_128_WRAPPING_KEY_LENGTH: Int = 16
-    public const val AES_192_WRAPPING_KEY_LENGTH: Int = 24
-    public const val AES_256_WRAPPING_KEY_LENGTH: Int = 32
-    public const val WRAPPING_KEY_LENGTH: Int = AES_256_WRAPPING_KEY_LENGTH
-    public const val INTEGRITY_LENGTH: Int = 8
-    public const val MIN_KEY_DATA_LENGTH: Int = 16
-    public const val MIN_WRAPPED_KEY_LENGTH: Int = 24
-    public const val MAX_KEY_DATA_LENGTH: Int = 4096
-
+internal object AesKwProvider {
     private const val TRANSFORMATION = "AESWrap"
     private const val KEY_ALGORITHM = "AES"
 
-    public fun wrapKey(algorithm: ReallyMeKeyWrapAlgorithm, wrappingKey: ByteArray, keyToWrap: ByteArray): ByteArray {
+    fun wrapKey(algorithm: ReallyMeKeyWrapAlgorithm, wrappingKey: ByteArray, keyToWrap: ByteArray): ByteArray {
         validateWrappingKey(algorithm, wrappingKey)
         validateKeyData(keyToWrap)
 
@@ -47,11 +42,7 @@ public object ReallyMeAesKw {
         }
     }
 
-    public fun unwrapKey(
-        algorithm: ReallyMeKeyWrapAlgorithm,
-        wrappingKey: ByteArray,
-        wrappedKey: ByteArray,
-    ): ByteArray {
+    fun unwrapKey(algorithm: ReallyMeKeyWrapAlgorithm, wrappingKey: ByteArray, wrappedKey: ByteArray): ByteArray {
         validateWrappingKey(algorithm, wrappingKey)
         validateWrappedKey(wrappedKey)
 
@@ -79,22 +70,15 @@ public object ReallyMeAesKw {
     }
 
     private fun validateWrappingKey(algorithm: ReallyMeKeyWrapAlgorithm, key: ByteArray) {
-        if (key.size != wrappingKeyLength(algorithm)) {
+        if (key.size != ReallyMeAesKw.wrappingKeyLength(algorithm)) {
             throw ReallyMeCryptoException.InvalidInput()
         }
     }
 
-    private fun wrappingKeyLength(algorithm: ReallyMeKeyWrapAlgorithm): Int =
-        when (algorithm) {
-            ReallyMeKeyWrapAlgorithm.AES_128_KW -> AES_128_WRAPPING_KEY_LENGTH
-            ReallyMeKeyWrapAlgorithm.AES_192_KW -> AES_192_WRAPPING_KEY_LENGTH
-            ReallyMeKeyWrapAlgorithm.AES_256_KW -> AES_256_WRAPPING_KEY_LENGTH
-        }
-
     private fun validateKeyData(keyData: ByteArray) {
         if (keyData.size < MIN_KEY_DATA_LENGTH ||
             keyData.size > MAX_KEY_DATA_LENGTH ||
-            keyData.size % INTEGRITY_LENGTH != 0
+            keyData.size % PrimitiveWidths.AES_KW_BLOCK_LENGTH != 0
         ) {
             throw ReallyMeCryptoException.InvalidInput()
         }
@@ -102,8 +86,8 @@ public object ReallyMeAesKw {
 
     private fun validateWrappedKey(wrappedKey: ByteArray) {
         if (wrappedKey.size < MIN_WRAPPED_KEY_LENGTH ||
-            wrappedKey.size > MAX_KEY_DATA_LENGTH + INTEGRITY_LENGTH ||
-            wrappedKey.size % INTEGRITY_LENGTH != 0
+            wrappedKey.size > PrimitiveWidths.AES_KW_MAX_WRAPPED_KEY_LENGTH ||
+            wrappedKey.size % PrimitiveWidths.AES_KW_BLOCK_LENGTH != 0
         ) {
             throw ReallyMeCryptoException.InvalidInput()
         }

@@ -13,11 +13,9 @@ use sha1::{Digest, Sha1};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 /// Length of the method-(1) subject key identifier.
-pub const SUBJECT_KEY_IDENTIFIER_LEN: usize =
-    crypto_core::contract_constants::key_identifier::SUBJECT_KEY_IDENTIFIER_LEN;
+pub use crypto_core::contract_constants::key_identifier::SUBJECT_KEY_IDENTIFIER_LEN;
 /// Local upper bound for subjectPublicKey BIT STRING value bytes.
-pub const SUBJECT_PUBLIC_KEY_MAX_LEN: usize =
-    crypto_core::contract_constants::key_identifier::SUBJECT_PUBLIC_KEY_MAX_LEN;
+pub use crypto_core::contract_constants::key_identifier::SUBJECT_PUBLIC_KEY_MAX_LEN;
 
 /// Clearing key-identifier owner; its output is an identifier, not a signature.
 #[derive(Zeroize, ZeroizeOnDrop)]
@@ -31,9 +29,6 @@ impl SubjectKeyIdentifier {
         &self.bytes
     }
 }
-
-/// Canonical schema-defined error returned by key-identifier validation.
-pub use crypto_core::CryptoError as KeyIdentifierError;
 
 /// Hash the exact subjectPublicKey BIT STRING value, excluding ASN.1 tag,
 /// length and unused-bit-count octet. ASN.1 extraction and validation are the

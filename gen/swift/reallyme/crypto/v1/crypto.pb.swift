@@ -423,12 +423,26 @@ public nonisolated enum ReallyMeProtoKeyAlgorithm: SwiftProtobuf.Enum, Swift.Cas
 public nonisolated enum ReallyMeProtoEcdsaCurve: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
+
+  /// NIST P-256.
   case nistP256 // = 100
+
+  /// NIST P-384.
   case nistP384 // = 110
+
+  /// NIST P-521 (66-byte scalars).
   case nistP521 // = 120
+
+  /// brainpoolP256r1.
   case brainpoolP256R1 // = 200
+
+  /// brainpoolP320r1.
   case brainpoolP320R1 // = 210
+
+  /// brainpoolP384r1.
   case brainpoolP384R1 // = 220
+
+  /// brainpoolP512r1.
   case brainpoolP512R1 // = 230
   case UNRECOGNIZED(Int)
 
@@ -485,18 +499,44 @@ public nonisolated enum ReallyMeProtoEcdsaCurve: SwiftProtobuf.Enum, Swift.CaseI
 public nonisolated enum ReallyMeProtoPrimeGroup: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
+
+  /// NIST P-256.
   case nistP256 // = 100
+
+  /// NIST P-384.
   case nistP384 // = 110
+
+  /// NIST P-521.
   case nistP521 // = 120
+
+  /// NIST P-192 (secp192r1). Legacy deployment policy belongs to the caller.
   case nistP192 // = 130
+
+  /// brainpoolP256r1.
   case brainpoolP256R1 // = 200
+
+  /// brainpoolP320r1.
   case brainpoolP320R1 // = 210
+
+  /// brainpoolP384r1.
   case brainpoolP384R1 // = 220
+
+  /// brainpoolP512r1.
   case brainpoolP512R1 // = 230
+
+  /// brainpoolP192r1. Legacy deployment policy belongs to the caller.
   case brainpoolP192R1 // = 240
+
+  /// brainpoolP224r1. Legacy deployment policy belongs to the caller.
   case brainpoolP224R1 // = 250
+
+  /// RFC 5114 section 2.1. Legacy 1024-bit modulus, 160-bit subgroup.
   case rfc5114Dh1024160 // = 300
+
+  /// RFC 5114 section 2.2. 2048-bit modulus, 224-bit subgroup.
   case rfc5114Dh2048224 // = 310
+
+  /// RFC 5114 section 2.3. 2048-bit modulus, 256-bit subgroup.
   case rfc5114Dh2048256 // = 320
   case UNRECOGNIZED(Int)
 
@@ -1529,9 +1569,17 @@ public nonisolated enum ReallyMeProtoMulticodecKeyAlgorithm: SwiftProtobuf.Enum,
 public nonisolated enum ReallyMeProtoRsaHashAlgorithm: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
+
+  /// SHA-1 for historical X.509/eMRTD document verification only.
   case sha1 // = 100
+
+  /// SHA-256.
   case sha256 // = 200
+
+  /// SHA-384.
   case sha384 // = 210
+
+  /// SHA-512.
   case sha512 // = 220
   case UNRECOGNIZED(Int)
 
@@ -1577,7 +1625,11 @@ public nonisolated enum ReallyMeProtoRsaHashAlgorithm: SwiftProtobuf.Enum, Swift
 public nonisolated enum ReallyMeProtoRsaPublicKeyDerEncoding: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
+
+  /// PKCS#1 `RSAPublicKey` DER.
   case pkcs1 // = 1
+
+  /// X.509 SubjectPublicKeyInfo DER.
   case spki // = 2
   case UNRECOGNIZED(Int)
 

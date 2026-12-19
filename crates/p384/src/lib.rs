@@ -29,16 +29,13 @@ pub use constants::{
 #[cfg(feature = "native")]
 pub use derive_shared_secret::derive_p384_shared_secret;
 #[cfg(feature = "native")]
-pub use encoding::{
-    compress_p384, compress_p384 as compress_public_key, decompress_p384,
-    decompress_p384 as decompress_public_key,
-};
+pub use encoding::{compress_public_key, decompress_public_key};
 #[cfg(feature = "native")]
 pub use keypair::{generate_p384_keypair, generate_p384_keypair_from_secret_key};
 #[cfg(feature = "native")]
-pub use sign::sign_p384_der_prehash;
+pub use sign::sign_p384_sha384_message_der;
 #[cfg(feature = "native")]
-pub use verify::verify_p384_der_prehash;
+pub use verify::verify_p384_sha384_message_der;
 
 #[cfg(feature = "native")]
 mod verify_digest_interoperable;

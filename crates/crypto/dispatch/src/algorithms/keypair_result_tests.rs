@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{AlgorithmKeypair, KeypairResultExt};
-use crypto_core::{Algorithm, CryptoError, CryptoErrorReason};
+use crypto_core::{CryptoError, CryptoErrorReason};
 use zeroize::{ZeroizeOnDrop, Zeroizing};
 
 #[test]
@@ -16,10 +16,7 @@ fn fallible_keypair_adapter_preserves_every_known_canonical_reason() -> Result<(
         }
         let error = error?;
         let source: Result<AlgorithmKeypair, CryptoError> = Err(error);
-        assert_eq!(
-            source.into_algorithm_keypair(Algorithm::Ed25519).err(),
-            Some(error)
-        );
+        assert_eq!(source.into_algorithm_keypair().err(), Some(error));
     }
     Ok(())
 }
@@ -28,14 +25,14 @@ fn fallible_keypair_adapter_preserves_every_known_canonical_reason() -> Result<(
 fn both_keypair_adapter_paths_preserve_the_secret_clearing_owner() -> Result<(), CryptoError> {
     fn require_cleanup<T: ZeroizeOnDrop>(_: &T) {}
     let direct: AlgorithmKeypair = (vec![0x11; 32], Zeroizing::new(vec![0x22; 32]));
-    let (public, secret) = direct.into_algorithm_keypair(Algorithm::Ed25519)?;
+    let (public, secret) = direct.into_algorithm_keypair()?;
     require_cleanup(&secret);
     assert_eq!(public, [0x11; 32]);
     assert_eq!(secret.as_slice(), &[0x22; 32]);
 
     let fallible: Result<AlgorithmKeypair, CryptoError> =
         Ok((vec![0x33; 32], Zeroizing::new(vec![0x44; 32])));
-    let (public, secret) = fallible.into_algorithm_keypair(Algorithm::Ed25519)?;
+    let (public, secret) = fallible.into_algorithm_keypair()?;
     require_cleanup(&secret);
     assert_eq!(public, [0x33; 32]);
     assert_eq!(secret.as_slice(), &[0x44; 32]);

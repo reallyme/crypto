@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-// mod.rs
+include!("../gen/provider.rs");
 
 mod encoding;
 mod keypair;

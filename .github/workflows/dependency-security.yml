@@ -79,6 +79,7 @@ jobs:
       fail-on-vuln: true
       gradle-tooling-inventory: true
       scan-args: |-
+        --lockfile=./contracts/native/package-lock.json
         --lockfile=./crates/conformance/package-lock.json
         --lockfile=./crates/conformance/platform/swift/Package.resolved
         --lockfile=./packages/kotlin/gradle.lockfile

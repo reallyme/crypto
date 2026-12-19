@@ -6,15 +6,12 @@
 
 use crate::traits::SignatureAlgorithm;
 use crate::AlgorithmError;
-use crypto_core::Algorithm;
 use zeroize::Zeroizing;
 
 /// Ed25519 signature adapter.
-pub struct Ed25519Algo;
+pub(crate) struct Ed25519Algo;
 
 impl SignatureAlgorithm for Ed25519Algo {
-    const ALG: Algorithm = Algorithm::Ed25519;
-
     fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
@@ -34,7 +31,6 @@ impl SignatureAlgorithm for Ed25519Algo {
                 <&[u8; 32]>::try_from(secret).map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
             return crate::algorithms::KeypairResultExt::into_algorithm_keypair(
                 crypto_ed25519::generate_ed25519_keypair_from_seed(seed),
-                Self::ALG,
             );
         }
 

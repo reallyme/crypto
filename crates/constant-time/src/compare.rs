@@ -17,12 +17,7 @@ pub fn ct_eq(left: &[u8], right: &[u8]) -> bool {
     left.ct_eq(right).into()
 }
 
-/// Compares two equal-length (`N`-byte) arrays for equality in constant time
-/// (non-short-circuiting comparison that does not leak content via timing).
-#[must_use = "the comparison result must be checked"]
-pub fn ct_eq_fixed<const N: usize>(left: &[u8; N], right: &[u8; N]) -> bool {
-    left.ct_eq(right).into()
-}
+include!("gen/compare.rs");
 
 /// Constant-time equality check that returns `Ok(())` when the slices are equal,
 /// and an error otherwise: `LengthMismatch` if the lengths differ, or `NotEqual`

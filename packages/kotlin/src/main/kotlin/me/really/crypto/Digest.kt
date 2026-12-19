@@ -7,39 +7,39 @@ package me.really.crypto
 import org.bouncycastle.crypto.digests.SHA3Digest
 import java.security.MessageDigest
 import java.security.NoSuchAlgorithmException
+import java.security.ProviderException
 
-/**
- * Small JVM-native digest surface used by package tests and as the first
- * package API slice while algorithm wrappers are added one at a time.
- * Mirrors the Swift package's `ReallyMeDigest`.
- */
-public object ReallyMeDigest {
-    public fun sha256(bytes: ByteArray): ByteArray = messageDigest("SHA-256").digest(bytes)
-
-    public fun sha384(bytes: ByteArray): ByteArray = messageDigest("SHA-384").digest(bytes)
-
-    public fun sha512(bytes: ByteArray): ByteArray = messageDigest("SHA-512").digest(bytes)
-
-    public fun sha3_224(bytes: ByteArray): ByteArray = sha3(bytes, bitLength = 224, outputLength = 28)
-
-    public fun sha3_256(bytes: ByteArray): ByteArray = sha3(bytes, bitLength = 256, outputLength = 32)
-
-    public fun sha3_384(bytes: ByteArray): ByteArray = sha3(bytes, bitLength = 384, outputLength = 48)
-
-    public fun sha3_512(bytes: ByteArray): ByteArray = sha3(bytes, bitLength = 512, outputLength = 64)
-
-    private fun sha3(bytes: ByteArray, bitLength: Int, outputLength: Int): ByteArray {
-        val digest = SHA3Digest(bitLength)
-        digest.update(bytes, 0, bytes.size)
-        val out = ByteArray(outputLength)
-        digest.doFinal(out, 0)
-        return out
-    }
-
-    private fun messageDigest(algorithm: String): MessageDigest =
+internal object DigestProvider {
+    internal fun sha2(bytes: ByteArray, length: Int): ByteArray =
         try {
-            MessageDigest.getInstance(algorithm)
+            val digest = MessageDigest.getInstance("SHA-" + length * Byte.SIZE_BITS)
+            checkedDigest(bytes, digest.digest(bytes), length)
         } catch (_: NoSuchAlgorithmException) {
             throw ReallyMeCryptoException.ProviderFailure()
+        } catch (_: ProviderException) {
+            throw ReallyMeCryptoException.ProviderFailure()
         }
+
+    // The installed JCA provider controls the result. Reject aliases before
+    // clearing malformed output so caller-owned bytes always survive.
+    internal fun checkedDigest(input: ByteArray, result: ByteArray?, length: Int): ByteArray {
+        if (result == null || result === input) throw ReallyMeCryptoException.ProviderFailure()
+        if (result.size != length) {
+            result.fill(0)
+            throw ReallyMeCryptoException.ProviderFailure()
+        }
+        return result
+    }
+
+    internal fun sha3(bytes: ByteArray, length: Int): ByteArray {
+        val digest = SHA3Digest(length * Byte.SIZE_BITS)
+        if (digest.digestSize != length) throw ReallyMeCryptoException.ProviderFailure()
+        digest.update(bytes, 0, bytes.size)
+        val result = ByteArray(length)
+        if (digest.doFinal(result, 0) != length) {
+            result.fill(0)
+            throw ReallyMeCryptoException.ProviderFailure()
+        }
+        return result
+    }
 }

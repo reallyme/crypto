@@ -19,9 +19,9 @@ const INFO: [u8; 10] = hex!("f0f1f2f3f4f5f6f7f8f9");
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn sha384_extract_and_expand_matches_independent_known_answer() {
-    let ikm = HkdfInputKeyMaterial::from_slice(&IKM);
-    let salt = HkdfSalt::from_slice(&SALT);
-    let info = HkdfInfo::from_slice(&INFO);
+    let ikm = HkdfInputKeyMaterial::from_slice(&IKM).unwrap();
+    let salt = HkdfSalt::from_slice(&SALT).unwrap();
+    let info = HkdfInfo::from_slice(&INFO).unwrap();
 
     let prk = extract_sha384(Some(&salt), &ikm).unwrap();
     let output = expand_sha384::<42>(&prk, &info).unwrap();
@@ -46,9 +46,9 @@ fn sha384_extract_and_expand_matches_independent_known_answer() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn sha384_combined_derivation_matches_extract_then_expand() {
-    let ikm = HkdfInputKeyMaterial::from_slice(&IKM);
-    let salt = HkdfSalt::from_slice(&SALT);
-    let info = HkdfInfo::from_slice(&INFO);
+    let ikm = HkdfInputKeyMaterial::from_slice(&IKM).unwrap();
+    let salt = HkdfSalt::from_slice(&SALT).unwrap();
+    let info = HkdfInfo::from_slice(&INFO).unwrap();
     let prk = extract_sha384(Some(&salt), &ikm).unwrap();
 
     let split = expand_sha384::<64>(&prk, &info).unwrap();
@@ -66,12 +66,12 @@ fn sha384_combined_derivation_matches_extract_then_expand() {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn sha384_rejects_empty_ikm_and_invalid_output_lengths() {
-    let empty_ikm = HkdfInputKeyMaterial::from_slice(&[]);
-    let info = HkdfInfo::from_slice(b"context");
+    let empty_ikm = HkdfInputKeyMaterial::from_slice(&[]).unwrap();
+    let info = HkdfInfo::from_slice(b"context").unwrap();
     let extract_error = extract_sha384(None, &empty_ikm).err().unwrap();
     assert_eq!(extract_error, CryptoError::PRIMITIVE_INVALID_KEY);
 
-    let ikm = HkdfInputKeyMaterial::from_slice(b"input keying material");
+    let ikm = HkdfInputKeyMaterial::from_slice(b"input keying material").unwrap();
     let prk = extract_sha384(None, &ikm).unwrap();
     let zero_error = expand_sha384::<0>(&prk, &info).err().unwrap();
     assert_eq!(zero_error, CryptoError::PRIMITIVE_INVALID_LENGTH);

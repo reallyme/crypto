@@ -2,71 +2,14 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::constants::{
-    HPKE_AEAD_AES_128_GCM, HPKE_AEAD_AES_256_GCM, HPKE_AEAD_CHACHA20_POLY1305,
-    HPKE_AEAD_EXPORT_ONLY, HPKE_AEAD_TAG_LEN, HPKE_KDF_HKDF_SHA256, HPKE_KDF_HKDF_SHA384,
-    HPKE_KDF_HKDF_SHA512, HPKE_KDF_SHAKE128, HPKE_KDF_SHAKE256, HPKE_KDF_TURBO_SHAKE128,
-    HPKE_KDF_TURBO_SHAKE256, HPKE_KEM_DHKEM_CP256_HKDF_SHA256, HPKE_KEM_DHKEM_CP384_HKDF_SHA384,
-    HPKE_KEM_DHKEM_CP521_HKDF_SHA512, HPKE_KEM_DHKEM_P256_HKDF_SHA256,
-    HPKE_KEM_DHKEM_P384_HKDF_SHA384, HPKE_KEM_DHKEM_P521_HKDF_SHA512,
-    HPKE_KEM_DHKEM_SECP256K1_HKDF_SHA256, HPKE_KEM_DHKEM_X25519_ELLIGATOR_HKDF_SHA256,
-    HPKE_KEM_DHKEM_X25519_HKDF_SHA256, HPKE_KEM_DHKEM_X448_HKDF_SHA512, HPKE_KEM_ML_KEM_1024,
-    HPKE_KEM_ML_KEM_1024_P384, HPKE_KEM_ML_KEM_512, HPKE_KEM_ML_KEM_768, HPKE_KEM_ML_KEM_768_P256,
-    HPKE_KEM_X25519_KYBER768_DRAFT00, HPKE_KEM_X_WING,
-};
-use crate::error::HpkeError;
+use crate::constants::HPKE_AEAD_TAG_LEN;
 
 #[path = "generated/hpke_contract_constants.rs"]
 mod contract_constants;
 
-/// Runtime availability of an IANA-registered HPKE component in this build.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum HpkeComponentSupport {
-    /// The component is implemented by this crate's selected backend.
-    Executable,
-    /// The identifier is recognized, but this crate has no reviewed backend.
-    RegisteredUnavailable,
-}
+include!("gen/support.rs");
 
-/// Registered HPKE KEM identifier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u16)]
-pub enum HpkeKemId {
-    /// DHKEM(P-256, HKDF-SHA256).
-    DhKemP256HkdfSha256 = HPKE_KEM_DHKEM_P256_HKDF_SHA256,
-    /// DHKEM(P-384, HKDF-SHA384).
-    DhKemP384HkdfSha384 = HPKE_KEM_DHKEM_P384_HKDF_SHA384,
-    /// DHKEM(P-521, HKDF-SHA512).
-    DhKemP521HkdfSha512 = HPKE_KEM_DHKEM_P521_HKDF_SHA512,
-    /// DHKEM(CP-256, HKDF-SHA256).
-    DhKemCp256HkdfSha256 = HPKE_KEM_DHKEM_CP256_HKDF_SHA256,
-    /// DHKEM(CP-384, HKDF-SHA384).
-    DhKemCp384HkdfSha384 = HPKE_KEM_DHKEM_CP384_HKDF_SHA384,
-    /// DHKEM(CP-521, HKDF-SHA512).
-    DhKemCp521HkdfSha512 = HPKE_KEM_DHKEM_CP521_HKDF_SHA512,
-    /// DHKEM(secp256k1, HKDF-SHA256).
-    DhKemSecp256k1HkdfSha256 = HPKE_KEM_DHKEM_SECP256K1_HKDF_SHA256,
-    /// DHKEM(X25519, HKDF-SHA256).
-    DhKemX25519HkdfSha256 = HPKE_KEM_DHKEM_X25519_HKDF_SHA256,
-    /// DHKEM(X448, HKDF-SHA512).
-    DhKemX448HkdfSha512 = HPKE_KEM_DHKEM_X448_HKDF_SHA512,
-    /// DHKEM(X25519+Elligator, HKDF-SHA256).
-    DhKemX25519ElligatorHkdfSha256 = HPKE_KEM_DHKEM_X25519_ELLIGATOR_HKDF_SHA256,
-    /// X25519Kyber768Draft00.
-    X25519Kyber768Draft00 = HPKE_KEM_X25519_KYBER768_DRAFT00,
-    /// ML-KEM-512.
-    MlKem512 = HPKE_KEM_ML_KEM_512,
-    /// ML-KEM-768.
-    MlKem768 = HPKE_KEM_ML_KEM_768,
-    /// ML-KEM-1024.
-    MlKem1024 = HPKE_KEM_ML_KEM_1024,
-    /// MLKEM768-P256.
-    MlKem768P256 = HPKE_KEM_ML_KEM_768_P256,
-    /// MLKEM1024-P384.
-    MlKem1024P384 = HPKE_KEM_ML_KEM_1024_P384,
-    /// X-Wing.
-    XWing = HPKE_KEM_X_WING,
-}
+pub use contract_constants::HpkeKemId;
 
 impl HpkeKemId {
     /// Reports whether this registered KEM has a reviewed implementation.
@@ -123,52 +66,7 @@ impl HpkeKemId {
     }
 }
 
-impl TryFrom<u16> for HpkeKemId {
-    type Error = HpkeError;
-
-    fn try_from(value: u16) -> Result<Self, Self::Error> {
-        match value {
-            HPKE_KEM_DHKEM_P256_HKDF_SHA256 => Ok(Self::DhKemP256HkdfSha256),
-            HPKE_KEM_DHKEM_P384_HKDF_SHA384 => Ok(Self::DhKemP384HkdfSha384),
-            HPKE_KEM_DHKEM_P521_HKDF_SHA512 => Ok(Self::DhKemP521HkdfSha512),
-            HPKE_KEM_DHKEM_CP256_HKDF_SHA256 => Ok(Self::DhKemCp256HkdfSha256),
-            HPKE_KEM_DHKEM_CP384_HKDF_SHA384 => Ok(Self::DhKemCp384HkdfSha384),
-            HPKE_KEM_DHKEM_CP521_HKDF_SHA512 => Ok(Self::DhKemCp521HkdfSha512),
-            HPKE_KEM_DHKEM_SECP256K1_HKDF_SHA256 => Ok(Self::DhKemSecp256k1HkdfSha256),
-            HPKE_KEM_DHKEM_X25519_HKDF_SHA256 => Ok(Self::DhKemX25519HkdfSha256),
-            HPKE_KEM_DHKEM_X448_HKDF_SHA512 => Ok(Self::DhKemX448HkdfSha512),
-            HPKE_KEM_DHKEM_X25519_ELLIGATOR_HKDF_SHA256 => Ok(Self::DhKemX25519ElligatorHkdfSha256),
-            HPKE_KEM_X25519_KYBER768_DRAFT00 => Ok(Self::X25519Kyber768Draft00),
-            HPKE_KEM_ML_KEM_512 => Ok(Self::MlKem512),
-            HPKE_KEM_ML_KEM_768 => Ok(Self::MlKem768),
-            HPKE_KEM_ML_KEM_1024 => Ok(Self::MlKem1024),
-            HPKE_KEM_ML_KEM_768_P256 => Ok(Self::MlKem768P256),
-            HPKE_KEM_ML_KEM_1024_P384 => Ok(Self::MlKem1024P384),
-            HPKE_KEM_X_WING => Ok(Self::XWing),
-            _ => Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM),
-        }
-    }
-}
-
-/// Registered HPKE KDF identifier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u16)]
-pub enum HpkeKdfId {
-    /// HKDF-SHA256.
-    HkdfSha256 = HPKE_KDF_HKDF_SHA256,
-    /// HKDF-SHA384.
-    HkdfSha384 = HPKE_KDF_HKDF_SHA384,
-    /// HKDF-SHA512.
-    HkdfSha512 = HPKE_KDF_HKDF_SHA512,
-    /// SHAKE128 single-stage KDF.
-    Shake128 = HPKE_KDF_SHAKE128,
-    /// SHAKE256 single-stage KDF.
-    Shake256 = HPKE_KDF_SHAKE256,
-    /// TurboSHAKE128 single-stage KDF.
-    TurboShake128 = HPKE_KDF_TURBO_SHAKE128,
-    /// TurboSHAKE256 single-stage KDF.
-    TurboShake256 = HPKE_KDF_TURBO_SHAKE256,
-}
+pub use contract_constants::HpkeKdfId;
 
 impl HpkeKdfId {
     /// Reports whether this registered KDF has a reviewed implementation.
@@ -195,36 +93,7 @@ impl HpkeKdfId {
     }
 }
 
-impl TryFrom<u16> for HpkeKdfId {
-    type Error = HpkeError;
-
-    fn try_from(value: u16) -> Result<Self, Self::Error> {
-        match value {
-            HPKE_KDF_HKDF_SHA256 => Ok(Self::HkdfSha256),
-            HPKE_KDF_HKDF_SHA384 => Ok(Self::HkdfSha384),
-            HPKE_KDF_HKDF_SHA512 => Ok(Self::HkdfSha512),
-            HPKE_KDF_SHAKE128 => Ok(Self::Shake128),
-            HPKE_KDF_SHAKE256 => Ok(Self::Shake256),
-            HPKE_KDF_TURBO_SHAKE128 => Ok(Self::TurboShake128),
-            HPKE_KDF_TURBO_SHAKE256 => Ok(Self::TurboShake256),
-            _ => Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM),
-        }
-    }
-}
-
-/// Registered HPKE AEAD identifier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u16)]
-pub enum HpkeAeadId {
-    /// AES-128-GCM.
-    Aes128Gcm = HPKE_AEAD_AES_128_GCM,
-    /// AES-256-GCM.
-    Aes256Gcm = HPKE_AEAD_AES_256_GCM,
-    /// ChaCha20-Poly1305.
-    ChaCha20Poly1305 = HPKE_AEAD_CHACHA20_POLY1305,
-    /// Export-only mode.
-    ExportOnly = HPKE_AEAD_EXPORT_ONLY,
-}
+pub use contract_constants::HpkeAeadId;
 
 impl HpkeAeadId {
     /// Reports whether this registered AEAD has a reviewed implementation.
@@ -258,52 +127,9 @@ pub use contract_constants::HPKE_REGISTERED_KDFS;
 /// Complete IANA HPKE AEAD registry snapshot supported by the `0.3.17` contract.
 pub use contract_constants::HPKE_REGISTERED_AEADS;
 
-impl TryFrom<u16> for HpkeAeadId {
-    type Error = HpkeError;
-
-    fn try_from(value: u16) -> Result<Self, Self::Error> {
-        match value {
-            HPKE_AEAD_AES_128_GCM => Ok(Self::Aes128Gcm),
-            HPKE_AEAD_AES_256_GCM => Ok(Self::Aes256Gcm),
-            HPKE_AEAD_CHACHA20_POLY1305 => Ok(Self::ChaCha20Poly1305),
-            HPKE_AEAD_EXPORT_ONLY => Ok(Self::ExportOnly),
-            _ => Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM),
-        }
-    }
-}
-
-/// A typed HPKE ciphersuite identifier.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct HpkeSuite {
-    /// KEM component.
-    pub kem: HpkeKemId,
-    /// KDF component.
-    pub kdf: HpkeKdfId,
-    /// AEAD component.
-    pub aead: HpkeAeadId,
-}
+include!("gen/suite.rs");
 
 impl HpkeSuite {
-    /// Constructs a suite from registered component identifiers.
-    pub const fn new(kem: HpkeKemId, kdf: HpkeKdfId, aead: HpkeAeadId) -> Self {
-        Self { kem, kdf, aead }
-    }
-
-    /// HPKE KEM identifier.
-    pub const fn kem_id(self) -> u16 {
-        self.kem as u16
-    }
-
-    /// HPKE KDF identifier.
-    pub const fn kdf_id(self) -> u16 {
-        self.kdf as u16
-    }
-
-    /// HPKE AEAD identifier.
-    pub const fn aead_id(self) -> u16 {
-        self.aead as u16
-    }
-
     /// AEAD tag length, or zero for export-only mode.
     pub const fn tag_len(self) -> usize {
         match self.aead {

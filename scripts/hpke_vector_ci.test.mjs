@@ -9,7 +9,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { createReleaseReadinessContext } from "./release-readiness/core.mjs";
+import { loadReleaseReadinessCore } from "./load_release_readiness_core.mjs";
+const { createReleaseReadinessContext } = await loadReleaseReadinessCore();
 
 const context = createReleaseReadinessContext({ scriptUrl: import.meta.url });
 const workflowPath = ".github/workflows/external-vectors-audit.yml";

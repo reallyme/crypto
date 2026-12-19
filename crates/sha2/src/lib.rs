@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+#[path = "gen/digest.rs"]
 mod digest;
 mod hash_message;
 

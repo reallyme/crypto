@@ -13,7 +13,15 @@ pub mod algorithm;
 mod authenticate_record;
 /// Canonical schema-defined error types.
 pub mod error;
+/// Fixed-width authentication handoffs for record-opening providers.
+#[doc(hidden)]
+#[path = "gen/open_record.rs"]
+pub mod open_record;
 mod sec1;
+/// Curve-specific admission checks before backend point validation.
+#[doc(hidden)]
+#[path = "gen/sec1_encodings.rs"]
+pub mod sec1_encodings;
 #[path = "clear_retired_stack.rs"]
 mod sensitive_stack;
 mod slh_dsa;
@@ -22,14 +30,10 @@ mod slh_dsa;
 pub mod random;
 
 pub use algorithm::{AeadAlgorithm, Algorithm, HashAlgorithm, KeyWrapAlgorithm, MacAlgorithm};
-#[doc(hidden)]
-pub use authenticate_record::authenticate_record;
 /// Immutable primitive parameters and limits generated from the schema.
 pub use crypto_proto::contract_constants;
 pub use error::{CryptoError, CryptoErrorBranch, CryptoErrorReason};
 pub use random::RngOutputKind;
-#[doc(hidden)]
-pub use sec1::has_standard_sec1_encoding;
 #[doc(hidden)]
 pub use sensitive_stack::{with_sensitive_large_stack, with_sensitive_stack};
 pub use slh_dsa::SlhDsaSizes;

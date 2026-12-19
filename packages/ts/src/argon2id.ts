@@ -2,6 +2,13 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { Argon2idKdfVersion } from "./proto/generated/reallyme/crypto/v1/crypto_pb.js";
+import {
+  ARGON2ID_DERIVED_KEY_LENGTH,
+  ARGON2ID_SALT_MIN_LENGTH,
+  ARGON2ID_SALT_MAX_LENGTH,
+  ARGON2ID_SECRET_MAX_LENGTH,
+} from "./gen/primitiveWidths.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import {
   ensureByteArrayAtMost,
@@ -10,17 +17,10 @@ import {
 import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "./wasmProvider.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
 
-export const ARGON2ID_DERIVED_KEY_LENGTH = 32;
-export const ARGON2ID_SALT_MIN_LENGTH = 16;
-export const ARGON2ID_SALT_MAX_LENGTH = 32;
-export const ARGON2ID_SECRET_MAX_LENGTH = 1_048_576;
-export const ARGON2ID_V1 = 1;
-export const ARGON2ID_V2 = 2;
-
-const validateVersion = (kdfVersion: number): void => {
+const validateVersion = (kdfVersion: Argon2idKdfVersion): void => {
   if (
     !Number.isInteger(kdfVersion) ||
-    (kdfVersion !== ARGON2ID_V1 && kdfVersion !== ARGON2ID_V2)
+    (kdfVersion !== Argon2idKdfVersion.V1 && kdfVersion !== Argon2idKdfVersion.V2)
   ) {
     throw new ReallyMeCryptoError("invalid-input");
   }
@@ -48,7 +48,7 @@ const requireDerivedKey = (
 };
 
 export const ReallyMeArgon2id = {
-  deriveKey(kdfVersion: number, secret: Uint8Array, salt: Uint8Array): Uint8Array {
+  deriveKey(kdfVersion: Argon2idKdfVersion, secret: Uint8Array, salt: Uint8Array): Uint8Array {
     validateVersion(kdfVersion);
     validateSecret(secret);
     validateSalt(salt);
@@ -60,7 +60,7 @@ export const ReallyMeArgon2id = {
 
   deriveKeyWithProvider(
     provider: ReallyMeWasmProvider,
-    kdfVersion: number,
+    kdfVersion: Argon2idKdfVersion,
     secret: Uint8Array,
     salt: Uint8Array,
   ): Uint8Array {

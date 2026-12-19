@@ -16,7 +16,15 @@ mod convert_proto_family;
 mod error;
 mod family;
 pub mod hash;
-#[cfg(feature = "hpke-api")]
+#[cfg(all(
+    feature = "hpke-api",
+    any(
+        feature = "native",
+        feature = "wasm",
+        feature = "hpke",
+        feature = "hpke-openmls"
+    )
+))]
 pub mod hpke;
 #[cfg(any(
     feature = "argon2id",
@@ -46,21 +54,24 @@ pub mod kem;
     )
 ))]
 pub mod key_agreement;
-#[cfg(any(
-    feature = "ed25519",
-    feature = "p256",
-    feature = "p384",
-    feature = "p521",
-    feature = "secp256k1",
-    feature = "x25519",
-    feature = "ml-dsa-44",
-    feature = "ml-dsa-65",
-    feature = "ml-dsa-87",
-    feature = "ml-kem-512",
-    feature = "ml-kem-768",
-    feature = "ml-kem-1024",
-    feature = "slh-dsa",
-    feature = "x-wing"
+#[cfg(all(
+    any(feature = "native", feature = "wasm"),
+    any(
+        feature = "ed25519",
+        feature = "p256",
+        feature = "p384",
+        feature = "p521",
+        feature = "secp256k1",
+        feature = "x25519",
+        feature = "ml-dsa-44",
+        feature = "ml-dsa-65",
+        feature = "ml-dsa-87",
+        feature = "ml-kem-512",
+        feature = "ml-kem-768",
+        feature = "ml-kem-1024",
+        feature = "slh-dsa",
+        feature = "x-wing"
+    )
 ))]
 pub mod key_encoding;
 #[cfg(feature = "aes-kw")]

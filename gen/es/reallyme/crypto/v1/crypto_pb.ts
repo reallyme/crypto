@@ -7355,36 +7355,50 @@ export enum EcdsaCurve {
   UNSPECIFIED = 0,
 
   /**
+   * NIST P-256.
+   *
    * @generated from enum value: ECDSA_CURVE_NIST_P256 = 100;
    */
   NIST_P256 = 100,
 
   /**
+   * NIST P-384.
+   *
    * @generated from enum value: ECDSA_CURVE_NIST_P384 = 110;
    */
   NIST_P384 = 110,
 
   /**
+   * NIST P-521 (66-byte scalars).
+   *
    * @generated from enum value: ECDSA_CURVE_NIST_P521 = 120;
    */
   NIST_P521 = 120,
 
   /**
+   * brainpoolP256r1.
+   *
    * @generated from enum value: ECDSA_CURVE_BRAINPOOL_P256R1 = 200;
    */
   BRAINPOOL_P256R1 = 200,
 
   /**
+   * brainpoolP320r1.
+   *
    * @generated from enum value: ECDSA_CURVE_BRAINPOOL_P320R1 = 210;
    */
   BRAINPOOL_P320R1 = 210,
 
   /**
+   * brainpoolP384r1.
+   *
    * @generated from enum value: ECDSA_CURVE_BRAINPOOL_P384R1 = 220;
    */
   BRAINPOOL_P384R1 = 220,
 
   /**
+   * brainpoolP512r1.
+   *
    * @generated from enum value: ECDSA_CURVE_BRAINPOOL_P512R1 = 230;
    */
   BRAINPOOL_P512R1 = 230,
@@ -7411,66 +7425,92 @@ export enum PrimeGroup {
   UNSPECIFIED = 0,
 
   /**
+   * NIST P-256.
+   *
    * @generated from enum value: PRIME_GROUP_NIST_P256 = 100;
    */
   NIST_P256 = 100,
 
   /**
+   * NIST P-384.
+   *
    * @generated from enum value: PRIME_GROUP_NIST_P384 = 110;
    */
   NIST_P384 = 110,
 
   /**
+   * NIST P-521.
+   *
    * @generated from enum value: PRIME_GROUP_NIST_P521 = 120;
    */
   NIST_P521 = 120,
 
   /**
+   * NIST P-192 (secp192r1). Legacy deployment policy belongs to the caller.
+   *
    * @generated from enum value: PRIME_GROUP_NIST_P192 = 130;
    */
   NIST_P192 = 130,
 
   /**
+   * brainpoolP256r1.
+   *
    * @generated from enum value: PRIME_GROUP_BRAINPOOL_P256R1 = 200;
    */
   BRAINPOOL_P256R1 = 200,
 
   /**
+   * brainpoolP320r1.
+   *
    * @generated from enum value: PRIME_GROUP_BRAINPOOL_P320R1 = 210;
    */
   BRAINPOOL_P320R1 = 210,
 
   /**
+   * brainpoolP384r1.
+   *
    * @generated from enum value: PRIME_GROUP_BRAINPOOL_P384R1 = 220;
    */
   BRAINPOOL_P384R1 = 220,
 
   /**
+   * brainpoolP512r1.
+   *
    * @generated from enum value: PRIME_GROUP_BRAINPOOL_P512R1 = 230;
    */
   BRAINPOOL_P512R1 = 230,
 
   /**
+   * brainpoolP192r1. Legacy deployment policy belongs to the caller.
+   *
    * @generated from enum value: PRIME_GROUP_BRAINPOOL_P192R1 = 240;
    */
   BRAINPOOL_P192R1 = 240,
 
   /**
+   * brainpoolP224r1. Legacy deployment policy belongs to the caller.
+   *
    * @generated from enum value: PRIME_GROUP_BRAINPOOL_P224R1 = 250;
    */
   BRAINPOOL_P224R1 = 250,
 
   /**
+   * RFC 5114 section 2.1. Legacy 1024-bit modulus, 160-bit subgroup.
+   *
    * @generated from enum value: PRIME_GROUP_RFC5114_DH1024_160 = 300;
    */
   RFC5114_DH1024_160 = 300,
 
   /**
+   * RFC 5114 section 2.2. 2048-bit modulus, 224-bit subgroup.
+   *
    * @generated from enum value: PRIME_GROUP_RFC5114_DH2048_224 = 310;
    */
   RFC5114_DH2048_224 = 310,
 
   /**
+   * RFC 5114 section 2.3. 2048-bit modulus, 256-bit subgroup.
+   *
    * @generated from enum value: PRIME_GROUP_RFC5114_DH2048_256 = 320;
    */
   RFC5114_DH2048_256 = 320,
@@ -8394,21 +8434,29 @@ export enum RsaHashAlgorithm {
   UNSPECIFIED = 0,
 
   /**
+   * SHA-1 for historical X.509/eMRTD document verification only.
+   *
    * @generated from enum value: RSA_HASH_ALGORITHM_SHA1 = 100;
    */
   SHA1 = 100,
 
   /**
+   * SHA-256.
+   *
    * @generated from enum value: RSA_HASH_ALGORITHM_SHA256 = 200;
    */
   SHA256 = 200,
 
   /**
+   * SHA-384.
+   *
    * @generated from enum value: RSA_HASH_ALGORITHM_SHA384 = 210;
    */
   SHA384 = 210,
 
   /**
+   * SHA-512.
+   *
    * @generated from enum value: RSA_HASH_ALGORITHM_SHA512 = 220;
    */
   SHA512 = 220,
@@ -8433,11 +8481,15 @@ export enum RsaPublicKeyDerEncoding {
   UNSPECIFIED = 0,
 
   /**
+   * PKCS#1 `RSAPublicKey` DER.
+   *
    * @generated from enum value: RSA_PUBLIC_KEY_DER_ENCODING_PKCS1 = 1;
    */
   PKCS1 = 1,
 
   /**
+   * X.509 SubjectPublicKeyInfo DER.
+   *
    * @generated from enum value: RSA_PUBLIC_KEY_DER_ENCODING_SPKI = 2;
    */
   SPKI = 2,

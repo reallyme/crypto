@@ -48,7 +48,7 @@ pub(super) fn process_signature_generate_key_pair(
     Ok(key_pair_result(
         proto_algorithm,
         key_pair.public_key,
-        key_pair.secret_key.to_vec(),
+        key_pair.secret_key,
     ))
 }
 
@@ -66,7 +66,7 @@ pub(super) fn process_signature_derive_key_pair(
     Ok(key_pair_result(
         proto_algorithm,
         key_pair.public_key,
-        key_pair.secret_key.to_vec(),
+        key_pair.secret_key,
     ))
 }
 
@@ -246,7 +246,7 @@ fn rsa_pss_params(hash: crypto_rsa::RsaHash, salt_len: usize) -> crypto_rsa::Rsa
 fn key_pair_result(
     algorithm: crypto_proto::generated::proto::reallyme::crypto::v1::SignatureAlgorithm,
     public_key: Vec<u8>,
-    secret_key: Vec<u8>,
+    secret_key: zeroize::Zeroizing<Vec<u8>>,
 ) -> CryptoKeyPair {
     CryptoKeyPair {
         algorithm: MessageField::some(signature_identifier(algorithm)),

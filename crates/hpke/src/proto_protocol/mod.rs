@@ -47,16 +47,6 @@ pub use base_p256_recipient::{
     P256BaseRecipientGenerateInputs, P256BaseRecipientImportInputs, P256BaseRecipientOutput,
 };
 #[cfg(feature = "backend-native")]
-pub use content::{
-    sender_seal_public_result, HpkeReceiverOpenInputs, HpkeReceiverOpenRequest,
-    HpkeSenderSealInputs, HpkeSenderSealRequest,
-};
+pub use content::{sender_seal_public_result, HpkeReceiverOpenRequest, HpkeSenderSealRequest};
 #[cfg(feature = "backend-native")]
-pub use requests::{
-    HpkeOpenInputs, HpkePskOpenInputs, HpkePskSealInputs, HpkeReceiverExportInputs, HpkeSealInputs,
-    HpkeSenderExportInputs,
-};
-#[cfg(feature = "backend-native")]
-pub use setup::{
-    receiver_setup_public_result, HpkePskReceiverSetupInputs, HpkePskSenderSetupInputs,
-};
+pub use setup::receiver_setup_public_result;

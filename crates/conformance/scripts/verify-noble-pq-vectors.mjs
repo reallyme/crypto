@@ -8,6 +8,13 @@
 // encapsulation, decapsulation, implicit rejection, and deterministic
 // signing all fail closed on the first mismatch.
 
+import { fromJson, fromJsonString, toJson } from "@bufbuild/protobuf";
+import { ValueSchema } from "@bufbuild/protobuf/wkt";
+import {
+  ManifestSchema,
+  MlDsaVectorSchema,
+  MlKemVectorSchema,
+} from "./gen/reallyme/crypto/vectors/v1/vectors_pb.js";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,9 +63,13 @@ function equalBytes(left, right) {
   return diff === 0;
 }
 
-function parseJson(bytes, vectorName) {
+function readFixture(schema, bytes, vectorName) {
   try {
-    return JSON.parse(bytes);
+    // Preserve explicit nulls and omitted fields for the independent shape
+    // assertions. ProtoJSON alone normalizes both to the same default.
+    const fields = toJson(ValueSchema, fromJsonString(ValueSchema, bytes));
+    fromJson(schema, fields);
+    return fields;
   } catch {
     throw new VectorVerificationError(ErrorCode.InvalidJson, vectorName);
   }
@@ -93,13 +104,13 @@ function requireLength(bytes, expectedLength, vectorName) {
   }
 }
 
-async function loadVector(name) {
+async function loadVector(schema, name) {
   const bytes = await readFile(resolve(vectorsDir, name), { encoding: "utf8" });
-  return parseJson(bytes, name);
+  return readFixture(schema, bytes, name);
 }
 
 async function verifyOracleMetadata() {
-  const manifest = await loadVector("manifest.json");
+  const manifest = await loadVector(ManifestSchema, "manifest.json");
   if (
     typeof manifest !== "object" ||
     manifest === null ||
@@ -111,7 +122,7 @@ async function verifyOracleMetadata() {
 }
 
 async function verifyMlKemVector(name, kem) {
-  const vector = await loadVector(name);
+  const vector = await loadVector(MlKemVectorSchema, name);
   const publicKey = requiredBytes(vector, "public_key", name);
   const secretKey = requiredBytes(vector, "secret_key", name);
   const encapsRandomness = requiredBytes(vector, "encaps_randomness", name);
@@ -178,7 +189,7 @@ async function verifyMlKemVector(name, kem) {
 }
 
 async function verifyMlDsaVector(name, dsa) {
-  const vector = await loadVector(name);
+  const vector = await loadVector(MlDsaVectorSchema, name);
   const publicKey = requiredBytes(vector, "public_key", name);
   const secretKey = requiredBytes(vector, "secret_key", name);
   const message = requiredBytes(vector, "message", name);

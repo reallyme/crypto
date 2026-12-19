@@ -83,8 +83,8 @@ fn secret_material_operation_has_total_schema_parity() {
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn native_zero_aead_seal_is_valid_but_schema_zero_is_not() {
-    assert_eq!(SecretMaterialOperation::AeadSeal as u32, 0);
+fn aead_seal_uses_its_wire_number_and_zero_is_invalid() {
+    assert_eq!(SecretMaterialOperation::AeadSeal as i32, 100);
     assert_eq!(
         ProtoSecretMaterialOperation::from(SecretMaterialOperation::AeadSeal).to_i32(),
         100
@@ -99,7 +99,7 @@ fn native_zero_aead_seal_is_valid_but_schema_zero_is_not() {
         )),
         Ok(SecretMaterialOperation::AeadSeal)
     );
-    assert_eq!(SecretMaterialOperation::SignatureEncoding as u32, 31);
+    assert_eq!(SecretMaterialOperation::SignatureEncoding as i32, 740);
 }
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -200,7 +200,7 @@ where
             assert_eq!(P::from(native), *value);
         }
     }
-    for unknown in [i32::MIN, -1, 1, 99, 999_999, i32::MAX] {
+    for unknown in [i32::MIN, -1, 1, 99, 101, 999_999, i32::MAX] {
         let value = EnumValue::<P>::from(unknown);
         assert!(value.as_known().is_none());
         assert_eq!(

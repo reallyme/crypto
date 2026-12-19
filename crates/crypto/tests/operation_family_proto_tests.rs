@@ -16,10 +16,9 @@ fn every_schema_operation_family_has_exact_native_parity() {
         if value.to_i32() == 0 {
             assert_eq!(native, Err(CryptoError::PRIMITIVE_INVALID_PARAMETER));
         } else {
-            assert_eq!(
-                CryptoAlgorithmFamily::from(native.expect("known family")),
-                *value
-            );
+            let family = native.expect("known family");
+            assert_eq!(family as i32, value.to_i32());
+            assert_eq!(CryptoAlgorithmFamily::from(family), *value);
         }
     }
     for value in [-1, 12, 999_999, i32::MAX] {
@@ -36,5 +35,5 @@ fn every_schema_operation_family_has_exact_native_parity() {
         CryptoAlgorithmFamily::from(OperationFamily::PlatformKey).to_i32(),
         11
     );
-    assert_eq!(OperationFamily::Hash as u8, 0);
+    assert_eq!(OperationFamily::Hash as i32, 5);
 }

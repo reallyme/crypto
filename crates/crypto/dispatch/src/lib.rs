@@ -36,12 +36,21 @@ pub mod proto_multikey;
 // Core modules
 /// Error type returned by dispatch operations.
 pub mod error;
-/// Adapter traits implemented by each algorithm primitive.
-pub mod traits;
+// Only the registry can select an adapter. Direct calls would skip the
+// provider decision for the requested algorithm and operation.
+mod algorithms;
+#[cfg(any(
+    feature = "ed25519",
+    feature = "p256",
+    feature = "p384",
+    feature = "p521",
+    feature = "secp256k1",
+    feature = "ml-dsa-44",
+    feature = "ml-dsa-65",
+    feature = "ml-dsa-87"
+))]
+mod traits;
 
-// Algorithm adapters
-/// Per-algorithm adapters wiring selectors to concrete primitives.
-pub mod algorithms;
 // Dispatch entry points
 /// Keypair generation with multikey-encoded public keys.
 pub mod keypair;

@@ -5,21 +5,17 @@
 #![allow(clippy::needless_return)]
 use crate::traits::SignatureAlgorithm;
 use crate::AlgorithmError;
-use crypto_core::Algorithm;
 use zeroize::Zeroizing;
 
 /// NIST P-256 (secp256r1) signature adapter.
-pub struct P256Algo;
+pub(crate) struct P256Algo;
 
 impl SignatureAlgorithm for P256Algo {
-    const ALG: Algorithm = Algorithm::P256;
-
     fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             return crate::algorithms::KeypairResultExt::into_algorithm_keypair(
                 crypto_p256::generate_p256_keypair(),
-                Self::ALG,
             );
         }
 
@@ -46,12 +42,8 @@ impl SignatureAlgorithm for P256Algo {
 
     fn sign(secret: &[u8], msg: &[u8]) -> Result<Vec<u8>, AlgorithmError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
-        #[allow(deprecated)]
         {
-            // The generic operation must retain its byte-for-byte signature
-            // contract until a major release. New callers should use the
-            // explicit canonical message signer from the P-256 facade.
-            return crypto_p256::sign_p256_der_prehash(secret, msg);
+            return crypto_p256::sign_p256_sha256_message_der(secret, msg);
         }
 
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
@@ -63,12 +55,8 @@ impl SignatureAlgorithm for P256Algo {
 
     fn verify(public: &[u8], msg: &[u8], sig: &[u8]) -> Result<(), AlgorithmError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
-        #[allow(deprecated)]
         {
-            // The generic route preserves its established interoperable
-            // verification policy while the explicit facade carries the
-            // policy in its name.
-            return crypto_p256::verify_p256_der_prehash(sig, msg, public);
+            return crypto_p256::verify_p256_sha256_message_der_interoperable(sig, msg, public);
         }
 
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
@@ -82,7 +70,7 @@ impl SignatureAlgorithm for P256Algo {
 impl P256Algo {
     /// Derive the P-256 ECDH shared secret; the returned value zeroizes on
     /// drop and must be passed through a protocol KDF before key use.
-    pub fn derive_shared_secret(
+    pub(crate) fn derive_shared_secret(
         secret_key: &[u8],
         public_key: &[u8],
     ) -> Result<Zeroizing<Vec<u8>>, AlgorithmError> {

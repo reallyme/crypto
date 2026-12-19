@@ -192,3 +192,5 @@ fn signature(bytes: &[u8]) -> Result<CryptoNativeSignatureResult, CryptoError> {
     copy_bytes(&mut output.signature, bytes)?;
     Ok(output)
 }
+
+include!("../gen/ecdsa_format_contract.rs");

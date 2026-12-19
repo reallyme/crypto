@@ -4,69 +4,10 @@
 
 package me.really.crypto
 
-import com.google.gson.Gson
-import com.google.gson.JsonElement
-import com.google.gson.JsonObject
-import com.google.gson.JsonParseException
-import com.google.gson.JsonParser
 import me.really.codec.ReallyMeCodec
 import me.really.codec.ReallyMeCodecException
+import me.really.crypto.v1.PublicJwkJsonFields
 import org.bouncycastle.asn1.sec.SECNamedCurves
-
-public enum class ReallyMeJwkAlgorithm(public val algorithmName: String) {
-    ED25519("Ed25519"),
-    X25519("X25519"),
-    P256("P-256"),
-    SECP256K1("secp256k1"),
-    ML_DSA_44("ML-DSA-44"),
-    ML_DSA_65("ML-DSA-65"),
-    ML_DSA_87("ML-DSA-87"),
-    ML_KEM_512("ML-KEM-512"),
-    ML_KEM_768("ML-KEM-768"),
-    ML_KEM_1024("ML-KEM-1024"),
-    SLH_DSA_SHA2_128S("SLH-DSA-SHA2-128s"),
-    X_WING_768("X-Wing-768"),
-}
-
-public data class ReallyMeJwkDocument(
-    public val algorithm: ReallyMeJwkAlgorithm,
-    public val kty: String,
-    public val alg: String,
-    public val keyUse: String,
-    public val crv: String?,
-    public val x: String?,
-    public val y: String?,
-    public val publicKey: String?,
-)
-
-public class ReallyMeJwkKey(
-    public val algorithm: ReallyMeJwkAlgorithm,
-    public val publicKey: ByteArray,
-    public val jwk: ReallyMeJwkDocument,
-) {
-    override fun equals(other: Any?): Boolean =
-        other is ReallyMeJwkKey &&
-            algorithm == other.algorithm &&
-            publicKey.contentEquals(other.publicKey) &&
-            jwk == other.jwk
-
-    override fun hashCode(): Int {
-        var result = algorithm.hashCode()
-        result = 31 * result + publicKey.contentHashCode()
-        result = 31 * result + jwk.hashCode()
-        return result
-    }
-}
-
-public data class ReallyMeJwks(public val keys: List<ReallyMeJwkDocument>)
-
-private data class ReallyMeJwkSpec(
-    val alg: String,
-    val crv: String?,
-    val kty: String,
-    val keyUse: String,
-    val publicKeyLength: Int,
-)
 
 /**
  * JWK conversion for Kotlin/JVM and Android package consumers.
@@ -77,18 +18,14 @@ private data class ReallyMeJwkSpec(
  */
 public object ReallyMeJwk {
     private const val MAX_JWK_JSON_CHARACTERS: Int = 1_048_576
-    private const val MAX_JWKS_KEYS: Int = 1_024
-    private val gson: Gson = Gson()
-    private val privateMemberNames: Set<String> =
-        setOf("d", "p", "q", "dp", "dq", "qi", "oth", "k", "priv", "privateKey", "secretKey")
 
     public fun toJwk(algorithm: ReallyMeJwkAlgorithm, publicKey: ByteArray): ReallyMeJwkDocument {
-        val spec = spec(algorithm.algorithmName)
+        val spec = algorithm.spec
         if (publicKey.size != spec.publicKeyLength) {
             throw ReallyMeCryptoException.InvalidInput()
         }
         if (algorithm == ReallyMeJwkAlgorithm.ED25519) {
-            ReallyMeEd25519.validatePublicKeyIdentity(publicKey)
+            Ed25519Provider.validatePublicKeyIdentity(publicKey)
         }
         if (algorithm == ReallyMeJwkAlgorithm.X25519 && !isCanonicalX25519Identity(publicKey)) {
             throw ReallyMeCryptoException.InvalidInput()
@@ -102,8 +39,8 @@ public object ReallyMeJwk {
                 alg = spec.alg,
                 keyUse = spec.keyUse,
                 crv = spec.crv,
-                x = codecBase64urlEncode(uncompressed.copyOfRange(1, 33)),
-                y = codecBase64urlEncode(uncompressed.copyOfRange(33, 65)),
+                x = codecBase64urlEncode(uncompressed.copyOfRange(1, spec.publicKeyLength)),
+                y = codecBase64urlEncode(uncompressed.copyOfRange(spec.publicKeyLength, uncompressed.size)),
                 publicKey = null,
             )
         }
@@ -126,77 +63,44 @@ public object ReallyMeJwk {
             ReallyMeCodec.canonicalizeJson(jwkJson(jwk))
         }
 
-    private fun jwkJson(jwk: ReallyMeJwkDocument): String =
-        gson.toJson(
+    private fun jwkJson(jwk: ReallyMeJwkDocument): String {
+        val valid =
             when (jwk.kty) {
-                "EC" -> {
-                    val crv = jwk.crv ?: throw ReallyMeCryptoException.InvalidInput()
-                    val x = jwk.x ?: throw ReallyMeCryptoException.InvalidInput()
-                    val y = jwk.y ?: throw ReallyMeCryptoException.InvalidInput()
-                    jsonObject(
-                        "alg" to jwk.alg,
-                        "crv" to crv,
-                        "kty" to "EC",
-                        "use" to jwk.keyUse,
-                        "x" to x,
-                        "y" to y,
-                    )
-                }
-                "OKP" -> {
-                    val crv = jwk.crv ?: throw ReallyMeCryptoException.InvalidInput()
-                    val x = jwk.x ?: throw ReallyMeCryptoException.InvalidInput()
-                    jsonObject(
-                        "alg" to jwk.alg,
-                        "crv" to crv,
-                        "kty" to "OKP",
-                        "use" to jwk.keyUse,
-                        "x" to x,
-                    )
-                }
-                "AKP" -> {
-                    val publicKey = jwk.publicKey ?: throw ReallyMeCryptoException.InvalidInput()
-                    jsonObject(
-                        "alg" to jwk.alg,
-                        "kty" to "AKP",
-                        "pub" to publicKey,
-                        "use" to jwk.keyUse,
-                    )
-                }
+                "EC" -> jwk.crv != null && jwk.x != null && jwk.y != null && jwk.publicKey == null
+                "OKP" -> jwk.crv != null && jwk.x != null && jwk.y == null && jwk.publicKey == null
+                "AKP" -> jwk.publicKey != null && jwk.crv == null && jwk.x == null && jwk.y == null
                 else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-            },
-        )
-
-    public fun fromJwkJson(json: String): ReallyMeJwkKey {
-        val objectMap = stringMembers(parseJsonObject(json))
-        return fromJwkObject(objectMap)
+            }
+        if (!valid) throw ReallyMeCryptoException.InvalidInput()
+        return JwkProtoJson.encode(jwk.jsonFields())
     }
 
-    private fun fromJwkObject(objectMap: Map<String, String?>): ReallyMeJwkKey {
-        if (objectMap.keys.any(privateMemberNames::contains)) {
-            throw ReallyMeCryptoException.InvalidInput()
-        }
-        val kty = objectMap["kty"] ?: throw ReallyMeCryptoException.InvalidInput()
+    public fun fromJwkJson(json: String): ReallyMeJwkKey = fromJwkObject(JwkProtoJson.decode(canonicalInput(json)))
+
+    private fun fromJwkObject(fields: PublicJwkJsonFields): ReallyMeJwkKey {
+        if (!fields.hasKty()) throw ReallyMeCryptoException.InvalidInput()
+        val kty = fields.kty
         val algorithmName =
             if (kty == "AKP") {
-                objectMap["alg"] ?: throw ReallyMeCryptoException.InvalidInput()
+                if (!fields.hasAlg()) throw ReallyMeCryptoException.InvalidInput()
+                fields.alg
             } else {
-                objectMap["crv"] ?: throw ReallyMeCryptoException.InvalidInput()
+                if (!fields.hasCrv()) throw ReallyMeCryptoException.InvalidInput()
+                fields.crv
             }
-        val spec = spec(algorithmName)
         val algorithm = algorithm(algorithmName)
+        val spec = algorithm.spec
         val allowedMembers =
             when (spec.kty) {
-                "EC" -> setOf("alg", "crv", "kty", "use", "x", "y")
-                "OKP" -> setOf("alg", "crv", "kty", "use", "x")
-                "AKP" -> setOf("alg", "kty", "pub", "use")
+                "EC" -> JwkNames.ec
+                "OKP" -> JwkNames.okp
+                "AKP" -> JwkNames.akp
                 else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
             }
-        if (objectMap.size > 16 || objectMap.keys.any { it !in allowedMembers && it != "kid" }) {
-            throw ReallyMeCryptoException.InvalidInput()
-        }
+        JwkProtoJson.checkMembers(fields, allowedMembers + JwkNames.KID)
         val metadataMatches =
-            (objectMap["alg"] == null || objectMap["alg"] == spec.alg) &&
-                (objectMap["use"] == null || objectMap["use"] == spec.keyUse)
+            (!fields.hasAlg() || fields.alg == spec.alg) &&
+                (!fields.hasUsage() || fields.usage == spec.keyUse)
         if (
             kty != spec.kty ||
             !metadataMatches
@@ -206,14 +110,18 @@ public object ReallyMeJwk {
 
         val publicKey =
             when (spec.kty) {
-                "EC" ->
-                    compressEcPublicKey(
-                        algorithm,
-                        codecBase64urlDecode(objectMap["x"] ?: throw ReallyMeCryptoException.InvalidInput()),
-                        codecBase64urlDecode(objectMap["y"] ?: throw ReallyMeCryptoException.InvalidInput()),
-                    )
-                "AKP" -> codecBase64urlDecode(objectMap["pub"] ?: throw ReallyMeCryptoException.InvalidInput())
-                "OKP" -> codecBase64urlDecode(objectMap["x"] ?: throw ReallyMeCryptoException.InvalidInput())
+                "EC" -> {
+                    if (!fields.hasX() || !fields.hasY()) throw ReallyMeCryptoException.InvalidInput()
+                    compressEcPublicKey(algorithm, codecBase64urlDecode(fields.x), codecBase64urlDecode(fields.y))
+                }
+                "AKP" -> {
+                    if (!fields.hasPublicKey()) throw ReallyMeCryptoException.InvalidInput()
+                    codecBase64urlDecode(fields.publicKey)
+                }
+                "OKP" -> {
+                    if (!fields.hasX()) throw ReallyMeCryptoException.InvalidInput()
+                    codecBase64urlDecode(fields.x)
+                }
                 else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
             }
 
@@ -226,45 +134,18 @@ public object ReallyMeJwk {
 
     public fun toJwks(keys: List<ReallyMeJwkDocument>): ReallyMeJwks = ReallyMeJwks(keys.toList())
 
-    public fun fromJwksJson(json: String): List<ReallyMeJwkKey> {
-        val root = parseJsonObject(json)
-        val keys = root.get("keys")
-        if (keys == null || !keys.isJsonArray || keys.asJsonArray.size() > MAX_JWKS_KEYS) {
-            throw ReallyMeCryptoException.InvalidInput()
-        }
-        return keys.asJsonArray.map { element ->
-            if (!element.isJsonObject) {
-                throw ReallyMeCryptoException.InvalidInput()
-            }
-            fromJwkObject(stringMembers(element.asJsonObject))
-        }
-    }
+    public fun fromJwksJson(json: String): List<ReallyMeJwkKey> =
+        JwkProtoJson.decodeSet(canonicalInput(json), JwkLimits.MAX_KEYS).keysList.map(::fromJwkObject)
 
     public fun publicKeyBytes(jwk: ReallyMeJwkDocument): ByteArray = fromJwkJson(toJcs(jwk)).publicKey
-
-    private fun spec(algorithmName: String): ReallyMeJwkSpec =
-        when (algorithmName) {
-            "Ed25519" -> ReallyMeJwkSpec("EdDSA", "Ed25519", "OKP", "sig", 32)
-            "X25519" -> ReallyMeJwkSpec("ECDH-ES", "X25519", "OKP", "enc", 32)
-            "P-256" -> ReallyMeJwkSpec("ES256", "P-256", "EC", "sig", 33)
-            "secp256k1" -> ReallyMeJwkSpec("ES256K", "secp256k1", "EC", "sig", 33)
-            "ML-DSA-44" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "sig", 1_312)
-            "ML-DSA-65" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "sig", 1_952)
-            "ML-DSA-87" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "sig", 2_592)
-            "ML-KEM-512" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "enc", 800)
-            "ML-KEM-768" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "enc", 1_184)
-            "ML-KEM-1024" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "enc", 1_568)
-            "SLH-DSA-SHA2-128s" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "sig", 32)
-            "X-Wing-768" -> ReallyMeJwkSpec(algorithmName, null, "AKP", "enc", 1_216)
-            else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-        }
 
     private fun algorithm(algorithmName: String): ReallyMeJwkAlgorithm =
         ReallyMeJwkAlgorithm.entries.firstOrNull { it.algorithmName == algorithmName }
             ?: throw ReallyMeCryptoException.UnsupportedAlgorithm()
 
     private fun decompressEcPublicKey(algorithm: ReallyMeJwkAlgorithm, publicKey: ByteArray): ByteArray {
-        if (publicKey.size != 33) {
+        val width = algorithm.spec.publicKeyLength
+        if (publicKey.size != width || (publicKey[0].toInt() != 2 && publicKey[0].toInt() != 3)) {
             throw ReallyMeCryptoException.InvalidInput()
         }
         val domainName =
@@ -275,78 +156,41 @@ public object ReallyMeJwk {
             }
         val domain = SECNamedCurves.getByName(domainName)
         return try {
-            domain.curve
-                .decodePoint(publicKey)
-                .normalize()
-                .getEncoded(false)
+            val point =
+                domain.curve
+                    .decodePoint(publicKey)
+                    .normalize()
+                    .getEncoded(false)
+            if (point.size != 2 * width - 1 || point[0].toInt() != 4) {
+                throw ReallyMeCryptoException.InvalidInput()
+            }
+            point
         } catch (_: IllegalArgumentException) {
             throw ReallyMeCryptoException.InvalidInput()
         }
     }
 
     private fun compressEcPublicKey(algorithm: ReallyMeJwkAlgorithm, x: ByteArray, y: ByteArray): ByteArray {
-        if (x.size != 32 || y.size != 32) {
+        val width = algorithm.spec.publicKeyLength
+        if (x.size != width - 1 || y.size != width - 1) {
             throw ReallyMeCryptoException.InvalidInput()
         }
-        val compressed = ByteArray(33)
+        val compressed = ByteArray(width)
         compressed[0] = if ((y.last().toInt() and 1) == 0) 0x02 else 0x03
         x.copyInto(compressed, destinationOffset = 1)
         val uncompressed = decompressEcPublicKey(algorithm, compressed)
-        if (
-            uncompressed.size != 65 ||
-            !uncompressed.copyOfRange(1, 33).contentEquals(x) ||
-            !uncompressed.copyOfRange(33, 65).contentEquals(y)
-        ) {
+        // The decompressor already checked the entire SEC1 shape. Verify the
+        // supplied coordinates, including every byte of y beyond its parity.
+        if (x.indices.any { uncompressed[it + 1] != x[it] || uncompressed[it + width] != y[it] }) {
             throw ReallyMeCryptoException.InvalidInput()
         }
         return compressed
     }
 
-    private fun jsonObject(vararg members: Pair<String, String>): JsonObject =
-        JsonObject().apply {
-            members.forEach { (name, value) -> addProperty(name, value) }
-        }
-
-    private fun parseJsonObject(json: String): JsonObject {
-        if (json.length > MAX_JWK_JSON_CHARACTERS) {
-            throw ReallyMeCryptoException.InvalidInput()
-        }
-        val canonical = codecOperation { ReallyMeCodec.canonicalizeJson(json) }
-        val element: JsonElement =
-            try {
-                JsonParser.parseString(canonical)
-            } catch (_: JsonParseException) {
-                throw ReallyMeCryptoException.InvalidInput()
-            }
-        if (!element.isJsonObject) {
-            throw ReallyMeCryptoException.InvalidInput()
-        }
-        return element.asJsonObject
+    private fun canonicalInput(json: String): String {
+        if (json.length > MAX_JWK_JSON_CHARACTERS) throw ReallyMeCryptoException.InvalidInput()
+        return codecOperation { ReallyMeCodec.canonicalizeJson(json) }
     }
-
-    private fun stringMembers(jsonObject: JsonObject): Map<String, String?> =
-        buildMap {
-            if (jsonObject.size() > 16) {
-                throw ReallyMeCryptoException.InvalidInput()
-            }
-            jsonObject.entrySet().forEach { (name, value) ->
-                // Private members must remain visible to the public-only guard;
-                // registered extensions do not participate in key identity.
-                if (name.startsWith("x-")) {
-                    return@forEach
-                }
-                // Only optional metadata treats JSON null as absence. Retain
-                // the member so admission limits and private-member guards still apply.
-                if (name in setOf("alg", "use", "kid") && value.isJsonNull) {
-                    put(name, null)
-                    return@forEach
-                }
-                if (!value.isJsonPrimitive || !value.asJsonPrimitive.isString) {
-                    throw ReallyMeCryptoException.InvalidInput()
-                }
-                put(name, value.asString)
-            }
-        }
 
     private fun codecBase64urlEncode(bytes: ByteArray): String = codecOperation { ReallyMeCodec.base64urlEncode(bytes) }
 

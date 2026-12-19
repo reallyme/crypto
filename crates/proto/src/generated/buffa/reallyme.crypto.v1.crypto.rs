@@ -1239,12 +1239,19 @@ impl ::buffa::Enumeration for KeyAlgorithm {
 #[repr(i32)]
 pub enum EcdsaCurve {
     ECDSA_CURVE_UNSPECIFIED = 0i32,
+    /// NIST P-256.
     ECDSA_CURVE_NIST_P256 = 100i32,
+    /// NIST P-384.
     ECDSA_CURVE_NIST_P384 = 110i32,
+    /// NIST P-521 (66-byte scalars).
     ECDSA_CURVE_NIST_P521 = 120i32,
+    /// brainpoolP256r1.
     ECDSA_CURVE_BRAINPOOL_P256R1 = 200i32,
+    /// brainpoolP320r1.
     ECDSA_CURVE_BRAINPOOL_P320R1 = 210i32,
+    /// brainpoolP384r1.
     ECDSA_CURVE_BRAINPOOL_P384R1 = 220i32,
+    /// brainpoolP512r1.
     ECDSA_CURVE_BRAINPOOL_P512R1 = 230i32,
 }
 impl EcdsaCurve {
@@ -1391,18 +1398,31 @@ impl ::buffa::Enumeration for EcdsaCurve {
 #[repr(i32)]
 pub enum PrimeGroup {
     PRIME_GROUP_UNSPECIFIED = 0i32,
+    /// NIST P-256.
     PRIME_GROUP_NIST_P256 = 100i32,
+    /// NIST P-384.
     PRIME_GROUP_NIST_P384 = 110i32,
+    /// NIST P-521.
     PRIME_GROUP_NIST_P521 = 120i32,
+    /// NIST P-192 (secp192r1). Legacy deployment policy belongs to the caller.
     PRIME_GROUP_NIST_P192 = 130i32,
+    /// brainpoolP256r1.
     PRIME_GROUP_BRAINPOOL_P256R1 = 200i32,
+    /// brainpoolP320r1.
     PRIME_GROUP_BRAINPOOL_P320R1 = 210i32,
+    /// brainpoolP384r1.
     PRIME_GROUP_BRAINPOOL_P384R1 = 220i32,
+    /// brainpoolP512r1.
     PRIME_GROUP_BRAINPOOL_P512R1 = 230i32,
+    /// brainpoolP192r1. Legacy deployment policy belongs to the caller.
     PRIME_GROUP_BRAINPOOL_P192R1 = 240i32,
+    /// brainpoolP224r1. Legacy deployment policy belongs to the caller.
     PRIME_GROUP_BRAINPOOL_P224R1 = 250i32,
+    /// RFC 5114 section 2.1. Legacy 1024-bit modulus, 160-bit subgroup.
     PRIME_GROUP_RFC5114_DH1024_160 = 300i32,
+    /// RFC 5114 section 2.2. 2048-bit modulus, 224-bit subgroup.
     PRIME_GROUP_RFC5114_DH2048_224 = 310i32,
+    /// RFC 5114 section 2.3. 2048-bit modulus, 256-bit subgroup.
     PRIME_GROUP_RFC5114_DH2048_256 = 320i32,
 }
 impl PrimeGroup {
@@ -4338,9 +4358,13 @@ impl ::buffa::Enumeration for MulticodecKeyAlgorithm {
 #[repr(i32)]
 pub enum RsaHashAlgorithm {
     RSA_HASH_ALGORITHM_UNSPECIFIED = 0i32,
+    /// SHA-1 for historical X.509/eMRTD document verification only.
     RSA_HASH_ALGORITHM_SHA1 = 100i32,
+    /// SHA-256.
     RSA_HASH_ALGORITHM_SHA256 = 200i32,
+    /// SHA-384.
     RSA_HASH_ALGORITHM_SHA384 = 210i32,
+    /// SHA-512.
     RSA_HASH_ALGORITHM_SHA512 = 220i32,
 }
 impl RsaHashAlgorithm {
@@ -4458,7 +4482,9 @@ impl ::buffa::Enumeration for RsaHashAlgorithm {
 #[repr(i32)]
 pub enum RsaPublicKeyDerEncoding {
     RSA_PUBLIC_KEY_DER_ENCODING_UNSPECIFIED = 0i32,
+    /// PKCS#1 `RSAPublicKey` DER.
     RSA_PUBLIC_KEY_DER_ENCODING_PKCS1 = 1i32,
+    /// X.509 SubjectPublicKeyInfo DER.
     RSA_PUBLIC_KEY_DER_ENCODING_SPKI = 2i32,
 }
 impl RsaPublicKeyDerEncoding {

@@ -2,21 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Status values returned by `crypto-ffi`.
-///
-/// The SDK maps the C ABI status vocabulary into the package's typed errors at
-/// the boundary. Keeping this mapping in one place prevents individual
-/// provider wrappers from disagreeing about tamper, shape, and provider faults.
-public enum ReallyMeRustCAbiStatus {
-  public static let ok: Int32 = 0
-  public static let invalidArgument: Int32 = -1
-  public static let invalidKey: Int32 = -2
-  public static let invalidSignature: Int32 = -3
-  public static let invalidCiphertext: Int32 = -4
-  public static let bufferTooSmall: Int32 = -5
-  public static let authenticationFailed: Int32 = -6
-  public static let internalError: Int32 = -128
-
+extension ReallyMeRustCAbiStatus {
   public static func throwIfError(_ status: Int32) throws(ReallyMeCryptoError) {
     switch status {
     case ok:
@@ -55,9 +41,15 @@ public enum ReallyMeRustCAbiStatus {
     // Failure takes precedence over both fields written by the provider. Only
     // authenticated bytes may be copied into a caller-visible array.
     try throwIfError(status)
-    guard (0...plaintext.count).contains(producedLength) else {
+    // AEAD and Base HPKE append a fixed tag. Even a successful open must
+    // produce exactly the ciphertext length less that tag, never a prefix.
+    guard producedLength == plaintext.count else {
       throw ReallyMeCryptoError.providerFailure
     }
-    return Array(plaintext.prefix(producedLength))
+    // Transfer the authenticated allocation. Clearing a second reference
+    // would trigger copy-on-write and wipe only the newly allocated copy.
+    var authenticated = [UInt8]()
+    swap(&plaintext, &authenticated)
+    return authenticated
   }
 }

@@ -1,0 +1,193 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.crypto.sdk.v1;
+
+import "google/protobuf/descriptor.proto";
+import "reallyme/crypto/v1/crypto.proto";
+import "reallyme/crypto/v1/platform_key_capabilities.proto";
+import "reallyme/crypto/v1/policy.proto";
+
+// An algorithm's registration does not authorize every use of it. These
+// subsets describe native identities, independently of backend availability.
+option (hkdf_hash) = HASH_ALGORITHM_SHA2_256;
+option (hkdf_hash) = HASH_ALGORITHM_SHA2_384;
+option (hkdf_hash) = HASH_ALGORITHM_SHA2_512;
+option (hkdf_hash) = HASH_ALGORITHM_SHA3_256;
+option (pbkdf2_prf) = MAC_ALGORITHM_HMAC_SHA256;
+option (pbkdf2_prf) = MAC_ALGORITHM_HMAC_SHA512;
+option (ecdsa_hash) = HASH_ALGORITHM_SHA2_256;
+option (ecdsa_hash) = HASH_ALGORITHM_SHA2_384;
+option (ecdsa_hash) = HASH_ALGORITHM_SHA2_512;
+
+// Managed providers share these allocation bounds. Primitive-specific minima
+// and digest widths remain in the algorithm registry.
+option (kdf_limits) = {
+  hkdf_min_input_key_material_length: 1
+  hkdf_max_input_length: 4096
+  hkdf_max_output_length: 4096
+  jwa_concat_kdf_max_output_length: 4096
+};
+
+message KdfLimits {
+  uint32 hkdf_min_input_key_material_length = 1;
+  uint32 hkdf_max_input_length = 2;
+  uint32 hkdf_max_output_length = 3;
+  uint32 jwa_concat_kdf_max_output_length = 4;
+}
+
+// Keychain protection and key-use authorization form one indivisible profile.
+option (apple_ecdsa_policy) = {
+  access_policy: APPLE_SECURE_ENCLAVE_ACCESS_POLICY_PRIVATE_KEY_USAGE
+  accessibility: APPLE_KEYCHAIN_ACCESSIBILITY_WHEN_UNLOCKED_THIS_DEVICE_ONLY
+};
+option (apple_ecdsa_policy) = {
+  access_policy: APPLE_SECURE_ENCLAVE_ACCESS_POLICY_USER_PRESENCE
+  accessibility: APPLE_KEYCHAIN_ACCESSIBILITY_WHEN_UNLOCKED_THIS_DEVICE_ONLY
+};
+option (apple_ecdsa_policy) = {
+  access_policy: APPLE_SECURE_ENCLAVE_ACCESS_POLICY_BIOMETRY_ANY
+  accessibility: APPLE_KEYCHAIN_ACCESSIBILITY_WHEN_UNLOCKED_THIS_DEVICE_ONLY
+};
+option (apple_ecdsa_policy) = {
+  access_policy: APPLE_SECURE_ENCLAVE_ACCESS_POLICY_BIOMETRY_CURRENT_SET
+  accessibility: APPLE_KEYCHAIN_ACCESSIBILITY_WHEN_UNLOCKED_THIS_DEVICE_ONLY
+};
+option (apple_ecdh_policy) = {
+  access_policy: APPLE_SECURE_ENCLAVE_ACCESS_POLICY_PRIVATE_KEY_USAGE
+  accessibility: APPLE_KEYCHAIN_ACCESSIBILITY_WHEN_UNLOCKED_THIS_DEVICE_ONLY
+};
+option (apple_ecdh_policy) = {
+  access_policy: APPLE_SECURE_ENCLAVE_ACCESS_POLICY_BIOMETRY_CURRENT_SET
+  accessibility: APPLE_KEYCHAIN_ACCESSIBILITY_WHEN_PASSCODE_SET_THIS_DEVICE_ONLY
+};
+
+// Admission is opt-in. Only the empty oneof selector is permitted here.
+// Unknown or unreviewed operations must never reach the ProtoJSON decoder.
+option (proto_json_request) = { hash: {} };
+option (proto_json_request) = { signature_generate_key_pair: {} };
+option (proto_json_request) = { signature_verify: {} };
+option (proto_json_request) = { rsa_verify: {} };
+option (proto_json_request) = { kem_generate_key_pair: {} };
+option (proto_json_request) = { kem_encapsulate: {} };
+option (proto_json_request) = { hpke_generate_key_pair: {} };
+option (proto_json_request) = { hpke_sender_export: {} };
+
+// TEE feature versions do not establish StrongBox support. A missing
+// StrongBox version requires inspection of an actual hardware key.
+message AndroidHardwareProfile {
+  reallyme.crypto.v1.PlatformKeyCapabilityOperation operation = 1;
+  uint32 minimum_api = 2;
+  uint32 tee_version = 3;
+  optional uint32 strong_box_version = 4;
+}
+
+option (secure_enclave_pq) = PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_65_SIGNING;
+option (secure_enclave_pq) = PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_87_SIGNING;
+option (secure_enclave_pq) = PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_768_DECAPSULATION;
+option (secure_enclave_pq) = PLATFORM_KEY_CAPABILITY_OPERATION_ML_KEM_1024_DECAPSULATION;
+option (android_hardware_profile) = {
+  operation: PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_44_SIGNING
+  minimum_api: 37
+  tee_version: 600
+};
+option (android_hardware_profile) = {
+  operation: PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_65_SIGNING
+  minimum_api: 37
+  tee_version: 500
+};
+option (android_hardware_profile) = {
+  operation: PLATFORM_KEY_CAPABILITY_OPERATION_ML_DSA_87_SIGNING
+  minimum_api: 37
+  tee_version: 500
+};
+option (android_hardware_profile) = {
+  operation: PLATFORM_KEY_CAPABILITY_OPERATION_AES_128_GCM
+  minimum_api: 31
+  tee_version: 40
+  strong_box_version: 40
+};
+option (android_hardware_profile) = {
+  operation: PLATFORM_KEY_CAPABILITY_OPERATION_AES_256_GCM
+  minimum_api: 31
+  tee_version: 40
+  strong_box_version: 40
+};
+option (android_hardware_profile) = {
+  operation: PLATFORM_KEY_CAPABILITY_OPERATION_HMAC_SHA256
+  minimum_api: 31
+  tee_version: 40
+  strong_box_version: 40
+};
+option (android_hardware_profile) = {
+  operation: PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_PSS_SHA256_SIGNING
+  minimum_api: 31
+  tee_version: 40
+  strong_box_version: 40
+};
+option (android_hardware_profile) = {
+  operation: PLATFORM_KEY_CAPABILITY_OPERATION_RSA_2048_OAEP_SHA256_DECRYPTION
+  minimum_api: 35
+  tee_version: 400
+  strong_box_version: 400
+};
+
+// Describe each operation independently of the hardware capability matrix.
+// Missing classification must never silently treat a new secret as public.
+message PlatformKeyContract {
+  reallyme.crypto.v1.PlatformKeyOperation operation = 1;
+  optional bool requires_existing_key = 2;
+  optional bool produces_secret_material = 3;
+}
+
+option (platform_key_contract) = {
+  operation: PLATFORM_KEY_OPERATION_GENERATE
+  requires_existing_key: false
+  produces_secret_material: false
+};
+option (platform_key_contract) = {
+  operation: PLATFORM_KEY_OPERATION_GET_PUBLIC_KEY
+  requires_existing_key: true
+  produces_secret_material: false
+};
+option (platform_key_contract) = {
+  operation: PLATFORM_KEY_OPERATION_DELETE
+  requires_existing_key: true
+  produces_secret_material: false
+};
+option (platform_key_contract) = {
+  operation: PLATFORM_KEY_OPERATION_SIGN
+  requires_existing_key: true
+  produces_secret_material: false
+};
+option (platform_key_contract) = {
+  operation: PLATFORM_KEY_OPERATION_VERIFY
+  requires_existing_key: true
+  produces_secret_material: false
+};
+option (platform_key_contract) = {
+  operation: PLATFORM_KEY_OPERATION_DERIVE_SHARED_SECRET
+  requires_existing_key: true
+  produces_secret_material: true
+};
+option (platform_key_contract) = {
+  operation: PLATFORM_KEY_OPERATION_ATTEST
+  requires_existing_key: true
+  produces_secret_material: false
+};
+
+extend google.protobuf.FileOptions {
+  repeated PlatformKeyContract platform_key_contract = 51018;
+  repeated reallyme.crypto.v1.PlatformKeyCapabilityOperation secure_enclave_pq = 51015;
+  repeated AndroidHardwareProfile android_hardware_profile = 51016;
+  repeated reallyme.crypto.v1.HashAlgorithm hkdf_hash = 51005;
+  repeated reallyme.crypto.v1.MacAlgorithm pbkdf2_prf = 51006;
+  repeated reallyme.crypto.v1.HashAlgorithm ecdsa_hash = 51007;
+  repeated reallyme.crypto.v1.ApplePlatformKeyPolicy apple_ecdsa_policy = 51008;
+  repeated reallyme.crypto.v1.ApplePlatformKeyPolicy apple_ecdh_policy = 51009;
+  optional KdfLimits kdf_limits = 51011;
+  repeated reallyme.crypto.v1.CryptoOperationRequest proto_json_request = 51014;
+}

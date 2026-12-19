@@ -271,8 +271,7 @@ export const SecretMaterialOperationSchema = /*@__PURE__*/
 /**
  * Semantic operation identity. AEAD uses 100-199, comparison 200-299, hashing 300-399, MAC
  * 400-499, KDF 500-599, key wrap 600-699, signatures 700-799, agreement 800-899, KEM
- * 900-999, HPKE 1000-1099, randomness 1100-1199 and key encoding 1200-1299. These values
- * are not native persisted discriminants.
+ * 900-999, HPKE 1000-1099, randomness 1100-1199 and key encoding 1200-1299.
  *
  * @generated from enum reallyme.crypto.v1.SecretMaterialOperation
  */

@@ -76,9 +76,9 @@ const PACKAGE_ALGORITHM_IDENTIFIERS: &[&str] = &[
 #[test]
 fn package_algorithm_identifiers_are_stable_across_lanes() -> Result<(), VectorTestError> {
     for lane in [
-        "packages/swift/Sources/ReallyMeCrypto/Algorithms.swift",
-        "packages/kotlin/src/main/kotlin/me/really/crypto/Algorithms.kt",
-        "packages/ts/src/algorithms.ts",
+        "packages/swift/Sources/ReallyMeCrypto/gen/Algorithms.swift",
+        "packages/kotlin/src/main/kotlin/me/really/crypto/gen/Algorithms.kt",
+        "packages/ts/src/gen/algorithms.ts",
     ] {
         let source = read_repo_file(lane)?;
         for identifier in PACKAGE_ALGORITHM_IDENTIFIERS {

@@ -22,7 +22,7 @@ use crypto_core::Algorithm;
 ///
 /// The crate README contains the compile-checked signature example so test
 /// code remains separate from this production implementation.
-pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> Result<Vec<u8>, AlgorithmError> {
+pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> SignatureResult {
     let _decision = crate::provider::require_provider(ProviderOperation::Sign, alg)?;
     #[cfg(not(any(
         feature = "ed25519",
@@ -151,7 +151,7 @@ pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> Result<Vec<u8>, Algori
 ///
 /// The crate README contains the compile-checked fail-closed verification
 /// example so test code remains separate from this production implementation.
-pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> Result<(), AlgorithmError> {
+pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> VerificationResult {
     let _decision = crate::provider::require_provider(ProviderOperation::Verify, alg)?;
     #[cfg(not(any(
         feature = "ed25519",
@@ -271,3 +271,5 @@ pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> Result<(
         _ => Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
+
+include!("../gen/signature.rs");

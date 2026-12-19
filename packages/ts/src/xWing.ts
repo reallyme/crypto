@@ -2,7 +2,14 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import type { ReallyMeKemAlgorithm } from "./algorithms.js";
+import type { ReallyMeKemEncapsulation, ReallyMeKemKeyPair } from "./gen/sdk-models.js";
+import {
+  X_WING_SECRET_KEY_LENGTH,
+  X_WING_SHARED_SECRET_LENGTH,
+  X_WING_768_PUBLIC_KEY_LENGTH,
+  X_WING_768_CIPHERTEXT_LENGTH,
+} from "./gen/primitiveWidths.js";
+import type { ReallyMeKemAlgorithm } from "./gen/algorithms.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import {
   ensureBytes,
@@ -11,21 +18,6 @@ import {
 } from "./validateBytes.js";
 import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "./wasmProvider.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
-
-export const X_WING_SECRET_KEY_LENGTH = 32;
-export const X_WING_SHARED_SECRET_LENGTH = 32;
-export const X_WING_768_PUBLIC_KEY_LENGTH = 1_216;
-export const X_WING_768_CIPHERTEXT_LENGTH = 1_120;
-
-export type ReallyMeXWingKeyPair = Readonly<{
-  publicKey: Uint8Array;
-  secretKey: Uint8Array;
-}>;
-
-export type ReallyMeXWingEncapsulation = Readonly<{
-  sharedSecret: Uint8Array;
-  ciphertext: Uint8Array;
-}>;
 
 type XWingSuite = Readonly<{
   publicKeyLength: number;
@@ -67,7 +59,7 @@ const readKeyPair = (
   value: unknown,
   suite: XWingSuite,
   inputs: ReadonlyArray<Uint8Array> = [],
-): ReallyMeXWingKeyPair => {
+): ReallyMeKemKeyPair => {
   const publicKey = readIndependentByteArrayProperty(
     value,
     "publicKey",
@@ -87,7 +79,7 @@ const readEncapsulation = (
   value: unknown,
   suite: XWingSuite,
   inputs: ReadonlyArray<Uint8Array>,
-): ReallyMeXWingEncapsulation => {
+): ReallyMeKemEncapsulation => {
   const ciphertext = readIndependentByteArrayProperty(
     value,
     "ciphertext",
@@ -111,7 +103,7 @@ const readSharedSecret = (
 };
 
 export const ReallyMeXWing = {
-  generateKeyPair(algorithm: ReallyMeKemAlgorithm): ReallyMeXWingKeyPair {
+  generateKeyPair(algorithm: ReallyMeKemAlgorithm): ReallyMeKemKeyPair {
     const suite = xWingSuite(algorithm);
     return readKeyPair(suite.generateKeypair(), suite);
   },
@@ -119,7 +111,7 @@ export const ReallyMeXWing = {
   generateKeyPairWithProvider(
     provider: ReallyMeWasmProvider,
     algorithm: ReallyMeKemAlgorithm,
-  ): ReallyMeXWingKeyPair {
+  ): ReallyMeKemKeyPair {
     const suite = xWingSuiteWithProvider(algorithm, provider);
     return readKeyPair(suite.generateKeypair(), suite);
   },
@@ -127,7 +119,7 @@ export const ReallyMeXWing = {
   deriveKeyPair(
     algorithm: ReallyMeKemAlgorithm,
     secretKey: Uint8Array,
-  ): ReallyMeXWingKeyPair {
+  ): ReallyMeKemKeyPair {
     ensureBytes(secretKey, X_WING_SECRET_KEY_LENGTH);
     const suite = xWingSuite(algorithm);
     return readKeyPair(suite.deriveKeypair(secretKey), suite, [secretKey]);
@@ -137,7 +129,7 @@ export const ReallyMeXWing = {
     provider: ReallyMeWasmProvider,
     algorithm: ReallyMeKemAlgorithm,
     secretKey: Uint8Array,
-  ): ReallyMeXWingKeyPair {
+  ): ReallyMeKemKeyPair {
     ensureBytes(secretKey, X_WING_SECRET_KEY_LENGTH);
     const suite = xWingSuiteWithProvider(algorithm, provider);
     return readKeyPair(suite.deriveKeypair(secretKey), suite, [secretKey]);
@@ -146,7 +138,7 @@ export const ReallyMeXWing = {
   encapsulate(
     algorithm: ReallyMeKemAlgorithm,
     publicKey: Uint8Array,
-  ): ReallyMeXWingEncapsulation {
+  ): ReallyMeKemEncapsulation {
     const suite = xWingSuite(algorithm);
     ensureBytes(publicKey, suite.publicKeyLength);
     return readEncapsulation(suite.encapsulate(publicKey), suite, [publicKey]);
@@ -156,7 +148,7 @@ export const ReallyMeXWing = {
     provider: ReallyMeWasmProvider,
     algorithm: ReallyMeKemAlgorithm,
     publicKey: Uint8Array,
-  ): ReallyMeXWingEncapsulation {
+  ): ReallyMeKemEncapsulation {
     const suite = xWingSuiteWithProvider(algorithm, provider);
     ensureBytes(publicKey, suite.publicKeyLength);
     return readEncapsulation(suite.encapsulate(publicKey), suite, [publicKey]);

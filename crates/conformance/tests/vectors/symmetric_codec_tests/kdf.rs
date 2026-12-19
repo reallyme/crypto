@@ -106,9 +106,9 @@ fn verify_hkdf_vector(
         return Err(VectorTestError::Hkdf);
     }
 
-    let ikm = HkdfInputKeyMaterial::from_slice(&ikm_bytes);
-    let salt = HkdfSalt::from_slice(&salt_bytes);
-    let info = HkdfInfo::from_slice(&info_bytes);
+    let ikm = HkdfInputKeyMaterial::from_slice(&ikm_bytes).map_err(|_| VectorTestError::Hkdf)?;
+    let salt = HkdfSalt::from_slice(&salt_bytes).map_err(|_| VectorTestError::Hkdf)?;
+    let info = HkdfInfo::from_slice(&info_bytes).map_err(|_| VectorTestError::Hkdf)?;
     let output = hkdf_derive::<42>(&DeriveRequest {
         suite,
         ikm: &ikm,

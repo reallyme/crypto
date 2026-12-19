@@ -9,7 +9,8 @@
 use buffa::{Enumeration, MessageField};
 use crypto_core::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
-    CryptoPrimeGroupDomainRequest, CryptoPrimeGroupElement, CryptoPrimeGroupIdentifier,
+    CryptoNativeAgreementResult, CryptoPrimeGroupDomainRequest, CryptoPrimeGroupElement,
+    CryptoPrimeGroupFieldValue, CryptoPrimeGroupIdentifier,
     CryptoPrimeGroupLinearCombinationRequest, CryptoPrimeGroupMultiplyRequest,
     CryptoPrimeGroupReduceToFieldRequest, CryptoPrimeGroupScalarImportRequest,
     PrimeGroup as ProtoGroup,
@@ -99,14 +100,13 @@ fn multiplication_reduction_and_linear_combination_preserve_native_values(
     assert!(request.input.extend_from_slice(&[1, 2, 3]).is_ok());
     let native = group.reduce_to_field(&request.input)?;
     let adapted = contract::reduce_to_field(&request)?;
-    assert_eq!(adapted.as_bytes(), native.expose_secret());
+    assert_eq!(adapted.group.as_option(), Some(&identifier(group)));
+    assert_eq!(adapted.value, native.expose_secret());
+    assert_eq!(adapted.value.len(), group.field_len());
+    let encoded = CryptoPrimeGroupElement::try_from(&generator)?;
+    let validated = GroupElement::try_from(&encoded)?;
     assert_eq!(
-        contract::field_result(&adapted)?.value,
-        native.expose_secret()
-    );
-    let agreement = contract::agreement_secret(&generator)?;
-    assert_eq!(
-        contract::agreement_result(&agreement)?.shared_secret,
+        CryptoNativeAgreementResult::try_from(&validated)?.shared_secret,
         generator.agreement_secret()?.expose_secret()
     );
     Ok(())
@@ -141,7 +141,7 @@ fn wrong_domains_missing_fields_oversized_reduction_and_unknown_modifiers_fail_c
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn private_scalars_elements_and_nested_transport_owners_keep_cleanup() {
     fn require_cleanup<T: zeroize::ZeroizeOnDrop>() {}
-    require_cleanup::<contract::ReducedField>();
+    require_cleanup::<CryptoPrimeGroupFieldValue>();
     require_cleanup::<GroupScalar>();
     require_cleanup::<GroupElement>();
     require_cleanup::<CryptoPrimeGroupElement>();

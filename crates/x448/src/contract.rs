@@ -5,7 +5,7 @@
 //! Standalone X448 contracts preserve native clearing owners and raw bytes.
 //! The optional proto feature never enables native execution by itself.
 
-use crate::{X448PrivateKey, X448PublicKey, X448SharedSecret, X448_PRIVATE_KEY_LEN};
+use crate::{X448PrivateKey, X448PublicKey, X448SharedSecret};
 use buffa::MessageField;
 use crypto_core::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
@@ -13,6 +13,8 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoNativePublicKeyRequest, CryptoX448AgreementRequest, CryptoX448KeyDescriptor,
     CryptoX448PrivateKeyInput, CryptoX448PublicKey, NativeKeySource,
 };
+
+include!("gen/contract.rs");
 
 impl TryFrom<&CryptoX448PrivateKeyInput> for X448PrivateKey {
     type Error = CryptoError;
@@ -44,9 +46,7 @@ pub fn generate(
 pub fn generate_from_seed(
     request: &CryptoX448PrivateKeyInput,
 ) -> Result<(X448PrivateKey, X448PublicKey), CryptoError> {
-    let seed = <&[u8; X448_PRIVATE_KEY_LEN]>::try_from(request.scalar.as_slice())
-        .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    crate::generate_x448_keypair_from_seed(seed)
+    Ok(X448PrivateKey::try_from(request)?.into_keypair())
 }
 /// Borrow the owner-associated public key without serializing its scalar.
 pub fn public_key(

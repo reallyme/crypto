@@ -25,13 +25,28 @@ fn signature_algorithms_are_correct() {
 }
 
 #[test]
-fn key_agreement_algorithms_are_correct() {
-    assert!(Algorithm::X25519.is_key_agreement());
-    assert!(Algorithm::MlKem512.is_key_agreement());
-    assert!(Algorithm::MlKem768.is_key_agreement());
-    assert!(Algorithm::MlKem1024.is_key_agreement());
-    assert!(Algorithm::XWing768.is_key_agreement());
+fn direct_agreement_and_encapsulation_are_distinct() {
+    for algorithm in [
+        Algorithm::X25519,
+        Algorithm::P256,
+        Algorithm::P384,
+        Algorithm::P521,
+    ] {
+        assert!(algorithm.is_key_agreement());
+        assert!(!algorithm.is_kem());
+    }
+    for algorithm in [
+        Algorithm::MlKem512,
+        Algorithm::MlKem768,
+        Algorithm::MlKem1024,
+        Algorithm::XWing768,
+    ] {
+        assert!(!algorithm.is_key_agreement());
+        assert!(algorithm.is_kem());
+    }
     assert!(!Algorithm::Ed25519.is_key_agreement());
+    assert!(!Algorithm::Ed25519.is_kem());
+    assert!(Algorithm::P256.is_signature());
 }
 
 #[test]

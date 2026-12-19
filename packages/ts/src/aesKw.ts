@@ -2,25 +2,23 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import {
+  AES_KW_BLOCK_LENGTH,
+  AES_KW_INTEGRITY_CHECK_LENGTH,
+  AES_KW_MIN_KEY_DATA_LENGTH,
+  AES_KW_MIN_WRAPPED_KEY_LENGTH,
+  AES_KW_MAX_KEY_DATA_LENGTH,
+  AES_KW_MAX_WRAPPED_KEY_LENGTH,
+} from "./gen/primitiveWidths.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import {
   ensureByteArray,
   ensureBytes,
   readIndependentProviderBytes,
 } from "./validateBytes.js";
-import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "./wasmProvider.js";
+import { requireReallyMeWasmProvider } from "./wasmProvider.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
-import type { ReallyMeKeyWrapAlgorithm } from "./algorithms.js";
-
-export const AES_128_KW_KEK_LENGTH = 16;
-export const AES_192_KW_KEK_LENGTH = 24;
-export const AES_256_KW_KEK_LENGTH = 32;
-export const AES_KW_BLOCK_LENGTH = 8;
-export const AES_KW_INTEGRITY_CHECK_LENGTH = 8;
-export const AES_KW_MIN_KEY_DATA_LENGTH = 16;
-export const AES_KW_MIN_WRAPPED_KEY_LENGTH =
-  AES_KW_MIN_KEY_DATA_LENGTH + AES_KW_INTEGRITY_CHECK_LENGTH;
-export const AES_KW_MAX_KEY_DATA_LENGTH = 4_096;
+import type { AesKwSuite } from "./gen/keyWrap.js";
 
 const validateKeyDataLength = (length: number): void => {
   if (
@@ -33,136 +31,47 @@ const validateKeyDataLength = (length: number): void => {
 };
 
 const validateWrappedKeyLength = (length: number): void => {
-  const maxWrappedLength = AES_KW_MAX_KEY_DATA_LENGTH + AES_KW_INTEGRITY_CHECK_LENGTH;
   if (
     length < AES_KW_MIN_WRAPPED_KEY_LENGTH ||
-    length > maxWrappedLength ||
+    length > AES_KW_MAX_WRAPPED_KEY_LENGTH ||
     length % AES_KW_BLOCK_LENGTH !== 0
   ) {
     throw new ReallyMeCryptoError("invalid-input");
   }
 };
 
-const requireBytesOutput = (
-  value: unknown,
-  expectedLength: number,
-  inputs: ReadonlyArray<Uint8Array>,
-): Uint8Array => {
-  return readIndependentProviderBytes(value, expectedLength, inputs);
-};
+export const aesKwOperations = Object.freeze({
+  wrap(
+    suite: AesKwSuite,
+    wrappingKey: Uint8Array,
+    keyToWrap: Uint8Array,
+    provider?: ReallyMeWasmProvider,
+  ): Uint8Array {
+    ensureBytes(wrappingKey, suite.length);
+    ensureByteArray(keyToWrap);
+    validateKeyDataLength(keyToWrap.length);
+    const wrap = (provider ?? requireReallyMeWasmProvider())[suite.wrap];
+    return readIndependentProviderBytes(
+      wrap(wrappingKey, keyToWrap),
+      keyToWrap.length + AES_KW_INTEGRITY_CHECK_LENGTH,
+      [wrappingKey, keyToWrap],
+    );
+  },
 
-const kekLengthForAlgorithm = (algorithm: ReallyMeKeyWrapAlgorithm): number => {
-  switch (algorithm) {
-    case "AES-128-KW":
-      return AES_128_KW_KEK_LENGTH;
-    case "AES-192-KW":
-      return AES_192_KW_KEK_LENGTH;
-    case "AES-256-KW":
-      return AES_256_KW_KEK_LENGTH;
-  }
-};
-
-const wrapFunctionForAlgorithm = (
-  provider: ReallyMeWasmProvider,
-  algorithm: ReallyMeKeyWrapAlgorithm,
-): ((wrappingKey: Uint8Array, keyToWrap: Uint8Array) => unknown) => {
-  switch (algorithm) {
-    case "AES-128-KW":
-      return provider.aes128KwWrapKey;
-    case "AES-192-KW":
-      return provider.aes192KwWrapKey;
-    case "AES-256-KW":
-      return provider.aes256KwWrapKey;
-  }
-};
-
-const unwrapFunctionForAlgorithm = (
-  provider: ReallyMeWasmProvider,
-  algorithm: ReallyMeKeyWrapAlgorithm,
-): ((wrappingKey: Uint8Array, wrappedKey: Uint8Array) => unknown) => {
-  switch (algorithm) {
-    case "AES-128-KW":
-      return provider.aes128KwUnwrapKey;
-    case "AES-192-KW":
-      return provider.aes192KwUnwrapKey;
-    case "AES-256-KW":
-      return provider.aes256KwUnwrapKey;
-  }
-};
-
-const wrapKey = (
-  algorithm: ReallyMeKeyWrapAlgorithm,
-  wrappingKey: Uint8Array,
-  keyToWrap: Uint8Array,
-): Uint8Array => {
-  ensureBytes(wrappingKey, kekLengthForAlgorithm(algorithm));
-  ensureByteArray(keyToWrap);
-  validateKeyDataLength(keyToWrap.length);
-  return requireBytesOutput(
-    wrapFunctionForAlgorithm(requireReallyMeWasmProvider(), algorithm)(
-      wrappingKey,
-      keyToWrap,
-    ),
-    keyToWrap.length + AES_KW_INTEGRITY_CHECK_LENGTH,
-    [wrappingKey, keyToWrap],
-  );
-};
-
-const wrapKeyWithProvider = (
-  algorithm: ReallyMeKeyWrapAlgorithm,
-  provider: ReallyMeWasmProvider,
-  wrappingKey: Uint8Array,
-  keyToWrap: Uint8Array,
-): Uint8Array => {
-  requireTrustedReallyMeWasmProvider(provider);
-  ensureBytes(wrappingKey, kekLengthForAlgorithm(algorithm));
-  ensureByteArray(keyToWrap);
-  validateKeyDataLength(keyToWrap.length);
-  return requireBytesOutput(
-    wrapFunctionForAlgorithm(provider, algorithm)(wrappingKey, keyToWrap),
-    keyToWrap.length + AES_KW_INTEGRITY_CHECK_LENGTH,
-    [wrappingKey, keyToWrap],
-  );
-};
-
-const unwrapKey = (
-  algorithm: ReallyMeKeyWrapAlgorithm,
-  wrappingKey: Uint8Array,
-  wrappedKey: Uint8Array,
-): Uint8Array => {
-  ensureBytes(wrappingKey, kekLengthForAlgorithm(algorithm));
-  ensureByteArray(wrappedKey);
-  validateWrappedKeyLength(wrappedKey.length);
-  return requireBytesOutput(
-    unwrapFunctionForAlgorithm(requireReallyMeWasmProvider(), algorithm)(
-      wrappingKey,
-      wrappedKey,
-    ),
-    wrappedKey.length - AES_KW_INTEGRITY_CHECK_LENGTH,
-    [wrappingKey, wrappedKey],
-  );
-};
-
-const unwrapKeyWithProvider = (
-  algorithm: ReallyMeKeyWrapAlgorithm,
-  provider: ReallyMeWasmProvider,
-  wrappingKey: Uint8Array,
-  wrappedKey: Uint8Array,
-): Uint8Array => {
-  requireTrustedReallyMeWasmProvider(provider);
-  ensureBytes(wrappingKey, kekLengthForAlgorithm(algorithm));
-  ensureByteArray(wrappedKey);
-  validateWrappedKeyLength(wrappedKey.length);
-  return requireBytesOutput(
-    unwrapFunctionForAlgorithm(provider, algorithm)(wrappingKey, wrappedKey),
-    wrappedKey.length - AES_KW_INTEGRITY_CHECK_LENGTH,
-    [wrappingKey, wrappedKey],
-  );
-};
-
-export const ReallyMeAesKw = {
-  wrapKey,
-  wrapKeyWithProvider,
-  unwrapKey,
-  unwrapKeyWithProvider,
-} as const;
+  unwrap(
+    suite: AesKwSuite,
+    wrappingKey: Uint8Array,
+    wrappedKey: Uint8Array,
+    provider?: ReallyMeWasmProvider,
+  ): Uint8Array {
+    ensureBytes(wrappingKey, suite.length);
+    ensureByteArray(wrappedKey);
+    validateWrappedKeyLength(wrappedKey.length);
+    const unwrap = (provider ?? requireReallyMeWasmProvider())[suite.unwrap];
+    return readIndependentProviderBytes(
+      unwrap(wrappingKey, wrappedKey),
+      wrappedKey.length - AES_KW_INTEGRITY_CHECK_LENGTH,
+      [wrappingKey, wrappedKey],
+    );
+  },
+});

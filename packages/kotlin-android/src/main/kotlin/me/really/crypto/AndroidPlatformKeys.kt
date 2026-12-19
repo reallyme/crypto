@@ -45,15 +45,6 @@ import javax.crypto.KeyAgreement
  * raw-key facade methods are never used as a fallback.
  */
 public object ReallyMeAndroidPlatformKeys {
-    public const val MIN_APPLICATION_TAG_LENGTH: Int = 1
-    public const val MAX_APPLICATION_TAG_LENGTH: Int = 256
-    public const val MIN_ATTESTATION_CHALLENGE_LENGTH: Int = 16
-    public const val MAX_ATTESTATION_CHALLENGE_LENGTH: Int = 128
-    public const val MAX_AUTHENTICATION_TIMEOUT_SECONDS: Int = 86_400
-    public const val COMPRESSED_PUBLIC_KEY_LENGTH: Int = 33
-    public const val SHARED_SECRET_LENGTH: Int = 32
-    public const val SIGNATURE_DER_MAX_LENGTH: Int = 72
-
     /**
      * Reads device-reported TEE and StrongBox capabilities without accessing a
      * key or prompting the user. Key operations still validate hardware residency.
@@ -134,7 +125,7 @@ public object ReallyMeAndroidPlatformKeys {
         return withMappedPlatformErrors {
             signature.update(message)
             val encoded = signature.sign()
-            if (encoded.isEmpty() || encoded.size > SIGNATURE_DER_MAX_LENGTH) {
+            if (encoded.isEmpty() || encoded.size > ReallyMeAndroidKeyLimits.SIGNATURE_DER_MAX_LENGTH) {
                 encoded.fill(0)
                 throw ReallyMeCryptoException.ProviderFailure()
             }
@@ -196,7 +187,9 @@ public object ReallyMeAndroidPlatformKeys {
         return withMappedPlatformErrors {
             agreement.doPhase(peer, true)
             val secret = agreement.generateSecret()
-            if (secret.size != SHARED_SECRET_LENGTH || secret.all { value -> value == 0.toByte() }) {
+            if (secret.size != ReallyMeAndroidKeyLimits.SHARED_SECRET_LENGTH ||
+                secret.all { value -> value == 0.toByte() }
+            ) {
                 secret.fill(0)
                 throw ReallyMeCryptoException.ProviderFailure()
             }

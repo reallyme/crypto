@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use super::SignatureResult;
 use crypto_core::CryptoError;
 use ml_dsa::{MlDsa65, Seed, SignatureEncoding, Signer, SigningKey};
 use zeroize::Zeroizing;
@@ -10,7 +11,7 @@ use zeroize::Zeroizing;
 ///
 /// - `priv_bytes` MUST be exactly 32 seed bytes
 /// - Raw message, no hashing, no context
-pub fn sign_ml_dsa_65(priv_bytes: &[u8], msg: &[u8]) -> Result<Vec<u8>, CryptoError> {
+pub fn sign_ml_dsa_65(priv_bytes: &[u8], msg: &[u8]) -> SignatureResult {
     // Keep the stack copy of the seed in a zeroizing wrapper so it is wiped
     // when signing completes.
     let seed =
@@ -20,5 +21,5 @@ pub fn sign_ml_dsa_65(priv_bytes: &[u8], msg: &[u8]) -> Result<Vec<u8>, CryptoEr
         .try_sign(msg)
         .map_err(|_| crypto_core::CryptoError::BACKEND_INTERNAL)?;
 
-    Ok(sig.to_bytes().to_vec())
+    super::export_signature(&sig.to_bytes())
 }

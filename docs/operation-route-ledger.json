@@ -86,7 +86,7 @@
     {
       "id": "rust.root.dispatch.exports",
       "lane": "rust-root-facade",
-      "path": "crates/crypto/src/lib.rs; crates/crypto/src/dispatch.rs",
+      "path": "crates/crypto/src/lib.rs; crates/crypto/src/dispatch.rs; crates/crypto/src/gen/dispatch_requests.rs",
       "symbols_by_owner": {
         "operation.hash.digest": ["dispatch::hash_digest"],
         "operation.mac.authenticate": ["dispatch::mac_authenticate"],
@@ -149,8 +149,8 @@
         "operation.signature.generate_key_pair": ["ed25519::generate_ed25519_keypair", "p256::generate_p256_keypair", "p384::generate_p384_keypair", "p521::generate_p521_keypair", "secp256k1::generate_secp256k1_keypair", "secp256k1::generate_bip340_schnorr_keypair", "ml_dsa_44::generate_ml_dsa_44_keypair", "ml_dsa_65::generate_ml_dsa_65_keypair", "ml_dsa_87::generate_ml_dsa_87_keypair", "slh_dsa::generate_slh_dsa_sha2_128s_keypair"],
         "operation.signature.derive_key_pair": ["ed25519::generate_ed25519_keypair_from_seed", "p256::generate_p256_keypair_from_secret_key", "p384::generate_p384_keypair_from_secret_key", "p521::generate_p521_keypair_from_secret_key", "secp256k1::generate_secp256k1_keypair_from_secret_key", "secp256k1::generate_bip340_schnorr_keypair_from_secret_key", "ml_dsa_44::generate_ml_dsa_44_keypair_from_seed", "ml_dsa_65::generate_ml_dsa_65_keypair_from_seed", "ml_dsa_87::generate_ml_dsa_87_keypair_from_seed", "slh_dsa::derive_slh_dsa_sha2_128s_keypair"],
         "operation.signature.derive_public_key": ["p256::compressed_public_key_from_private_key", "secp256k1::derive_bip340_schnorr_public_key"],
-        "operation.signature.sign": ["ed25519::sign_ed25519", "p256::sign_p256_der_prehash", "p384::sign_p384_der_prehash", "p521::sign_p521_der_prehash", "secp256k1::sign_secp256k1", "ml_dsa_44::sign_ml_dsa_44", "ml_dsa_65::sign_ml_dsa_65", "ml_dsa_87::sign_ml_dsa_87", "slh_dsa::sign_slh_dsa_sha2_128s"],
-        "operation.signature.verify": ["ed25519::verify_ed25519", "p256::verify_p256_der_prehash", "p384::verify_p384_der_prehash", "p521::verify_p521_der_prehash", "secp256k1::verify_secp256k1", "ml_dsa_44::verify_ml_dsa_44", "ml_dsa_65::verify_ml_dsa_65", "ml_dsa_87::verify_ml_dsa_87", "slh_dsa::verify_slh_dsa_sha2_128s"],
+        "operation.signature.sign": ["ed25519::sign_ed25519", "p256::sign_p256_sha256_message_der", "p384::sign_p384_sha384_message_der", "p521::sign_p521_sha512_message_der", "secp256k1::sign_secp256k1", "ml_dsa_44::sign_ml_dsa_44", "ml_dsa_65::sign_ml_dsa_65", "ml_dsa_87::sign_ml_dsa_87", "slh_dsa::sign_slh_dsa_sha2_128s"],
+        "operation.signature.verify": ["ed25519::verify_ed25519", "p256::verify_p256_sha256_message_der_interoperable", "p384::verify_p384_sha384_message_der", "p521::verify_p521_sha512_message_der", "secp256k1::verify_secp256k1", "ml_dsa_44::verify_ml_dsa_44", "ml_dsa_65::verify_ml_dsa_65", "ml_dsa_87::verify_ml_dsa_87", "slh_dsa::verify_slh_dsa_sha2_128s"],
         "operation.signature.bip340.sign": ["secp256k1::sign_bip340_schnorr"],
         "operation.signature.bip340.verify": ["secp256k1::verify_bip340_schnorr"],
         "operation.signature.rsa.verify": ["rsa::verify_rsa_pkcs1v15", "rsa::verify_rsa_pss"],
@@ -175,7 +175,7 @@
         "operation.key_encoding.private_key": ["p256::private_key_from_pem", "p256::private_key_from_pkcs8_der", "p256::private_key_from_pkcs8_pem", "p256::private_key_from_sec1_der", "p256::private_key_from_sec1_pem"],
         "operation.signature.encoding": ["p256::p256_ecdsa_der_to_jose_signature", "p256::p256_ecdsa_jose_signature_to_der", "p256::normalize_p256_ecdsa_der_low_s", "p256::normalize_p256_ecdsa_jose_signature_low_s", "secp256k1::secp256k1_ecdsa_der_to_jose_signature", "secp256k1::secp256k1_ecdsa_jose_signature_to_der"],
         "operation.platform_key.lifecycle": ["p256::encode_se_handle", "p256::decode_se_handle"],
-        "operation.key_encoding.public_key": ["ed25519::assert_public_key", "ed25519::decode_public_key", "ed25519::encode_public_key", "p256::compress_public_key", "p256::decompress_public_key", "p256::public_key_from_spki_der", "p256::public_key_from_spki_pem", "p384::compress_p384", "p384::compress_public_key", "p384::decompress_p384", "p384::decompress_public_key", "p521::compress_p521", "p521::compress_public_key", "p521::decompress_p521", "p521::decompress_public_key", "secp256k1::decode_public_key", "secp256k1::decompress_public_key", "secp256k1::encode_public_key", "secp256k1::decode_bip340_schnorr_public_key", "secp256k1::encode_bip340_schnorr_public_key", "x25519::decode_public_key", "x25519::encode_public_key", "ml_dsa_44::decode_public_key", "ml_dsa_44::encode_public_key", "ml_dsa_65::decode_public_key", "ml_dsa_65::encode_public_key", "ml_dsa_87::decode_public_key", "ml_dsa_87::encode_public_key", "slh_dsa::decode_slh_dsa_sha2_128s_public_key", "slh_dsa::encode_slh_dsa_sha2_128s_public_key", "jwk::Jwks::public_key_bytes", "jwk::public_key_bytes_from_jwk", "jwk::ed25519_public_key_to_jwk", "jwk::ed25519_public_key_to_jwk_jcs", "jwk::mldsa87_public_key_to_jwk", "jwk::mldsa87_public_key_to_jwk_jcs", "jwk::mlkem1024_public_key_to_jwk", "jwk::mlkem1024_public_key_to_jwk_jcs", "jwk::p256_public_key_to_jwk", "jwk::p256_public_key_to_jwk_jcs", "jwk::mldsa44_public_key_to_jwk", "jwk::mldsa44_public_key_to_jwk_jcs", "jwk::mldsa65_public_key_to_jwk", "jwk::mldsa65_public_key_to_jwk_jcs", "jwk::mlkem512_public_key_to_jwk", "jwk::mlkem512_public_key_to_jwk_jcs", "jwk::mlkem768_public_key_to_jwk", "jwk::mlkem768_public_key_to_jwk_jcs", "jwk::slh_dsa_sha2_128s_public_key_to_jwk", "jwk::slh_dsa_sha2_128s_public_key_to_jwk_jcs", "jwk::x_wing_768_public_key_to_jwk", "jwk::x_wing_768_public_key_to_jwk_jcs", "jwk::secp256k1_public_key_to_jwk", "jwk::secp256k1_public_key_to_jwk_jcs", "jwk::x25519_public_key_to_jwk", "jwk::x25519_public_key_to_jwk_jcs", "jwk_multikey::jwk_to_multikey", "jwk_multikey::multikey_to_jwk"]
+        "operation.key_encoding.public_key": ["ed25519::assert_public_key", "ed25519::decode_public_key", "ed25519::encode_public_key", "p256::compress_public_key", "p256::decompress_public_key", "p256::public_key_from_spki_der", "p256::public_key_from_spki_pem", "p384::compress_p384", "p384::compress_public_key", "p384::decompress_p384", "p384::decompress_public_key", "p521::compress_p521", "p521::compress_public_key", "p521::decompress_p521", "p521::decompress_public_key", "secp256k1::decode_public_key", "secp256k1::decompress_public_key", "secp256k1::encode_public_key", "secp256k1::decode_bip340_schnorr_public_key", "secp256k1::encode_bip340_schnorr_public_key", "x25519::decode_public_key", "x25519::encode_public_key", "ml_dsa_44::decode_public_key", "ml_dsa_44::encode_public_key", "ml_dsa_65::decode_public_key", "ml_dsa_65::encode_public_key", "ml_dsa_87::decode_public_key", "ml_dsa_87::encode_public_key", "slh_dsa::decode_slh_dsa_sha2_128s_public_key", "slh_dsa::encode_slh_dsa_sha2_128s_public_key", "jwk::Jwk::public_key_bytes", "jwk::ed25519_public_key_to_jwk", "jwk::ed25519_public_key_to_jwk_jcs", "jwk::mldsa87_public_key_to_jwk", "jwk::mldsa87_public_key_to_jwk_jcs", "jwk::mlkem1024_public_key_to_jwk", "jwk::mlkem1024_public_key_to_jwk_jcs", "jwk::p256_public_key_to_jwk", "jwk::p256_public_key_to_jwk_jcs", "jwk::mldsa44_public_key_to_jwk", "jwk::mldsa44_public_key_to_jwk_jcs", "jwk::mldsa65_public_key_to_jwk", "jwk::mldsa65_public_key_to_jwk_jcs", "jwk::mlkem512_public_key_to_jwk", "jwk::mlkem512_public_key_to_jwk_jcs", "jwk::mlkem768_public_key_to_jwk", "jwk::mlkem768_public_key_to_jwk_jcs", "jwk::slh_dsa_sha2_128s_public_key_to_jwk", "jwk::slh_dsa_sha2_128s_public_key_to_jwk_jcs", "jwk::x_wing_768_public_key_to_jwk", "jwk::x_wing_768_public_key_to_jwk_jcs", "jwk::secp256k1_public_key_to_jwk", "jwk::secp256k1_public_key_to_jwk_jcs", "jwk::x25519_public_key_to_jwk", "jwk::x25519_public_key_to_jwk_jcs", "jwk_multikey::jwk_to_multikey", "jwk_multikey::multikey_to_jwk"]
       },
       "current_status": "operation_facade_authority",
       "notes": "The SHA-2, SHA-3, HMAC, AEAD, AES-KW, KDF, Ed25519, ECDSA, BIP-340, RSA, key-agreement, KEM, ML-DSA, SLH-DSA, and HPKE root modules are public facades over their operation-layer owners. JWK and JWK/Multikey conversion helpers are enumerated individually because they are callable public routes, not only data-model modules."
@@ -283,11 +283,11 @@
         "operation.mac.verify": ["rm_crypto_hmac_verify"],
         "operation.random.generate": ["rm_crypto_csprng_generate_bytes", "rm_crypto_csprng_generate_aead_nonce_12", "rm_crypto_csprng_generate_argon2_salt_16", "rm_crypto_csprng_generate_argon2_salt_32"],
         "operation.constant_time.equal": ["rm_crypto_constant_time_equal"],
-        "operation.signature.generate_key_pair": ["rm_crypto_ed25519_generate_keypair", "rm_crypto_p256_generate_keypair", "rm_crypto_p384_generate_keypair", "rm_crypto_p521_generate_keypair", "rm_crypto_secp256k1_generate_keypair", "rm_crypto_ml_dsa_44_generate_keypair", "rm_crypto_ml_dsa_65_generate_keypair", "rm_crypto_ml_dsa_87_generate_keypair", "rm_crypto_slh_dsa_sha2_128s_generate_keypair", "rm_crypto_slh_dsa_generate_keypair"],
-        "operation.signature.derive_key_pair": ["rm_crypto_ed25519_generate_keypair_from_seed", "rm_crypto_p256_generate_keypair_from_secret_key", "rm_crypto_p384_generate_keypair_from_secret_key", "rm_crypto_p521_generate_keypair_from_secret_key", "rm_crypto_secp256k1_generate_keypair_from_secret_key", "rm_crypto_ml_dsa_44_generate_keypair_from_seed", "rm_crypto_ml_dsa_65_generate_keypair_from_seed", "rm_crypto_ml_dsa_87_generate_keypair_from_seed", "rm_crypto_slh_dsa_sha2_128s_derive_keypair", "rm_crypto_slh_dsa_derive_keypair"],
+        "operation.signature.generate_key_pair": ["rm_crypto_ed25519_generate_keypair", "rm_crypto_p256_generate_keypair", "rm_crypto_p384_generate_keypair", "rm_crypto_p521_generate_keypair", "rm_crypto_secp256k1_generate_keypair", "rm_crypto_ml_dsa_44_generate_keypair", "rm_crypto_ml_dsa_65_generate_keypair", "rm_crypto_ml_dsa_87_generate_keypair", "rm_crypto_slh_dsa_generate_keypair"],
+        "operation.signature.derive_key_pair": ["rm_crypto_ed25519_generate_keypair_from_seed", "rm_crypto_p256_generate_keypair_from_secret_key", "rm_crypto_p384_generate_keypair_from_secret_key", "rm_crypto_p521_generate_keypair_from_secret_key", "rm_crypto_secp256k1_generate_keypair_from_secret_key", "rm_crypto_ml_dsa_44_generate_keypair_from_seed", "rm_crypto_ml_dsa_65_generate_keypair_from_seed", "rm_crypto_ml_dsa_87_generate_keypair_from_seed", "rm_crypto_slh_dsa_derive_keypair"],
         "operation.signature.derive_public_key": ["rm_crypto_bip340_schnorr_derive_public_key"],
-        "operation.signature.sign": ["rm_crypto_ed25519_sign", "rm_crypto_p256_sign_der_prehash", "rm_crypto_p384_sign_der_prehash", "rm_crypto_p521_sign_der_prehash", "rm_crypto_secp256k1_sign", "rm_crypto_ml_dsa_44_sign", "rm_crypto_ml_dsa_65_sign", "rm_crypto_ml_dsa_87_sign", "rm_crypto_slh_dsa_sha2_128s_sign", "rm_crypto_slh_dsa_sign"],
-        "operation.signature.verify": ["rm_crypto_ed25519_verify", "rm_crypto_p256_verify_der_prehash", "rm_crypto_p384_verify_der_prehash", "rm_crypto_p521_verify_der_prehash", "rm_crypto_secp256k1_verify", "rm_crypto_ml_dsa_44_verify", "rm_crypto_ml_dsa_65_verify", "rm_crypto_ml_dsa_87_verify", "rm_crypto_slh_dsa_sha2_128s_verify", "rm_crypto_slh_dsa_verify"],
+        "operation.signature.sign": ["rm_crypto_ed25519_sign", "rm_crypto_p256_sign_der_prehash", "rm_crypto_p384_sign_der_prehash", "rm_crypto_p521_sign_der_prehash", "rm_crypto_secp256k1_sign", "rm_crypto_ml_dsa_44_sign", "rm_crypto_ml_dsa_65_sign", "rm_crypto_ml_dsa_87_sign", "rm_crypto_slh_dsa_sign"],
+        "operation.signature.verify": ["rm_crypto_ed25519_verify", "rm_crypto_p256_verify_der_prehash", "rm_crypto_p384_verify_der_prehash", "rm_crypto_p521_verify_der_prehash", "rm_crypto_secp256k1_verify", "rm_crypto_ml_dsa_44_verify", "rm_crypto_ml_dsa_65_verify", "rm_crypto_ml_dsa_87_verify", "rm_crypto_slh_dsa_verify"],
         "operation.signature.encoding": ["rm_crypto_p256_normalize_ecdsa_der_low_s", "rm_crypto_p256_normalize_ecdsa_jose_low_s"],
         "operation.signature.bip340.sign": ["rm_crypto_bip340_schnorr_sign"],
         "operation.signature.bip340.verify": ["rm_crypto_bip340_schnorr_verify"],
@@ -299,7 +299,7 @@
         "operation.kem.derive_key_pair": ["rm_crypto_ml_kem_512_generate_keypair_from_seed", "rm_crypto_ml_kem_768_generate_keypair_from_seed", "rm_crypto_ml_kem_1024_generate_keypair_from_seed", "rm_crypto_x_wing_768_generate_keypair_derand"],
         "operation.kem.encapsulate": ["rm_crypto_ml_kem_512_encapsulate", "rm_crypto_ml_kem_768_encapsulate", "rm_crypto_ml_kem_1024_encapsulate", "rm_crypto_x_wing_768_encapsulate"],
         "operation.kem.decapsulate": ["rm_crypto_ml_kem_512_decapsulate", "rm_crypto_ml_kem_768_decapsulate", "rm_crypto_ml_kem_1024_decapsulate", "rm_crypto_x_wing_768_decapsulate"],
-        "operation.key_encoding.public_key": ["rm_crypto_ed25519_encode_public_key", "rm_crypto_ed25519_decode_public_key", "rm_crypto_p256_compress_public_key", "rm_crypto_p256_decompress_public_key", "rm_crypto_p384_compress_public_key", "rm_crypto_p384_decompress_public_key", "rm_crypto_p521_compress_public_key", "rm_crypto_p521_decompress_public_key", "rm_crypto_secp256k1_encode_public_key", "rm_crypto_secp256k1_decode_public_key", "rm_crypto_secp256k1_decompress_public_key", "rm_crypto_bip340_schnorr_encode_public_key", "rm_crypto_bip340_schnorr_decode_public_key", "rm_crypto_x25519_encode_public_key", "rm_crypto_x25519_decode_public_key", "rm_crypto_ml_dsa_44_encode_public_key", "rm_crypto_ml_dsa_44_decode_public_key", "rm_crypto_ml_dsa_65_encode_public_key", "rm_crypto_ml_dsa_65_decode_public_key", "rm_crypto_ml_dsa_87_encode_public_key", "rm_crypto_ml_dsa_87_decode_public_key", "rm_crypto_slh_dsa_sha2_128s_encode_public_key", "rm_crypto_slh_dsa_sha2_128s_decode_public_key", "rm_crypto_ml_kem_512_encode_public_key", "rm_crypto_ml_kem_512_decode_public_key", "rm_crypto_ml_kem_768_encode_public_key", "rm_crypto_ml_kem_768_decode_public_key", "rm_crypto_ml_kem_1024_encode_public_key", "rm_crypto_ml_kem_1024_decode_public_key", "rm_crypto_x_wing_768_encode_public_key", "rm_crypto_x_wing_768_decode_public_key"]
+        "operation.key_encoding.public_key": ["rm_crypto_ed25519_encode_public_key", "rm_crypto_ed25519_decode_public_key", "rm_crypto_p256_compress_public_key", "rm_crypto_p256_decompress_public_key", "rm_crypto_p384_compress_public_key", "rm_crypto_p384_decompress_public_key", "rm_crypto_p521_compress_public_key", "rm_crypto_p521_decompress_public_key", "rm_crypto_secp256k1_encode_public_key", "rm_crypto_secp256k1_decode_public_key", "rm_crypto_secp256k1_decompress_public_key", "rm_crypto_bip340_schnorr_encode_public_key", "rm_crypto_bip340_schnorr_decode_public_key", "rm_crypto_x25519_encode_public_key", "rm_crypto_x25519_decode_public_key", "rm_crypto_ml_dsa_44_encode_public_key", "rm_crypto_ml_dsa_44_decode_public_key", "rm_crypto_ml_dsa_65_encode_public_key", "rm_crypto_ml_dsa_65_decode_public_key", "rm_crypto_ml_dsa_87_encode_public_key", "rm_crypto_ml_dsa_87_decode_public_key", "rm_crypto_slh_dsa_encode_public_key", "rm_crypto_slh_dsa_decode_public_key", "rm_crypto_ml_kem_512_encode_public_key", "rm_crypto_ml_kem_512_decode_public_key", "rm_crypto_ml_kem_768_encode_public_key", "rm_crypto_ml_kem_768_decode_public_key", "rm_crypto_ml_kem_1024_encode_public_key", "rm_crypto_ml_kem_1024_decode_public_key", "rm_crypto_x_wing_768_encode_public_key", "rm_crypto_x_wing_768_decode_public_key"]
       },
       "current_status": "operation_backed_c_abi_scalar_routes"
     },
@@ -340,10 +340,10 @@
         "operation.kdf.derive": ["argon2idDeriveKey", "kmac256Derive"],
         "operation.hpke.seal": ["hpkeSealBase"],
         "operation.hpke.open": ["hpkeOpenBase"],
-        "operation.signature.generate_key_pair": ["mlDsa44GenerateKeypair", "mlDsa65GenerateKeypair", "mlDsa87GenerateKeypair", "slhDsaSha2128sGenerateKeypair", "slhDsaGenerateKeypair"],
-        "operation.signature.derive_key_pair": ["mlDsa44DeriveKeypair", "mlDsa65DeriveKeypair", "mlDsa87DeriveKeypair", "slhDsaSha2128sDeriveKeypair", "slhDsaDeriveKeypair"],
-        "operation.signature.sign": ["mlDsa44Sign", "mlDsa65Sign", "mlDsa87Sign", "slhDsaSha2128sSign", "slhDsaSign"],
-        "operation.signature.verify": ["mlDsa44Verify", "mlDsa65Verify", "mlDsa87Verify", "slhDsaSha2128sVerify", "slhDsaVerify"],
+        "operation.signature.generate_key_pair": ["mlDsa44GenerateKeypair", "mlDsa65GenerateKeypair", "mlDsa87GenerateKeypair", "slhDsaGenerateKeypair"],
+        "operation.signature.derive_key_pair": ["mlDsa44DeriveKeypair", "mlDsa65DeriveKeypair", "mlDsa87DeriveKeypair", "slhDsaDeriveKeypair"],
+        "operation.signature.sign": ["mlDsa44Sign", "mlDsa65Sign", "mlDsa87Sign", "slhDsaSign"],
+        "operation.signature.verify": ["mlDsa44Verify", "mlDsa65Verify", "mlDsa87Verify", "slhDsaVerify"],
         "operation.signature.rsa.verify": ["rsaVerifyPkcs1v15", "rsaVerifyPss"],
         "operation.kem.generate_key_pair": ["mlKem512GenerateKeypair", "mlKem768GenerateKeypair", "mlKem1024GenerateKeypair", "xWing768GenerateKeypair"],
         "operation.kem.derive_key_pair": ["mlKem512DeriveKeypair", "mlKem768DeriveKeypair", "mlKem1024DeriveKeypair", "xWing768DeriveKeypair"],
@@ -403,10 +403,8 @@
           "ReallyMeCrypto.static.decapsulate(_:ciphertext:secretKey:rustCAbiLibrary:)"
         ],
         "operation.kem.derive_key_pair": [
-          "ReallyMeCrypto.instance.deriveMlKemKeyPair(_:secretKey:)",
-          "ReallyMeCrypto.instance.deriveXWingKeyPair(_:secretKey:)",
-          "ReallyMeCrypto.static.deriveMlKemKeyPair(_:secretKey:rustCAbiLibrary:)",
-          "ReallyMeCrypto.static.deriveXWingKeyPair(_:secretKey:rustCAbiLibrary:)"
+          "ReallyMeCrypto.instance.deriveKemKeyPair(_:secretKey:)",
+          "ReallyMeCrypto.static.deriveKemKeyPair(_:secretKey:rustCAbiLibrary:)"
         ],
         "operation.kem.encapsulate": [
           "ReallyMeCrypto.instance.encapsulate(_:publicKey:)",
@@ -472,11 +470,9 @@
         ],
         "operation.signature.derive_key_pair": [
           "ReallyMeCrypto.instance.deriveKeyPair(_:secretKey:)",
-          "ReallyMeCrypto.instance.deriveMlDsaKeyPair(_:secretKey:)",
-          "ReallyMeCrypto.instance.deriveSlhDsaSha2_128sKeyPair(skSeed:skPrf:pkSeed:)",
+          "ReallyMeCrypto.instance.deriveSlhDsaKeyPair(_:skSeed:skPrf:pkSeed:)",
           "ReallyMeCrypto.static.deriveKeyPair(_:secretKey:rustCAbiLibrary:)",
-          "ReallyMeCrypto.static.deriveMlDsaKeyPair(_:secretKey:rustCAbiLibrary:)",
-          "ReallyMeCrypto.static.deriveSlhDsaSha2_128sKeyPair(skSeed:skPrf:pkSeed:rustCAbiLibrary:)"
+          "ReallyMeCrypto.static.deriveSlhDsaKeyPair(_:skSeed:skPrf:pkSeed:rustCAbiLibrary:)"
         ],
         "operation.signature.derive_public_key": [
           "ReallyMeCrypto.instance.deriveBip340SchnorrPublicKey(secretKey:)",
@@ -545,8 +541,6 @@
           "ReallyMeRustCAbiHpke.instance.sealBase(suite:recipientPublicKey:info:aad:plaintext:)"
         ],
         "operation.kdf.derive": [
-          "ReallyMeHkdf.static.deriveSha256(inputKeyMaterial:salt:info:outputLength:)",
-          "ReallyMeHkdf.static.deriveSha512(inputKeyMaterial:salt:info:outputLength:)",
           "ReallyMeJwaConcatKdf.static.deriveSha256(sharedSecret:algorithmId:partyUInfo:partyVInfo:outputLength:)",
           "ReallyMePbkdf2.static.deriveHmacSha256(password:salt:iterations:outputLength:)",
           "ReallyMePbkdf2.static.deriveHmacSha512(password:salt:iterations:outputLength:)",
@@ -617,14 +611,6 @@
         ],
         "operation.key_wrap.wrap": [
           "ReallyMeRustCAbiAesKw.instance.wrapKey(_:wrappingKey:keyToWrap:)"
-        ],
-        "operation.mac.authenticate": [
-          "ReallyMeHmac.static.authenticateSha256(key:message:)",
-          "ReallyMeHmac.static.authenticateSha512(key:message:)"
-        ],
-        "operation.mac.verify": [
-          "ReallyMeHmac.static.verifySha256(tag:key:message:)",
-          "ReallyMeHmac.static.verifySha512(tag:key:message:)"
         ],
         "operation.platform_key.lifecycle": [
           "ReallyMeP256SecureEnclaveEcdh.static.decodePrivateKeyHandle(_:)",
@@ -719,7 +705,7 @@
     {
       "id": "kotlin.facade.methods",
       "lane": "kotlin-jvm-sdk",
-      "path": "packages/kotlin/src/main/kotlin/me/really/crypto/CryptoFacade.kt",
+      "path": "packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacade.kt",
       "symbol_format": "Type.method or Type.method(parameter-labels) where an overload requires disambiguation",
       "symbols_by_owner": {
         "operation.proto.process": ["ReallyMeCrypto.processOperationResponse", "ReallyMeCrypto.processOperationResponseJson"],
@@ -732,7 +718,7 @@
         "operation.key_wrap.wrap": ["ReallyMeCrypto.wrapKey"],
         "operation.key_wrap.unwrap": ["ReallyMeCrypto.unwrapKey"],
         "operation.signature.generate_key_pair": ["ReallyMeCrypto.generateKeyPair"],
-        "operation.signature.derive_key_pair": ["ReallyMeCrypto.deriveKeyPair", "ReallyMeCrypto.deriveMlDsaKeyPair"],
+        "operation.signature.derive_key_pair": ["ReallyMeCrypto.deriveKeyPair"],
         "operation.signature.sign": ["ReallyMeCrypto.sign"],
         "operation.signature.verify": ["ReallyMeCrypto.verify(algorithm:signature:message:publicKey:)"],
         "operation.signature.bip340.sign": ["ReallyMeCrypto.signBip340Schnorr"],
@@ -758,9 +744,7 @@
         "operation.aead.open": ["ReallyMeAesGcm.openAes128Gcm", "ReallyMeAesGcm.open", "ReallyMeAesGcm.openAes192Gcm", "ReallyMeRustAead.openAes256GcmSiv", "ReallyMeRustAead.openChaCha20Poly1305", "ReallyMeRustAead.openXChaCha20Poly1305"],
         "operation.key_wrap.wrap": ["ReallyMeAesKw.wrapKey"],
         "operation.key_wrap.unwrap": ["ReallyMeAesKw.unwrapKey"],
-        "operation.mac.authenticate": ["ReallyMeHmac.authenticateSha256", "ReallyMeHmac.authenticateSha512"],
-        "operation.mac.verify": ["ReallyMeHmac.verifySha256", "ReallyMeHmac.verifySha512"],
-        "operation.kdf.derive": ["ReallyMeArgon2id.deriveKey", "ReallyMePbkdf2.deriveHmacSha256", "ReallyMePbkdf2.deriveHmacSha512", "ReallyMeHkdf.deriveSha256", "ReallyMeHkdf.deriveSha512", "ReallyMeJwaConcatKdf.deriveSha256", "ReallyMeKmac.deriveKmac256"],
+        "operation.kdf.derive": ["ReallyMeArgon2id.deriveKey", "ReallyMePbkdf2.deriveHmacSha256", "ReallyMePbkdf2.deriveHmacSha512", "ReallyMeJwaConcatKdf.deriveSha256", "ReallyMeKmac.deriveKmac256"],
         "operation.signature.generate_key_pair": ["ReallyMeEd25519.generateKeyPair", "ReallyMeP256Ecdsa.generateKeyPair", "ReallyMeP384Ecdsa.generateKeyPair", "ReallyMeP521Ecdsa.generateKeyPair", "ReallyMeSecp256k1.generateKeyPair", "ReallyMeBip340Schnorr.generateKeyPair", "ReallyMeMlDsa.generateKeyPair", "ReallyMeSlhDsa.generateKeyPair"],
         "operation.signature.derive_key_pair": ["ReallyMeEd25519.deriveKeyPair", "ReallyMeP256Ecdsa.deriveKeyPair", "ReallyMeP384Ecdsa.deriveKeyPair", "ReallyMeP521Ecdsa.deriveKeyPair", "ReallyMeSecp256k1.deriveKeyPair", "ReallyMeBip340Schnorr.deriveKeyPair", "ReallyMeMlDsa.deriveKeyPair", "ReallyMeSlhDsa.deriveKeyPair"],
         "operation.signature.derive_public_key": ["ReallyMeEd25519.derivePublicKey", "ReallyMeP256Ecdsa.derivePublicKey", "ReallyMeP384Ecdsa.derivePublicKey", "ReallyMeP521Ecdsa.derivePublicKey", "ReallyMeSecp256k1.derivePublicKey", "ReallyMeBip340Schnorr.derivePublicKey", "ReallyMeMlDsa.derivePublicKey"],
@@ -782,7 +766,7 @@
         "operation.hpke.seal": ["ReallyMeHpke.seal"],
         "operation.hpke.open": ["ReallyMeHpke.open"],
         "operation.key_encoding.public_key": ["ReallyMeMulticodecKeyAlgorithm.prefix", "ReallyMeMulticodec.codecName", "ReallyMeMulticodec.algorithmName", "ReallyMeMulticodec.prefix", "ReallyMeMulticodec.expectedPublicKeyLength", "ReallyMeMulticodec.algorithmForCodecName", "ReallyMeMultikey.encode", "ReallyMeMultikey.parse", "ReallyMeJwk.toJwk", "ReallyMeJwk.toJcs", "ReallyMeJwk.fromJwkJson", "ReallyMeJwk.toJwks", "ReallyMeJwk.fromJwksJson", "ReallyMeJwk.publicKeyBytes", "ReallyMeCryptoProtoAdapters.fromProto(JsonWebKey)", "ReallyMeCryptoProtoAdapters.fromProtoJsonWebKeyBytes", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeJwkKey)", "ReallyMeCryptoProtoAdapters.toProtoBytes(ReallyMeJwkKey)", "ReallyMeCryptoProtoAdapters.fromProto(JsonWebKeySet)", "ReallyMeCryptoProtoAdapters.fromProtoJsonWebKeySetBytes", "ReallyMeCryptoProtoAdapters.toProtoJsonWebKeySet", "ReallyMeCryptoProtoAdapters.toProtoJsonWebKeySetBytes", "ReallyMeCryptoProtoAdapters.fromProto(MulticodecKeyAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeMulticodecKeyAlgorithm)"],
-        "support.protobuf_adapter": ["ReallyMeCryptoProtoAdapters.fromProto(SignatureAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeSignatureAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(HashAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeHashAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(AeadAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeAeadAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(KemAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeKemAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(KeyAgreementAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeKeyAgreementAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(MacAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeMacAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(KdfAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeKdfAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(KeyWrapAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeKeyWrapAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(HpkeSuite)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeHpkeSuite)", "ReallyMeCryptoProtoAdapters.signatureKeyPairToProto", "ReallyMeCryptoProtoAdapters.signatureKeyPairToProtoBytes", "ReallyMeCryptoProtoAdapters.signatureKeyPairFromProto", "ReallyMeCryptoProtoAdapters.signatureKeyPairFromProtoBytes", "ReallyMeCryptoProtoAdapters.keyAgreementKeyPairToProto", "ReallyMeCryptoProtoAdapters.keyAgreementKeyPairToProtoBytes", "ReallyMeCryptoProtoAdapters.keyAgreementKeyPairFromProto", "ReallyMeCryptoProtoAdapters.keyAgreementKeyPairFromProtoBytes", "ReallyMeCryptoProtoAdapters.kemKeyPairToProto", "ReallyMeCryptoProtoAdapters.kemKeyPairToProtoBytes", "ReallyMeCryptoProtoAdapters.kemKeyPairFromProto", "ReallyMeCryptoProtoAdapters.kemKeyPairFromProtoBytes", "ReallyMeCryptoProtoAdapters.kemEncapsulationToProto", "ReallyMeCryptoProtoAdapters.kemEncapsulationToProtoBytes", "ReallyMeCryptoProtoAdapters.kemEncapsulationFromProto", "ReallyMeCryptoProtoAdapters.kemEncapsulationFromProtoBytes", "ReallyMeCryptoProtoAdapters.hpkeSealedMessageToProto", "ReallyMeCryptoProtoAdapters.hpkeSealedMessageToProtoBytes", "ReallyMeCryptoProtoAdapters.hpkeSealedMessageFromProto", "ReallyMeCryptoProtoAdapters.hpkeSealedMessageFromProtoBytes", "ReallyMeCryptoProtoAdapters.providerCapabilityToProto", "ReallyMeCryptoProtoAdapters.providerCapabilityFromProto", "ReallyMeCryptoProtoAdapters.providerCapabilitySetToProto", "ReallyMeCryptoProtoAdapters.providerCapabilitySetToProtoBytes", "ReallyMeCryptoProtoAdapters.providerCapabilitySetFromProto", "ReallyMeCryptoProtoAdapters.providerCapabilitySetFromProtoBytes"],
+        "support.protobuf_adapter": ["ReallyMeCryptoProtoAdapters.fromProto(SignatureAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeSignatureAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(HashAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeHashAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(AeadAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeAeadAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(KemAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeKemAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(KeyAgreementAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeKeyAgreementAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(MacAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeMacAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(KdfAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeKdfAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(KeyWrapAlgorithm)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeKeyWrapAlgorithm)", "ReallyMeCryptoProtoAdapters.fromProto(HpkeSuite)", "ReallyMeCryptoProtoAdapters.toProto(ReallyMeHpkeSuite)", "ReallyMeCryptoProtoAdapters.signatureKeyPairToProto", "ReallyMeCryptoProtoAdapters.signatureKeyPairToProtoBytes", "ReallyMeCryptoProtoAdapters.signatureKeyPairFromProto", "ReallyMeCryptoProtoAdapters.signatureKeyPairFromProtoBytes", "ReallyMeCryptoProtoAdapters.keyAgreementKeyPairToProto", "ReallyMeCryptoProtoAdapters.keyAgreementKeyPairToProtoBytes", "ReallyMeCryptoProtoAdapters.keyAgreementKeyPairFromProto", "ReallyMeCryptoProtoAdapters.keyAgreementKeyPairFromProtoBytes", "ReallyMeCryptoProtoAdapters.kemKeyPairToProto", "ReallyMeCryptoProtoAdapters.kemKeyPairToProtoBytes", "ReallyMeCryptoProtoAdapters.kemKeyPairFromProto", "ReallyMeCryptoProtoAdapters.kemKeyPairFromProtoBytes", "ReallyMeCryptoProtoAdapters.kemEncapsulationToProto", "ReallyMeCryptoProtoAdapters.kemEncapsulationToProtoBytes", "ReallyMeCryptoProtoAdapters.kemEncapsulationFromProto", "ReallyMeCryptoProtoAdapters.kemEncapsulationFromProtoBytes", "ReallyMeCryptoProtoAdapters.hpkeSealedMessageToProto", "ReallyMeCryptoProtoAdapters.hpkeSealedMessageToProtoBytes", "ReallyMeCryptoProtoAdapters.hpkeSealedMessageFromProto", "ReallyMeCryptoProtoAdapters.hpkeSealedMessageFromProtoBytes", "ReallyMeCryptoProtoAdapters.providerCapabilitySetToProtoBytes", "ReallyMeCryptoProtoAdapters.providerCapabilitySetFromProtoBytes"],
         "operation.proto.process": ["ReallyMeCryptoOperationResponseNative.processOperationResponseNative", "ReallyMeCryptoOperationResponseNative.processOperationResponseJsonNative"],
         "support.provider_catalog": ["ReallyMeRustNativeProvider.loadBundledLibrary", "ReallyMeRustNativeProvider.loadLibrary", "ReallyMeRustNativeProvider.loadBundledLibraryStatus", "ReallyMeRustNativeProvider.loadLibraryStatus"],
         "support.memory_hygiene": ["ReallyMeCryptoMemory.bestEffortClear"],
@@ -881,11 +865,9 @@
         "operation.aead.open": ["ReallyMeAead.open", "ReallyMeAead.openWithProvider"],
         "operation.key_wrap.wrap": ["ReallyMeAesKw.wrapKey", "ReallyMeAesKw.wrapKeyWithProvider"],
         "operation.key_wrap.unwrap": ["ReallyMeAesKw.unwrapKey", "ReallyMeAesKw.unwrapKeyWithProvider"],
-        "operation.mac.authenticate": ["ReallyMeHmac.authenticateSha256", "ReallyMeHmac.authenticateSha512"],
-        "operation.mac.verify": ["ReallyMeHmac.verifySha256", "ReallyMeHmac.verifySha512"],
-        "operation.kdf.derive": ["ReallyMeArgon2id.deriveKey", "ReallyMeArgon2id.deriveKeyWithProvider", "ReallyMePbkdf2.deriveHmacSha256", "ReallyMePbkdf2.deriveHmacSha512", "ReallyMeHkdf.deriveSha256", "ReallyMeHkdf.deriveSha512", "ReallyMeJwaConcatKdf.deriveSha256", "ReallyMeKmac.deriveKmac256", "ReallyMeKmac.deriveKmac256WithProvider"],
+        "operation.kdf.derive": ["ReallyMeArgon2id.deriveKey", "ReallyMeArgon2id.deriveKeyWithProvider", "ReallyMePbkdf2.deriveHmacSha256", "ReallyMePbkdf2.deriveHmacSha512", "ReallyMeJwaConcatKdf.deriveSha256", "ReallyMeKmac.deriveKmac256", "ReallyMeKmac.deriveKmac256WithProvider"],
         "operation.signature.generate_key_pair": ["ReallyMeEd25519.generateKeyPair", "ReallyMeP256Ecdsa.generateKeyPair", "ReallyMeP384Ecdsa.generateKeyPair", "ReallyMeP521Ecdsa.generateKeyPair", "ReallyMeSecp256k1.generateKeyPair", "ReallyMeBip340Schnorr.generateKeyPair", "ReallyMeMlDsa.generateKeyPair", "ReallyMeMlDsa.generateKeyPairWithProvider", "ReallyMeSlhDsa.generateKeyPair", "ReallyMeSlhDsa.generateKeyPairWithProvider"],
-        "operation.signature.derive_key_pair": ["ReallyMeEd25519.deriveKeyPair", "ReallyMeP256Ecdsa.deriveKeyPair", "ReallyMeP384Ecdsa.deriveKeyPair", "ReallyMeP521Ecdsa.deriveKeyPair", "ReallyMeSecp256k1.deriveKeyPair", "ReallyMeBip340Schnorr.deriveKeyPair", "ReallyMeMlDsa.deriveKeyPair", "ReallyMeMlDsa.deriveKeyPairWithProvider", "deriveSlhDsaSha2128sKeypairForTest", "deriveSlhDsaSha2128sKeypairWithProviderForTest"],
+        "operation.signature.derive_key_pair": ["ReallyMeEd25519.deriveKeyPair", "ReallyMeP256Ecdsa.deriveKeyPair", "ReallyMeP384Ecdsa.deriveKeyPair", "ReallyMeP521Ecdsa.deriveKeyPair", "ReallyMeSecp256k1.deriveKeyPair", "ReallyMeBip340Schnorr.deriveKeyPair", "ReallyMeMlDsa.deriveKeyPair", "ReallyMeMlDsa.deriveKeyPairWithProvider", "ReallyMeSlhDsa.deriveKeyPair", "ReallyMeSlhDsa.deriveKeyPairWithProvider"],
         "operation.signature.derive_public_key": ["ReallyMeEd25519.derivePublicKey", "ReallyMeP256Ecdsa.derivePublicKey", "ReallyMeP384Ecdsa.derivePublicKey", "ReallyMeP521Ecdsa.derivePublicKey", "ReallyMeSecp256k1.derivePublicKey", "ReallyMeBip340Schnorr.derivePublicKey"],
         "operation.signature.sign": ["ReallyMeEd25519.sign", "ReallyMeP256Ecdsa.sign", "ReallyMeP384Ecdsa.sign", "ReallyMeP521Ecdsa.sign", "ReallyMeSecp256k1.sign", "ReallyMeMlDsa.sign", "ReallyMeMlDsa.signWithProvider", "ReallyMeSlhDsa.sign", "ReallyMeSlhDsa.signWithProvider"],
         "operation.signature.verify": ["ReallyMeEd25519.verify", "ReallyMeP256Ecdsa.verify", "ReallyMeP384Ecdsa.verify", "ReallyMeP521Ecdsa.verify", "ReallyMeSecp256k1.verify", "ReallyMeMlDsa.verify", "ReallyMeMlDsa.verifyWithProvider", "ReallyMeSlhDsa.verify", "ReallyMeSlhDsa.verifyWithProvider"],

@@ -25,6 +25,28 @@ class ReallyMeP521KeyGenerationTest : ReallyMeCryptoTestSupport() {
         )
 
     @Test
+    fun primeSignaturesClearCandidatesOnSuccessAndEntropyFailure() {
+        for ((length, generate) in listOf<Pair<Int, (SecureRandom) -> Pair<ByteArray, ByteArray>>>(
+            ReallyMeP256Ecdsa.SECRET_KEY_LENGTH to ReallyMeP256Ecdsa::generateKeyPair,
+            ReallyMeP384Ecdsa.SECRET_KEY_LENGTH to ReallyMeP384Ecdsa::generateKeyPair,
+            ReallyMeP521Ecdsa.SECRET_KEY_LENGTH to ReallyMeP521Ecdsa::generateKeyPair,
+        )) {
+            val entropy = ByteArray(length) { 1 }
+            val random = RecordingRandom(listOf(entropy))
+            val (_, secret) = generate(random)
+            try {
+                assertContentEquals(entropy, secret)
+                assertTrue(random.candidate?.all { it == 0.toByte() } == true)
+            } finally {
+                secret.fill(0)
+            }
+            val failing = RecordingRandom(listOf(entropy), failAfterWrite = true)
+            assertFailsWith<ReallyMeCryptoException.ProviderFailure> { generate(failing) }
+            assertTrue(failing.candidate?.all { it == 0.toByte() } == true)
+        }
+    }
+
+    @Test
     fun masksUnusedBitsBeforeRejectionAndClearsAcceptedCandidate() {
         val entropy = ByteArray(ReallyMeP521Ecdh.SECRET_KEY_LENGTH) { 1 }
         entropy[0] = 0xff.toByte()

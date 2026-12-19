@@ -28,7 +28,7 @@ use crate::{JwkOptions, JwtError};
 use crate::canonicalize_jwk::canonicalize_jwk;
 use codec_base64url::bytes_to_base64url;
 
-use serde::Serialize;
+pub use crate::jwk::X25519Jwk;
 
 const PUBLIC_KEY_LENGTH: usize = 32;
 const FIELD_PRIME_LOW_BYTE: u8 = 0xed;
@@ -45,63 +45,12 @@ pub(crate) fn is_canonical_identity(public_key: &[u8]) -> bool {
         || public_key[0] < FIELD_PRIME_LOW_BYTE
 }
 
-/// RFC 8037 X25519 public JWK.
-///
-/// This encoder output is serialization-only. Parse untrusted JWK JSON through
-/// [`crate::Jwk`], which rejects private-key members before constructing a key.
-#[derive(Debug, Clone, Serialize)]
-pub struct X25519Jwk {
-    /// Key type. Always `OKP`.
-    pub kty: &'static str,
-    /// Curve name. Always `X25519`.
-    pub crv: &'static str,
-    /// Base64url-encoded raw X25519 public key.
-    pub x: String,
-
-    /// Optional JOSE algorithm identifier.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub alg: Option<String>,
-
-    /// Optional JOSE public key use.
-    #[serde(rename = "use", skip_serializing_if = "Option::is_none")]
-    pub use_: Option<String>,
-
-    /// Optional key identifier.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub kid: Option<String>,
-}
-
-/// Convert a raw 32-byte X25519 public key into a JWK.
-pub fn x25519_public_key_to_jwk(
-    public_key: &[u8],
-    options: JwkOptions,
-) -> Result<X25519Jwk, JwtError> {
-    if !is_canonical_identity(public_key) {
-        return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+fn validate_identity(public_key: &[u8]) -> Result<(), JwtError> {
+    if is_canonical_identity(public_key) {
+        Ok(())
+    } else {
+        Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
     }
-
-    let mut jwk = X25519Jwk {
-        kty: "OKP",
-        crv: "X25519",
-        x: bytes_to_base64url(public_key),
-        alg: None,
-        use_: Some("enc".into()), // ← DEFAULT for X25519
-        kid: options.kid,
-    };
-
-    if options.alg {
-        jwk.alg = Some("ECDH-ES".into());
-    }
-
-    Ok(jwk)
 }
 
-/// Convert X25519 public key → **JCS-canonicalized JWK string** (RFC 8785).
-pub fn x25519_public_key_to_jwk_jcs(
-    public_key: &[u8],
-    options: JwkOptions,
-) -> Result<String, JwtError> {
-    let jwk = x25519_public_key_to_jwk(public_key, options)?;
-
-    canonicalize_jwk(&jwk)
-}
+include!("gen/x25519_encoders.rs");

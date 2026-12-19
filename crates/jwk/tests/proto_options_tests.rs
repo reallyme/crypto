@@ -12,8 +12,8 @@ use crypto_core::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     __buffa::oneof::public_jwk::Key, CryptoJwkOptions, KeyAlgorithm, PublicJwk, PublicJwks,
 };
-use envelopes_jwk::proto_options::{ProtectedJwk, ProtectedJwkOptions, ProtectedJwks};
-use envelopes_jwk::{AkpJwk, EcJwk, Jwk, Jwks, OkpJwk};
+use envelopes_jwk::proto_options::{ProtectedJwk, ProtectedJwks};
+use envelopes_jwk::{AkpJwk, EcJwk, Jwk, JwkOptions, Jwks, OkpJwk};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -33,9 +33,8 @@ fn options_preserve_every_flag_and_exact_optional_utf8_kid() {
                         use_enc,
                         kid: kid.map(Into::into),
                     };
-                    let owner = ProtectedJwkOptions::try_from(&wire).expect("exact UTF-8 metadata");
-                    let returned =
-                        CryptoJwkOptions::try_from(owner.as_options()).expect("native options");
+                    let owner = JwkOptions::try_from(&wire).expect("exact UTF-8 metadata");
+                    let returned = CryptoJwkOptions::try_from(&owner).expect("native options");
                     assert_eq!(
                         (returned.alg, returned.use_sig, returned.use_enc),
                         (alg, use_sig, use_enc)
@@ -56,7 +55,7 @@ fn options_reject_invalid_utf8_and_unknown_modifiers() -> Result<(), buffa::Deco
         kid: Some(vec![0xff].into()),
     };
     assert_eq!(
-        ProtectedJwkOptions::try_from(&wire).err(),
+        JwkOptions::try_from(&wire).err(),
         Some(CryptoError::PRIMITIVE_INVALID_ENCODING)
     );
     wire.kid = None;
@@ -194,32 +193,30 @@ fn typed_keys_reject_unknown_identities_and_malformed_public_members() {
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn copied_option_key_and_set_owners_clear_every_owned_string() {
     fn require_cleanup<T: ZeroizeOnDrop>() {}
-    require_cleanup::<ProtectedJwkOptions>();
+    require_cleanup::<JwkOptions>();
     require_cleanup::<ProtectedJwk>();
     require_cleanup::<ProtectedJwks>();
-    let mut options = ProtectedJwkOptions::try_from(&CryptoJwkOptions {
-        alg: false,
-        use_sig: false,
-        use_enc: false,
+    let mut options = JwkOptions::try_from(&CryptoJwkOptions {
+        alg: true,
+        use_sig: true,
+        use_enc: true,
         kid: Some(b"private-correlator".to_vec().into()),
     })
     .expect("options");
     options.zeroize();
-    assert!(options
-        .as_options()
-        .kid
-        .as_ref()
-        .is_none_or(String::is_empty));
+    assert!(!options.alg && !options.use_sig && !options.use_enc);
+    assert!(options.kid.as_ref().is_none_or(String::is_empty));
     let native = native_key(KeyAlgorithm::KEY_ALGORITHM_ED25519).expect("fixture");
     let wire = PublicJwk::try_from(&native).expect("wire");
     let mut owner = ProtectedJwk::try_from(&wire).expect("owner");
     owner.zeroize();
     assert_cleared(owner.as_jwk());
-    let set = Jwks::new(vec![native]);
+    let set = Jwks::new(vec![native]).expect("bounded set");
     let wire = PublicJwks::try_from(&set).expect("wire set");
     let mut owner = ProtectedJwks::try_from(&wire).expect("owner set");
     owner.zeroize();
-    for key in &owner.as_jwks().keys {
+    assert_eq!(owner.as_jwks().keys().len(), 1);
+    for key in owner.as_jwks().keys() {
         assert_cleared(key);
     }
 }
@@ -467,4 +464,25 @@ fn assert_unknown_wire<M: buffa::Message>(message: &M, modifier: &[u8]) {
     wire.extend_from_slice(modifier);
     assert!(matches!(crypto_proto::wire::decode_protobuf::<M>(&wire),
         Err(error) if error == crypto_proto::wire::CryptoWireError::malformed_protobuf()));
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn jwks_count_limit_precedes_per_key_validation_in_both_directions() {
+    let mut wire = PublicJwks::default();
+    let mut native = Vec::new();
+    for _ in 0..1025 {
+        wire.keys.push(PublicJwk::default());
+        native.push(Jwk::Okp(OkpJwk {
+            kty: String::new(),
+            crv: String::new(),
+            x: String::new(),
+            alg: None,
+            use_: None,
+            kid: None,
+        }));
+    }
+    let limit = Some(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
+    assert_eq!(ProtectedJwks::try_from(&wire).err(), limit);
+    assert_eq!(Jwks::new(native).err(), limit);
 }

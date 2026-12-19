@@ -194,6 +194,59 @@ fn c_abi_aead_routes_match_operation_owner_and_reject_tampering() {
 }
 
 #[test]
+fn aead_invalid_widths_preserve_outputs_and_error_precedence() {
+    for case in AEAD_FFI_CASES {
+        let key = bytes(case.key_len, 0x21);
+        let nonce = bytes(case.nonce_len, 0x63);
+        let input = [0x61; 32];
+        let late_nonce = matches!(
+            case.algorithm,
+            AeadAlgorithm::ChaCha20Poly1305 | AeadAlgorithm::XChaCha20Poly1305
+        );
+        for call in [case.encrypt, case.decrypt] {
+            for (key_len, nonce_len, capacity, expected) in [
+                (0, 0, 0, status::CRYPTO_INVALID_KEY),
+                (key.len(), 0, 64, status::CRYPTO_INVALID_ARGUMENT),
+                (key.len(), nonce.len(), 0, status::CRYPTO_BUFFER_TOO_SMALL),
+                (
+                    key.len(),
+                    0,
+                    0,
+                    if late_nonce {
+                        status::CRYPTO_BUFFER_TOO_SMALL
+                    } else {
+                        status::CRYPTO_INVALID_ARGUMENT
+                    },
+                ),
+            ] {
+                let mut out = [0xa5; 64];
+                let mut length = usize::MAX;
+                // SAFETY: All input lengths are bounded by the live arrays.
+                // The output and length slot are exclusive, disjoint locals.
+                let actual = unsafe {
+                    call(
+                        key.as_ptr(),
+                        key_len,
+                        nonce.as_ptr(),
+                        nonce_len,
+                        core::ptr::null(),
+                        0,
+                        input.as_ptr(),
+                        input.len(),
+                        out.as_mut_ptr(),
+                        capacity,
+                        &mut length,
+                    )
+                };
+                assert_eq!(actual, expected, "{:?}", case.algorithm);
+                assert_eq!(out, [0xa5; 64]);
+                assert_eq!(length, usize::MAX);
+            }
+        }
+    }
+}
+
+#[test]
 fn c_abi_aead_seal_rejects_oversized_plaintext_without_mutating_output() {
     let aad = b"AEAD oversized ffi aad";
     let oversized_plaintext = core::ptr::NonNull::<u8>::dangling().as_ptr();

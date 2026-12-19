@@ -10,39 +10,15 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-/// Owns exact UTF-8 binding metadata for native structural multikey validation.
-/// This operation does not verify a signature, establish trust or authorize use.
-pub struct VerificationMethodMultikeyInputs {
+include!("../gen/validation_inputs.rs");
+
+fn validate_result(
     algorithm: Algorithm,
-    binding_type: Zeroizing<String>,
-    public_key_multibase: Zeroizing<String>,
-}
-
-impl VerificationMethodMultikeyInputs {
-    /// Returns the exact native key identity.
-    pub fn algorithm(&self) -> Algorithm {
-        self.algorithm
-    }
-
-    /// Borrows the unchanged binding label.
-    pub fn binding_type(&self) -> &str {
-        &self.binding_type
-    }
-
-    /// Borrows the unchanged multibase text.
-    pub fn public_key_multibase(&self) -> &str {
-        &self.public_key_multibase
-    }
-
-    /// Delegates structural validation and returns an empty success record.
-    pub fn validate(&self) -> Result<CryptoVerificationMethodMultikeyResult, AlgorithmError> {
-        crate::validate_verification_method_multikey(
-            self.algorithm,
-            &self.binding_type,
-            &self.public_key_multibase,
-        )?;
-        Ok(CryptoVerificationMethodMultikeyResult::default())
-    }
+    binding_type: &str,
+    public_key_multibase: &str,
+) -> Result<CryptoVerificationMethodMultikeyResult, AlgorithmError> {
+    crate::validate_verification_method_multikey(algorithm, binding_type, public_key_multibase)?;
+    Ok(CryptoVerificationMethodMultikeyResult::default())
 }
 
 impl TryFrom<&CryptoVerificationMethodMultikeyRequest> for VerificationMethodMultikeyInputs {
@@ -60,13 +36,3 @@ impl TryFrom<&CryptoVerificationMethodMultikeyRequest> for VerificationMethodMul
         })
     }
 }
-
-impl Zeroize for VerificationMethodMultikeyInputs {
-    fn zeroize(&mut self) {
-        self.binding_type.zeroize();
-        self.public_key_multibase.zeroize();
-    }
-}
-
-// The independent clearing string owners also cover partial construction.
-impl ZeroizeOnDrop for VerificationMethodMultikeyInputs {}

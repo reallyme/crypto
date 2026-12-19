@@ -5,13 +5,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
+import { bindPrimeSignature } from "../dist/primeSignature.js";
+import { bindPrimeAgreement } from "../dist/primeAgreement.js";
+import { bindPbkdf2 } from "../dist/pbkdf2.js";
+import { sha256 } from "@noble/hashes/sha2.js";
 import {
   ReallyMeBip340Schnorr,
+  ReallyMeCrypto,
   ReallyMeCryptoError,
   ReallyMeDigest,
   ReallyMeEd25519,
-  ReallyMeHkdf,
-  ReallyMeHmac,
   ReallyMeJwaConcatKdf,
   ReallyMeP256Ecdh,
   ReallyMeP256Ecdsa,
@@ -23,6 +26,24 @@ import {
   ReallyMeSecp256k1,
   ReallyMeX25519,
 } from "../dist/index.js";
+import {
+  CryptoAlgorithmFamily,
+  CryptoErrorReason,
+  cryptoWireErrorFromProtoBytes,
+  cryptoWireErrorToProtoBytes,
+  CryptoProviderSupportStatus,
+  providerCapabilityFromProto,
+  providerCapabilitySetFromProto,
+  providerCapabilitySetToProto,
+  providerCapabilityToProto,
+  signatureKeyPairFromProto,
+  signatureKeyPairFromProtoBytes,
+  signatureKeyPairToProto,
+  signatureKeyPairToProtoBytes,
+  verificationErrorToProto,
+  verificationResultFromProtoBytes,
+  verificationResultToProtoBytes,
+} from "../dist/proto.js";
 
 const invalidInput = (error) =>
   error instanceof ReallyMeCryptoError && error.code === "invalid-input";
@@ -71,12 +92,12 @@ test("native crypto boundaries reject non-byte arrays with typed errors", () => 
   ];
   const calls = [
     ...Object.values(ReallyMeDigest).map((digest) => (value) => digest(value)),
-    (value) => ReallyMeHmac.authenticateSha256(value, bytes),
-    (value) => ReallyMeHmac.authenticateSha384(bytes, value),
-    (value) => ReallyMeHmac.authenticateSha512(value, bytes),
-    (value) => ReallyMeHkdf.deriveSha256(value, empty, empty, 32),
-    (value) => ReallyMeHkdf.deriveSha384(bytes, value, empty, 32),
-    (value) => ReallyMeHkdf.deriveSha256(bytes, empty, value, 32),
+    (value) => ReallyMeCrypto.authenticate("HMAC-SHA-256", value, bytes),
+    (value) => ReallyMeCrypto.authenticate("HMAC-SHA-384", bytes, value),
+    (value) => ReallyMeCrypto.authenticate("HMAC-SHA-512", value, bytes),
+    (value) => ReallyMeCrypto.deriveHkdf("HKDF-SHA256", value, empty, empty, 32),
+    (value) => ReallyMeCrypto.deriveHkdf("HKDF-SHA384", bytes, value, empty, 32),
+    (value) => ReallyMeCrypto.deriveHkdf("HKDF-SHA256", bytes, empty, value, 32),
     (value) => ReallyMePbkdf2.deriveHmacSha256(value, bytes, 100_000, 32),
     (value) => ReallyMePbkdf2.deriveHmacSha512(bytes, value, 100_000, 32),
     (value) => ReallyMeJwaConcatKdf.deriveSha256(value, bytes, empty, empty, 32),
@@ -116,12 +137,13 @@ test("native crypto boundaries reject non-byte arrays with typed errors", () => 
 });
 
 test("HMAC rejects shape-only tags and ignores overridden iterators", () => {
-  for (const [authenticate, verify, length] of [
-    [ReallyMeHmac.authenticateSha256, ReallyMeHmac.verifySha256, 32],
-    [ReallyMeHmac.authenticateSha384, ReallyMeHmac.verifySha384, 48],
-    [ReallyMeHmac.authenticateSha512, ReallyMeHmac.verifySha512, 64],
+  for (const [algorithm, length] of [
+    ["HMAC-SHA-256", 32],
+    ["HMAC-SHA-384", 48],
+    ["HMAC-SHA-512", 64],
   ]) {
-    const tag = authenticate(bytes, empty);
+    const tag = ReallyMeCrypto.authenticate(algorithm, bytes, empty);
+    const verify = (...args) => ReallyMeCrypto.verifyMac(algorithm, ...args);
     assert.doesNotThrow(() => verify(tag, bytes, empty));
     assert.throws(() => verify({ length, entries: () => [] }, bytes, empty), invalidInput);
     assert.throws(() => verify(Array.from(tag), bytes, empty), invalidInput);
@@ -138,8 +160,8 @@ test("native byte boundaries preserve cross-realm Uint8Array interoperability", 
     assert.deepEqual(digest(foreignBytes), digest(localBytes));
   }
   assert.deepEqual(
-    ReallyMeHmac.authenticateSha256(foreignBytes, foreignBytes),
-    ReallyMeHmac.authenticateSha256(localBytes, localBytes),
+    ReallyMeCrypto.authenticate("HMAC-SHA-256", foreignBytes, foreignBytes),
+    ReallyMeCrypto.authenticate("HMAC-SHA-256", localBytes, localBytes),
   );
   for (const [facade, length] of keyFacades) {
     const input = runInNewContext("const key = new Uint8Array(length); key[length - 1] = 1; key", { length });
@@ -161,10 +183,264 @@ test("typed-array branding cannot be spoofed by element kind or toStringTag", ()
 });
 
 test("HMAC compares every byte position without using a caller iterator", () => {
-  const expected = ReallyMeHmac.authenticateSha512(bytes, empty);
+  const expected = ReallyMeCrypto.authenticate("HMAC-SHA-512", bytes, empty);
   for (let position = 0; position < expected.length; position += 1) {
     const changed = new Uint8Array(expected);
     changed[position] ^= 1;
-    assert.throws(() => ReallyMeHmac.verifySha512(changed, bytes, empty), authenticationFailed);
+    assert.throws(() => ReallyMeCrypto.verifyMac("HMAC-SHA-512", changed, bytes, empty), authenticationFailed);
   }
+});
+
+test("provider capabilities reject absent identifiers and unknown selectors without coercion", () => {
+  const { algorithm } = signatureKeyPairToProto("Ed25519", {
+    publicKey: new Uint8Array([1]),
+    secretKey: new Uint8Array([2]),
+  });
+  const input = { algorithm, family: CryptoAlgorithmFamily.SIGNATURE, providerNames: ["rust"], usesRust: true };
+  for (const [status, wire] of [
+    ["supported", CryptoProviderSupportStatus.SUPPORTED],
+    ["provider-aware", CryptoProviderSupportStatus.PROVIDER_AWARE],
+    ["partial", CryptoProviderSupportStatus.PARTIAL],
+    ["unsupported", CryptoProviderSupportStatus.UNSUPPORTED],
+  ]) {
+    const capability = providerCapabilityToProto({ ...input, status });
+    assert.equal(capability.status, wire);
+    assert.equal(providerCapabilityFromProto(capability).status, status);
+  }
+  const hostile = { toString() { assert.fail("status coercion"); } };
+  for (const invalid of [
+    { algorithm: undefined },
+    { algorithm: { algorithm: { case: undefined } } },
+    { algorithm: { algorithm: { case: "signature", value: 0 } } },
+    { algorithm: { algorithm: { case: "signature", value: 999999 } } },
+    { algorithm: { algorithm: { case: "hpkeSuite", value: { kem: 32, kdf: 1, aead: 0 } } } },
+    { usesRust: "false" },
+    { providerNames: "rust" },
+    { providerNames: new Array(2) },
+    { providerNames: ["rust", hostile] },
+    { family: CryptoAlgorithmFamily.KEM },
+    { family: CryptoAlgorithmFamily.PLATFORM_KEY },
+    ...[0, -1, 999, "1", hostile].map((family) => ({ family })),
+  ]) {
+    assert.throws(() => providerCapabilityToProto({ ...input, ...invalid, status: "supported" }), invalidInput);
+    assert.throws(() => providerCapabilityFromProto({
+      ...input, ...invalid, status: CryptoProviderSupportStatus.SUPPORTED,
+    }), invalidInput);
+  }
+  for (const status of [undefined, null, hostile, "1", "SUPPORTED", 1, "__proto__", "unspecified"]) {
+    assert.throws(() => providerCapabilityToProto({ ...input, status }), invalidInput);
+  }
+  for (const status of [0, -1, 999, "1", hostile]) {
+    assert.throws(() => providerCapabilityFromProto({ ...input, status }), invalidInput);
+  }
+});
+
+test("wire errors enforce the standalone limit and reject unknown fields at both levels", () => {
+  // Repeated scalar fields are valid protobuf. The last reason wins, so the
+  // larger envelope would be accepted if only the decoded size were checked.
+  const padding = Array.from({ length: 509 }, () => [8, 100]).flat();
+  const exact = Uint8Array.of(10, 253, 7, ...padding, 8, 199, 1);
+  assert.equal(exact.length, 1024);
+  assert.equal(cryptoWireErrorFromProtoBytes(exact).reasonCode, 199);
+  for (const bytes of [
+    Uint8Array.of(10, 254, 7, ...padding, 8, 100, 8, 100),
+    Uint8Array.of(10, 2, 8, 100, 32, 1),
+    Uint8Array.of(10, 4, 8, 100, 16, 1),
+  ]) {
+    assert.equal(cryptoWireErrorFromProtoBytes(bytes).reason, CryptoErrorReason.PRIMITIVE_MALFORMED_PROTOBUF);
+  }
+});
+
+test("wire error encoding validates branch and reason before serialization", () => {
+  for (const [branch, reason] of [["primitive", 199], ["provider", 299], ["backend", 399]]) {
+    const decoded = cryptoWireErrorFromProtoBytes(cryptoWireErrorToProtoBytes({ branch, reason }));
+    assert.deepEqual(decoded, { branch, reason, reasonCode: reason });
+  }
+  for (const error of [
+    { branch: "primitive", reason: 200 },
+    { branch: "provider", reason: 0 },
+    { branch: "backend", reason: 400 },
+    { branch: "unknown", reason: 100 },
+    { branch: "primitive", reason: 100, reasonCode: 101 },
+    { branch: "primitive", reason: "100" },
+    { branch: "primitive", reason: 100.5 },
+  ]) {
+    assert.throws(() => cryptoWireErrorToProtoBytes(error), invalidInput);
+  }
+});
+
+test("verification rejects mismatched error branches but preserves a valid malformed-protobuf report", () => {
+  const { algorithm } = signatureKeyPairToProto("Ed25519", {
+    publicKey: new Uint8Array([1]),
+    secretKey: new Uint8Array([2]),
+  });
+  const result = verificationErrorToProto(algorithm, new ReallyMeCryptoError("invalid-input"));
+  const decode = () => verificationResultFromProtoBytes(verificationResultToProtoBytes(result));
+  result.error.error.value.reason = CryptoErrorReason.PROVIDER_UNAVAILABLE;
+  assert.throws(decode, invalidInput);
+  result.error.error.value.reason = CryptoErrorReason.PRIMITIVE_MALFORMED_PROTOBUF;
+  assert.equal(decode().error.error.value.reason, CryptoErrorReason.PRIMITIVE_MALFORMED_PROTOBUF);
+});
+
+test("Concat KDF clears the completed block and destroys a failing second hash", (context) => {
+  const sample = sha256.create();
+  const prototype = Object.getPrototypeOf(sample);
+  const digest = sample.digest;
+  const destroy = sample.destroy;
+  sample.destroy();
+  let completed;
+  let failed;
+  const destroyed = new Set();
+  context.mock.method(prototype, "destroy", function () {
+    destroyed.add(this);
+    return destroy.call(this);
+  });
+  context.mock.method(prototype, "digest", function () {
+    if (completed) {
+      failed = this;
+      throw new RangeError("provider failure fixture");
+    }
+    completed = digest.call(this);
+    return completed;
+  });
+  const secret = new Uint8Array([7, 8, 9]);
+  const empty = new Uint8Array();
+  assert.throws(
+    () => ReallyMeJwaConcatKdf.deriveSha256(secret, new Uint8Array([1]), empty, empty, 33),
+    (error) => error instanceof ReallyMeCryptoError && error.code === "provider-failure",
+  );
+  assert.deepEqual(completed, new Uint8Array(32));
+  assert.ok(destroyed.has(failed));
+  assert.deepEqual(secret, new Uint8Array([7, 8, 9]));
+});
+
+test("SDK errors never coerce or retain untrusted JavaScript error codes", () => {
+  const hostile = { [Symbol.toPrimitive]() { assert.fail("unexpected coercion"); } };
+  for (const code of [hostile, bytes, null, undefined, "__proto__", "arbitrary text", 1]) {
+    const error = new ReallyMeCryptoError(code);
+    assert.equal(error.code, "invalid-input");
+    assert.equal(error.message, "invalid-input");
+    assert.equal(Reflect.set(error, "code", hostile), false);
+    assert.equal(error.code, "invalid-input");
+  }
+  for (const code of ["invalid-signature", "authentication-failed", "provider-failure", "unsupported-algorithm"]) {
+    const error = new ReallyMeCryptoError(code);
+    assert.equal(error.code, code);
+    assert.equal(error.message, code);
+  }
+});
+
+test("PBKDF2 rejects a mismatched digest width before invoking the provider", () => {
+  let calls = 0;
+  const hash = { outputLen: 64, create() { calls++; assert.fail("unexpected dispatch"); } };
+  const derive = bindPbkdf2(hash, 32);
+  assert.throws(() => derive(bytes, bytes, 100_000, 32),
+    (error) => error instanceof ReallyMeCryptoError && error.code === "provider-failure");
+  assert.equal(calls, 0);
+});
+
+test("ECDH copies Buffer coordinates and wipes only independent provider storage", () => {
+  const failed = (error) => error instanceof ReallyMeCryptoError && error.code === "provider-failure";
+  const publicKey = new Uint8Array(33).fill(2);
+  const secretKey = new Uint8Array(32).fill(1);
+  const fresh = new Uint8Array(32).fill(3);
+  let point = Buffer.alloc(65, 7);
+  point[0] = 4;
+  const api = bindPrimeAgreement({
+    getSharedSecret: () => point,
+    utils: { randomSecretKey: () => fresh },
+    getPublicKey: () => { throw new RangeError(); },
+  }, { secret: 32, compressed: 33, shared: 32 });
+  const derive = () => api.deriveSharedSecret(publicKey, secretKey);
+  assert.deepEqual(derive(), new Uint8Array(32).fill(7));
+  assert.deepEqual(point, Buffer.alloc(65));
+  for (const length of [64, 65, 66]) {
+    point = Buffer.alloc(length, 7);
+    assert.throws(derive, failed);
+    assert.deepEqual(point, Buffer.alloc(length));
+  }
+  for (const input of [publicKey, secretKey]) {
+    const before = input.slice();
+    point = input;
+    assert.throws(derive, failed);
+    assert.deepEqual(input, before);
+  }
+  assert.throws(api.generateKeyPair, failed);
+  assert.deepEqual(fresh, new Uint8Array(32));
+});
+
+test("ECDSA wipes the single message digest even on provider failure", () => {
+  const message = new Uint8Array([1, 2, 3]);
+  const secret = new Uint8Array(32).fill(2);
+  const digest = new Uint8Array(32).fill(4);
+  const api = bindPrimeSignature({
+    sign: () => { throw new RangeError(); },
+  }, () => digest, { secret: 32, compressed: 33, uncompressed: 65, derMax: 72 });
+  assert.throws(() => api.sign(message, secret), invalidInput);
+  assert.deepEqual(digest, new Uint8Array(32));
+  assert.deepEqual(message, new Uint8Array([1, 2, 3]));
+  assert.deepEqual(secret, new Uint8Array(32).fill(2));
+});
+
+test("generated prime curve exports expose only their declared operations", () => {
+  const keys = ["generateKeyPair", "deriveKeyPair", "derivePublicKey"];
+  const signatures = [...keys, "sign", "verify"];
+  const normalization = ["normalizeDerSignatureLowS", "normalizeJoseSignatureLowS"];
+  for (const api of [ReallyMeP256Ecdh, ReallyMeP384Ecdh, ReallyMeP521Ecdh]) {
+    assert.deepEqual(Reflect.ownKeys(api).sort(), [...keys, "deriveSharedSecret"].sort());
+  }
+  for (const api of [ReallyMeP384Ecdsa, ReallyMeP521Ecdsa]) {
+    assert.deepEqual(Reflect.ownKeys(api).sort(), [...signatures].sort());
+  }
+  assert.deepEqual(Reflect.ownKeys(ReallyMeP256Ecdsa).sort(), [...signatures, ...normalization].sort());
+});
+
+test("provider capability lists admit only dense arrays and never call an input map", () => {
+  const { algorithm } = signatureKeyPairToProto("Ed25519", {
+    publicKey: new Uint8Array([1]),
+    secretKey: new Uint8Array([2]),
+  });
+  const item = { algorithm, family: CryptoAlgorithmFamily.SIGNATURE, providerNames: ["rust"], usesRust: true, status: "supported" };
+  const map = () => assert.fail("caller-controlled map");
+  const source = Object.assign([item], { map });
+  const encoded = providerCapabilitySetToProto(source);
+  assert.deepEqual(providerCapabilitySetFromProto(Object.assign(encoded, {
+    capabilities: Object.assign(encoded.capabilities, { map }),
+  })), [item]);
+  const inherited = Object.setPrototypeOf(new Array(1), [item]);
+  const accessor = Object.defineProperty([], 0, {
+    get() { assert.fail("caller-controlled getter"); },
+  });
+  for (const invalid of [null, undefined, { map }, new Array(2), inherited, accessor, [undefined]]) {
+    assert.throws(() => providerCapabilitySetToProto(invalid), invalidInput);
+    assert.throws(() => providerCapabilitySetFromProto({ capabilities: invalid }), invalidInput);
+    assert.throws(() => providerCapabilityToProto({ ...item, providerNames: invalid }), invalidInput);
+  }
+  assert.deepEqual(providerCapabilitySetFromProto(providerCapabilitySetToProto([])), []);
+});
+
+test("key adapters reject non-byte fields before typed array construction", () => {
+  const pair = { publicKey: new Uint8Array([1]), secretKey: new Uint8Array([2]) };
+  const wire = signatureKeyPairToProto("Ed25519", pair);
+  for (const invalid of [null, undefined, 42, [1], new Uint16Array(2), new Uint8Array(1_048_577)]) {
+    for (const field of ["publicKey", "secretKey"]) {
+      assert.throws(() => signatureKeyPairToProto("Ed25519", { ...pair, [field]: invalid }), invalidInput);
+      assert.throws(() => signatureKeyPairFromProto({ ...wire, [field]: invalid }), invalidInput);
+    }
+  }
+});
+
+test("key adapter wire limit includes framing and never clears borrowed input", () => {
+  const maximum = 1_048_576;
+  const encode = (secretKey) => signatureKeyPairToProtoBytes("Ed25519", { publicKey: new Uint8Array([1]), secretKey });
+  const sample = new Uint8Array(maximum / 2);
+  const overhead = encode(sample).length - sample.length;
+  const secret = new Uint8Array(maximum - overhead + 1).fill(7);
+  const encoded = encode(secret.subarray(1));
+  assert.equal(encoded.length, maximum);
+  const decoded = signatureKeyPairFromProtoBytes(encoded);
+  encoded.fill(0);
+  assert.deepEqual(decoded.keyPair.secretKey, secret.subarray(1));
+  assert.throws(() => encode(secret), invalidInput);
+  assert.ok(secret.every(byte => byte === 7));
 });

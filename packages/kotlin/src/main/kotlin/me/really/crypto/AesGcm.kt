@@ -18,52 +18,19 @@ import javax.crypto.spec.SecretKeySpec
  * single provider is selected deliberately so provider availability or order
  * cannot silently change authentication behavior between JVM deployments.
  */
-public object ReallyMeAesGcm {
-    public const val AES_128_KEY_LENGTH: Int = 16
-    public const val AES_192_KEY_LENGTH: Int = 24
-    public const val AES_256_KEY_LENGTH: Int = 32
-    public const val KEY_LENGTH: Int = AES_256_KEY_LENGTH
-    public const val NONCE_LENGTH: Int = 12
-    public const val TAG_LENGTH: Int = 16
-
+internal object AesGcmProvider {
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val KEY_ALGORITHM = "AES"
-    private const val TAG_LENGTH_BITS = TAG_LENGTH * 8
+    private const val TAG_LENGTH_BITS = ReallyMeAesGcm.TAG_LENGTH * Byte.SIZE_BITS
 
-    public fun sealAes128Gcm(key: ByteArray, nonce: ByteArray, aad: ByteArray, plaintext: ByteArray): ByteArray =
-        sealWithKeyLength(key, AES_128_KEY_LENGTH, nonce, aad, plaintext)
-
-    public fun sealAes192Gcm(key: ByteArray, nonce: ByteArray, aad: ByteArray, plaintext: ByteArray): ByteArray =
-        sealWithKeyLength(key, AES_192_KEY_LENGTH, nonce, aad, plaintext)
-
-    public fun seal(key: ByteArray, nonce: ByteArray, aad: ByteArray, plaintext: ByteArray): ByteArray =
-        sealWithKeyLength(key, AES_256_KEY_LENGTH, nonce, aad, plaintext)
-
-    public fun openAes128Gcm(
+    internal fun seal(
+        algorithm: ReallyMeAeadAlgorithm,
         key: ByteArray,
-        nonce: ByteArray,
-        aad: ByteArray,
-        ciphertextWithTag: ByteArray,
-    ): ByteArray = openWithKeyLength(key, AES_128_KEY_LENGTH, nonce, aad, ciphertextWithTag)
-
-    public fun openAes192Gcm(
-        key: ByteArray,
-        nonce: ByteArray,
-        aad: ByteArray,
-        ciphertextWithTag: ByteArray,
-    ): ByteArray = openWithKeyLength(key, AES_192_KEY_LENGTH, nonce, aad, ciphertextWithTag)
-
-    public fun open(key: ByteArray, nonce: ByteArray, aad: ByteArray, ciphertextWithTag: ByteArray): ByteArray =
-        openWithKeyLength(key, AES_256_KEY_LENGTH, nonce, aad, ciphertextWithTag)
-
-    private fun sealWithKeyLength(
-        key: ByteArray,
-        expectedKeyLength: Int,
         nonce: ByteArray,
         aad: ByteArray,
         plaintext: ByteArray,
     ): ByteArray {
-        validateKeyAndNonce(key, expectedKeyLength, nonce)
+        validateKeyAndNonce(key, ReallyMeAesGcm.keyLength(algorithm), nonce)
         return try {
             val cipher = ReallyMeJceProviders.bouncyCastleCipher(TRANSFORMATION)
             cipher.init(
@@ -78,15 +45,15 @@ public object ReallyMeAesGcm {
         }
     }
 
-    private fun openWithKeyLength(
+    internal fun open(
+        algorithm: ReallyMeAeadAlgorithm,
         key: ByteArray,
-        expectedKeyLength: Int,
         nonce: ByteArray,
         aad: ByteArray,
         ciphertextWithTag: ByteArray,
     ): ByteArray {
-        validateKeyAndNonce(key, expectedKeyLength, nonce)
-        if (ciphertextWithTag.size < TAG_LENGTH) {
+        validateKeyAndNonce(key, ReallyMeAesGcm.keyLength(algorithm), nonce)
+        if (ciphertextWithTag.size < ReallyMeAesGcm.TAG_LENGTH) {
             throw ReallyMeCryptoException.InvalidInput()
         }
 
@@ -107,7 +74,7 @@ public object ReallyMeAesGcm {
     }
 
     private fun validateKeyAndNonce(key: ByteArray, expectedKeyLength: Int, nonce: ByteArray) {
-        if (key.size != expectedKeyLength || nonce.size != NONCE_LENGTH) {
+        if (key.size != expectedKeyLength || nonce.size != ReallyMeAesGcm.NONCE_LENGTH) {
             throw ReallyMeCryptoException.InvalidInput()
         }
     }

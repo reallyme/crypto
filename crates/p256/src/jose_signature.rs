@@ -5,8 +5,7 @@
 use crypto_core::CryptoError;
 
 /// Length in bytes of an ES256 JOSE signature (`r || s`).
-pub const P256_ECDSA_JOSE_SIGNATURE_LEN: usize =
-    crypto_core::contract_constants::p256::P256_ECDSA_JOSE_SIGNATURE_LEN;
+pub use crypto_core::contract_constants::p256::P256_ECDSA_JOSE_SIGNATURE_LEN;
 
 pub(crate) const SCALAR_LEN: usize = 32;
 const DER_SEQUENCE_TAG: u8 = 0x30;

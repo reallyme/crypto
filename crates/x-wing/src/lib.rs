@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+mod buffer;
 mod combine;
 mod decapsulate;
 mod encapsulate;
@@ -15,7 +16,9 @@ mod random;
 mod suite;
 
 pub use decapsulate::x_wing_768_decapsulate;
-pub use encapsulate::{x_wing_768_encapsulate, x_wing_768_encapsulate_derand};
+pub use encapsulate::x_wing_768_encapsulate;
+#[cfg(feature = "test-vectors")]
+pub use encapsulate::x_wing_768_encapsulate_derand;
 pub use generate::{generate_x_wing_768_keypair, generate_x_wing_768_keypair_derand};
 pub use suite::{
     X_WING_768_CIPHERTEXT_LEN, X_WING_768_PUBLIC_KEY_LEN, X_WING_ENCAPS_SEED_LEN,

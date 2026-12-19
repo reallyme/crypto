@@ -16,19 +16,7 @@ use super::wire_error::{invalid_parameter, unsupported_algorithm};
 #[path = "shake/proof_tests.rs"]
 mod proof_tests;
 
-pub(super) fn process_shake_expand(
-    request: &CryptoShakeExpandRequest,
-) -> Result<CryptoShakeExpandResult, CryptoWireError> {
-    match request.algorithm.as_known() {
-        Some(ShakeAlgorithm::SHAKE_ALGORITHM_SHAKE128) => {
-            expand_request(request, crate::operations::hash::shake128_expand_into)
-        }
-        Some(ShakeAlgorithm::SHAKE_ALGORITHM_SHAKE256) => {
-            expand_request(request, crate::operations::hash::shake256_expand_into)
-        }
-        _ => Err(unsupported_algorithm()),
-    }
-}
+include!("../gen/shake_dispatch.rs");
 
 fn expand_request(
     request: &CryptoShakeExpandRequest,

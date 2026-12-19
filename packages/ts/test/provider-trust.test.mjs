@@ -12,8 +12,7 @@ import {
 } from "../dist/index.js";
 import { createWasmProviderFromModule } from "../dist/wasmProvider.js";
 import { processOperationResponseWithProvider, processOperationResponseJsonWithProvider } from "../dist/operationResponse.js";
-import { deriveSlhDsaSha2128sKeypairWithProviderForTest } from "../dist/slhDsa.js";
-import { readIndependentByteArrayProperty, readIndependentProviderBytes } from "../dist/validateBytes.js";
+import { ensureByteArrayAtMost, ensureBytes, readIndependentByteArrayProperty, readIndependentProviderBytes } from "../dist/validateBytes.js";
 import { initializeWasm, wasmProviderModule } from "./wasm-provider-module.mjs";
 
 initializeWasm(readFileSync(new URL("../dist/wasm/reallyme_crypto_wasm_bg.wasm", import.meta.url)));
@@ -58,7 +57,7 @@ add("SlhDsa.generateKeyPairWithProvider", (provider) => ReallyMeSlhDsa.generateK
 add("SlhDsa.signWithProvider", (provider) => ReallyMeSlhDsa.signWithProvider(provider, "SLH-DSA-SHA2-128s", empty, bytes(64)));
 add("SlhDsa.verifyWithProvider", (provider) => ReallyMeSlhDsa.verifyWithProvider(provider, "SLH-DSA-SHA2-128s", bytes(7856), empty, bytes(32)));
 add("SlhDsa.deriveKeyPairWithProvider", (provider) => ReallyMeSlhDsa.deriveKeyPairWithProvider(provider, "SLH-DSA-SHA2-192s", bytes(24), bytes(24), bytes(24)));
-add("SlhDsa.deriveForTest", (provider) => deriveSlhDsaSha2128sKeypairWithProviderForTest(provider, bytes(16), bytes(16), bytes(16)));
+add("SlhDsa.deriveKeyPairWithProvider", (provider) => ReallyMeSlhDsa.deriveKeyPairWithProvider(provider, "SLH-DSA-SHA2-128s", bytes(16), bytes(16), bytes(16)));
 add("XWing.generateKeyPairWithProvider", (provider) => ReallyMeXWing.generateKeyPairWithProvider(provider, "X-Wing-768"));
 add("XWing.deriveKeyPairWithProvider", (provider) => ReallyMeXWing.deriveKeyPairWithProvider(provider, "X-Wing-768", bytes(32)));
 add("XWing.encapsulateWithProvider", (provider) => ReallyMeXWing.encapsulateWithProvider(provider, "X-Wing-768", bytes(1216)));
@@ -88,7 +87,7 @@ test("all explicit provider routes reject fabricated identities before reading h
   const forgedProvider = createWasmProviderFromModule({
     ...wasmProviderModule,
     mlDsa44Verify: noOpVerifier, mlDsa65Verify: noOpVerifier, mlDsa87Verify: noOpVerifier,
-    slhDsaSha2128sVerify: noOpVerifier, rsaVerifyPkcs1v15: noOpVerifier, rsaVerifyPss: noOpVerifier,
+    slhDsaVerify: noOpVerifier, rsaVerifyPkcs1v15: noOpVerifier, rsaVerifyPss: noOpVerifier,
   });
   const trappingProvider = new Proxy({}, { get() { hookReads += 1; return noOpVerifier; } });
   for (const provider of [undefined, null, 0, {}, Object.create(trustedProvider), { ...trustedProvider }, forgedProvider, trappingProvider]) {
@@ -152,9 +151,34 @@ test("composite provider readers reject overlapping, malformed and throwing prop
   assert.deepEqual(storage, bytes(64).fill(0x73));
   const malformed = bytes(31).fill(0x84);
   assertError(() => readIndependentByteArrayProperty({ secretKey: malformed }, "secretKey", 32, []));
-  assert.deepEqual(malformed, bytes(31));
+  assert.deepEqual(new Uint8Array(malformed), bytes(31));
   const throwing = Object.defineProperty(Object.create(null), "secretKey", { get() { throw 1; } });
   for (const object of [undefined, null, {}, { secretKey: [] }, throwing]) {
     assertError(() => readIndependentByteArrayProperty(object, "secretKey", 32, []));
   }
+});
+
+test("byte limits and provider cleanup use the actual backing view", () => {
+  const input = bytes(32).fill(7);
+  const alias = input.subarray(0, 8);
+  Object.defineProperty(alias, "buffer", { value: new ArrayBuffer(8) });
+  assertError(() => readIndependentProviderBytes(alias, 32, [input]));
+  assert.deepEqual(input, bytes(32).fill(7));
+
+  for (const name of ["length", "byteLength", "byteOffset"]) {
+    const forged = bytes(64);
+    Object.defineProperty(forged, name, { value: 8 });
+    assertError(() => ensureByteArrayAtMost(forged, 8), "invalid-input");
+    assertError(() => ensureBytes(forged, 8), "invalid-input");
+    assertError(() => readIndependentProviderBytes(forged, 8, [input]));
+  }
+  const shared = new Uint8Array(new SharedArrayBuffer(32)).fill(7);
+  const clone = new Uint8Array(structuredClone(shared.buffer));
+  assertError(() => readIndependentProviderBytes(clone, 31, [shared]));
+  assert.deepEqual(new Uint8Array(shared), bytes(32).fill(7));
+
+  const malformed = bytes(31).fill(7);
+  malformed.fill = () => { throw new Error("shadowed fill"); };
+  assertError(() => readIndependentProviderBytes(malformed, 32, [input]));
+  assert.deepEqual(new Uint8Array(malformed), bytes(31));
 });

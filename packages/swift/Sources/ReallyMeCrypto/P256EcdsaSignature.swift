@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-private let p256ScalarLength = 32
-private let p256DerSignatureMaxLength = 72
+private let p256ScalarLength = CurveWidths.p256EcdsaSecretKeyLength
+private let p256DerSignatureMaxLength = CurveWidths.p256EcdsaDerSignatureMaxLength
 private let p256DerSequenceTag: UInt8 = 0x30
 private let p256DerIntegerTag: UInt8 = 0x02
 private let p256CurveOrder: [UInt8] = [

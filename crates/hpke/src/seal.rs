@@ -38,6 +38,8 @@ use crate::validation::{
     validate_key_schedule_inputs, validate_private_key, validate_public_key,
 };
 
+include!("gen/seal_signatures.rs");
+
 /// Encrypts one message with RFC 9180 HPKE Base mode.
 pub fn seal_base(request: &HpkeSealRequest<'_>) -> Result<HpkeSealOutput, HpkeError> {
     let randomness_length = request.suite.encapsulation_randomness_len()?;

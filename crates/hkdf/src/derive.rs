@@ -13,17 +13,7 @@ use sha3::Sha3_256;
 use crate::material::{HkdfInfo, HkdfInputKeyMaterial, HkdfOutput, HkdfSalt};
 use crate::policy::{DomainKeyPurpose, DomainTag, HkdfSuite};
 
-/// Parameters for a single HKDF extract-and-expand derivation.
-pub struct DeriveRequest<'a> {
-    /// Hash suite to use.
-    pub suite: HkdfSuite,
-    /// Input keying material to extract from.
-    pub ikm: &'a HkdfInputKeyMaterial,
-    /// Optional salt for the extract step.
-    pub salt: Option<&'a HkdfSalt>,
-    /// Context/application-binding `info` for the expand step.
-    pub info: &'a HkdfInfo,
-}
+include!("gen/derive_requests.rs");
 
 /// Run HKDF-Extract and HKDF-Expand for `request`, producing `N` bytes of output.
 ///
@@ -31,10 +21,15 @@ pub struct DeriveRequest<'a> {
 /// RFC 5869's limit of 255 times the selected hash output length.
 ///
 pub fn derive<const N: usize>(request: &DeriveRequest<'_>) -> Result<HkdfOutput<N>, CryptoError> {
+    request.ikm.validate()?;
     if request.ikm.as_bytes().is_empty() {
         return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_KEY);
     }
 
+    request.info.validate()?;
+    if let Some(salt) = request.salt {
+        salt.validate()?;
+    }
     if N < crypto_core::contract_constants::hkdf::HKDF_MIN_OUTPUT_LENGTH {
         return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH);
     }
@@ -104,6 +99,8 @@ pub fn derive_domain_key_32(
     const PREFIX: &[u8] = b"reallyme/crypto/hkdf/v1/";
     const SEPARATOR: &[u8] = b"/";
 
+    // An explicitly cleared tag must never select an unscoped key.
+    DomainTag::validate(domain_tag.as_bytes())?;
     let capacity = PREFIX
         .len()
         .checked_add(purpose.as_bytes().len())
@@ -111,7 +108,9 @@ pub fn derive_domain_key_32(
         .and_then(|value| value.checked_add(domain_tag.as_bytes().len()))
         .ok_or(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH)?;
 
-    let mut info = Vec::<u8>::with_capacity(capacity);
+    let mut info = Vec::new();
+    info.try_reserve_exact(capacity)
+        .map_err(|_| CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
     info.extend_from_slice(PREFIX);
     info.extend_from_slice(purpose.as_bytes());
     info.extend_from_slice(SEPARATOR);

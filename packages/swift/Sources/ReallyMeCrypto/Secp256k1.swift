@@ -20,9 +20,9 @@ import Foundation
 /// - `verify` accepts only the 64-byte compact form and fails closed with a
 ///   typed error for malformed inputs or signatures that do not verify.
 public enum ReallyMeSecp256k1 {
-  public static let secretKeyLength = 32
-  public static let compressedPublicKeyLength = 33
-  public static let signatureLength = 64
+  public static let secretKeyLength = CurveWidths.secp256k1SecretKeyLength
+  public static let compressedPublicKeyLength = CurveWidths.secp256k1CompressedPublicKeyLength
+  public static let signatureLength = CurveWidths.secp256k1SignatureLength
 
   /// Generates a random keypair. The secret key is sampled from the
   /// platform CSPRNG and rejection-sampled until libsecp256k1 accepts it as

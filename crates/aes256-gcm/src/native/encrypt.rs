@@ -14,7 +14,7 @@ type Aes192Gcm = AesGcm<aes::Aes192, U12>;
 
 /// Encrypts a plaintext with AES-128-GCM via the native backend, returning the
 /// `ciphertext || tag`.
-pub fn encrypt_aes128_gcm(
+pub(crate) fn encrypt_aes128_gcm(
     request: &Aes128GcmEncryptRequest<'_>,
 ) -> Result<CiphertextWithTag, CryptoError> {
     let key_material = Zeroizing::new(*request.key.as_bytes());
@@ -38,7 +38,7 @@ pub fn encrypt_aes128_gcm(
 
 /// Encrypts a plaintext with AES-192-GCM via the native backend, returning the
 /// `ciphertext || tag`.
-pub fn encrypt_aes192_gcm(
+pub(crate) fn encrypt_aes192_gcm(
     request: &Aes192GcmEncryptRequest<'_>,
 ) -> Result<CiphertextWithTag, CryptoError> {
     let key_material = Zeroizing::new(*request.key.as_bytes());
@@ -63,7 +63,7 @@ pub fn encrypt_aes192_gcm(
 /// Encrypts a plaintext with AES-256-GCM via the native backend, returning the
 /// `ciphertext || tag`. Fails with an error on invalid key material or backend
 /// failure.
-pub fn encrypt(request: &EncryptRequest<'_>) -> Result<CiphertextWithTag, CryptoError> {
+pub(crate) fn encrypt(request: &EncryptRequest<'_>) -> Result<CiphertextWithTag, CryptoError> {
     let key_material = Zeroizing::new(*request.key.as_bytes());
 
     let cipher = Aes256Gcm::new_from_slice(&*key_material)

@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.crypto.sdk.v1;
+
+import "google/protobuf/descriptor.proto";
+import "reallyme/crypto/v1/crypto.proto";
+
+// Public-key readers must reject these members even when the value is null.
+// Check before decoding the value in streaming readers.
+option (private_jwk_member) = "d";
+option (private_jwk_member) = "p";
+option (private_jwk_member) = "q";
+option (private_jwk_member) = "dp";
+option (private_jwk_member) = "dq";
+option (private_jwk_member) = "qi";
+option (private_jwk_member) = "oth";
+option (private_jwk_member) = "k";
+option (private_jwk_member) = "priv";
+option (private_jwk_member) = "privateKey";
+option (private_jwk_member) = "secretKey";
+
+option (jwk_limits) = {
+  max_keys: 1024
+  max_canonical_jcs_bytes: 8192
+};
+option (jwk_profile) = {
+  key: KEY_ALGORITHM_ED25519
+  jose_algorithm: "EdDSA"
+};
+option (jwk_profile) = {
+  key: KEY_ALGORITHM_X25519
+  jose_algorithm: "ECDH-ES"
+};
+option (jwk_profile) = {
+  key: KEY_ALGORITHM_P256
+  jose_algorithm: "ES256"
+};
+option (jwk_profile) = {
+  key: KEY_ALGORITHM_SECP256K1
+  jose_algorithm: "ES256K"
+};
+option (jwk_profile) = {key: KEY_ALGORITHM_ML_DSA_44};
+option (jwk_profile) = {key: KEY_ALGORITHM_ML_DSA_65};
+option (jwk_profile) = {key: KEY_ALGORITHM_ML_DSA_87};
+option (jwk_profile) = {key: KEY_ALGORITHM_ML_KEM_512};
+option (jwk_profile) = {key: KEY_ALGORITHM_ML_KEM_768};
+option (jwk_profile) = {key: KEY_ALGORITHM_ML_KEM_1024};
+option (jwk_profile) = {key: KEY_ALGORITHM_SLH_DSA_SHA2_128S};
+option (jwk_profile) = {key: KEY_ALGORITHM_X_WING_768};
+
+// The SDK subset is explicit. Adding a native algorithm does not grant JWK
+// support. Absent jose_algorithm means the AKP algorithm is the key name.
+message JwkProfile {
+  reallyme.crypto.v1.KeyAlgorithm key = 1;
+  optional string jose_algorithm = 2;
+}
+
+// Admission bounds for the SDK's JSON key sets and embedded canonical JWK.
+message JwkLimits {
+  uint32 max_keys = 1;
+  uint32 max_canonical_jcs_bytes = 2;
+}
+
+extend google.protobuf.FileOptions {
+  repeated JwkProfile jwk_profile = 51003;
+  optional JwkLimits jwk_limits = 51004;
+  repeated string private_jwk_member = 51010;
+}

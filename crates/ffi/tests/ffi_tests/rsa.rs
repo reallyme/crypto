@@ -11,8 +11,8 @@ fn rsa_ffi_verifies_pkcs1v15_and_pss() -> Result<(), crypto_core::CryptoError> {
         rsa_ffi::rm_crypto_rsa_verify_pkcs1v15(
             public_der.as_ptr(),
             public_der.len(),
-            rsa_ffi::RSA_PUBLIC_KEY_ENCODING_PKCS1_DER,
-            rsa_ffi::RSA_HASH_SHA256,
+            reallyme_crypto::rsa::RsaPublicKeyDerEncoding::Pkcs1.ffi_id(),
+            reallyme_crypto::rsa::RsaHash::Sha256.ffi_id(),
             message.as_ptr(),
             message.len(),
             pkcs1_signature.as_ptr(),
@@ -26,9 +26,9 @@ fn rsa_ffi_verifies_pkcs1v15_and_pss() -> Result<(), crypto_core::CryptoError> {
         rsa_ffi::rm_crypto_rsa_verify_pss(
             public_der.as_ptr(),
             public_der.len(),
-            rsa_ffi::RSA_PUBLIC_KEY_ENCODING_PKCS1_DER,
-            rsa_ffi::RSA_HASH_SHA256,
-            rsa_ffi::RSA_HASH_SHA256,
+            reallyme_crypto::rsa::RsaPublicKeyDerEncoding::Pkcs1.ffi_id(),
+            reallyme_crypto::rsa::RsaHash::Sha256.ffi_id(),
+            reallyme_crypto::rsa::RsaHash::Sha256.ffi_id(),
             32,
             message.as_ptr(),
             message.len(),
@@ -41,7 +41,7 @@ fn rsa_ffi_verifies_pkcs1v15_and_pss() -> Result<(), crypto_core::CryptoError> {
         rsa_ffi::rm_crypto_rsa_verify_pkcs1v15(
             public_der.as_ptr(),
             public_der.len(),
-            rsa_ffi::RSA_PUBLIC_KEY_ENCODING_PKCS1_DER,
+            reallyme_crypto::rsa::RsaPublicKeyDerEncoding::Pkcs1.ffi_id(),
             99,
             message.as_ptr(),
             message.len(),

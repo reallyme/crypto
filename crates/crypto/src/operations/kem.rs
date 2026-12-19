@@ -10,44 +10,12 @@ use zeroize::Zeroizing;
 use crate::operations::OperationError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
-/// Raw public/secret keypair returned by a KEM key-management operation.
-pub struct KemKeyPair {
-    /// Public encapsulation key bytes in the algorithm's canonical encoding.
-    pub public_key: Vec<u8>,
-    /// Secret decapsulation key or seed bytes. The buffer is wiped when dropped.
-    pub secret_key: Zeroizing<Vec<u8>>,
-}
+include!("../gen/kem_keypair.rs");
 
-/// Raw KEM encapsulation output.
-pub struct KemEncapsulation {
-    /// Ciphertext sent to the decapsulating party.
-    pub ciphertext: Vec<u8>,
-    /// Shared secret bytes. The buffer is wiped when dropped.
-    pub shared_secret: Zeroizing<Vec<u8>>,
-}
-
-/// Generates a raw KEM keypair.
-pub fn generate_key_pair(algorithm: Algorithm) -> Result<KemKeyPair, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::KemKeyGeneration);
-    ensure_kem_algorithm(algorithm)?;
-    crypto_dispatch::generate_keypair(algorithm).map(kem_key_pair)
-}
-
-/// Reconstructs a raw KEM keypair from seed material.
-pub fn derive_key_pair(
-    algorithm: Algorithm,
-    secret_key: &[u8],
-) -> Result<KemKeyPair, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::KemKeyDerivation);
-    ensure_kem_algorithm(algorithm)?;
-    crypto_dispatch::derive_keypair(algorithm, secret_key).map(kem_key_pair)
-}
+include!("../gen/kem_signatures.rs");
 
 /// Encapsulates to a raw KEM public key.
-pub fn encapsulate(
-    algorithm: Algorithm,
-    public_key: &[u8],
-) -> Result<KemEncapsulation, OperationError> {
+pub fn encapsulate(algorithm: Algorithm, public_key: &[u8]) -> EncapsulateResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::KemEncapsulate);
     ensure_kem_algorithm(algorithm)?;
     crypto_dispatch::kem_encapsulate(algorithm, public_key).map(kem_encapsulation)
@@ -59,7 +27,7 @@ pub fn encapsulate_derand(
     algorithm: Algorithm,
     public_key: &[u8],
     randomness: &[u8],
-) -> Result<KemEncapsulation, OperationError> {
+) -> EncapsulateDerandResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::KemEncapsulate);
     ensure_kem_algorithm(algorithm)?;
     match algorithm {
@@ -120,32 +88,17 @@ pub fn decapsulate(
     algorithm: Algorithm,
     ciphertext: &[u8],
     secret_key: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, OperationError> {
+) -> DecapsulateResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::KemDecapsulate);
     ensure_kem_algorithm(algorithm)?;
     crypto_dispatch::kem_decapsulate(algorithm, ciphertext, secret_key)
 }
 
-/// Supports ML-KEM and the standard X-Wing KEM.
-pub fn is_kem_algorithm(algorithm: Algorithm) -> bool {
-    matches!(
-        algorithm,
-        Algorithm::MlKem512 | Algorithm::MlKem768 | Algorithm::MlKem1024 | Algorithm::XWing768
-    )
-}
-
 fn ensure_kem_algorithm(algorithm: Algorithm) -> Result<(), OperationError> {
-    if is_kem_algorithm(algorithm) {
+    if algorithm.is_kem() {
         Ok(())
     } else {
         Err(unsupported_algorithm())
-    }
-}
-
-fn kem_key_pair((public_key, secret_key): (Vec<u8>, Zeroizing<Vec<u8>>)) -> KemKeyPair {
-    KemKeyPair {
-        public_key,
-        secret_key,
     }
 }
 

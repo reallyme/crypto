@@ -5,21 +5,13 @@
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { bytesToNumberLE, concatBytes } from "@noble/curves/utils.js";
 import { sha512 } from "@noble/hashes/sha2.js";
+import {
+  ED25519_SECRET_KEY_LENGTH,
+  ED25519_PUBLIC_KEY_LENGTH,
+  ED25519_SIGNATURE_LENGTH,
+} from "./gen/curveWidths.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { ensureByteArray } from "./validateBytes.js";
-
-/**
- * Ed25519 signatures backed by @noble/curves — the same pinned implementation
- * the TypeScript conformance lane proves vectors against.
- *
- * The workspace contract uses the plain Ed25519 variant: callers pass the full
- * message, the provider signs that message directly, and signatures are the
- * 64-byte RFC 8032 encoding. Ed25519 is deterministic, so the same key and
- * message must produce the same bytes in every platform lane.
- */
-export const ED25519_SECRET_KEY_LENGTH = 32;
-export const ED25519_PUBLIC_KEY_LENGTH = 32;
-export const ED25519_SIGNATURE_LENGTH = 64;
 
 /** Require one canonical prime-subgroup encoding for an Ed25519 identity. */
 export const validateEd25519PublicKeyIdentity = (publicKey: Uint8Array): void => {
@@ -42,6 +34,15 @@ export const validateEd25519PublicKeyIdentity = (publicKey: Uint8Array): void =>
   }
 };
 
+/**
+ * Ed25519 signatures backed by @noble/curves — the same pinned implementation
+ * the TypeScript conformance lane proves vectors against.
+ *
+ * The workspace contract uses the plain Ed25519 variant: callers pass the full
+ * message, the provider signs that message directly, and signatures are the
+ * 64-byte RFC 8032 encoding. Ed25519 is deterministic, so the same key and
+ * message must produce the same bytes in every platform lane.
+ */
 export const ReallyMeEd25519 = {
   /** Generates a random Ed25519 keypair: 32-byte public key, 32-byte seed. */
   generateKeyPair(): { publicKey: Uint8Array; secretKey: Uint8Array } {

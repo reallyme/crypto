@@ -173,12 +173,12 @@ export {
   macAlgorithmToProto,
   signatureAlgorithmFromProto,
   signatureAlgorithmToProto,
-} from "./protoAlgorithms.js";
+} from "./gen/protoAlgorithms.js";
 export {
   multicodecKeyAlgorithmFromProto,
   multicodecKeyAlgorithmToProto,
-} from "./protoIdentifiers.js";
-export type { ReallyMeMulticodecKeyAlgorithm } from "./protoIdentifiers.js";
+} from "./gen/protoIdentifiers.js";
+export type { ReallyMeMulticodecKeyAlgorithm } from "./gen/protoIdentifiers.js";
 export {
   cryptoErrorFromProto,
   cryptoErrorFromProtoBytes,
@@ -190,23 +190,20 @@ export {
   cryptoWireErrorToProto,
   cryptoWireErrorToProtoBytes,
   cryptoWireErrorTryNew,
-} from "./protoErrors.js";
+} from "./gen/wireErrors.js";
 export type {
-  ReallyMeCryptoWireError,
-  ReallyMeCryptoWireErrorBranch,
   ReallyMeCryptoWireErrorValidationCode,
   ReallyMeCryptoWireErrorValidationResult,
-} from "./protoErrors.js";
+} from "./gen/wireLimits.js";
 export {
-  jsonWebKeyFromProto,
   jsonWebKeyFromProtoBytes,
   jsonWebKeySetFromProto,
   jsonWebKeySetFromProtoBytes,
   jsonWebKeySetToProto,
   jsonWebKeySetToProtoBytes,
-  jsonWebKeyToProto,
   jsonWebKeyToProtoBytes,
-} from "./protoJwk.js";
+} from "./gen/jwkValues.js";
+export { jsonWebKeyFromProto, jsonWebKeyToProto } from "./protoJwk.js";
 export {
   hpkeSealedMessageFromProto,
   hpkeSealedMessageFromProtoBytes,
@@ -224,27 +221,31 @@ export {
   keyAgreementKeyPairFromProtoBytes,
   keyAgreementKeyPairToProto,
   keyAgreementKeyPairToProtoBytes,
+  signatureKeyPairFromProto,
+  signatureKeyPairFromProtoBytes,
+  signatureKeyPairToProto,
+  signatureKeyPairToProtoBytes,
+} from "./gen/protoKeyValues.js";
+export {
   providerCapabilityFromProto,
   providerCapabilitySetFromProto,
   providerCapabilitySetFromProtoBytes,
   providerCapabilitySetToProto,
   providerCapabilitySetToProtoBytes,
   providerCapabilityToProto,
-  signatureKeyPairFromProto,
-  signatureKeyPairFromProtoBytes,
-  signatureKeyPairToProto,
-  signatureKeyPairToProtoBytes,
   verificationErrorToProto,
   verificationResultFromProtoBytes,
   verificationResultToProto,
   verificationResultToProtoBytes,
-} from "./protoValues.js";
+} from "./gen/statusValues.js";
 export type {
   ReallyMeHpkeSealedMessageProtoValue,
   ReallyMeKemEncapsulationProtoValue,
   ReallyMeKemKeyPairProtoValue,
   ReallyMeKeyAgreementKeyPairProtoValue,
+  ReallyMeCryptoWireError,
+  ReallyMeCryptoWireErrorBranch,
   ReallyMeProviderCapability,
   ReallyMeProviderSupportStatus,
   ReallyMeSignatureKeyPairProtoValue,
-} from "./protoValues.js";
+} from "./gen/sdk-models.js";

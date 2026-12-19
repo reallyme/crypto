@@ -54,22 +54,8 @@ impl From<Argon2ParamsProfile> for ProtoArgon2ParamsProfile {
     }
 }
 
-/// Protected inputs backing the native borrowed fixed-profile request.
-pub struct Argon2DeriveInputs {
-    profile: Argon2Profile,
-    secret: Argon2Secret,
-    salt: Argon2Salt,
-}
-impl Argon2DeriveInputs {
-    /// Borrows the existing native request without changing its lifetime model.
-    pub fn as_request(&self) -> DeriveKeyRequest<'_> {
-        DeriveKeyRequest {
-            profile: self.profile,
-            secret: &self.secret,
-            salt: &self.salt,
-        }
-    }
-}
+include!("gen/inputs.rs");
+
 impl Zeroize for Argon2DeriveInputs {
     fn zeroize(&mut self) {
         self.secret.zeroize();
@@ -97,14 +83,16 @@ impl TryFrom<&CryptoArgon2FixedDeriveRequest> for Argon2DeriveInputs {
         })
     }
 }
-impl From<&DeriveKeyRequest<'_>> for CryptoArgon2FixedDeriveRequest {
-    // Establish the clearing owner before copying either secret input.
-    #[allow(clippy::field_reassign_with_default)]
-    fn from(value: &DeriveKeyRequest<'_>) -> Self {
-        let mut output = Self::default();
-        output.profile = MessageField::some(CryptoArgon2idProfileIdentifier::from(value.profile));
-        output.secret = value.secret.as_bytes().to_vec().into();
-        output.salt = value.salt.as_bytes().to_vec().into();
-        output
+impl TryFrom<&DeriveKeyRequest<'_>> for CryptoArgon2FixedDeriveRequest {
+    type Error = CryptoError;
+
+    fn try_from(value: &DeriveKeyRequest<'_>) -> Result<Self, Self::Error> {
+        Argon2Secret::validate(value.secret.as_bytes())?;
+        Argon2Salt::validate(value.salt.as_bytes())?;
+        Ok(Self {
+            profile: MessageField::some(CryptoArgon2idProfileIdentifier::from(value.profile)),
+            secret: crypto_proto::SecretBytes::try_from_slice(value.secret.as_bytes())?,
+            salt: crypto_proto::SecretBytes::try_from_slice(value.salt.as_bytes())?,
+        })
     }
 }

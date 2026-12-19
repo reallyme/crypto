@@ -4,7 +4,7 @@
 
 //! Setup returns the existing opaque native owners, never serialized state.
 
-use super::requests::{copy_bytes, copy_into};
+use super::requests::{check_length, copy_into};
 use crate::validation::{
     require_sealing_suite, validate_encapsulated_key, validate_key_schedule_inputs,
     validate_private_key, validate_psk, validate_public_key,
@@ -17,37 +17,10 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoHpkePskReceiverSetupRequest, CryptoHpkePskReceiverSetupResult,
     CryptoHpkePskSenderSetupRequest, CryptoHpkePskSenderSetupResult,
 };
-use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-/// Owns the exact sender-setup request bytes under clearing guards.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct HpkePskSenderSetupInputs {
-    #[zeroize(skip)]
-    suite: HpkeSuite,
-    public_key: Zeroizing<Vec<u8>>,
-    info: Zeroizing<Vec<u8>>,
-    psk: Zeroizing<Vec<u8>>,
-    psk_id: Zeroizing<Vec<u8>>,
-}
-impl HpkePskSenderSetupInputs {
-    /// Borrows validated PSK views; erased or invalidated owners fail closed.
-    pub fn as_request(&self) -> Result<HpkePskSenderSetupRequest<'_>, HpkeError> {
-        Ok(HpkePskSenderSetupRequest {
-            suite: self.suite,
-            recipient_public_key: &self.public_key,
-            info: &self.info,
-            psk: HpkePskRef::new(&self.psk)?,
-            psk_id: HpkePskIdRef::new(&self.psk_id)?,
-        })
-    }
-    /// Returns the existing native context owner and its public encapsulated key.
-    pub fn setup(&self) -> Result<HpkePskSenderSetupOutput, HpkeError> {
-        crate::setup_sender_psk(&self.as_request()?)
-    }
-}
-impl TryFrom<&CryptoHpkePskSenderSetupRequest> for HpkePskSenderSetupInputs {
+impl<'a> TryFrom<&'a CryptoHpkePskSenderSetupRequest> for HpkePskSenderSetupRequest<'a> {
     type Error = HpkeError;
-    fn try_from(value: &CryptoHpkePskSenderSetupRequest) -> Result<Self, Self::Error> {
+    fn try_from(value: &'a CryptoHpkePskSenderSetupRequest) -> Result<Self, Self::Error> {
         let suite = HpkeSuite::try_from(
             value
                 .suite
@@ -58,12 +31,16 @@ impl TryFrom<&CryptoHpkePskSenderSetupRequest> for HpkePskSenderSetupInputs {
         validate_public_key(suite, &value.recipient_public_key)?;
         validate_psk(suite.kdf, &value.psk, &value.psk_id)?;
         validate_key_schedule_inputs(suite.kdf, &value.info, &value.psk_id)?;
+        check_length(&value.recipient_public_key)?;
+        check_length(&value.info)?;
+        check_length(&value.psk)?;
+        check_length(&value.psk_id)?;
         Ok(Self {
             suite,
-            public_key: copy_bytes(&value.recipient_public_key)?,
-            info: copy_bytes(&value.info)?,
-            psk: copy_bytes(&value.psk)?,
-            psk_id: copy_bytes(&value.psk_id)?,
+            recipient_public_key: &value.recipient_public_key,
+            info: &value.info,
+            psk: HpkePskRef::new(&value.psk)?,
+            psk_id: HpkePskIdRef::new(&value.psk_id)?,
         })
     }
 }
@@ -75,37 +52,9 @@ impl From<&HpkePskSenderSetupOutput> for CryptoHpkePskSenderSetupResult {
     }
 }
 
-/// Owns exact receiver-setup inputs; private bytes are never exposed by accessors.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct HpkePskReceiverSetupInputs {
-    #[zeroize(skip)]
-    suite: HpkeSuite,
-    encapsulated_key: Zeroizing<Vec<u8>>,
-    private_key: Zeroizing<Vec<u8>>,
-    info: Zeroizing<Vec<u8>>,
-    psk: Zeroizing<Vec<u8>>,
-    psk_id: Zeroizing<Vec<u8>>,
-}
-impl HpkePskReceiverSetupInputs {
-    /// Borrows the unchanged native receiver request from protected storage.
-    pub fn as_request(&self) -> Result<HpkePskReceiverSetupRequest<'_>, HpkeError> {
-        Ok(HpkePskReceiverSetupRequest {
-            suite: self.suite,
-            encapsulated_key: &self.encapsulated_key,
-            recipient_private_key: &self.private_key,
-            info: &self.info,
-            psk: HpkePskRef::new(&self.psk)?,
-            psk_id: HpkePskIdRef::new(&self.psk_id)?,
-        })
-    }
-    /// Returns the existing Send, non-Sync, non-cloneable native receiver owner.
-    pub fn setup(&self) -> Result<HpkeReceiverContext, HpkeError> {
-        crate::setup_receiver_psk(&self.as_request()?)
-    }
-}
-impl TryFrom<&CryptoHpkePskReceiverSetupRequest> for HpkePskReceiverSetupInputs {
+impl<'a> TryFrom<&'a CryptoHpkePskReceiverSetupRequest> for HpkePskReceiverSetupRequest<'a> {
     type Error = HpkeError;
-    fn try_from(value: &CryptoHpkePskReceiverSetupRequest) -> Result<Self, Self::Error> {
+    fn try_from(value: &'a CryptoHpkePskReceiverSetupRequest) -> Result<Self, Self::Error> {
         let suite = HpkeSuite::try_from(
             value
                 .suite
@@ -117,13 +66,18 @@ impl TryFrom<&CryptoHpkePskReceiverSetupRequest> for HpkePskReceiverSetupInputs 
         validate_private_key(suite, &value.recipient_private_key)?;
         validate_psk(suite.kdf, &value.psk, &value.psk_id)?;
         validate_key_schedule_inputs(suite.kdf, &value.info, &value.psk_id)?;
+        check_length(&value.encapsulated_key)?;
+        check_length(&value.recipient_private_key)?;
+        check_length(&value.info)?;
+        check_length(&value.psk)?;
+        check_length(&value.psk_id)?;
         Ok(Self {
             suite,
-            encapsulated_key: copy_bytes(&value.encapsulated_key)?,
-            private_key: copy_bytes(&value.recipient_private_key)?,
-            info: copy_bytes(&value.info)?,
-            psk: copy_bytes(&value.psk)?,
-            psk_id: copy_bytes(&value.psk_id)?,
+            encapsulated_key: &value.encapsulated_key,
+            recipient_private_key: &value.recipient_private_key,
+            info: &value.info,
+            psk: HpkePskRef::new(&value.psk)?,
+            psk_id: HpkePskIdRef::new(&value.psk_id)?,
         })
     }
 }

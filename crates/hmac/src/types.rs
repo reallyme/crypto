@@ -6,54 +6,22 @@ use crypto_core::{CryptoError, MacAlgorithm};
 use subtle::ConstantTimeEq;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-/// Length in bytes of an HMAC-SHA-256 tag.
-pub const HMAC_SHA256_TAG_LENGTH: usize =
-    crypto_core::contract_constants::hmac::HMAC_SHA256_TAG_LENGTH;
-/// Length in bytes of an HMAC-SHA-384 tag.
-pub const HMAC_SHA384_TAG_LENGTH: usize =
-    crypto_core::contract_constants::hmac::HMAC_SHA384_TAG_LENGTH;
-/// Length in bytes of an HMAC-SHA-512 tag.
-pub const HMAC_SHA512_TAG_LENGTH: usize =
-    crypto_core::contract_constants::hmac::HMAC_SHA512_TAG_LENGTH;
 /// Maximum accepted HMAC key length in bytes.
 ///
 /// HMAC itself permits arbitrary-length keys, but the public API caps accepted
 /// key material so boundary callers cannot force unbounded allocation. Long
 /// keys above the SHA-512 block size are already hashed by HMAC internally.
-pub const HMAC_MAX_KEY_LENGTH: usize = crypto_core::contract_constants::hmac::HMAC_MAX_KEY_LENGTH;
+pub use crypto_core::contract_constants::hmac::HMAC_MAX_KEY_LENGTH;
+/// Length in bytes of an HMAC-SHA-256 tag.
+pub use crypto_core::contract_constants::hmac::HMAC_SHA256_TAG_LENGTH;
+/// Length in bytes of an HMAC-SHA-384 tag.
+pub use crypto_core::contract_constants::hmac::HMAC_SHA384_TAG_LENGTH;
+/// Length in bytes of an HMAC-SHA-512 tag.
+pub use crypto_core::contract_constants::hmac::HMAC_SHA512_TAG_LENGTH;
 
-/// HMAC key material.
-///
-/// The key is copied into an owned zeroizing buffer before use so callers can
-/// drop their input independently and the primitive controls memory cleanup.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct HmacKey {
-    bytes: Zeroizing<Vec<u8>>,
-}
+use crypto_core::contract_constants::hmac::HMAC_MIN_KEY_LENGTH;
 
-impl HmacKey {
-    /// Constructs an HMAC key from raw bytes.
-    ///
-    /// Empty keys are rejected because they provide no secret entropy. Very
-    /// large keys are rejected to keep allocation behavior deterministic at
-    /// FFI and platform boundaries.
-    pub fn from_slice(input: &[u8]) -> Result<Self, CryptoError> {
-        if !(crypto_core::contract_constants::hmac::HMAC_MIN_KEY_LENGTH..=HMAC_MAX_KEY_LENGTH)
-            .contains(&input.len())
-        {
-            return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_KEY);
-        }
-
-        Ok(Self {
-            bytes: Zeroizing::new(input.to_vec()),
-        })
-    }
-
-    /// Borrows the raw key bytes.
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-}
+include!("gen/inputs.rs");
 
 /// HMAC authentication tag bytes.
 #[derive(Clone, Zeroize, ZeroizeOnDrop)]
@@ -116,10 +84,4 @@ impl core::fmt::Debug for HmacTag {
     }
 }
 
-pub(crate) fn tag_length(algorithm: MacAlgorithm) -> usize {
-    match algorithm {
-        MacAlgorithm::HmacSha256 => HMAC_SHA256_TAG_LENGTH,
-        MacAlgorithm::HmacSha384 => HMAC_SHA384_TAG_LENGTH,
-        MacAlgorithm::HmacSha512 => HMAC_SHA512_TAG_LENGTH,
-    }
-}
+include!("gen/tag_length.rs");

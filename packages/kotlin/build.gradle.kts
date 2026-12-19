@@ -13,11 +13,17 @@ import java.security.MessageDigest
 buildscript {
     configurations.classpath {
         resolutionStrategy.activateDependencyLocking()
+        // Plugin classpaths resolve before application dependency constraints.
+        resolutionStrategy.force(
+            "com.google.code.gson:gson:2.15.0",
+            "com.google.errorprone:error_prone_annotations:2.53.0",
+            "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0",
+        )
     }
 }
 
 plugins {
-    id("org.jlleitschuh.gradle.ktlint") version "15.0.0"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     kotlin("jvm") version "2.5.0"
     `java-library`
     `maven-publish`
@@ -44,7 +50,7 @@ ktlint {
 }
 
 group = "me.really"
-version = "0.5.7"
+version = "0.6.0"
 
 dependencyLocking {
     lockAllConfigurations()
@@ -102,7 +108,7 @@ val configuredNativeResourcesDir = providers.gradleProperty("reallyme.crypto.nat
 val nativeResourcesDir =
     configuredNativeResourcesDir
         .map { file(it) }
-        .orElse(layout.buildDirectory.dir("generated/native-resources").map { it.asFile })
+        .orElse(layout.buildDirectory.dir("generated/native-resources-v1").map { it.asFile })
 val requireFullNativeResources =
     providers
         .gradleProperty("reallyme.crypto.requireFullNativeResources")
@@ -115,7 +121,7 @@ val requiredNativeResources =
         "me/really/crypto/native/macos-x86_64/libcrypto_ffi.dylib",
         "me/really/crypto/native/macos-aarch64/libcrypto_ffi.dylib",
         "me/really/crypto/native/windows-x86_64/crypto_ffi.dll",
-        "me/really/crypto/native/native-manifest.json",
+        "me/really/crypto/native/native-manifest.pb",
     )
 val maxNativeResourceEntries = 64
 
@@ -247,6 +253,31 @@ val stageHostNativeResource =
         )
     }
 
+fun checkedOutCommitSha(): String {
+    val checkedOutSha =
+        providers
+            .exec {
+                workingDir = layout.projectDirectory.dir("../..").asFile
+                commandLine("git", "rev-parse", "HEAD")
+            }.standardOutput.asText
+            .get()
+            .trim()
+    val fullSha = Regex("^[0-9a-f]{40}$")
+    if (!fullSha.matches(checkedOutSha)) {
+        throw GradleException("checked-out git commit SHA is not a lowercase full SHA")
+    }
+    val githubSha = providers.environmentVariable("GITHUB_SHA").orNull
+    if (githubSha != null) {
+        if (!fullSha.matches(githubSha)) {
+            throw GradleException("GITHUB_SHA is not a lowercase full SHA")
+        }
+        if (githubSha != checkedOutSha) {
+            throw GradleException("GITHUB_SHA does not match the checked-out source SHA")
+        }
+    }
+    return checkedOutSha
+}
+
 val writeHostNativeManifest =
     tasks.register("writeHostNativeManifest") {
         group = "build"
@@ -255,13 +286,21 @@ val writeHostNativeManifest =
         dependsOn(stageHostNativeResource)
         val manifestFile =
             nativeResourcesDir.map {
-                it.resolve("me/really/crypto/native/native-manifest.json")
+                it.resolve("me/really/crypto/native/native-manifest.pb")
             }
         val stagedLibraryFile =
             nativeResourcesDir.map {
                 it.resolve("me/really/crypto/native/$hostNativePlatform-$hostNativeArch/$hostNativeLibraryName")
             }
         inputs.file(stagedLibraryFile)
+        inputs.property("sourceCommit", providers.provider { checkedOutCommitSha() })
+        inputs.files(
+            "../../scripts/write_native_manifest.mjs",
+            "../../scripts/read_bounded_file.mjs",
+            "../../contracts/native/scripts/native_manifest.mjs",
+            "../../contracts/native/gen/reallyme/crypto/packaging/v1/native_resources_pb.js",
+            "../../contracts/native/package-lock.json",
+        )
         outputs.file(manifestFile)
         doLast {
             if (!hostNativeSupported) {
@@ -270,22 +309,22 @@ val writeHostNativeManifest =
             val library = stagedLibraryFile.get()
             val bytes = library.readBytes()
             val relativePath = "$hostNativePlatform-$hostNativeArch/$hostNativeLibraryName"
-            manifestFile.get().writeText(
-                """
-                {
-                  "schemaVersion": 1,
-                  "package": "reallyme-crypto-native",
-                  "commitSha": "local-test",
-                  "entries": [
-                    {
-                      "path": "$relativePath",
-                      "sha256": "${sha256Hex(bytes)}",
-                      "size": ${bytes.size}
-                    }
-                  ]
-                }
-                """.trimIndent(),
-            )
+            val manifest =
+                providers
+                    .exec {
+                        workingDir = layout.projectDirectory.dir("../..").asFile
+                        commandLine(
+                            "node",
+                            "scripts/write_native_manifest.mjs",
+                            "--from-digests",
+                            checkedOutCommitSha(),
+                            relativePath,
+                            sha256Hex(bytes),
+                            bytes.size.toString(),
+                        )
+                    }.standardOutput.asBytes
+                    .get()
+            manifestFile.get().writeBytes(manifest)
         }
     }
 
@@ -319,7 +358,7 @@ dependencies {
         version { strictly("[0.25.0,0.26.0)") }
     }
     implementation("me.really:codec") {
-        version { strictly("[0.4.9,0.5.0)") }
+        version { strictly("[0.5.0,0.6.0)") }
     }
 
     testImplementation("org.junit.jupiter:junit-jupiter-api:6.1.3")
@@ -459,7 +498,7 @@ val verifyHostBundledNativeResource =
                 if (requireFullNativeResources.get()) {
                     requiredNativeResources.toSet()
                 } else {
-                    setOf(hostResource, "me/really/crypto/native/native-manifest.json")
+                    setOf(hostResource, "me/really/crypto/native/native-manifest.pb")
                 }
             verifyExactNativeResources(
                 root,

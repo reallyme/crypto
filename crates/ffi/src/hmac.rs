@@ -3,120 +3,80 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::error_status::mac_status as status_from_error;
-use crate::guard::ffi_guard;
 use crate::pointer::{read_slice, write_fixed};
 use crate::status::{CryptoStatus, CRYPTO_INVALID_ARGUMENT};
 use crypto_core::MacAlgorithm;
 
-/// Suite selector value requesting HMAC-SHA-256 (`1`).
-pub const HMAC_SUITE_SHA256: u32 = crypto_core::contract_constants::ffi_suite::HMAC_SUITE_SHA256;
-/// Suite selector value requesting HMAC-SHA-512 (`2`).
-pub const HMAC_SUITE_SHA512: u32 = crypto_core::contract_constants::ffi_suite::HMAC_SUITE_SHA512;
-/// Length in bytes of an HMAC-SHA-256 tag (32).
-pub const HMAC_SHA256_TAG_LEN: usize = reallyme_crypto::hmac::HMAC_SHA256_TAG_LENGTH;
-/// Length in bytes of an HMAC-SHA-512 tag (64).
-pub const HMAC_SHA512_TAG_LEN: usize = reallyme_crypto::hmac::HMAC_SHA512_TAG_LENGTH;
+include!("gen/hmac.rs");
 
-fn suite_from_u32(value: u32) -> Result<MacAlgorithm, CryptoStatus> {
-    match value {
-        HMAC_SUITE_SHA256 => Ok(MacAlgorithm::HmacSha256),
-        HMAC_SUITE_SHA512 => Ok(MacAlgorithm::HmacSha512),
-        _ => Err(CRYPTO_INVALID_ARGUMENT),
-    }
+/// Length in bytes of an HMAC-SHA-256 tag (32).
+pub use reallyme_crypto::hmac::HMAC_SHA256_TAG_LENGTH as HMAC_SHA256_TAG_LEN;
+/// Length in bytes of an HMAC-SHA-512 tag (64).
+pub use reallyme_crypto::hmac::HMAC_SHA512_TAG_LENGTH as HMAC_SHA512_TAG_LEN;
+
+// Both ABI paths must register the key and message before handling the tag.
+// Keep their borrows scoped to the operation and its panic guard.
+unsafe fn with_inputs(
+    suite: u32,
+    (key, key_len): (*const u8, usize),
+    (message, message_len): (*const u8, usize),
+    operation: impl FnOnce(MacAlgorithm, &[u8], &[u8]) -> CryptoStatus,
+) -> CryptoStatus {
+    let suite = match suite_from_u32(suite) {
+        Ok(value) => value,
+        Err(status) => return status,
+    };
+    // SAFETY: The caller owns initialized readable inputs until return.
+    // read_slice records each range so tag writes cannot alias either borrow.
+    let key = match unsafe { read_slice(key, key_len) } {
+        Ok(value) => value,
+        Err(status) => return status,
+    };
+    // SAFETY: The message has the same lifetime and ownership as the key.
+    let message = match unsafe { read_slice(message, message_len) } {
+        Ok(value) => value,
+        Err(status) => return status,
+    };
+    operation(suite, key, message)
 }
 
-/// Computes an HMAC tag over `message` with the selected suite.
-///
-/// # Safety
-///
-/// `key` and `message` must be valid for their respective lengths (the message
-/// may be null only when `message_len == 0`). `tag_out` must be non-null and
-/// point to at least `tag_out_len` writable bytes; `tag_out_len` must be at
-/// least 32 for SHA-256 or 64 for SHA-512. The status is the return value.
-#[no_mangle]
-pub unsafe extern "C" fn rm_crypto_hmac_authenticate(
+unsafe fn authenticate(
     suite: u32,
-    key: *const u8,
-    key_len: usize,
-    message: *const u8,
-    message_len: usize,
-    tag_out: *mut u8,
-    tag_out_len: usize,
+    key: (*const u8, usize),
+    message: (*const u8, usize),
+    (tag_out, tag_out_len): (*mut u8, usize),
 ) -> CryptoStatus {
-    ffi_guard(|| {
-        let suite = match suite_from_u32(suite) {
-            Ok(value) => value,
-            Err(status) => return status,
-        };
-        // SAFETY: The C caller keeps this input readable and initialized for the stated length until the call
-        // returns. read_slice bounds and registers the borrowed range; ownership stays with the caller.
-        let key = match unsafe { read_slice(key, key_len) } {
-            Ok(value) => value,
-            Err(status) => return status,
-        };
-        // SAFETY: The C caller keeps this input readable and initialized for the stated length until the call
-        // returns. read_slice bounds and registers the borrowed range; ownership stays with the caller.
-        let message = match unsafe { read_slice(message, message_len) } {
-            Ok(value) => value,
-            Err(status) => return status,
-        };
+    let write_tag = |suite, key: &[u8], message: &[u8]| {
         let tag = match reallyme_crypto::operations::mac::authenticate(suite, key, message) {
             Ok(value) => value,
             Err(error) => return status_from_error(error),
         };
-
-        // SAFETY: The C caller keeps this output writable for the stated length until the call returns.
-        // write_fixed bounds the copy and rejects overlap with borrowed inputs; ownership stays with the caller.
+        // SAFETY: The caller owns this writable region for the call.
+        // write_fixed checks capacity and overlap before copying.
         unsafe { write_fixed(tag_out, tag_out_len, &tag) }
-    })
+    };
+    // SAFETY: The ABI forwards caller-owned readable inputs with their lengths.
+    unsafe { with_inputs(suite, key, message, write_tag) }
 }
 
-/// Verifies an HMAC tag over `message` with the selected suite.
-///
-/// # Safety
-///
-/// `key`, `message`, and `tag` must be valid for their respective lengths
-/// (message may be null only when `message_len == 0`). The tag length must be
-/// exact for the selected suite: 32 bytes for SHA-256 or 64 bytes for SHA-512.
-/// The status is [`CRYPTO_OK`](crate::status::CRYPTO_OK) on success and
-/// [`crate::status::CRYPTO_AUTHENTICATION_FAILED`] when the tag is well-formed but invalid.
-#[no_mangle]
-pub unsafe extern "C" fn rm_crypto_hmac_verify(
+unsafe fn verify(
     suite: u32,
-    key: *const u8,
-    key_len: usize,
-    message: *const u8,
-    message_len: usize,
-    tag: *const u8,
-    tag_len: usize,
+    key: (*const u8, usize),
+    message: (*const u8, usize),
+    (tag, tag_len): (*const u8, usize),
 ) -> CryptoStatus {
-    ffi_guard(|| {
-        let suite = match suite_from_u32(suite) {
-            Ok(value) => value,
-            Err(status) => return status,
-        };
-        // SAFETY: The C caller keeps this input readable and initialized for the stated length until the call
-        // returns. read_slice bounds and registers the borrowed range; ownership stays with the caller.
-        let key = match unsafe { read_slice(key, key_len) } {
-            Ok(value) => value,
-            Err(status) => return status,
-        };
-        // SAFETY: The C caller keeps this input readable and initialized for the stated length until the call
-        // returns. read_slice bounds and registers the borrowed range; ownership stays with the caller.
-        let message = match unsafe { read_slice(message, message_len) } {
-            Ok(value) => value,
-            Err(status) => return status,
-        };
-        // SAFETY: The C caller keeps this input readable and initialized for the stated length until the call
-        // returns. read_slice bounds and registers the borrowed range; ownership stays with the caller.
+    let check_tag = |suite, key: &[u8], message: &[u8]| {
+        // SAFETY: The caller keeps the tag initialized and readable for this
+        // call. The checked slice cannot escape the verification operation.
         let tag = match unsafe { read_slice(tag, tag_len) } {
             Ok(value) => value,
             Err(status) => return status,
         };
-
         match reallyme_crypto::operations::mac::verify(suite, key, message, tag) {
             Ok(()) => crate::status::CRYPTO_OK,
             Err(error) => status_from_error(error),
         }
-    })
+    };
+    // SAFETY: The ABI forwards caller-owned readable inputs with their lengths.
+    unsafe { with_inputs(suite, key, message, check_tag) }
 }

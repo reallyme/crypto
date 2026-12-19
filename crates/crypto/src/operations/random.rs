@@ -13,6 +13,7 @@ use crate::secret_material::{
 
 /// Fills `output` with cryptographically secure random bytes.
 pub fn fill_bytes(output: &mut [u8], kind: RngOutputKind) -> Result<(), OperationError> {
+    kind.validate_length(output.len())?;
     let _policy = bind_random_fill_policy(kind);
     #[cfg(feature = "csprng")]
     {
@@ -30,29 +31,7 @@ pub fn fill_bytes(output: &mut [u8], kind: RngOutputKind) -> Result<(), Operatio
     }
 }
 
-/// Generates a 12-byte AEAD nonce.
-#[cfg(feature = "csprng")]
-pub fn generate_aead_nonce_12() -> Result<crypto_csprng::AeadNonce12, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::RandomNonce);
-    let mut rng = crypto_csprng::OsSecureRandom;
-    crypto_csprng::generate_aead_nonce_12(&mut rng).map_err(|_| randomness_unavailable())
-}
-
-/// Generates a 16-byte Argon2 salt.
-#[cfg(feature = "csprng")]
-pub fn generate_argon2_salt_16() -> Result<crypto_csprng::Argon2Salt16, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::RandomSalt);
-    let mut rng = crypto_csprng::OsSecureRandom;
-    crypto_csprng::generate_argon2_salt_16(&mut rng).map_err(|_| randomness_unavailable())
-}
-
-/// Generates a 32-byte Argon2 salt.
-#[cfg(feature = "csprng")]
-pub fn generate_argon2_salt_32() -> Result<crypto_csprng::Argon2Salt32, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::RandomSalt);
-    let mut rng = crypto_csprng::OsSecureRandom;
-    crypto_csprng::generate_argon2_salt_32(&mut rng).map_err(|_| randomness_unavailable())
-}
+include!("../gen/random_operations.rs");
 
 fn randomness_unavailable() -> OperationError {
     crypto_core::CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE

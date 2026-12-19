@@ -97,8 +97,8 @@ fn digest_owners_and_hash_states_keep_drop_cleanup() {
     requires_cleanup::<zeroize::Zeroizing<[u8; 8]>>();
     let mut sha384 = digest_sha2_384(b"sensitive digest input");
     let mut sha512 = digest_sha2_512(b"sensitive digest input");
-    assert_eq!(sha384.as_bytes(), &sha384.clone().into_bytes());
-    assert_eq!(sha512.as_bytes(), &sha512.clone().into_bytes());
+    assert_eq!(sha384.as_bytes(), &*sha384.clone().into_bytes());
+    assert_eq!(sha512.as_bytes(), &*sha512.clone().into_bytes());
     sha384.zeroize();
     sha512.zeroize();
     assert_eq!(sha384.as_bytes(), &[0; SHA2_384_DIGEST_LENGTH]);

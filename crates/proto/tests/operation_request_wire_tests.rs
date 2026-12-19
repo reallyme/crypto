@@ -89,6 +89,17 @@ fn binary_decoder_rejects_unknown_fields() {
 }
 
 #[test]
+fn proto_json_decoder_requires_a_present_operation_after_admission() {
+    for selector in ALLOWED_JSON_SELECTORS {
+        let input = format!(r#"{{"{selector}":null}}"#);
+        assert_primitive_error(
+            decode_operation_request_json(input.as_bytes()),
+            CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_JSON,
+        );
+    }
+}
+
+#[test]
 fn proto_json_decoder_rejects_unknown_members() {
     assert_primitive_error(
         decode_operation_request_json(br#"{"unknownOperation":{}}"#),

@@ -4,6 +4,7 @@
 
 //! SHA-256 (FIPS 180-4) digest wrapper.
 
+#[path = "gen/digest.rs"]
 mod digest;
 mod hash_message;
 

@@ -457,3 +457,29 @@ fn wrapping_byte_ranges_fail_validation_without_dereferencing() {
     assert_eq!(validate_read_pair(pointer, 0), Ok(()));
     assert_eq!(validate_write_pair(pointer, 0), Ok(()));
 }
+
+#[test]
+fn derivation_preflight_rejects_overlap_in_every_input_without_writing() {
+    let mut data = [0xa5_u8; 64];
+    let base = data.as_mut_ptr();
+    let inputs = [
+        (base.cast_const(), 16),
+        (base.wrapping_add(16).cast_const(), 16),
+        (base.wrapping_add(32).cast_const(), 16),
+    ];
+    for offset in [0, 15, 16, 31, 32, 47] {
+        assert_eq!(
+            super::validate_derivation_buffers(&inputs, base.wrapping_add(offset), 16),
+            Err(CRYPTO_INVALID_ARGUMENT)
+        );
+    }
+    assert_eq!(
+        super::validate_derivation_buffers(&inputs, base.wrapping_add(48), 16),
+        Ok(())
+    );
+    assert_eq!(
+        super::validate_derivation_buffers(&inputs, core::ptr::null_mut(), 16),
+        Err(CRYPTO_INVALID_ARGUMENT)
+    );
+    assert_eq!(data, [0xa5; 64]);
+}

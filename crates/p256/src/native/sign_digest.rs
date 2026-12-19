@@ -33,17 +33,6 @@ pub fn sign_p256_sha256_digest_low_s_der(
     })
 }
 
-/// Compatibility boundary for signing an untyped digest byte slice.
-#[deprecated(
-    since = "0.3.16",
-    note = "construct P256Sha256Digest and use sign_p256_sha256_digest_low_s_der"
-)]
-pub fn sign_p256_digest_der(secret_key: &[u8], digest: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    let digest = P256Sha256Digest::try_from_slice(digest)
-        .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_PARAMETER)?;
-    sign_p256_sha256_digest_low_s_der(secret_key, &digest)
-}
-
 fn copy_secret_key(secret_key: &[u8]) -> Result<Zeroizing<[u8; P256_SECRET_KEY_LEN]>, CryptoError> {
     let scalar = <[u8; P256_SECRET_KEY_LEN]>::try_from(secret_key)
         .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;

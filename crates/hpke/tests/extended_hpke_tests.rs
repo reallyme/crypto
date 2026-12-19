@@ -218,6 +218,16 @@ fn sender_and_receiver_export_match_in_export_only_mode() {
     .expect("receiver export succeeds");
 
     assert_eq!(sender.exporter_secret(), receiver.as_slice());
+    let sender_ptr = sender.exporter_secret().as_ptr();
+    let receiver_ptr = receiver.as_slice().as_ptr();
+    let private_ptr = keypair.private_key().as_ptr();
+    let sender_bytes = sender.into_exporter_secret();
+    let receiver_bytes: zeroize::Zeroizing<Vec<u8>> = receiver.into();
+    let private_bytes: zeroize::Zeroizing<Vec<u8>> = keypair.into_private_key().into();
+    assert_eq!(sender_ptr, sender_bytes.as_ptr());
+    assert_eq!(receiver_ptr, receiver_bytes.as_ptr());
+    assert_eq!(private_ptr, private_bytes.as_ptr());
+    assert_eq!(sender_bytes.as_slice(), receiver_bytes.as_slice());
 }
 
 #[test]

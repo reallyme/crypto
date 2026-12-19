@@ -97,6 +97,17 @@ option (reallyme.crypto.contract.v1.constant_registry) = {
       unsigned_value: 5
     }
   }
+  // The provider loader checks this before using the status-prefixed JNI
+  // result envelope. A change to the envelope requires an ABI revision.
+  modules: {
+    native_module: "kotlin_transport"
+    constants: {
+      native_name: "KOTLIN_RESULT_ABI_VERSION"
+      native_type: NATIVE_TYPE_I32
+      unit: UNIT_IDENTIFIER
+      signed_value: 1
+    }
+  }
   modules: {
     native_module: "kotlin_native_status"
     constants: {
@@ -122,6 +133,13 @@ option (reallyme.crypto.contract.v1.constant_registry) = {
       native_type: NATIVE_TYPE_I32
       unit: UNIT_IDENTIFIER
       signed_value: 3
+    }
+    // The JVM loader reports this status before JNI can be called.
+    constants: {
+      native_name: "KOTLIN_NATIVE_PROVIDER_UNAVAILABLE"
+      native_type: NATIVE_TYPE_I32
+      unit: UNIT_IDENTIFIER
+      signed_value: 4
     }
     constants: {
       native_name: "KOTLIN_NATIVE_BACKEND_INTERNAL"

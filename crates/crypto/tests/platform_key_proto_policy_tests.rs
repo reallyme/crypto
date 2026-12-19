@@ -34,7 +34,7 @@ where
             assert_eq!(P::from(native), *value);
         }
     }
-    for unknown in [i32::MIN, -1, 1, 99, 999_999, i32::MAX] {
+    for unknown in [i32::MIN, -1, 1, 99, 101, 999_999, i32::MAX] {
         let value = EnumValue::<P>::from(unknown);
         assert!(value.as_known().is_none());
         assert_eq!(

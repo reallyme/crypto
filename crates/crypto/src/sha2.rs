@@ -9,20 +9,4 @@ pub use crypto_sha2::{
 };
 pub use crypto_sha2_256::{Sha2_256Digest, Sha2_256Hasher, SHA2_256_DIGEST_LENGTH};
 
-/// Compute a SHA-256 digest through the operation layer.
-#[must_use]
-pub fn digest(message: &[u8]) -> Sha2_256Digest {
-    crate::operations::hash::sha2_256(message)
-}
-
-/// Compute a SHA-384 digest through the operation layer.
-#[must_use]
-pub fn digest_sha2_384(message: &[u8]) -> Sha2_384Digest {
-    crate::operations::hash::sha2_384(message)
-}
-
-/// Compute a SHA-512 digest through the operation layer.
-#[must_use]
-pub fn digest_sha2_512(message: &[u8]) -> Sha2_512Digest {
-    crate::operations::hash::sha2_512(message)
-}
+include!("gen/sha2_facade.rs");

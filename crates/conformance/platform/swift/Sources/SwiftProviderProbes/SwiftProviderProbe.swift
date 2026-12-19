@@ -7,8 +7,8 @@ import Digest
 import SwiftDilithium
 import SwiftKyber
 
-public enum SwiftProviderProbe {
-  public static let compiledProviderNames: [String] = [
+enum SwiftProviderProbe {
+  static let compiledProviderNames: [String] = [
     "SwiftKyber",
     "SwiftDilithium",
     "BigInt",

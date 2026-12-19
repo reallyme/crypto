@@ -37,10 +37,10 @@ const laneCatalogPaths = {
 };
 
 const laneAlgorithmPaths = {
-  swift: "packages/swift/Sources/ReallyMeCrypto/Algorithms.swift",
-  kotlin_jvm: "packages/kotlin/src/main/kotlin/me/really/crypto/Algorithms.kt",
-  kotlin_android: "packages/kotlin/src/main/kotlin/me/really/crypto/Algorithms.kt",
-  typescript_wasm: "packages/ts/src/algorithms.ts",
+  swift: "packages/swift/Sources/ReallyMeCrypto/gen/Algorithms.swift",
+  kotlin_jvm: "packages/kotlin/src/main/kotlin/me/really/crypto/gen/Algorithms.kt",
+  kotlin_android: "packages/kotlin/src/main/kotlin/me/really/crypto/gen/Algorithms.kt",
+  typescript_wasm: "packages/ts/src/gen/algorithms.ts",
 };
 
 const swiftSourcePaths = [
@@ -59,6 +59,7 @@ const typescriptSourcePaths = ["packages/ts/src"];
 
 const rustRoutePaths = [
   "crates/crypto/core/src/algorithm.rs",
+  "crates/crypto/core/src/gen/algorithm.rs",
   "crates/crypto/dispatch/src",
   "crates/ffi/src",
   "crates/wasm/src",
@@ -482,6 +483,45 @@ const forbiddenRustRouteMarkers = {
   ],
 };
 
+// For a facade route, the public declaration and native provider live in
+// separate files. Check the generated entry points and both calls before
+// applying the native-only dependency checks to the implementation.
+const nativeFacadeProvider = (algorithmId, lane, api, owner) => {
+  if (!api.endsWith(" via " + owner)) return undefined;
+  const label = algorithmId + "/" + lane;
+  const source = sourceForLane(lane);
+  if (!declarationPatternFor(lane, "ReallyMeCrypto")?.test(source)) {
+    fail(label + " has no public facade declaration");
+  }
+  const swift = lane === "swift";
+  const ts = lane === "typescript_wasm";
+  const declaration = ts ? "/gen/operations.ts" : swift ? "/gen/CryptoFacadeOperations.swift" : "/gen/CryptoFacade.kt";
+  const files = sourceFilesByLane[lane];
+  const facade = files.filter(file => file.path.endsWith(declaration));
+  if (facade.length !== 1) {
+    fail(label + " requires one generated facade");
+    return undefined;
+  }
+  const routes = api.split(" via ")[0].split(" / ");
+  for (const route of routes) {
+    if (!/^ReallyMeCrypto\.[a-z][a-zA-Z0-9]*$/.test(route)) {
+      fail(label + " invalid native facade route");
+      continue;
+    }
+    const member = route.slice("ReallyMeCrypto.".length);
+    const signature = ts ? member + ": (algorithm:" : (swift ? "public func " : "public fun ") + member + "(";
+    assertContains(label, facade[0].source, signature);
+    const call = owner + "." + member;
+    const binding = ts ? member + ": " + call + "," : call + "(algorithm,";
+    const adapters = files.filter(file => file.source.includes(binding));
+    if (adapters.length !== 1) fail(label + " requires one native implementation binding for " + member);
+  }
+  const symbol = escapeRegex(owner);
+  if (swift) return new RegExp("^enum " + symbol + " \\{", "m");
+  if (ts) return declarationPatternFor(lane, owner);
+  return new RegExp("^internal object " + symbol + " \\{", "m");
+};
+
 const assertNativePackageRoute = (algorithmId, laneName, api) => {
   if (api.includes("ReallyMeRust") || api.includes("rustCAbiLibrary")) {
     fail(`${algorithmId}/${laneName} non-Rust route must not name a Rust API`);
@@ -495,7 +535,7 @@ const assertNativePackageRoute = (algorithmId, laneName, api) => {
   }
   const sourceFiles = sourceFilesByLane[laneName];
   for (const owner of owners) {
-    const declarationPattern = declarationPatternFor(laneName, owner);
+    const declarationPattern = nativeFacadeProvider(algorithmId, laneName, api, owner) ?? declarationPatternFor(laneName, owner);
     if (declarationPattern === undefined) {
       fail(`${algorithmId}/${laneName} has no declaration matcher`);
       continue;
@@ -532,12 +572,6 @@ const wasmMarkersFor = (algorithmId) => {
   }
   if (algorithmId === "ML-DSA-87") {
     return { rust: ["ml_dsa_87_generate_keypair"], typescript: ["mlDsa87GenerateKeypair"] };
-  }
-  if (algorithmId === "SLH-DSA-SHA2-128s") {
-    return {
-      rust: ["slh_dsa_sha2_128s_generate_keypair"],
-      typescript: ["slhDsaSha2128sGenerateKeypair"],
-    };
   }
   if (algorithmId.startsWith("SLH-DSA-")) {
     return {
@@ -939,15 +973,38 @@ assertContains(
   "check_provider_routing.mjs",
 );
 
-for (const name of ["MlKem", "MlDsa", "SlhDsa", "XWing", "Hpke", "RustProtocols"]) {
+const kotlinPackage = "packages/kotlin/src/main/kotlin/me/really/crypto/";
+assertContains("Kotlin RSA binding", readText(kotlinPackage + "gen/RsaApi.kt"), "RsaVerification.verify(");
+for (const marker of forbiddenRustRouteMarkers.kotlin_jvm) {
+  assertNotContains("Kotlin RSA provider", readText(kotlinPackage + "RsaVerify.kt"), marker);
+}
+
+const protocolSources = ["gen/PostQuantum", "PostQuantumProvider", "gen/CryptoFacade", "gen/HpkeParameters", "RustProtocols"];
+for (const name of protocolSources) {
   const path = `packages/kotlin/src/main/kotlin/me/really/crypto/${name}.kt`;
   const source = readText(path);
   assertNotContains(path, source, "org.bouncycastle");
-  if (name !== "RustProtocols") assertContains(path, source, "ReallyMeRustProtocols");
+  if (name === "gen/PostQuantum") {
+    for (const owner of ["MlKem", "XWing", "MlDsa", "SlhDsa"]) {
+      const marker = "public object ReallyMe" + owner + " {";
+      assertContains(path, source, marker);
+      const body = source.split(marker)[1]?.split("\n}")[0] ?? "";
+      const provider = owner.endsWith("Dsa") ? "PostQuantumSignature" : "PostQuantumKem";
+      assertContains(path + " " + owner, body, "return " + provider + "(");
+    }
+  } else if (name === "PostQuantumProvider") {
+    for (const method of ["kemKeyPair", "encapsulate", "decapsulate", "signatureKeyPair", "sign", "verify"]) {
+      assertContains(path, source, "ReallyMeRustProtocols." + method + "(");
+    }
+  } else if (name === "gen/CryptoFacade") {
+    assertContains(path, source, "ReallyMeRustProtocols.seal(");
+    assertContains(path, source, "ReallyMeRustProtocols.open(");
+  }
 }
 
 for (const name of ["P256Ecdh", "P384Ecdh", "P521Ecdh", "RustKeyAgreement"]) {
-  const path = `packages/kotlin/src/main/kotlin/me/really/crypto/${name}.kt`;
+  const folder = name === "RustKeyAgreement" ? "" : "gen/";
+  const path = `packages/kotlin/src/main/kotlin/me/really/crypto/${folder}${name}.kt`;
   const source = readText(path);
   assertNotContains(path, source, "org.bouncycastle");
   assertNotContains(path, source, "BigInteger");
@@ -969,7 +1026,7 @@ for (const id of ["P-256-ECDH", "P-384-ECDH", "P-521-ECDH"]) {
   }
 }
 
-for (const name of ["CryptoFacade", "MlKem", "XWing", "Hpke", "RustProtocols"]) {
+for (const name of protocolSources) {
   const path = `packages/kotlin/src/main/kotlin/me/really/crypto/${name}.kt`;
   const source = readText(path);
   assertNotContains(path, source, "encapsulateDeterministic");

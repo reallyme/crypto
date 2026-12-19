@@ -31,7 +31,6 @@ import {
   mlDsa44DeriveKeypair,
   mlKem512DeriveKeypair,
   processOperationResponse,
-  slhDsaSha2128sDeriveKeypair,
   wasmProviderModule,
 } from "./wasm-provider-module.mjs";
 
@@ -46,7 +45,49 @@ const wasmBytes = readFileSync(
 );
 initializeWasm(wasmBytes);
 
+test("WASM numeric parameters reject coercion before selecting suites or allocating output", () => {
+  const empty = new Uint8Array();
+  const key = new Uint8Array(32);
+  const suite = SignatureAlgorithm.SLH_DSA_SHA2_128S;
+  for (const value of [0, suite - 1, suite + 0.5, 2 ** 32 + suite, suite - 2 ** 32, NaN, Infinity, String(suite)]) {
+    assert.throws(
+      () => wasmProviderModule.slhDsaVerify(value, empty, empty, empty),
+      error => error === WASM_UNSUPPORTED_ALGORITHM,
+    );
+  }
+
+  const output = wasmProviderModule.kmac256Derive(key, empty, empty, 32);
+  assert.equal(output.length, 32);
+  output.fill(0);
+  const noCoercion = { valueOf() { assert.fail("unexpected numeric coercion"); } };
+  for (const value of [32.5, 2 ** 32 + 32, 32 - 2 ** 32, NaN, Infinity, "32", noCoercion]) {
+    for (const operation of [
+      () => wasmProviderModule.kmac256Derive(key, empty, empty, value),
+      () => wasmProviderModule.argon2idDeriveKey(value, key, key),
+      () => wasmProviderModule.hpkeSealBase(value, key, empty, empty, key),
+      () => wasmProviderModule.rsaVerifyPss(key, 1, 1, 1, value, empty, key),
+    ]) {
+      assert.throws(operation, error => error === WASM_INVALID_INPUT);
+    }
+  }
+});
+
 const packageProvider = createReallyMeWasmProvider(wasmProviderModule);
+
+test("provider bindings forward exactly the wasm-bindgen arguments in order", () => {
+  assert.deepEqual(Object.keys(packageProvider).sort(), Object.keys(wasmProviderModule).sort());
+  const observed = [];
+  const hooks = Object.fromEntries(Object.keys(wasmProviderModule).map(name => [
+    name, (...args) => observed.push([name, ...args]),
+  ]));
+  const provider = createWasmProviderFromModule(hooks);
+  for (const [name, wasm] of Object.entries(wasmProviderModule)) {
+    assert.equal(provider[name].length, wasm.length, name);
+    const args = Array.from({ length: wasm.length }, (_, index) => new Uint8Array([index]));
+    provider[name](...args, "extra");
+    assert.deepEqual(observed.splice(0), [[name, ...args]], name);
+  }
+});
 
 const assertReallyMeError = (operation, code) => {
   assert.throws(
@@ -216,7 +257,7 @@ test("fixed-size WASM inputs reject malformed lengths before copying", () => {
   }
   for (const invalidSeed of [new Uint8Array(15), new Uint8Array(17), oversized]) {
     assert.throws(
-      () => slhDsaSha2128sDeriveKeypair(invalidSeed, validSlhSeed, validSlhSeed),
+      () => wasmProviderModule.slhDsaDeriveKeypair(SignatureAlgorithm.SLH_DSA_SHA2_128S, invalidSeed, validSlhSeed, validSlhSeed),
       (error) => error === WASM_INVALID_INPUT,
     );
   }
@@ -237,7 +278,7 @@ test("variable-length WASM inputs reject oversized buffers before provider dispa
     () => wasmProviderModule.argon2idDeriveKey(1, oversized, salt),
     () => wasmProviderModule.hpkeSealBase(1, p256PublicKey, empty, empty, oversized),
     () => wasmProviderModule.mlDsa44Sign(key, oversized),
-    () => wasmProviderModule.slhDsaSha2128sSign(new Uint8Array(64), oversized),
+    () => wasmProviderModule.slhDsaSign(SignatureAlgorithm.SLH_DSA_SHA2_128S, new Uint8Array(64), oversized),
   ]) {
     assert.throws(operation, (error) => error === WASM_INVALID_INPUT);
   }
@@ -320,6 +361,27 @@ test("facades reject raw-WASM numeric truncation candidates before dispatch", ()
   );
   key.fill(0);
   salt.fill(0);
+});
+
+test("all provider status categories reject coercion and unknown values", () => {
+  const cases = [
+    [1, "invalid-input"],
+    [2, "invalid-signature"],
+    [3, "authentication-failed"],
+    [4, "provider-failure"],
+    [5, "unsupported-algorithm"],
+    [0, "provider-failure"],
+    [6, "provider-failure"],
+    ["2", "provider-failure"],
+    [{ valueOf: () => 2 }, "provider-failure"],
+  ];
+  for (const [status, expected] of cases) {
+    const provider = createWasmProviderFromModule({
+      ...wasmProviderModule,
+      processOperationResponse: () => { throw status; },
+    });
+    assertReallyMeError(() => provider.processOperationResponse(new Uint8Array()), expected);
+  }
 });
 
 test("WASM numeric error codes map to typed SDK errors without untyped strings", () => {

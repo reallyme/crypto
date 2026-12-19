@@ -11,9 +11,9 @@ import Foundation
 /// package contract keeps the nonce separate and returns ciphertext with the
 /// 16-byte Poly1305 tag appended.
 public enum ReallyMeChaCha20Poly1305 {
-  public static let keyLength = 32
-  public static let nonceLength = 12
-  public static let tagLength = 16
+  public static let keyLength = PrimitiveWidths.aeadKeyLength
+  public static let nonceLength = PrimitiveWidths.aeadNonceLength
+  public static let tagLength = PrimitiveWidths.aeadTagLength
 
   public static func seal(
     key: [UInt8],

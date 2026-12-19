@@ -21,10 +21,18 @@ public enum RsaPublicKeyDerEncoding
    */
   RSA_PUBLIC_KEY_DER_ENCODING_UNSPECIFIED(0),
   /**
+   * <pre>
+   * PKCS#1 `RSAPublicKey` DER.
+   * </pre>
+   *
    * <code>RSA_PUBLIC_KEY_DER_ENCODING_PKCS1 = 1;</code>
    */
   RSA_PUBLIC_KEY_DER_ENCODING_PKCS1(1),
   /**
+   * <pre>
+   * X.509 SubjectPublicKeyInfo DER.
+   * </pre>
+   *
    * <code>RSA_PUBLIC_KEY_DER_ENCODING_SPKI = 2;</code>
    */
   RSA_PUBLIC_KEY_DER_ENCODING_SPKI(2),
@@ -36,10 +44,18 @@ public enum RsaPublicKeyDerEncoding
    */
   public static final int RSA_PUBLIC_KEY_DER_ENCODING_UNSPECIFIED_VALUE = 0;
   /**
+   * <pre>
+   * PKCS#1 `RSAPublicKey` DER.
+   * </pre>
+   *
    * <code>RSA_PUBLIC_KEY_DER_ENCODING_PKCS1 = 1;</code>
    */
   public static final int RSA_PUBLIC_KEY_DER_ENCODING_PKCS1_VALUE = 1;
   /**
+   * <pre>
+   * X.509 SubjectPublicKeyInfo DER.
+   * </pre>
+   *
    * <code>RSA_PUBLIC_KEY_DER_ENCODING_SPKI = 2;</code>
    */
   public static final int RSA_PUBLIC_KEY_DER_ENCODING_SPKI_VALUE = 2;

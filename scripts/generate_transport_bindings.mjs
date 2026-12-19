@@ -1,0 +1,206 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+import { format, header, origin } from "./generate_rust_views.mjs";
+import { sdkOperations } from "./generate_sdk_operations.mjs";
+
+// The same ordered slots define the exported function, private Rust inputs,
+// Swift loader type and linked declaration. A named Rust record avoids
+// repeating positional calls with several identical raw pointer types.
+const types = {
+  input: ["*const u8", "UnsafePointer<UInt8>?"],
+  output: ["*mut u8", "UnsafeMutablePointer<UInt8>?"],
+  used: ["*mut usize", "UnsafeMutablePointer<Int>?"],
+  length: ["usize", "Int"],
+  selector: ["u32", "UInt32"],
+};
+function input(name) {
+  return [[name, "input"], [name + "_len", "length"]];
+}
+function output(name, variable = false) {
+  const slots = [[name + "_out", "output"], [name + "_out_len", "length"]];
+  if (variable) slots.push([name + "_len_out", "used"]);
+  return slots;
+}
+
+function emit(files, swift, module, id, name, slots, purpose, process) {
+  const symbol = "rm_crypto_" + id;
+  const parameters = slots.map(([field, kind]) => field + ": " + types[kind][0]).join(", ");
+  const args = slots.map(([field]) => field).join(", ");
+  const file = module + ".rs";
+  const rust = files.get(file) ?? [...header];
+  if (!process) rust.push("struct " + name + "Args { " + parameters + " }");
+  const call = process ? "process_request(" + args + ", " + process + ")" :
+    "run_" + id + "(" + name + "Args { " + args + " })";
+  rust.push("/// " + purpose, "///", "/// # Safety",
+    "/// The caller retains all allocations for the duration of the call. Nonempty",
+    "/// inputs must be initialized and readable. Outputs must be exclusively",
+    "/// writable for their stated capacities and disjoint from all other ranges.",
+    "/// Only empty byte ranges may be null. Length destinations must be aligned",
+    "/// and writable for one usize.",
+    '#[no_mangle]', 'pub unsafe extern "C" fn ' + symbol + "(" + parameters + ") -> CryptoStatus {",
+    "ffi_guard(|| {",
+    "// SAFETY: Forward the caller's live, disjoint buffers with their original",
+    "// lengths inside the guard's pointer-validation scope. Ownership stays with the caller.",
+    "unsafe { " + call + " }", "})", "}");
+  files.set(file, rust);
+  if (module === "hkdf") return;
+  const argsSwift = slots.map(([, kind]) => types[kind][1]);
+  const alias = process ? "ReallyMeCryptoOperationResponseFunction" : name + "Function";
+  swift.push({symbol, name, alias, slots: argsSwift.map(type => [type])});
+}
+
+export function transportBindings(document, registry = []) {
+  const files = new Map(), swift = [];
+  const bind = (...args) => emit(files, swift, ...args);
+  const schema = document.file.find(file => file.name === origin);
+  const operations = new Map(Array.from(sdkOperations(document), op => [op.key, op]));
+  function fields(name, expected) {
+    const members = [...schema.messageType.find(m => m.name === name).field].sort((a,b) => a.number - b.number);
+    const shape = members.map((f, index) => {
+      if (f.label !== "LABEL_OPTIONAL" || f.number !== index + 1 ||
+          (f.oneofIndex !== undefined) !== Boolean(f.proto3Optional)) throw new TypeError("invalid field " + name);
+      const prefix = ".reallyme.crypto.v1.";
+      const kind = f.type === "TYPE_MESSAGE" || f.type === "TYPE_ENUM"
+        ? f.type.slice(5) + "." + (f.typeName.startsWith(prefix) ? f.typeName.slice(prefix.length) : f.typeName)
+        : f.type.slice(5);
+      return f.name + (f.proto3Optional ? "?" : "") + ":" + kind;
+    });
+    if (shape.join(" ") !== expected) throw new TypeError("incompatible transport message " + name);
+    return members.map(f => f.name);
+  }
+  function buffers(key) {
+    const operation = operations.get(key);
+    const bytes = operation.inputs.filter(f => f.type === "TYPE_BYTES").map(f => f.name);
+    const outputs = operation.outputs.filter(f => f.type === "TYPE_BYTES").map(f => f.name);
+    return {bytes, outputs};
+  }
+
+  const argon = buffers("argon2id_derive");
+  if (argon.outputs.join() !== "derived_key") throw new TypeError("invalid Argon2id result");
+  bind("argon2id", "argon2id_derive_key", "Argon2idDeriveKey",
+    [["kdf_version", "selector"], ...argon.bytes.flatMap(input), ...output(argon.outputs[0])],
+    "Derive a 32-byte key from secret and salt using the selected Argon2id cost profile.");
+
+  fields("CryptoHkdfNativeDeriveRequest", "inputs:MESSAGE.CryptoHkdfDeriveInputs output_length:UINT32");
+  const hkdf = fields("CryptoHkdfDeriveInputs", "suite:MESSAGE.CryptoHkdfSuiteIdentifier input_key_material:BYTES salt?:BYTES info:BYTES");
+  fields("CryptoHkdfNativeDeriveResult", "suite:MESSAGE.CryptoHkdfSuiteIdentifier derived_key:BYTES");
+  bind("hkdf", "hkdf_derive", "HkdfDerive",
+    [[hkdf[0], "selector"], ...hkdf.slice(1).flatMap(field => input(field === "input_key_material" ? "ikm" : field)), ...output("output")],
+    "Derive exactly output_out_len bytes. The C ABI treats empty salt as absent.");
+
+  for (const action of ["seal", "open"]) {
+    const {bytes, outputs} = buffers("hpke_" + action);
+    if (action === "open") {
+      // The C ABI precedes the wire contract and puts the encapsulation first.
+      const [secret, encapsulation] = bytes;
+      if (secret !== "recipient_secret_key" || encapsulation !== "encapsulated_key" || outputs.join() !== "plaintext") {
+        throw new TypeError("invalid HPKE open buffers");
+      }
+      bytes.splice(0, 2, encapsulation, "recipient_private_key");
+    }
+    bind("hpke", "hpke_" + action + "_base", action === "seal" ? "HpkeSealBase" : "HpkeOpenBase",
+      [["suite", "selector"], ...bytes.flatMap(input), ...outputs.flatMap(field => output(field, true))],
+      action === "seal" ? "Seal in HPKE Base mode. Allow space for the encapsulation and the plaintext plus its tag."
+        : "Open in HPKE Base mode. Plaintext is released only after authentication.");
+  }
+
+  const rsa = buffers("rsa_verify");
+  const [signature, message, key] = rsa.bytes;
+  const pss = fields("CryptoRsaPssParams", "message_hash:ENUM.RsaHashAlgorithm mgf1_hash:ENUM.RsaHashAlgorithm salt_length?:UINT32");
+  const publicKey = [...input(key), ["public_key_encoding", "selector"]];
+  const signed = [...input(message), ...input(signature)];
+  bind("rsa", "rsa_verify_pkcs1v15", "RsaVerifyPkcs1v15", [...publicKey, ["hash_suite", "selector"], ...signed],
+    "Verify an RSASSA-PKCS1-v1_5 signature.");
+  bind("rsa", "rsa_verify_pss", "RsaVerifyPss", [...publicKey,
+    ...pss.slice(0, 2).map(field => [field + "_suite", "selector"]), ["salt_len", "length"], ...signed],
+    "Verify an RSASSA-PSS signature with explicit digest, MGF1 digest and salt length.");
+
+  for (const suffix of ["", "_json"]) {
+    const process = "process_operation_response" + suffix;
+    bind("operation_response", process, "ProcessOperationResponse" + (suffix ? "Json" : ""),
+      [...input("request" + suffix), ["output", "output"], ["output_len", "length"], ["len_out", "used"]],
+      "Process a " + (suffix ? "ProtoJSON" : "binary") + " request. ABI success returns a binary CryptoOperationResponse including operation failures.", process);
+  }
+  return {rust: new Map(Array.from(files, ([name, lines]) => [name, format(lines)])),
+    swift: swiftBufferBindings(swift, registry)};
+}
+
+// A dynamic lookup has no linker to check its pointer type. Keep the symbol
+// and type together and derive both from the linked function's ordered slots.
+export function swiftBufferBindings(bindings, registry) {
+  const linked = [], loaders = [], aliases = new Map(), symbols = new Set();
+  for (const {symbol, name, slots, alias} of bindings) {
+    if (symbols.has(symbol)) throw new TypeError("duplicate Swift buffer binding");
+    symbols.add(symbol);
+    const family = name.replace(/^(MlKem|MlDsa|XWing)\d+/u, "$1").replaceAll("Keypair", "KeyPair");
+    const operation = family.replace(/^P(?:256|384|521)(?=GenerateKeyPair|SignDerPrehash|VerifyDerPrehash)/u, "PrimeSignature");
+    const type = alias ?? (family.endsWith("Encrypt") || family.endsWith("Decrypt")
+      ? "RustCAbiAeadFunction" : operation + "Function");
+    const signature = slots.map(slot => slot.join(", ")).join(",\n    ");
+    if (aliases.has(type) && aliases.get(type) !== signature) {
+      throw new TypeError("inconsistent Swift buffer signatures");
+    }
+    aliases.set(type, signature);
+    registry.push({symbol, name, type: type + "Address", parameters: slots.flat()});
+    const method = "load" + name.replaceAll("Keypair", "KeyPair");
+    loaders.push("  func " + method + "() throws(ReallyMeCryptoError) -> " + type + " {",
+      '    try loadFunction("' + symbol + '", as: ' + type + 'Address.self)', "  }");
+    linked.push('  @_silgen_name("' + symbol + '")', "  func rmCrypto" + name + "Linked(",
+      slots.map(slot => "    _: " + slot.join(", _: ")).join(",\n"), "  ) -> Int32");
+  }
+  const declarations = [...aliases].flatMap(([type, signature]) => [
+    "typealias " + type + " = RustCAbiBinding<" + type + "Address>",
+    ...(type === "ReallyMeCryptoOperationResponseFunction"
+      ? ["typealias OperationResponseCallback = @Sendable (", "    " + signature, ") -> Int32"] : []),
+    "typealias " + type + "Address =", "  @convention(c) (", "    " + signature, "  ) -> Int32", "",
+  ]);
+  return [...header, "", ...declarations, "extension ReallyMeRustCAbiLibrary {", ...loaders, "}", "",
+    "#if REALLYME_CRYPTO_LINKED_FFI", ...linked, "#endif", ""].join("\n");
+}
+
+// Swift aliases with identical parameter lists are the same type. Emit one
+// invocation per ABI shape so that a raw address never escapes its owner.
+function swiftOwnedCalls(registry) {
+  const shapes = new Set(), calls = [];
+  for (const {type, parameters} of registry) {
+    const signature = parameters.join(",");
+    if (shapes.has(signature)) continue;
+    shapes.add(signature);
+    const names = parameters.map((_, index) => "arg" + index);
+    calls.push("extension RustCAbiBinding where Function == " + type + " {",
+      "  func callAsFunction(",
+      parameters.map((parameter, index) => "    _ " + names[index] + ": " + parameter).join(",\n"),
+      "  ) -> Int32 {", "    withExtendedLifetime(library) {",
+      "      address(" + names.join(", ") + ")", "    }", "  }", "}", "");
+  }
+  return [
+    "// A dynamic library may be unloaded as soon as its last reference dies.",
+    "struct RustCAbiBinding<Function: Sendable>: Sendable {",
+    "  private let library: ReallyMeRustCAbiLibrary",
+    "  private let address: Function", "",
+    "  init(library: ReallyMeRustCAbiLibrary, address: Function) {",
+    "    self.library = library", "    self.address = address", "  }", "}", "", ...calls,
+  ];
+}
+
+export function swiftSymbolRegistry(registry) {
+  const symbols = new Set(), names = new Set();
+  const cases = [], types = [], functions = [];
+  for (const {symbol, name, type} of registry) {
+    const key = name[0].toLowerCase() + name.slice(1);
+    if (symbols.has(symbol) || names.has(key)) throw new TypeError("ambiguous Swift ABI symbol");
+    symbols.add(symbol);
+    names.add(key);
+    cases.push("  case " + key + ' = "' + symbol + '"');
+    types.push("    case ." + key + ": return " + type + ".self");
+    functions.push("      case ." + key + ":", "        return rmCrypto" + name + "Linked as " + type);
+  }
+  if (!cases.length) throw new TypeError("empty Swift symbol registry");
+  return [...header, "", ...swiftOwnedCalls(registry), "enum LinkedRustCAbiSymbol: String, CaseIterable {", ...cases, "",
+    "  init?(_ symbol: StaticString) {", "    self.init(rawValue: symbol.description)", "  }", "",
+    "  var functionType: Any.Type {", "    switch self {", ...types, "    }", "  }", "",
+    "  #if REALLYME_CRYPTO_LINKED_FFI", "    var linkedFunction: Any {", "      switch self {",
+    ...functions, "      }", "    }", "  #endif", "}", ""].join("\n");
+}

@@ -67,7 +67,11 @@ fn c_hash_adapters_match_the_operation_owner() -> Result<(), OperationError> {
         };
 
         assert_eq!(status, CRYPTO_OK, "C hash adapter failed for {algorithm:?}");
-        assert_eq!(actual, expected, "C hash parity failed for {algorithm:?}");
+        assert_eq!(
+            actual,
+            expected.as_slice(),
+            "C hash parity failed for {algorithm:?}"
+        );
     }
 
     Ok(())

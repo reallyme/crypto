@@ -118,7 +118,7 @@ fn expand(
 
 fn assert_reason(response: &CryptoOperationResponse, expected: CryptoErrorReason) {
     let error = match response.outcome.as_ref() {
-        Some(Outcome::Error(error)) => CryptoWireError::try_from_proto(error).ok(),
+        Some(Outcome::Error(error)) => CryptoWireError::try_from(error.as_ref()).ok(),
         _ => None,
     };
     assert_eq!(error.map(|error| error.reason()), Some(expected));

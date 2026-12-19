@@ -242,19 +242,20 @@ function nativeConstants(lexed, code) {
 
 /** Accept real root declarations only; comments/literal contents have no authority. */
 export function validateHpkeNativeSources(contract, sources) {
-  keys(sources, ["identifiers", "constants", "baseP256"]);
+  keys(sources, ["identifiers", "generated", "constants", "baseP256"]);
   const lexed = Object.fromEntries(Object.entries(sources).map(([key, value]) => [key, lexSource(value)]));
   const identifiers = lexed.identifiers;
   for (const family of contract.families.values()) {
-    const matches = rootItems(identifiers, "enum", family.nativeType);
+    if (rootItems(identifiers, "enum", family.nativeType).length !== 0) fail("hpke-source-owner");
+    const matches = rootItems(lexed.generated, "enum", family.nativeType);
     if (matches.length !== 1) fail("hpke-source-enum");
     const index = matches[0];
-    const tokens = identifiers.tokens;
+    const tokens = lexed.generated.tokens;
     const opening = tokens[index + 2];
     const representation = expectedTokens("#[repr(u16)]");
     const attributeStart = index - 1 - representation.length;
     if (attributeStart < 0 || tokens[index - 1]?.text !== "pub" || opening?.text !== "{" || opening.pair === undefined ||
-        !sameTokens(identifiers, tokens.slice(attributeStart, index - 1), representation)) fail("hpke-source-enum");
+        !sameTokens(lexed.generated, tokens.slice(attributeStart, index - 1), representation)) fail("hpke-source-enum");
     const body = tokens.slice(index + 3, opening.pair);
     const observed = new Map();
     for (let offset = 0; offset < body.length; offset += 4) {
@@ -268,17 +269,22 @@ export function validateHpkeNativeSources(contract, sources) {
   for (const [key, moduleName] of [["constants", "hpke"], ["baseP256", "hpke_base_p256"]]) {
     const module = contract.scalarModules.find((value) => value.name === moduleName);
     if (module === undefined) fail("hpke-scalars");
-    const constants = new Map(module.constants.map((value) => [value.name, value]));
-    const declarations = nativeConstants(lexed[key], "hpke-source-scalar").filter((value) => value.visibility === "public");
-    const seen = new Set();
-    for (const value of declarations) {
-      const constant = constants.get(value.name);
-      if (seen.has(value.name) || constant === undefined ||
-          !sameTokens(lexed[key], value.type, expectedTokens(constant.type)) ||
-          !sameTokens(lexed[key], value.expression, expectedTokens(`crypto_core::contract_constants::${moduleName}::${value.name}`))) fail("hpke-source-scalar");
-      seen.add(value.name);
+    // Re-exporting the schema constant preserves both its value and type.
+    // Reject local redeclarations, aliases, duplicates and wildcard imports.
+    const source = lexed[key];
+    if (nativeConstants(source, "hpke-source-scalar").some(item => item.visibility === "public")) {
+      fail("hpke-source-scalar");
     }
-    if (seen.size !== constants.size) fail("hpke-source-scalar");
+    const prefix = expectedTokens("pub use crypto_core::contract_constants::");
+    const exports = rootItems(source, "pub").filter(index =>
+      sameTokens(source, source.tokens.slice(index, index + prefix.length), prefix));
+    if (exports.length !== module.constants.length) fail("hpke-source-scalar");
+    for (const { name } of module.constants) {
+      const expected = expectedTokens(`pub use crypto_core::contract_constants::${moduleName}::${name};`);
+      if (!exports.some(index => sameTokens(source, source.tokens.slice(index, index + expected.length), expected))) {
+        fail("hpke-source-scalar");
+      }
+    }
   }
   const modules = rootItems(identifiers, "mod", "contract_constants");
   const moduleExpected = expectedTokens('#[path = "generated/hpke_contract_constants.rs"] mod contract_constants;');
@@ -287,7 +293,8 @@ export function validateHpkeNativeSources(contract, sources) {
     identifiers.tokens.slice(moduleStart, moduleStart + moduleExpected.length), moduleExpected)) fail("hpke-source-owner");
   const declarations = nativeConstants(identifiers, "hpke-source-owner");
   const publicItems = rootItems(identifiers, "pub");
-  for (const value of [...contract.suites, ...contract.registries]) {
+  const enumExports = [...contract.families.values()].map(({ nativeType }) => ({ name: nativeType }));
+  for (const value of [...enumExports, ...contract.suites, ...contract.registries]) {
     const expected = expectedTokens(`pub use contract_constants::${value.name};`);
     const exports = publicItems.filter((index) =>
       sameTokens(identifiers, identifiers.tokens.slice(index, index + expected.length), expected));
@@ -328,8 +335,26 @@ export function validateHpkeBackendSources(constantsSource, sources) {
 export function renderHpkeConstants(contract) {
   const lines = ["// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited", "//",
     "// SPDX-License-Identifier: MIT OR Apache-2.0", "",
-    "// Generated from schema metadata. Regenerate with scripts/generate_error_contract.mjs.", "",
-    "use super::{HpkeAeadId, HpkeKdfId, HpkeKemId, HpkeSuite};", ""];
+    "// Generated by protoc-gen-crypto-views. Do not edit.", "// source: reallyme/crypto/v1/crypto.proto", "",
+    "use super::HpkeSuite;", "use crate::error::HpkeError;", ""];
+  // The closed native selectors exclude UNSPECIFIED. Both directions bind
+  // to the same schema constants, independently of backend feature flags.
+  for (const { values } of contract.families.values()) {
+    for (const { constant } of values.values()) lines.push(`use crate::constants::${constant};`);
+  }
+  for (const { nativeType, values } of contract.families.values()) {
+    const members = [...values.values()];
+    lines.push("", `/// Registered HPKE ${nativeType.slice(4, -2).toUpperCase()} identifier.`,
+      "#[derive(Debug, Clone, Copy, PartialEq, Eq)]", "#[repr(u16)]", `pub enum ${nativeType} {`);
+    for (const { variant, constant, valueName } of members) {
+      lines.push(`    /// Protocol identifier \`${valueName}\`.`, `    ${variant} = ${constant},`);
+    }
+    lines.push("}", "", `impl TryFrom<u16> for ${nativeType} {`, "    type Error = HpkeError;", "",
+      "    fn try_from(value: u16) -> Result<Self, Self::Error> {", "        match value {",
+      ...members.map(({ variant, constant }) => `            ${constant} => Ok(Self::${variant}),`),
+      "            _ => Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM),", "        }", "    }", "}");
+  }
+  lines.push("");
   for (const suite of contract.suites) {
     lines.push("/// Schema-owned HPKE component triple; availability is provider policy.");
     if (suite.name !== suite.name.toUpperCase()) lines.push("#[allow(non_upper_case_globals)]");
@@ -345,4 +370,19 @@ export function renderHpkeConstants(contract) {
       ...registry.members.map((value) => `    ${registry.nativeType}::${value.variant},`), "];", "");
   }
   return lines.join("\n");
+}
+
+// Use the same registered component types for named suites and wire identity.
+export function suiteFields(document) {
+  const messages = document.file.filter(file => file.package === "reallyme.crypto.v1")
+    .flatMap(file => file.messageType ?? []).filter(type => type.name === "HpkeSuiteIdentifier");
+  if (messages.length !== 1 || messages[0].field?.length !== FAMILIES.size) fail("hpke-suite-shape");
+  return [...FAMILIES].map(([name, family], index) => {
+    const field = messages[0].field.find(item => item.number === index + 1);
+    if (field?.name !== name || field.type !== "TYPE_ENUM" || field.typeName !== family.enumType ||
+        field.label !== "LABEL_OPTIONAL" || field.oneofIndex !== undefined || field.proto3Optional) {
+      fail("hpke-suite-component");
+    }
+    return { name, type: family.nativeType };
+  });
 }

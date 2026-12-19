@@ -4,6 +4,7 @@
 
 //! Random requests borrow a native entropy provider; providers are not wire data.
 
+use crate::rng::fill_guarded;
 use crate::{
     AeadNonce12, Aes256GcmKeyMaterial, Argon2Salt16, Argon2Salt32, MlDsa87Seed, MlKem1024Seed,
     RandomBytes, SecureRandom,
@@ -13,12 +14,8 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoRandomBytesRequest, CryptoRandomBytesResult, RngOutputKind as ProtoKind,
 };
 
-/// Validated purpose and length without an implicit entropy-provider choice.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct RandomBytesRequest {
-    purpose: RngOutputKind,
-    output_length: usize,
-}
+include!("gen/proto_helpers_requests.rs");
+
 impl RandomBytesRequest {
     /// Returns the exact native purpose selector.
     pub fn purpose(&self) -> RngOutputKind {
@@ -29,12 +26,13 @@ impl RandomBytesRequest {
         self.output_length
     }
     /// Fills caller-owned storage through the explicitly borrowed provider.
-    /// The caller retains clearing responsibility on success and failure.
+    /// A length mismatch leaves storage untouched. Once generation starts,
+    /// the output is cleared on failure and the caller clears it on success.
     pub fn fill(&self, rng: &mut impl SecureRandom, output: &mut [u8]) -> Result<(), CryptoError> {
         if output.len() != self.output_length {
             return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
         }
-        rng.fill_secure(output, self.purpose)
+        fill_guarded(output, |bytes| rng.fill_secure(bytes, self.purpose))
     }
     /// Uses the existing const-generic generator and its protected result owner.
     pub fn generate<const N: usize>(
@@ -54,16 +52,22 @@ impl RandomBytesRequest {
         if N != self.output_length {
             return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
         }
+        if value.purpose() != Some(self.purpose) {
+            return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
+        }
         random_result(self.purpose, value.as_bytes())
     }
 }
 impl TryFrom<&CryptoRandomBytesRequest> for RandomBytesRequest {
     type Error = CryptoError;
     fn try_from(value: &CryptoRandomBytesRequest) -> Result<Self, Self::Error> {
+        let purpose = RngOutputKind::try_from(value.purpose)?;
+        let output_length = usize::try_from(value.output_length)
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
+        purpose.validate_length(output_length)?;
         Ok(Self {
-            purpose: RngOutputKind::try_from(value.purpose)?,
-            output_length: usize::try_from(value.output_length)
-                .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?,
+            purpose,
+            output_length,
         })
     }
 }
@@ -94,44 +98,4 @@ fn random_result(
     Ok(output)
 }
 
-impl TryFrom<&AeadNonce12> for CryptoRandomBytesResult {
-    type Error = CryptoError;
-    fn try_from(value: &AeadNonce12) -> Result<Self, Self::Error> {
-        random_result(RngOutputKind::AeadNonce12, value.as_bytes())
-    }
-}
-
-impl TryFrom<&Argon2Salt16> for CryptoRandomBytesResult {
-    type Error = CryptoError;
-    fn try_from(value: &Argon2Salt16) -> Result<Self, Self::Error> {
-        random_result(RngOutputKind::Argon2Salt16, value.as_bytes())
-    }
-}
-
-impl TryFrom<&Argon2Salt32> for CryptoRandomBytesResult {
-    type Error = CryptoError;
-    fn try_from(value: &Argon2Salt32) -> Result<Self, Self::Error> {
-        random_result(RngOutputKind::Argon2Salt32, value.as_bytes())
-    }
-}
-
-impl TryFrom<&Aes256GcmKeyMaterial> for CryptoRandomBytesResult {
-    type Error = CryptoError;
-    fn try_from(value: &Aes256GcmKeyMaterial) -> Result<Self, Self::Error> {
-        random_result(RngOutputKind::Aes256GcmKey, value.as_bytes())
-    }
-}
-
-impl TryFrom<&MlKem1024Seed> for CryptoRandomBytesResult {
-    type Error = CryptoError;
-    fn try_from(value: &MlKem1024Seed) -> Result<Self, Self::Error> {
-        random_result(RngOutputKind::MlKem1024Seed, value.as_bytes())
-    }
-}
-
-impl TryFrom<&MlDsa87Seed> for CryptoRandomBytesResult {
-    type Error = CryptoError;
-    fn try_from(value: &MlDsa87Seed) -> Result<Self, Self::Error> {
-        random_result(RngOutputKind::MlDsa87Seed, value.as_bytes())
-    }
-}
+include!("gen/random_outputs.rs");

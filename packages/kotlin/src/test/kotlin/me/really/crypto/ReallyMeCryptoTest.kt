@@ -274,6 +274,12 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
         )
         assertContentEquals(ByteArray(shortEnvelope.size), shortEnvelope)
 
+        val unavailableEnvelope = nativeEnvelope(4, byteArrayOf(0x55, 0x66))
+        val unavailable = decodeRustNativeResult(unavailableEnvelope)
+        assertEquals(ReallyMeNativeStatus.PROVIDER_UNAVAILABLE, unavailable.status)
+        assertContentEquals(ByteArray(0), unavailable.bytes)
+        assertContentEquals(ByteArray(unavailableEnvelope.size), unavailableEnvelope)
+
         val unknownEnvelope = nativeEnvelope(127, byteArrayOf(0x55, 0x66))
         val unknown = decodeRustNativeResult(unknownEnvelope)
         assertEquals(

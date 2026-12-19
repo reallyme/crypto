@@ -7,15 +7,6 @@ use zeroize::Zeroizing;
 
 use crate::suite::{ML_KEM_SHARED_SECRET_LEN, X25519_KEY_LEN, X_WING_LABEL};
 
-fn combiner_capacity(failure_kind: CryptoError) -> Result<usize, CryptoError> {
-    ML_KEM_SHARED_SECRET_LEN
-        .checked_add(X25519_KEY_LEN)
-        .and_then(|value| value.checked_add(X25519_KEY_LEN))
-        .and_then(|value| value.checked_add(X25519_KEY_LEN))
-        .and_then(|value| value.checked_add(X_WING_LABEL.len()))
-        .ok_or(failure_kind)
-}
-
 pub(crate) fn combine_shared_secret(
     ml_kem_shared_secret: &[u8],
     x25519_shared_secret: &[u8; X25519_KEY_LEN],
@@ -27,15 +18,13 @@ pub(crate) fn combine_shared_secret(
         return Err(failure_kind);
     }
 
-    let mut input = Zeroizing::new(Vec::with_capacity(combiner_capacity(failure_kind)?));
-    input.extend_from_slice(ml_kem_shared_secret);
-    input.extend_from_slice(x25519_shared_secret);
-    input.extend_from_slice(x25519_ciphertext);
-    input.extend_from_slice(x25519_public_key);
-    input.extend_from_slice(X_WING_LABEL);
-
-    let digest = crypto_sha3_256::digest(input.as_slice());
-    let shared_secret = Zeroizing::new(digest.as_bytes().to_vec());
-
-    Ok(shared_secret)
+    // Absorb the specified fields in order without materializing another
+    // concatenated copy of both secrets. The hasher wipes on early return.
+    let mut hasher = crypto_sha3_256::Sha3_256Hasher::new();
+    hasher.update(ml_kem_shared_secret)?;
+    hasher.update(x25519_shared_secret)?;
+    hasher.update(x25519_ciphertext)?;
+    hasher.update(x25519_public_key)?;
+    hasher.update(X_WING_LABEL)?;
+    crate::buffer::copy_secret(hasher.finalize()?.as_bytes())
 }

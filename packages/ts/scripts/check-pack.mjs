@@ -21,7 +21,7 @@ const requiredFiles = [
   "package/dist/proto.d.ts",
   "package/dist/wasm/reallyme_crypto_wasm.js",
   "package/dist/wasm/reallyme_crypto_wasm_bg.wasm",
-  "package/dist/wasmModuleTypes.d.ts",
+  "package/dist/gen/wasmModuleTypes.d.ts",
   "package/LICENSE",
   "package/README.md",
   "package/package.json",
@@ -70,7 +70,7 @@ if (
   packageExports["./wasm/reallyme_crypto_wasm.js"]?.default !==
     "./dist/wasm/reallyme_crypto_wasm.js" ||
   packageExports["./wasm/reallyme_crypto_wasm.js"]?.types !==
-    "./dist/wasmModuleTypes.d.ts" ||
+    "./dist/gen/wasmModuleTypes.d.ts" ||
   packageExports["./wasm/reallyme_crypto_wasm_bg.wasm"]?.default !==
     "./dist/wasm/reallyme_crypto_wasm_bg.wasm"
 ) {
@@ -165,7 +165,7 @@ if (missing.length !== 0) {
 }
 
 const wasmTypeDeclarations = readUtf8(
-  resolve(packageDirectory, "dist", "wasmModuleTypes.d.ts"),
+  resolve(packageDirectory, "dist", "gen", "wasmModuleTypes.d.ts"),
 );
 for (const declaration of [
   "export declare function processOperationResponse",
@@ -176,14 +176,14 @@ for (const declaration of [
   "export declare function mlKem512DeriveKeypair",
   "export declare function xWing768DeriveKeypair",
 ]) {
-  assertContains("dist/wasmModuleTypes.d.ts", wasmTypeDeclarations, declaration);
+  assertContains("dist/gen/wasmModuleTypes.d.ts", wasmTypeDeclarations, declaration);
 }
 assertNotContains(
-  "dist/wasmModuleTypes.d.ts",
+  "dist/gen/wasmModuleTypes.d.ts",
   wasmTypeDeclarations,
   "export declare function processProto",
 );
-assertNotContains("dist/wasmModuleTypes.d.ts", wasmTypeDeclarations, "Derand");
+assertNotContains("dist/gen/wasmModuleTypes.d.ts", wasmTypeDeclarations, "Derand");
 
 const generatedWasmGlue = readUtf8(
   resolve(packageDirectory, "dist", "wasm", "reallyme_crypto_wasm.js"),

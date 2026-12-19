@@ -16,11 +16,9 @@ pub(super) fn serialize_bytes<S: serde::Serializer>(
     if !export {
         return Err(S::Error::custom(CryptoError::PROVIDER_ACCESS_DENIED));
     }
-    let capacity = value
-        .len()
-        .checked_add(2)
-        .map(|length| length / 3)
-        .and_then(|length| length.checked_mul(4))
+    // Buffa streams via collect_str, whose serializer fallback can allocate
+    // an unguarded String. Keep the padded representation in wipe-owned storage.
+    let capacity = base64::encoded_len(value.len(), true)
         .ok_or_else(|| S::Error::custom(CryptoError::PRIMITIVE_INVALID_LENGTH))?;
     let mut encoded = Zeroizing::new(Vec::new());
     encoded

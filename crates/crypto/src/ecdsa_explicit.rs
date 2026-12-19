@@ -38,69 +38,13 @@ pub use key::EcdsaKey;
 pub use sign::{sign_with_provider, OpaqueEcdsaSigner};
 pub use verify::{validate_public_key, verify};
 
-/// Named curves. Unavailable curves return the schema-defined
-/// `PROVIDER_UNSUPPORTED_ALGORITHM` reason; identity alone does not establish
-/// implementation availability.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum EcdsaCurve {
-    /// NIST P-256.
-    P256,
-    /// NIST P-384.
-    P384,
-    /// NIST P-521 (66-byte scalars).
-    P521,
-    /// brainpoolP256r1; requires `brainpool` or the native `brainpool-openssl` feature.
-    BrainpoolP256r1,
-    /// brainpoolP320r1; requires `brainpool` or the native `brainpool-openssl` feature.
-    BrainpoolP320r1,
-    /// brainpoolP384r1; requires `brainpool` or the native `brainpool-openssl` feature.
-    BrainpoolP384r1,
-    /// brainpoolP512r1; requires `brainpool` or the native `brainpool-openssl` feature.
-    BrainpoolP512r1,
-}
+include!("gen/operations/ecdsa_curve.rs");
 
-/// Explicit ECDSA hash, selected from validated signature parameters.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum EcdsaHash {
-    /// SHA-256, including ecdsa-with-SHA256 OID 1.2.840.10045.4.3.2.
-    Sha256,
-    /// SHA-384, including ecdsa-with-SHA384 OID 1.2.840.10045.4.3.3.
-    Sha384,
-    /// SHA-512, including ecdsa-with-SHA512 OID 1.2.840.10045.4.3.4.
-    Sha512,
-}
+include!("gen/operations/ecdsa_hash.rs");
 
-/// Explicit message/prehash boundary; an already hashed input is never hashed
-/// again. Prehash lengths must match the selected hash exactly.
-#[derive(Clone, Copy)]
-pub enum EcdsaInput<'a> {
-    /// Exact message bytes; this operation hashes them once.
-    Message {
-        /// Hash selected by the caller.
-        hash: EcdsaHash,
-        /// Exact message bytes, such as DER TBSCertificate/TBSCertList.
-        bytes: &'a [u8],
-    },
-    /// A caller-computed digest, consumed without additional hashing.
-    Prehash {
-        /// Hash used to compute the digest.
-        hash: EcdsaHash,
-        /// Digest bytes of the selected hash's exact output length.
-        bytes: &'a [u8],
-    },
-}
+include!("gen/ecdsa_inputs.rs");
 
-/// Signature encoding is always explicit; no length-based format guessing.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum EcdsaEncoding {
-    /// Strict DER ECDSA-Sig-Value.
-    Der,
-    /// Fixed-width big-endian `r || s`, 64/96/132 bytes for P-256/384/521.
-    FixedWidth,
-}
-
-/// Canonical schema-defined error returned by explicit ECDSA operations.
-pub use crypto_core::CryptoError as EcdsaError;
+include!("gen/operations/ecdsa_encoding.rs");
 
 impl EcdsaCurve {
     pub(super) fn scalar_len(self) -> Result<usize, CryptoError> {

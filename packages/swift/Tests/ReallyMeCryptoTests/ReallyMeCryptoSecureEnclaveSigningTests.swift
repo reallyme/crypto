@@ -12,6 +12,7 @@ extension ReallyMeCryptoTests {
     let tag = Array("me.really.crypto.tests.p256.signing".utf8)
     let handle = try ReallyMeP256SecureEnclaveEcdsa.encodePrivateKeyHandle(tag: tag)
 
+    XCTAssertEqual(handle, Array("SES:".utf8) + tag)
     XCTAssertEqual(try ReallyMeP256SecureEnclaveEcdsa.decodePrivateKeyHandle(handle), tag)
     XCTAssertThrowsError(
       try ReallyMeP256SecureEnclaveEcdsa.encodePrivateKeyHandle(tag: [])

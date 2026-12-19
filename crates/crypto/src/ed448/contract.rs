@@ -10,41 +10,15 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoEd448KeyDescriptor, CryptoEd448KeyImportRequest, CryptoEd448OrdinarySignRequest,
     CryptoEd448OrdinaryVerifyRequest, CryptoEd448PublicKey, CryptoEd448SupportRequest,
     CryptoNativeKeyGenerateRequest, CryptoNativePublicKeyRequest, CryptoNativeSignatureResult,
-    CryptoNativeVerificationResult, Ed448Operation as ProtoOperation, NativeKeySource,
+    CryptoNativeVerificationResult, Ed448Operation as ProtoEd448Operation, NativeKeySource,
 };
 use zeroize::Zeroizing;
 
 use super::{Ed448Key, Ed448Operation, OpaqueEd448Signer};
 use crate::native_contract_support::{capabilities, copy_bytes, verified};
 
-impl TryFrom<EnumValue<ProtoOperation>> for Ed448Operation {
-    type Error = CryptoError;
-    fn try_from(value: EnumValue<ProtoOperation>) -> Result<Self, Self::Error> {
-        match value.as_known() {
-            Some(ProtoOperation::ED448_OPERATION_VERIFY) => Ok(Self::Verify),
-            Some(ProtoOperation::ED448_OPERATION_OPAQUE_SIGN) => Ok(Self::OpaqueSign),
-            Some(ProtoOperation::ED448_OPERATION_SOFTWARE_KEY_GENERATION) => {
-                Ok(Self::SoftwareKeyGeneration)
-            }
-            Some(ProtoOperation::ED448_OPERATION_SOFTWARE_KEY_IMPORT) => {
-                Ok(Self::SoftwareKeyImport)
-            }
-            Some(ProtoOperation::ED448_OPERATION_UNSPECIFIED) | None => {
-                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
-            }
-        }
-    }
-}
-impl From<Ed448Operation> for ProtoOperation {
-    fn from(value: Ed448Operation) -> Self {
-        match value {
-            Ed448Operation::Verify => Self::ED448_OPERATION_VERIFY,
-            Ed448Operation::OpaqueSign => Self::ED448_OPERATION_OPAQUE_SIGN,
-            Ed448Operation::SoftwareKeyGeneration => Self::ED448_OPERATION_SOFTWARE_KEY_GENERATION,
-            Ed448Operation::SoftwareKeyImport => Self::ED448_OPERATION_SOFTWARE_KEY_IMPORT,
-        }
-    }
-}
+include!("../gen/operations/convert_ed448.rs");
+
 impl TryFrom<&CryptoEd448KeyImportRequest> for Ed448Key {
     type Error = CryptoError;
     fn try_from(request: &CryptoEd448KeyImportRequest) -> Result<Self, Self::Error> {
@@ -118,25 +92,26 @@ pub fn sign(
     key: &Ed448Key,
     request: &CryptoEd448OrdinarySignRequest,
 ) -> Result<CryptoNativeSignatureResult, CryptoError> {
-    let signature = Zeroizing::new(key.sign(&request.message)?);
-    let mut output = CryptoNativeSignatureResult::default();
-    copy_bytes(&mut output.signature, signature.as_ref())?;
-    Ok(output)
+    signature_result(Zeroizing::new(key.sign(&request.message)?))
 }
 /// Use the existing opaque path; it checks exact message and key association.
 pub fn sign_opaque(
     provider: &impl OpaqueEd448Signer,
     request: &CryptoEd448OrdinarySignRequest,
 ) -> Result<CryptoNativeSignatureResult, CryptoError> {
-    let signature = Zeroizing::new(super::sign_with_provider(provider, &request.message)?);
+    signature_result(Zeroizing::new(super::sign_with_provider(
+        provider,
+        &request.message,
+    )?))
+}
+
+fn signature_result(
+    signature: Zeroizing<[u8; super::SIGNATURE_LEN]>,
+) -> Result<CryptoNativeSignatureResult, CryptoError> {
     let mut output = CryptoNativeSignatureResult::default();
     copy_bytes(&mut output.signature, signature.as_ref())?;
     Ok(output)
 }
-/// Verify the ordinary empty-context variant only; unknown modifiers fail closed.
-pub fn verify(
-    request: &CryptoEd448OrdinaryVerifyRequest,
-) -> Result<CryptoNativeVerificationResult, CryptoError> {
-    super::verify(&request.public_key, &request.message, &request.signature)?;
-    Ok(verified())
-}
+
+include!("../gen/ed448_verify_request.rs");
+include!("../gen/ed448_contract.rs");

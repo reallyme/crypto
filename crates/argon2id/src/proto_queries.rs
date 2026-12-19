@@ -16,6 +16,8 @@ use crate::{
     resolve_profile_params_with_caps, Argon2Caps, Argon2KdfVersion, Argon2PlatformClass,
 };
 
+include!("gen/queries.rs");
+
 /// Resolves the requested fixed profile under the platform's existing caps.
 /// No derivation or provider selection is performed by this query.
 pub fn resolve_platform(

@@ -7,7 +7,7 @@ use zeroize::{Zeroize, Zeroizing};
 
 use crate::expand::{expand_decapsulation_key, ml_kem_768_public_key};
 use crate::random::fill_random;
-use crate::suite::{X25519_KEY_LEN, X_WING_SECRET_KEY_LEN};
+use crate::suite::{ML_KEM_SECRET_SEED_LEN, X25519_KEY_LEN, X_WING_SECRET_KEY_LEN};
 
 fn compose_public_key(
     ml_kem_public_key: &[u8],
@@ -17,7 +17,7 @@ fn compose_public_key(
         .len()
         .checked_add(x25519_public_key.len())
         .ok_or(crypto_core::CryptoError::BACKEND_INTERNAL)?;
-    let mut public_key = Vec::with_capacity(capacity);
+    let mut public_key = crate::buffer::reserve(capacity)?;
     public_key.extend_from_slice(ml_kem_public_key);
     public_key.extend_from_slice(x25519_public_key);
     Ok(public_key)
@@ -25,7 +25,7 @@ fn compose_public_key(
 
 fn generate_keypair_derand(
     secret_key: &[u8],
-    ml_kem_public_key_fn: fn(&[u8; 64]) -> Result<Vec<u8>, CryptoError>,
+    ml_kem_public_key_fn: fn(&[u8; ML_KEM_SECRET_SEED_LEN]) -> Result<Vec<u8>, CryptoError>,
 ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
     if secret_key.len() != X_WING_SECRET_KEY_LEN {
         return Err(CryptoError::PRIMITIVE_INVALID_KEY);
@@ -34,11 +34,11 @@ fn generate_keypair_derand(
     let expanded = expand_decapsulation_key(secret_key)?;
     let ml_kem_public_key = ml_kem_public_key_fn(&expanded.ml_kem_seed)?;
     let public_key = compose_public_key(&ml_kem_public_key, &expanded.x25519_public_key)?;
-    Ok((public_key, Zeroizing::new(secret_key.to_vec())))
+    Ok((public_key, crate::buffer::copy_secret(secret_key)?))
 }
 
 fn generate_keypair(
-    ml_kem_public_key_fn: fn(&[u8; 64]) -> Result<Vec<u8>, CryptoError>,
+    ml_kem_public_key_fn: fn(&[u8; ML_KEM_SECRET_SEED_LEN]) -> Result<Vec<u8>, CryptoError>,
 ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
     let mut secret_key = Zeroizing::new([0u8; X_WING_SECRET_KEY_LEN]);
     fill_random(&mut *secret_key)?;
@@ -47,16 +47,4 @@ fn generate_keypair(
     result
 }
 
-/// Generate an X-Wing keypair using the standard ML-KEM-768 suite.
-pub fn generate_x_wing_768_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    generate_keypair(ml_kem_768_public_key)
-}
-
-/// Generate an X-Wing keypair from a caller-supplied 32-byte seed.
-/// The seed must be secret and contain at least 256 bits of entropy; a repeated
-/// seed deterministically recreates the same private key.
-pub fn generate_x_wing_768_keypair_derand(
-    secret_key: &[u8],
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    generate_keypair_derand(secret_key, ml_kem_768_public_key)
-}
+include!("gen/generate.rs");

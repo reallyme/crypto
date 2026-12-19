@@ -5,21 +5,17 @@
 #![allow(clippy::needless_return)]
 use crate::traits::SignatureAlgorithm;
 use crate::AlgorithmError;
-use crypto_core::Algorithm;
 use zeroize::Zeroizing;
 
 /// secp256k1 signature adapter.
-pub struct Secp256k1Algo;
+pub(crate) struct Secp256k1Algo;
 
 impl SignatureAlgorithm for Secp256k1Algo {
-    const ALG: Algorithm = Algorithm::Secp256k1;
-
     fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             return crate::algorithms::KeypairResultExt::into_algorithm_keypair(
                 crypto_secp256k1::try_generate_secp256k1_keypair(),
-                Self::ALG,
             );
         }
 

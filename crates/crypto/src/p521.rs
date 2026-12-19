@@ -13,43 +13,6 @@ pub use crypto_p521::{
 };
 
 #[cfg(any(feature = "native", feature = "wasm"))]
-pub use crypto_p521::{compress_p521, compress_public_key, decompress_p521, decompress_public_key};
+pub use crypto_p521::{compress_public_key, decompress_public_key};
 
-/// Generate a P-521 ECDSA keypair through the signature operation owner.
-pub fn generate_p521_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    crate::operations::signature::generate_key_pair(Algorithm::P521)
-        .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}
-
-/// Reconstruct a P-521 ECDSA keypair from a validated 66-byte scalar.
-pub fn generate_p521_keypair_from_secret_key(
-    secret_key: &[u8; 66],
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    crate::operations::signature::derive_key_pair(Algorithm::P521, secret_key)
-        .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}
-
-/// Hash `message` with SHA-512, sign it with P-521 ECDSA, and return DER.
-///
-/// Despite the retained low-level function name, callers pass the original
-/// message. The primitive performs exactly one SHA-512 hash internally.
-pub fn sign_p521_der_prehash(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    crate::operations::signature::sign(Algorithm::P521, secret_key, message)
-}
-
-/// Verify a DER-encoded P-521 ECDSA/SHA-512 signature over `message`.
-pub fn verify_p521_der_prehash(
-    signature_der: &[u8],
-    message: &[u8],
-    public_key_sec1: &[u8],
-) -> Result<(), CryptoError> {
-    crate::operations::signature::verify(Algorithm::P521, public_key_sec1, message, signature_der)
-}
-
-/// Derive the raw P-521 ECDH shared secret through the key-agreement owner.
-pub fn derive_p521_shared_secret(
-    secret_key: &[u8],
-    public_key: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
-    crate::operations::key_agreement::derive_shared_secret(Algorithm::P521, secret_key, public_key)
-}
+include!("gen/p521_facade.rs");

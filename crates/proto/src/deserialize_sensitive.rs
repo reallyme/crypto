@@ -4,56 +4,35 @@
 
 //! Clearing storage for protobuf JSON byte decoding.
 
-use base64::{
-    alphabet,
-    engine::{DecodePaddingMode, GeneralPurpose, GeneralPurposeConfig},
-    Engine,
-};
+use buffa::json_helpers::bytes;
 use serde::de::{EnumAccess, Error as SerdeError, MapAccess, SeqAccess, Visitor};
 use serde::Deserializer;
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::error_types::CryptoError;
 
-const ENCODED_QUANTUM_BYTES: usize = 4;
-const DECODED_QUANTUM_BYTES: usize = 3;
+// Discard the decoder diagnostic without formatting or allocating it. Only
+// the schema reason may cross the protected-field boundary.
+#[derive(Debug, thiserror::Error)]
+#[error("invalid encoded bytes")]
+struct InvalidEncoding;
 
-// Match the pinned Buffa JSON byte helpers: both alphabets, optional padding,
-// and noncanonical trailing bits remain accepted. Only storage ownership and
-// fixed diagnostics change at this boundary.
-const LENIENT_CONFIG: GeneralPurposeConfig = GeneralPurposeConfig::new()
-    .with_decode_allow_trailing_bits(true)
-    .with_decode_padding_mode(DecodePaddingMode::Indifferent);
-const STANDARD_LENIENT: GeneralPurpose = GeneralPurpose::new(&alphabet::STANDARD, LENIENT_CONFIG);
-const URL_SAFE_LENIENT: GeneralPurpose = GeneralPurpose::new(&alphabet::URL_SAFE, LENIENT_CONFIG);
-
-fn decode_into(value: &str, output: &mut [u8]) -> Result<usize, CryptoError> {
-    match STANDARD_LENIENT.decode_slice(value, output) {
-        Ok(length) => Ok(length),
-        Err(_) => {
-            // A decoder can write complete quanta before rejecting a later
-            // character. Wipe those bytes before trying the second alphabet.
-            output.zeroize();
-            match URL_SAFE_LENIENT.decode_slice(value, output) {
-                Ok(length) => Ok(length),
-                Err(_) => {
-                    output.zeroize();
-                    Err(CryptoError::PRIMITIVE_INVALID_ENCODING)
-                }
-            }
-        }
+impl SerdeError for InvalidEncoding {
+    fn custom<T: core::fmt::Display>(_: T) -> Self {
+        Self
     }
 }
 
+fn decode_into(value: &str, output: &mut [u8]) -> Result<usize, CryptoError> {
+    bytes::decode_into::<InvalidEncoding>(value, output).map_err(|_| {
+        // Buffa may have written a valid prefix before finding an invalid suffix.
+        output.zeroize();
+        CryptoError::PRIMITIVE_INVALID_ENCODING
+    })
+}
+
 fn decode_bytes(value: &str) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
-    let full_quanta = value.len() / ENCODED_QUANTUM_BYTES;
-    let has_partial = !value.len().is_multiple_of(ENCODED_QUANTUM_BYTES);
-    let quanta = full_quanta
-        .checked_add(usize::from(has_partial))
-        .ok_or(CryptoError::PRIMITIVE_INVALID_LENGTH)?;
-    let capacity = quanta
-        .checked_mul(DECODED_QUANTUM_BYTES)
-        .ok_or(CryptoError::PRIMITIVE_INVALID_LENGTH)?;
+    let capacity = bytes::max_decoded_len(value);
     let mut output = Zeroizing::new(Vec::new());
     output
         .try_reserve_exact(capacity)

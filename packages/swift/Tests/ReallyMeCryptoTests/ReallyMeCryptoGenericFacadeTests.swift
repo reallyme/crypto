@@ -107,7 +107,7 @@ extension ReallyMeCryptoTests {
       XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
     }
     XCTAssertThrowsError(
-      try crypto.deriveArgon2idKey(kdfVersion: 1, secret: empty, salt: empty)
+      try crypto.deriveArgon2idKey(kdfVersion: .v1, secret: empty, salt: empty)
     ) { error in
       XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
     }
@@ -143,7 +143,7 @@ extension ReallyMeCryptoTests {
       XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
     }
     XCTAssertThrowsError(
-      try crypto.deriveXWingKeyPair(.xWing768, secretKey: empty)
+      try crypto.deriveKemKeyPair(.xWing768, secretKey: empty)
     ) { error in
       XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
     }
@@ -235,7 +235,7 @@ extension ReallyMeCryptoTests {
     }
     XCTAssertEqual(
       try crypto.deriveArgon2idKey(
-        kdfVersion: 1,
+        kdfVersion: .v1,
         secret: Array("password".utf8),
         salt: Array("somesaltvalue1234".utf8)
       ),
@@ -372,7 +372,7 @@ extension ReallyMeCryptoTests {
     let xWingPublicKey = try Self.base64UrlBytes(xWingVector.publicKey)
     let xWingCiphertext = try Self.base64UrlBytes(xWingVector.ciphertext)
     let xWingSharedSecret = try Self.base64UrlBytes(xWingVector.sharedSecret)
-    let xWingKeyPair = try crypto.deriveXWingKeyPair(.xWing768, secretKey: xWingSecretKey)
+    let xWingKeyPair = try crypto.deriveKemKeyPair(.xWing768, secretKey: xWingSecretKey)
     XCTAssertEqual(xWingKeyPair.publicKey, xWingPublicKey)
     XCTAssertEqual(xWingKeyPair.secretKey, xWingSecretKey)
 

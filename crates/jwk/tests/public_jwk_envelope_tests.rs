@@ -88,7 +88,8 @@ fn okp_jwk_allows_matching_or_omitted_alg_and_use() {
         JwkOptions {
             alg: true,
             use_sig: true,
-            ..Default::default()
+            use_enc: false,
+            kid: None,
         },
     )
     .expect("valid Ed25519 JWK");

@@ -322,7 +322,7 @@ fn p384_round_trip() {
         crypto_p384::generate_p384_keypair_from_secret_key(&secret).expect("valid P-384 scalar");
     let signature = reallyme_crypto::operations::signature::sign(Algorithm::P384, &secret, MESSAGE)
         .expect("operation signs P-384");
-    crypto_p384::verify_p384_der_prehash(&signature, MESSAGE, &public_key)
+    crypto_p384::verify_p384_sha384_message_der(&signature, MESSAGE, &public_key)
         .expect("primitive verifies P-384");
 }
 
@@ -336,7 +336,7 @@ fn p521_round_trip() {
         crypto_p521::generate_p521_keypair_from_secret_key(&secret).expect("valid P-521 scalar");
     let signature = reallyme_crypto::operations::signature::sign(Algorithm::P521, &secret, MESSAGE)
         .expect("operation signs P-521");
-    crypto_p521::verify_p521_der_prehash(&signature, MESSAGE, &public_key)
+    crypto_p521::verify_p521_sha512_message_der(&signature, MESSAGE, &public_key)
         .expect("primitive verifies P-521");
 }
 

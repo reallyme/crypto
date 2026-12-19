@@ -27,6 +27,16 @@ extension ReallyMeCrypto {
       capability(.p256KeyAgreement, compiled: true, availability: availability),
       capability(.p256Attestation, compiled: false, availability: .unavailable),
     ]
+    // General enclave presence does not prove support for a parameter set.
+    let pqAvailability: ReallyMeProtoPlatformKeyAvailability
+    if #available(iOS 26.0, macOS 26.0, watchOS 26.0, tvOS 26.0, macCatalyst 26.0, visionOS 26.0, *) {
+      pqAvailability = secureEnclaveAvailable ? .unknown : .unavailable
+    } else {
+      pqAvailability = .unavailable
+    }
+    provider.operations += enclavePqOperations.map {
+      capability($0, compiled: true, availability: pqAvailability)
+    }
     var result = ReallyMeProtoCryptoPlatformKeyCapabilitiesResult()
     result.providers = [provider]
     return result

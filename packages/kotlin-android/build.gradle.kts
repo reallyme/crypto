@@ -15,6 +15,12 @@ import java.util.zip.ZipFile
 buildscript {
     configurations.classpath {
         resolutionStrategy.activateDependencyLocking()
+        // Plugin classpaths resolve before application dependency constraints.
+        resolutionStrategy.force(
+            "com.google.code.gson:gson:2.15.0",
+            "com.google.errorprone:error_prone_annotations:2.53.0",
+            "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0",
+        )
     }
     dependencies {
         // AGP's built-in Kotlin otherwise selects an older, vulnerable KGP.
@@ -37,7 +43,7 @@ buildscript {
 
 plugins {
     id("com.android.library") version "9.5.3"
-    id("org.jlleitschuh.gradle.ktlint") version "15.0.0"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     `maven-publish`
     signing
 }
@@ -59,7 +65,7 @@ ktlint {
 }
 
 group = "me.really"
-version = "0.5.7"
+version = "0.6.0"
 
 dependencyLocking {
     lockAllConfigurations()
@@ -142,7 +148,7 @@ val configuredNativeAssetsDir = providers.gradleProperty("reallyme.crypto.androi
 val nativeAssetsDir =
     configuredNativeAssetsDir
         .map { file(it) }
-        .orElse(layout.buildDirectory.dir("generated/android-native-assets").map { it.asFile })
+        .orElse(layout.buildDirectory.dir("generated/android-native-assets-v1").map { it.asFile })
 val requireJniLibs =
     providers
         .gradleProperty("reallyme.crypto.requireAndroidJniLibs")
@@ -173,7 +179,7 @@ val androidJniLib32BitAlignmentPolicy =
         "armeabi-v7a/libcrypto_ffi.so" to "presence-and-manifest",
         "x86/libcrypto_ffi.so" to "presence-and-manifest",
     )
-val requiredAndroidNativeManifest = "reallyme-crypto/native-manifest.json"
+val requiredAndroidNativeManifest = "reallyme-crypto/native-manifest.pb"
 val androidNdkVersion = "30.0.16248370"
 
 fun sha256Hex(bytes: ByteArray): String {
@@ -206,58 +212,25 @@ fun checkedOutCommitSha(): String {
     return checkedOutSha
 }
 
-fun verifyAndroidNativeManifest(manifestText: String, nativeBytes: Map<String, ByteArray>) {
-    val parsed =
-        try {
-            JsonSlurper().parseText(manifestText)
-        } catch (_: RuntimeException) {
-            throw GradleException("Android native manifest is not valid JSON")
-        }
-    val root =
-        parsed as? Map<*, *>
-            ?: throw GradleException("Android native manifest root is not an object")
-    if ((root["schemaVersion"] as? Number)?.toInt() != 1) {
-        throw GradleException("Android native manifest schema version is invalid")
-    }
-    if (root["package"] != "reallyme-crypto-native") {
-        throw GradleException("Android native manifest package is invalid")
-    }
-    if (root["commitSha"] != checkedOutCommitSha()) {
-        throw GradleException("Android native manifest commit does not match the checked-out source")
-    }
-    val entries =
-        root["entries"] as? List<*>
-            ?: throw GradleException("Android native manifest entries are invalid")
-    if (entries.size != nativeBytes.size) {
-        throw GradleException("Android native manifest entry count is invalid")
-    }
-
-    val seenPaths = mutableSetOf<String>()
-    for (entryValue in entries) {
-        val entry =
-            entryValue as? Map<*, *>
-                ?: throw GradleException("Android native manifest entry is not an object")
-        val relativePath =
-            entry["path"] as? String
-                ?: throw GradleException("Android native manifest entry path is invalid")
-        if (!seenPaths.add(relativePath)) {
-            throw GradleException("Android native manifest contains a duplicate path")
-        }
-        val bytes =
-            nativeBytes[relativePath]
-                ?: throw GradleException("Android native manifest contains an unexpected path")
-        val expectedSize =
-            (entry["size"] as? Number)?.toLong()
-                ?: throw GradleException("Android native manifest entry size is invalid")
-        val expectedDigest =
-            entry["sha256"] as? String
-                ?: throw GradleException("Android native manifest entry digest is invalid")
-        if (expectedSize != bytes.size.toLong() || expectedDigest != sha256Hex(bytes)) {
-            throw GradleException("Android native manifest does not match packaged JNI bytes")
-        }
-    }
-    if (seenPaths != nativeBytes.keys) {
+fun androidNativeManifest(nativeBytes: Map<String, ByteArray>): ByteArray {
+    if (nativeBytes.keys != requiredAndroidJniLibs.toSet()) {
         throw GradleException("Android native manifest does not cover every required JNI path")
+    }
+    val arguments = mutableListOf("node", "scripts/write_native_manifest.mjs", "--from-digests", checkedOutCommitSha())
+    for ((path, bytes) in nativeBytes) {
+        arguments.addAll(listOf(path, sha256Hex(bytes), bytes.size.toString()))
+    }
+    return providers
+        .exec {
+            workingDir = layout.projectDirectory.dir("../..").asFile
+            commandLine(arguments)
+        }.standardOutput.asBytes
+        .get()
+}
+
+fun verifyAndroidNativeManifest(manifestBytes: ByteArray, nativeBytes: Map<String, ByteArray>) {
+    if (!manifestBytes.contentEquals(androidNativeManifest(nativeBytes))) {
+        throw GradleException("Android native manifest does not match packaged JNI bytes")
     }
 }
 
@@ -438,7 +411,7 @@ dependencies {
         version { strictly("[0.25.0,0.26.0)") }
     }
     implementation("me.really:codec-android") {
-        version { strictly("[0.4.9,0.5.0)") }
+        version { strictly("[0.5.0,0.6.0)") }
     }
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
@@ -458,37 +431,32 @@ val generateAndroidNativeManifest =
         onlyIf { !configuredNativeAssetsDir.isPresent }
         dependsOn(buildAndroidJniLibs)
         inputs.dir(jniLibsDir)
+        inputs.property("sourceCommit", providers.provider { checkedOutCommitSha() })
+        inputs.files(
+            "../../scripts/write_native_manifest.mjs",
+            "../../scripts/read_bounded_file.mjs",
+            "../../contracts/native/scripts/native_manifest.mjs",
+            "../../contracts/native/gen/reallyme/crypto/packaging/v1/native_resources_pb.js",
+            "../../contracts/native/package-lock.json",
+        )
         outputs.file(nativeAssetsDir.map { it.resolve(requiredAndroidNativeManifest) })
         doLast {
             val root = jniLibsDir.get()
-            val nativeFiles =
-                requiredAndroidJniLibs.map { relativePath ->
+            val nativeBytes =
+                requiredAndroidJniLibs.associateWith { relativePath ->
                     val file = root.resolve(relativePath)
                     if (!file.isFile) {
                         throw GradleException("missing ReallyMe crypto Android jniLib for manifest: $relativePath")
                     }
-                    file
+                    file.readBytes()
                 }
-            val commitSha = checkedOutCommitSha()
-            val entries =
-                nativeFiles
-                    .map { file ->
-                        val relativePath =
-                            root
-                                .toPath()
-                                .relativize(file.toPath())
-                                .toString()
-                                .replace(File.separatorChar, '/')
-                        val bytes = file.readBytes()
-                        """{"path":"$relativePath","sha256":"${sha256Hex(bytes)}","size":${bytes.size}}"""
-                    }.joinToString(",")
-            val manifest =
-                """
-                {"schemaVersion":1,"package":"reallyme-crypto-native","commitSha":"$commitSha","entries":[$entries]}
-                """.trimIndent() + "\n"
-            val manifestFile = nativeAssetsDir.get().resolve(requiredAndroidNativeManifest)
-            manifestFile.parentFile.mkdirs()
-            manifestFile.writeText(manifest)
+            try {
+                val manifestFile = nativeAssetsDir.get().resolve(requiredAndroidNativeManifest)
+                manifestFile.parentFile.mkdirs()
+                manifestFile.writeBytes(androidNativeManifest(nativeBytes))
+            } finally {
+                nativeBytes.values.forEach { it.fill(0) }
+            }
         }
     }
 
@@ -523,7 +491,7 @@ val verifyAndroidJniLibs =
                 }
             try {
                 verifyAndroidNativeManifest(
-                    assetsRoot.resolve(requiredAndroidNativeManifest).readText(),
+                    assetsRoot.resolve(requiredAndroidNativeManifest).inputStream().use { it.readNBytes(65_537) },
                     nativeBytes,
                 )
             } finally {
@@ -579,11 +547,7 @@ tasks.register("verifyReleaseAarContainsJniLibs") {
             if (packagedJniPaths != requiredAndroidJniLibs.toSet()) {
                 throw GradleException("release AAR JNI entry set does not match the approved ABI set")
             }
-            val manifestText =
-                archive
-                    .getInputStream(manifestEntry)
-                    .bufferedReader()
-                    .use { reader -> reader.readText() }
+            val manifestBytes = archive.getInputStream(manifestEntry).use { it.readNBytes(65_537) }
             val nativeBytes =
                 requiredAndroidJniLibs.associateWith { relativePath ->
                     val entry =
@@ -592,7 +556,7 @@ tasks.register("verifyReleaseAarContainsJniLibs") {
                     archive.getInputStream(entry).use { input -> input.readBytes() }
                 }
             try {
-                verifyAndroidNativeManifest(manifestText, nativeBytes)
+                verifyAndroidNativeManifest(manifestBytes, nativeBytes)
             } finally {
                 nativeBytes.values.forEach { bytes -> bytes.fill(0) }
             }

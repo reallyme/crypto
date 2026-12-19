@@ -18,6 +18,32 @@ import {
   pbkdf2Sync,
   verify as cryptoVerify,
 } from "node:crypto";
+import { fromJson, fromJsonString, toJson } from "@bufbuild/protobuf";
+import { ValueSchema } from "@bufbuild/protobuf/wkt";
+import {
+  AesGcmVectorSchema,
+  AesKwVectorSchema,
+  Bip340SchnorrVectorSchema,
+  ChaCha20Poly1305VectorsSchema,
+  Ed25519VectorSchema,
+  HashVectorSchema,
+  HkdfVectorSchema,
+  HmacVectorsSchema,
+  HpkeVectorsSchema,
+  JwkVectorsSchema,
+  ManifestSchema,
+  MlDsaVectorSchema,
+  MlKemVectorSchema,
+  P256VectorSchema,
+  Pbkdf2VectorsSchema,
+  RsaVectorSchema,
+  Sec1EcdsaVectorSchema,
+  Secp256k1VectorSchema,
+  SlhDsaVectorSchema,
+  X25519VectorSchema,
+  XWingVectorsSchema,
+} from "./gen/reallyme/crypto/vectors/v1/vectors_pb.js";
+import { PublicJwkJsonFieldsSchema } from "../../../packages/ts/dist/proto/generated/reallyme/crypto/v1/crypto_pb.js";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -98,9 +124,13 @@ function equalBytes(left, right) {
   return diff === 0;
 }
 
-function parseJson(bytes, vectorName) {
+function readFixture(schema, bytes, vectorName) {
   try {
-    return JSON.parse(bytes);
+    // Preserve explicit nulls and omitted fields for the independent shape
+    // assertions. ProtoJSON alone normalizes both to the same default.
+    const fields = toJson(ValueSchema, fromJsonString(ValueSchema, bytes));
+    fromJson(schema, fields);
+    return fields;
   } catch {
     throw new VectorVerificationError(ErrorCode.InvalidJson, vectorName);
   }
@@ -245,13 +275,13 @@ function derToFixedWidthSignature(signatureDer, width, vectorName) {
   return concatBytes([r.value, s.value], vectorName);
 }
 
-async function loadVector(name) {
+async function loadVector(schema, name) {
   const bytes = await readFile(resolve(vectorsDir, name), { encoding: "utf8" });
-  return parseJson(bytes, name);
+  return readFixture(schema, bytes, name);
 }
 
 async function verifyOracleMetadata() {
-  const manifest = await loadVector("manifest.json");
+  const manifest = await loadVector(ManifestSchema, "manifest.json");
   if (
     typeof manifest !== "object" ||
     manifest === null ||
@@ -264,7 +294,7 @@ async function verifyOracleMetadata() {
 
 async function verifyP256() {
   const name = "p256.json";
-  const vector = await loadVector(name);
+  const vector = await loadVector(P256VectorSchema, name);
   const secretKey = decodeBase64Url(fieldString(vector, "secret_key", name), name);
   const publicKeyCompressed = decodeBase64Url(fieldString(vector, "public_key_compressed", name), name);
   const publicKeyUncompressed = decodeBase64Url(fieldString(vector, "public_key_uncompressed", name), name);
@@ -302,7 +332,7 @@ async function verifyP256() {
 }
 
 async function verifySec1Ecdsa(name, curve, secretKeyLength, compressedLength, uncompressedLength) {
-  const vector = await loadVector(name);
+  const vector = await loadVector(Sec1EcdsaVectorSchema, name);
   const secretKey = decodeBase64Url(fieldString(vector, "secret_key", name), name);
   const publicKeyCompressed = decodeBase64Url(fieldString(vector, "public_key_compressed", name), name);
   const publicKeyUncompressed = decodeBase64Url(fieldString(vector, "public_key_uncompressed", name), name);
@@ -339,7 +369,7 @@ async function verifyP521() {
 
 async function verifyEd25519() {
   const name = "ed25519.json";
-  const vector = await loadVector(name);
+  const vector = await loadVector(Ed25519VectorSchema, name);
   const secretKey = decodeBase64Url(fieldString(vector, "secret_key", name), name);
   const publicKey = decodeBase64Url(fieldString(vector, "public_key", name), name);
   const message = decodeBase64Url(fieldString(vector, "message", name), name);
@@ -364,7 +394,7 @@ async function verifyEd25519() {
 
 async function verifySecp256k1() {
   const name = "secp256k1.json";
-  const vector = await loadVector(name);
+  const vector = await loadVector(Secp256k1VectorSchema, name);
   const secretKey = decodeBase64Url(fieldString(vector, "secret_key", name), name);
   const publicKeyCompressed = decodeBase64Url(fieldString(vector, "public_key_compressed", name), name);
 
@@ -380,7 +410,7 @@ async function verifySecp256k1() {
 
 async function verifyBip340Schnorr() {
   const name = "bip340_schnorr.json";
-  const vector = await loadVector(name);
+  const vector = await loadVector(Bip340SchnorrVectorSchema, name);
   const secretKey = decodeBase64Url(fieldString(vector, "secret_key", name), name);
   const publicKey = decodeBase64Url(fieldString(vector, "public_key_xonly", name), name);
   const message = decodeBase64Url(fieldString(vector, "message", name), name);
@@ -423,7 +453,7 @@ async function verifyBip340Schnorr() {
 
 async function verifyRsa() {
   const name = "rsa.json";
-  const vector = await loadVector(name);
+  const vector = await loadVector(RsaVectorSchema, name);
   const publicKeyDer = decodeBase64Url(fieldString(vector, "public_key_der", name), name);
   const message = decodeBase64Url(fieldString(vector, "message", name), name);
   const pkcs1Sha1 = decodeBase64Url(fieldString(vector, "pkcs1v15_sha1_signature", name), name);
@@ -494,7 +524,7 @@ async function verifyRsa() {
 
 async function verifyX25519() {
   const name = "x25519.json";
-  const vector = await loadVector(name);
+  const vector = await loadVector(X25519VectorSchema, name);
   const secretKey = decodeBase64Url(fieldString(vector, "secret_key", name), name);
   const publicKey = decodeBase64Url(fieldString(vector, "public_key", name), name);
   const peerSecretKey = decodeBase64Url(fieldString(vector, "peer_secret_key", name), name);
@@ -523,7 +553,7 @@ async function verifyX25519() {
 
 async function verifyAes256Gcm() {
   const name = "aes256gcm.json";
-  const vector = await loadVector(name);
+  const vector = await loadVector(AesGcmVectorSchema, name);
   const key = decodeBase64Url(fieldString(vector, "key", name), name);
   const nonce = decodeBase64Url(fieldString(vector, "nonce", name), name);
   const aad = decodeBase64Url(fieldString(vector, "aad", name), name);
@@ -542,7 +572,7 @@ async function verifyAes256Gcm() {
 }
 
 async function verifyAesKwVector(name, algorithm, kekLength, keyDataLength, cipherName) {
-  const vector = await loadVector(name);
+  const vector = await loadVector(AesKwVectorSchema, name);
   const kek = decodeBase64Url(fieldString(vector, "kek", name), name);
   const keyData = decodeBase64Url(fieldString(vector, "key_data", name), name);
   const wrappedKey = decodeBase64Url(fieldString(vector, "wrapped_key", name), name);
@@ -614,7 +644,7 @@ function decryptChaCha20Poly1305(key, nonce, aad, ciphertextWithTag, vectorName)
 
 async function verifyChaCha20Poly1305() {
   const name = "chacha20poly1305.json";
-  const vector = await loadVector(name);
+  const vector = await loadVector(ChaCha20Poly1305VectorsSchema, name);
   const chacha = fieldObject(vector, "chacha20_poly1305", name);
   const xchacha = fieldObject(vector, "xchacha20_poly1305", name);
   const key = decodeBase64Url(fieldString(chacha, "key", name), name);
@@ -647,7 +677,7 @@ async function verifyChaCha20Poly1305() {
 
 async function verifyHashes() {
   const name = "hashes.json";
-  const vector = await loadVector(name);
+  const vector = await loadVector(HashVectorSchema, name);
   const message = decodeBase64Url(fieldString(vector, "message", name), name);
   const sha2 = decodeBase64Url(fieldString(vector, "sha2_256", name), name);
   const wideSha2_384 = decodeBase64Url(fieldString(vector, "sha2_384", name), name);
@@ -698,14 +728,14 @@ function verifyHmacCase(caseValue, algorithm, expectedLength, vectorName) {
 
 async function verifyHmac() {
   const name = "hmac.json";
-  const vector = await loadVector(name);
+  const vector = await loadVector(HmacVectorsSchema, name);
   verifyHmacCase(fieldObject(vector, "hmac_sha256", name), "sha256", 32, name);
   verifyHmacCase(fieldObject(vector, "hmac_sha384", name), "sha384", 48, name);
   verifyHmacCase(fieldObject(vector, "hmac_sha512", name), "sha512", 64, name);
 }
 
 async function verifyHkdfVector(name, algorithm, expectedAlgorithm, expectedHash) {
-  const vector = await loadVector(name);
+  const vector = await loadVector(HkdfVectorSchema, name);
   const ikm = decodeBase64Url(fieldString(vector, "ikm", name), name);
   const salt = decodeBase64Url(fieldString(vector, "salt", name), name);
   const info = decodeBase64Url(fieldString(vector, "info", name), name);
@@ -760,7 +790,7 @@ function verifyPbkdf2Case(caseValue, algorithm, expectedLength, vectorName) {
 
 async function verifyPbkdf2() {
   const name = "pbkdf2.json";
-  const vector = await loadVector(name);
+  const vector = await loadVector(Pbkdf2VectorsSchema, name);
   const sha256 = fieldObject(vector, "pbkdf2_hmac_sha256", name);
   const sha512 = fieldObject(vector, "pbkdf2_hmac_sha512", name);
   if (fieldString(sha256, "alg", name) !== "PBKDF2-HMAC-SHA-256") {
@@ -774,7 +804,7 @@ async function verifyPbkdf2() {
 }
 
 async function verifyMlKemVector(name, kem) {
-  const vector = await loadVector(name);
+  const vector = await loadVector(MlKemVectorSchema, name);
   const publicKey = decodeBase64Url(fieldString(vector, "public_key", name), name);
   const secretKey = decodeBase64Url(fieldString(vector, "secret_key", name), name);
   const secretKeyFormat = fieldString(vector, "secret_key_format", name);
@@ -896,7 +926,7 @@ function verifyXWingCase(caseName, vector, kem, mlKemPublicKeyLength, mlKemCiphe
 
 async function verifyXWing() {
   const name = "x_wing.json";
-  const vectors = await loadVector(name);
+  const vectors = await loadVector(XWingVectorsSchema, name);
   verifyXWingCase("x_wing_768", fieldObject(vectors, "x_wing_768", name), ml_kem768, 1184, 1088);
 }
 
@@ -941,7 +971,7 @@ function verifyHpkeCase(caseName, vector, expected) {
 
 async function verifyHpke() {
   const name = "hpke.json";
-  const vectors = await loadVector(name);
+  const vectors = await loadVector(HpkeVectorsSchema, name);
   verifyHpkeCase("p256_sha256_aes256gcm", fieldObject(vectors, "p256_sha256_aes256gcm", name), {
     kemId: 0x0010,
     kdfId: 0x0001,
@@ -965,7 +995,7 @@ async function verifyHpke() {
 }
 
 async function verifyMlDsaVector(name, dsa) {
-  const vector = await loadVector(name);
+  const vector = await loadVector(MlDsaVectorSchema, name);
   const publicKey = decodeBase64Url(fieldString(vector, "public_key", name), name);
   const secretKey = decodeBase64Url(fieldString(vector, "secret_key", name), name);
   const message = decodeBase64Url(fieldString(vector, "message", name), name);
@@ -1015,7 +1045,7 @@ async function verifyMlDsaVector(name, dsa) {
 
 async function verifySlhDsaShape() {
   const name = "slh_dsa_sha2_128s.json";
-  const vector = await loadVector(name);
+  const vector = await loadVector(SlhDsaVectorSchema, name);
   const publicKey = decodeBase64Url(fieldString(vector, "public_key", name), name);
   const secretKey = decodeBase64Url(fieldString(vector, "secret_key", name), name);
   const skSeed = decodeBase64Url(fieldString(vector, "keygen_sk_seed", name), name);
@@ -1052,7 +1082,7 @@ async function verifySlhDsaShape() {
 
 async function verifyJwk() {
   const name = "jwk.json";
-  const vectorFile = await loadVector(name);
+  const vectorFile = await loadVector(JwkVectorsSchema, name);
   const vectors = fieldArray(vectorFile, "vectors", name);
 
   for (const vector of vectors) {
@@ -1071,7 +1101,7 @@ async function verifyJwk() {
         throw new VectorVerificationError(ErrorCode.JwkMismatch, name);
       }
 
-      const parsed = ReallyMeJwk.fromJwk(parseJson(expectedJcs, name));
+      const parsed = ReallyMeJwk.fromJwk(readFixture(PublicJwkJsonFieldsSchema, expectedJcs, name));
       if (parsed.algorithm !== alg || !equalBytes(parsed.publicKey, publicKey)) {
         throw new VectorVerificationError(ErrorCode.JwkMismatch, name);
       }

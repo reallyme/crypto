@@ -19,6 +19,7 @@ import java.nio.file.attribute.PosixFileAttributeView
 import java.nio.file.attribute.PosixFilePermission
 import java.security.SecureRandom
 import java.util.Base64
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -28,6 +29,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class ReallyMeCryptoKeyAgreementTest : ReallyMeCryptoTestSupport() {
+    @BeforeTest
+    fun loadProvider() = loadCryptoProviderForTest()
+
     @Test
     fun x25519DerivePublicKeyKnownAnswer() {
         assertContentEquals(

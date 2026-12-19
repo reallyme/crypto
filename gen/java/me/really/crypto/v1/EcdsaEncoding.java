@@ -21,10 +21,18 @@ public enum EcdsaEncoding
    */
   ECDSA_ENCODING_UNSPECIFIED(0),
   /**
+   * <pre>
+   * Strict DER ECDSA-Sig-Value.
+   * </pre>
+   *
    * <code>ECDSA_ENCODING_DER = 100;</code>
    */
   ECDSA_ENCODING_DER(100),
   /**
+   * <pre>
+   * Fixed-width big-endian `r || s`, 64/96/132 bytes for P-256/384/521.
+   * </pre>
+   *
    * <code>ECDSA_ENCODING_FIXED_WIDTH = 110;</code>
    */
   ECDSA_ENCODING_FIXED_WIDTH(110),
@@ -36,10 +44,18 @@ public enum EcdsaEncoding
    */
   public static final int ECDSA_ENCODING_UNSPECIFIED_VALUE = 0;
   /**
+   * <pre>
+   * Strict DER ECDSA-Sig-Value.
+   * </pre>
+   *
    * <code>ECDSA_ENCODING_DER = 100;</code>
    */
   public static final int ECDSA_ENCODING_DER_VALUE = 100;
   /**
+   * <pre>
+   * Fixed-width big-endian `r || s`, 64/96/132 bytes for P-256/384/521.
+   * </pre>
+   *
    * <code>ECDSA_ENCODING_FIXED_WIDTH = 110;</code>
    */
   public static final int ECDSA_ENCODING_FIXED_WIDTH_VALUE = 110;

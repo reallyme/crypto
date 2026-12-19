@@ -13,7 +13,6 @@
 use crypto_core::CryptoError;
 
 const SEED_BYTES: usize = 64;
-const RANDOMNESS_BYTES: usize = 32;
 const MATRIX_SEED_BYTES: usize = 32;
 const CHUNK_BYTES: usize = 3;
 const FIRST_INVALID_COEFFICIENT: u16 = 3329;
@@ -22,16 +21,15 @@ const MAX_ENCODED_COEFFICIENT: u16 = 4095;
 fn check_key(
     mut public: Vec<u8>,
     assert_key: impl Fn(&[u8]) -> Result<&[u8], CryptoError>,
-    encapsulate: impl Fn(&[u8], &[u8]) -> Result<(Vec<u8>, zeroize::Zeroizing<Vec<u8>>), CryptoError>,
+    encapsulate: impl Fn(&[u8]) -> Result<(Vec<u8>, zeroize::Zeroizing<Vec<u8>>), CryptoError>,
 ) -> Result<(), CryptoError> {
-    let randomness = [0; RANDOMNESS_BYTES];
     let key_len = public.len();
     let packed_len = key_len
         .checked_sub(MATRIX_SEED_BYTES)
         .ok_or(CryptoError::PRIMITIVE_INVALID_KEY)?;
     assert!(packed_len.is_multiple_of(CHUNK_BYTES));
     assert_eq!(assert_key(&public)?, public.as_slice());
-    encapsulate(&public, &randomness)?;
+    encapsulate(&public)?;
 
     for offset in (0..packed_len).step_by(CHUNK_BYTES) {
         let end = offset
@@ -56,7 +54,7 @@ fn check_key(
                     "key import at offset {offset}"
                 );
                 assert_eq!(
-                    encapsulate(&public, &randomness).err(),
+                    encapsulate(&public).err(),
                     Some(CryptoError::PRIMITIVE_INVALID_KEY),
                     "encapsulation at offset {offset}"
                 );
@@ -73,17 +71,55 @@ fn every_packed_coefficient_participates_in_public_key_validation() -> Result<()
     let seed = [7_u8; SEED_BYTES];
     check_key(
         crypto_ml_kem_512::generate_ml_kem_512_keypair_from_seed(&seed)?.0,
-        crypto_ml_kem_512::assert_ml_kem_512_public_key,
-        crypto_ml_kem_512::ml_kem_512_encapsulate_derand,
+        crypto_ml_kem_512::assert_public_key,
+        crypto_ml_kem_512::ml_kem_512_encapsulate,
     )?;
     check_key(
         crypto_ml_kem_768::generate_ml_kem_768_keypair_from_seed(&seed)?.0,
-        crypto_ml_kem_768::assert_ml_kem_768_public_key,
-        crypto_ml_kem_768::ml_kem_768_encapsulate_derand,
+        crypto_ml_kem_768::assert_public_key,
+        crypto_ml_kem_768::ml_kem_768_encapsulate,
     )?;
     check_key(
         crypto_ml_kem_1024::generate_ml_kem_1024_keypair_from_seed(&seed)?.0,
-        crypto_ml_kem_1024::assert_ml_kem_1024_public_key,
-        crypto_ml_kem_1024::ml_kem_1024_encapsulate_derand,
+        crypto_ml_kem_1024::assert_public_key,
+        crypto_ml_kem_1024::ml_kem_1024_encapsulate,
     )
+}
+
+#[test]
+#[cfg(feature = "test-vectors")]
+fn conformance_encapsulation_uses_the_same_public_key_validation() -> Result<(), CryptoError> {
+    let seed = [7_u8; SEED_BYTES];
+    check_key(
+        crypto_ml_kem_512::generate_ml_kem_512_keypair_from_seed(&seed)?.0,
+        crypto_ml_kem_512::assert_public_key,
+        |public| {
+            crypto_ml_kem_512::ml_kem_512_encapsulate_derand(
+                public,
+                &[0; crypto_core::contract_constants::ml_kem_512::ML_KEM_512_ENCAPS_RANDOMNESS_LEN],
+            )
+        },
+    )?;
+    check_key(
+        crypto_ml_kem_768::generate_ml_kem_768_keypair_from_seed(&seed)?.0,
+        crypto_ml_kem_768::assert_public_key,
+        |public| {
+            crypto_ml_kem_768::ml_kem_768_encapsulate_derand(
+                public,
+                &[0; crypto_core::contract_constants::ml_kem_768::ML_KEM_768_ENCAPS_RANDOMNESS_LEN],
+            )
+        },
+    )?;
+    check_key(
+        crypto_ml_kem_1024::generate_ml_kem_1024_keypair_from_seed(&seed)?.0,
+        crypto_ml_kem_1024::assert_public_key,
+        |public| {
+            crypto_ml_kem_1024::ml_kem_1024_encapsulate_derand(
+                public,
+                &[0;
+                    crypto_core::contract_constants::ml_kem_1024::ML_KEM_1024_ENCAPS_RANDOMNESS_LEN],
+            )
+        },
+    )?;
+    Ok(())
 }

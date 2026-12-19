@@ -137,9 +137,11 @@ fn pbkdf2_root_facade_preserves_resource_limit_errors() {
 
 #[test]
 fn hkdf_operation_matches_root_facade() {
-    let ikm = reallyme_crypto::hkdf::HkdfInputKeyMaterial::from_slice(b"shared secret material");
-    let salt = reallyme_crypto::hkdf::HkdfSalt::from_slice(b"salt");
-    let info = reallyme_crypto::hkdf::HkdfInfo::from_slice(b"reallyme/kdf/hkdf");
+    let ikm = reallyme_crypto::hkdf::HkdfInputKeyMaterial::from_slice(b"shared secret material")
+        .expect("HKDF input allocation");
+    let salt = reallyme_crypto::hkdf::HkdfSalt::from_slice(b"salt").expect("HKDF input allocation");
+    let info = reallyme_crypto::hkdf::HkdfInfo::from_slice(b"reallyme/kdf/hkdf")
+        .expect("HKDF input allocation");
     let request = reallyme_crypto::hkdf::DeriveRequest {
         suite: reallyme_crypto::hkdf::HkdfSuite::Sha2_256,
         ikm: &ikm,
@@ -197,6 +199,10 @@ fn jwa_concat_kdf_operation_matches_root_facade() {
 
 #[test]
 fn argon2id_versioned_operation_rejects_unreviewed_profile() {
+    assert!(matches!(
+        reallyme_crypto::argon2id::derive_key_for_version(99, b"password", &[0x11; 16]),
+        Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
+    ));
     assert!(matches!(
         reallyme_crypto::operations::kdf::derive_argon2id_for_version(99, b"password", &[0x11; 16],),
         Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)

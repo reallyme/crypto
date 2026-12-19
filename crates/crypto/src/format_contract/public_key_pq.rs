@@ -15,17 +15,11 @@ pub(super) fn ml_dsa_44(
     public_key: &[u8],
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
     match operation {
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE => {
-            let value = zeroize::Zeroizing::new(crypto_ml_dsa_44::encode_public_key(public_key)?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
-            let value = zeroize::Zeroizing::new(crypto_ml_dsa_44::decode_public_key(public_key)?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => {
-            super::encoded(crypto_ml_dsa_44::assert_public_key(public_key)?)
-        }
+        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => super::encoded(
+            crate::operations::key_encoding::validate_ml_dsa_44_public_key(public_key)?,
+        ),
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
@@ -36,17 +30,11 @@ pub(super) fn ml_dsa_65(
     public_key: &[u8],
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
     match operation {
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE => {
-            let value = zeroize::Zeroizing::new(crypto_ml_dsa_65::encode_public_key(public_key)?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
-            let value = zeroize::Zeroizing::new(crypto_ml_dsa_65::decode_public_key(public_key)?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => {
-            super::encoded(crypto_ml_dsa_65::assert_public_key(public_key)?)
-        }
+        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => super::encoded(
+            crate::operations::key_encoding::validate_ml_dsa_65_public_key(public_key)?,
+        ),
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
@@ -57,17 +45,11 @@ pub(super) fn ml_dsa_87(
     public_key: &[u8],
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
     match operation {
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE => {
-            let value = zeroize::Zeroizing::new(crypto_ml_dsa_87::encode_public_key(public_key)?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
-            let value = zeroize::Zeroizing::new(crypto_ml_dsa_87::decode_public_key(public_key)?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => {
-            super::encoded(crypto_ml_dsa_87::assert_public_key(public_key)?)
-        }
+        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => super::encoded(
+            crate::operations::key_encoding::validate_ml_dsa_87_public_key(public_key)?,
+        ),
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
@@ -78,21 +60,11 @@ pub(super) fn ml_kem_512(
     public_key: &[u8],
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
     match operation {
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE => {
-            let value = zeroize::Zeroizing::new(crypto_ml_kem_512::encode_ml_kem_512_public_key(
-                public_key,
-            )?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
-            let value = zeroize::Zeroizing::new(crypto_ml_kem_512::decode_ml_kem_512_public_key(
-                public_key,
-            )?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => {
-            super::encoded(crypto_ml_kem_512::assert_ml_kem_512_public_key(public_key)?)
-        }
+        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => super::encoded(
+            crate::operations::key_encoding::validate_ml_kem_512_public_key(public_key)?,
+        ),
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
@@ -103,21 +75,11 @@ pub(super) fn ml_kem_768(
     public_key: &[u8],
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
     match operation {
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE => {
-            let value = zeroize::Zeroizing::new(crypto_ml_kem_768::encode_ml_kem_768_public_key(
-                public_key,
-            )?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
-            let value = zeroize::Zeroizing::new(crypto_ml_kem_768::decode_ml_kem_768_public_key(
-                public_key,
-            )?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => {
-            super::encoded(crypto_ml_kem_768::assert_ml_kem_768_public_key(public_key)?)
-        }
+        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => super::encoded(
+            crate::operations::key_encoding::validate_ml_kem_768_public_key(public_key)?,
+        ),
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
@@ -128,20 +90,10 @@ pub(super) fn ml_kem_1024(
     public_key: &[u8],
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
     match operation {
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE => {
-            let value = zeroize::Zeroizing::new(crypto_ml_kem_1024::encode_ml_kem_1024_public_key(
-                public_key,
-            )?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
-            let value = zeroize::Zeroizing::new(crypto_ml_kem_1024::decode_ml_kem_1024_public_key(
-                public_key,
-            )?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => super::encoded(
-            crypto_ml_kem_1024::assert_ml_kem_1024_public_key(public_key)?,
+        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => super::encoded(
+            crate::operations::key_encoding::validate_ml_kem_1024_public_key(public_key)?,
         ),
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
@@ -153,18 +105,11 @@ pub(super) fn slh_dsa(
     operation: PublicKeyFormatOperation,
     public_key: &[u8],
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
-    let sizes = algorithm
-        .slh_dsa_sizes()
-        .ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     match operation {
         PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE
-        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
-            // FIPS 205 encodes two fixed-width hash values with no forbidden bit patterns.
-            if public_key.len() != sizes.public_key {
-                return Err(CryptoError::PRIMITIVE_INVALID_KEY);
-            }
-            super::encoded(public_key)
-        }
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => super::encoded(
+            crate::operations::key_encoding::validate_slh_dsa_public_key(algorithm, public_key)?,
+        ),
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }

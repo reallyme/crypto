@@ -23,18 +23,34 @@ public enum RsaHashAlgorithm
    */
   RSA_HASH_ALGORITHM_UNSPECIFIED(0),
   /**
+   * <pre>
+   * SHA-1 for historical X.509/eMRTD document verification only.
+   * </pre>
+   *
    * <code>RSA_HASH_ALGORITHM_SHA1 = 100;</code>
    */
   RSA_HASH_ALGORITHM_SHA1(100),
   /**
+   * <pre>
+   * SHA-256.
+   * </pre>
+   *
    * <code>RSA_HASH_ALGORITHM_SHA256 = 200;</code>
    */
   RSA_HASH_ALGORITHM_SHA256(200),
   /**
+   * <pre>
+   * SHA-384.
+   * </pre>
+   *
    * <code>RSA_HASH_ALGORITHM_SHA384 = 210;</code>
    */
   RSA_HASH_ALGORITHM_SHA384(210),
   /**
+   * <pre>
+   * SHA-512.
+   * </pre>
+   *
    * <code>RSA_HASH_ALGORITHM_SHA512 = 220;</code>
    */
   RSA_HASH_ALGORITHM_SHA512(220),
@@ -46,18 +62,34 @@ public enum RsaHashAlgorithm
    */
   public static final int RSA_HASH_ALGORITHM_UNSPECIFIED_VALUE = 0;
   /**
+   * <pre>
+   * SHA-1 for historical X.509/eMRTD document verification only.
+   * </pre>
+   *
    * <code>RSA_HASH_ALGORITHM_SHA1 = 100;</code>
    */
   public static final int RSA_HASH_ALGORITHM_SHA1_VALUE = 100;
   /**
+   * <pre>
+   * SHA-256.
+   * </pre>
+   *
    * <code>RSA_HASH_ALGORITHM_SHA256 = 200;</code>
    */
   public static final int RSA_HASH_ALGORITHM_SHA256_VALUE = 200;
   /**
+   * <pre>
+   * SHA-384.
+   * </pre>
+   *
    * <code>RSA_HASH_ALGORITHM_SHA384 = 210;</code>
    */
   public static final int RSA_HASH_ALGORITHM_SHA384_VALUE = 210;
   /**
+   * <pre>
+   * SHA-512.
+   * </pre>
+   *
    * <code>RSA_HASH_ALGORITHM_SHA512 = 220;</code>
    */
   public static final int RSA_HASH_ALGORITHM_SHA512_VALUE = 220;

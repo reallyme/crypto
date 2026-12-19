@@ -17,6 +17,8 @@ use crate::validation::{
     validate_public_key,
 };
 
+include!("../gen/sender_signatures.rs");
+
 /// Establishes a Base-mode sender context and exports a bound secret.
 pub fn sender_export(
     request: &HpkeSenderExportRequest<'_>,

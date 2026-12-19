@@ -10,9 +10,16 @@ fn ensure_dir(dir: &Path) -> Result<(), VectorGenError> {
     fs::create_dir_all(dir).map_err(|_| VectorGenError::CreateVectorsDirectory)
 }
 
-fn write_json(path: &Path, value: &impl Serialize) -> Result<(), VectorGenError> {
-    let mut bytes = serde_json::to_vec_pretty(value).map_err(|_| VectorGenError::SerializeJson)?;
+fn write_json(path: &Path, value: &impl Fixture) -> Result<(), VectorGenError> {
+    let mut bytes = value.fixture_bytes()?;
     bytes.push(b'\n');
+    if std::env::args_os().nth(1).is_some_and(|argument| argument == "--check") {
+        let existing = fs::read(path).map_err(|_| VectorGenError::FixtureMismatch)?;
+        if existing != bytes {
+            return Err(VectorGenError::FixtureMismatch);
+        }
+        return Ok(());
+    }
     fs::write(path, bytes).map_err(|_| VectorGenError::WriteJson)
 }
 

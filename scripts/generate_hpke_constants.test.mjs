@@ -52,11 +52,11 @@ const rejects = (mutate, code) => {
   assert.throws(() => parse(value), (error) => error instanceof ContractConstantsGenerationError && error.code === code);
 };
 const sources = () => ({
+  generated: renderHpkeConstants(parse(fixture())),
   identifiers: `#[path = "generated/hpke_contract_constants.rs"]\nmod contract_constants;\n` +
-    ["Kem", "Kdf", "Aead"].map((family) => `#[repr(u16)]\npub enum Hpke${family}Id {\n    ${family === "Kem" ? "DhKemExample" : family === "Kdf" ? "HkdfExample" : "AesExample"} = HPKE_${family.toUpperCase()}_EXAMPLE,\n}\n`).join("") +
-    ["EXAMPLE_SUITE", "EXAMPLE_ALIAS", "HPKE_REGISTERED_KEMS", "HPKE_REGISTERED_KDFS", "HPKE_REGISTERED_AEADS"].map((name) => `pub use contract_constants::${name};\n`).join(""),
-  constants: ["KEM", "KDF", "AEAD"].map((family) => `pub const HPKE_${family}_EXAMPLE: u16 = crypto_core::contract_constants::hpke::HPKE_${family}_EXAMPLE;\n`).join(""),
-  baseP256: "pub const LIMIT: usize = crypto_core::contract_constants::hpke_base_p256::LIMIT;\n",
+    ["HpkeKemId", "HpkeKdfId", "HpkeAeadId", "EXAMPLE_SUITE", "EXAMPLE_ALIAS", "HPKE_REGISTERED_KEMS", "HPKE_REGISTERED_KDFS", "HPKE_REGISTERED_AEADS"].map((name) => `pub use contract_constants::${name};\n`).join(""),
+  constants: ["KEM", "KDF", "AEAD"].map((family) => `pub use crypto_core::contract_constants::hpke::HPKE_${family}_EXAMPLE;\n`).join(""),
+  baseP256: "pub use crypto_core::contract_constants::hpke_base_p256::LIMIT;\n",
 });
 
 test("HPKE tuples, aliases and native registry arrays are generated from descriptor facts", () => {
@@ -112,9 +112,14 @@ test("native source validation rejects independent numeric or tuple authority", 
     assert.throws(() => validateHpkeNativeSources(contract, input), (error) =>
       error instanceof ContractConstantsGenerationError && error.code === code);
   };
-  rejected((value) => { value.identifiers = value.identifiers.replace("DhKemExample = HPKE_KEM_EXAMPLE", "DhKemExample = 16"); }, "hpke-source-enum");
-  rejected((value) => { value.identifiers = value.identifiers.replace("DhKemExample = HPKE_KEM_EXAMPLE", "DhKemExample = HPKE_KDF_EXAMPLE"); }, "hpke-source-enum");
+  rejected((value) => { value.generated = value.generated.replace("DhKemExample = HPKE_KEM_EXAMPLE", "DhKemExample = 16"); }, "hpke-source-enum");
+  rejected((value) => { value.generated = value.generated.replace("DhKemExample = HPKE_KEM_EXAMPLE", "DhKemExample = HPKE_KDF_EXAMPLE"); }, "hpke-source-enum");
+  rejected((value) => { value.identifiers += "pub enum HpkeKemId {}"; }, "hpke-source-owner");
+  rejected((value) => { value.identifiers = value.identifiers.replace("pub use contract_constants::HpkeKdfId;", ""); }, "hpke-source-owner");
   rejected((value) => { value.constants = value.constants.replace("crypto_core::contract_constants::hpke::HPKE_KEM_EXAMPLE", "16"); }, "hpke-source-scalar");
+  rejected((value) => { value.constants += value.constants; }, "hpke-source-scalar");
+  rejected((value) => { value.constants = value.constants.replace("HPKE_KEM_EXAMPLE;", "HPKE_KEM_EXAMPLE as OTHER;"); }, "hpke-source-scalar");
+  rejected((value) => { value.baseP256 = "pub use crypto_core::contract_constants::hpke_base_p256::*;"; }, "hpke-source-scalar");
   rejected((value) => { value.baseP256 = ""; }, "hpke-source-scalar");
   rejected((value) => { value.identifiers = value.identifiers.replace("pub use contract_constants::EXAMPLE_SUITE;", "pub const EXAMPLE_SUITE: HpkeSuite = unsafe_value();"); }, "hpke-source-owner");
 });
@@ -147,12 +152,13 @@ test("real comments and whitespace preserve canonical source ownership", () => {
   const input = sources();
   input.identifiers = input.identifiers
     .replace('#[path = "generated/hpke_contract_constants.rs"]', '#[path /* nested /* note */ */ = "generated/hpke_contract_constants.rs"]')
+    .replaceAll("pub use", "pub /* export */ use");
+  input.generated = input.generated
     .replaceAll("#[repr(u16)]", "#[repr( /* note */ u16 )]")
     .replaceAll("pub enum", "pub /* doc */ enum")
     .replaceAll(" = HPKE_", " /* name */ = /* value */ HPKE_")
     .replaceAll("pub use", "pub /* export */ use");
-  input.constants = input.constants.replaceAll("pub const", "pub /* note */ const")
-    .replaceAll(": u16 =", ": u16 /* bound */ =")
+  input.constants = input.constants.replaceAll("pub use", "pub /* note */ use")
     .replaceAll("crypto_core::", "crypto_core /* path */ ::");
   input.baseP256 = "/* ignored braces { [ /* nested */ */\n" + input.baseP256;
   validateHpkeNativeSources(contract, input);
@@ -164,7 +170,7 @@ test("commented and quoted scalar declarations cannot approve a divergent real a
     (value) => `const NOTE: &[u8] = b"\n${value}\n";`, (value) => `const NOTE: &str = r###"\n${value}\n"###;`,
     (value) => `const NOTE: &[u8] = br###"\n${value}\n"###;`]) {
     const input = sources();
-    const canonical = "pub const HPKE_KEM_EXAMPLE: u16 = crypto_core::contract_constants::hpke::HPKE_KEM_EXAMPLE;";
+    const canonical = "pub use crypto_core::contract_constants::hpke::HPKE_KEM_EXAMPLE;";
     input.constants = input.constants.replace(canonical,
       `${wrap(canonical)}\npub /* real */ const HPKE_KEM_EXAMPLE: u16 /* type */ = 1;`);
     assert.throws(() => validateHpkeNativeSources(contract, input), (error) =>
@@ -175,8 +181,8 @@ test("commented and quoted scalar declarations cannot approve a divergent real a
 test("literal and nested declarations cannot replace a root enum or scalar", () => {
   const contract = parse(fixture());
   const input = sources();
-  const canonical = "#[repr(u16)]\npub enum HpkeKemId {\n    DhKemExample = HPKE_KEM_EXAMPLE,\n}\n";
-  input.identifiers = input.identifiers.replace(canonical,
+  const canonical = input.generated.match(/#\[repr\(u16\)\]\npub enum HpkeKemId [^}]+\}/u)[0];
+  input.generated = input.generated.replace(canonical,
     `const NOTE: &str = r###"${canonical}"###;\n` + canonical
       .replace("HPKE_KEM_EXAMPLE", "HPKE_KDF_EXAMPLE").replace("pub enum", "    pub /* real */ enum"));
   assert.throws(() => validateHpkeNativeSources(contract, input), (error) =>

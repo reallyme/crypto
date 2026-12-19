@@ -11,6 +11,7 @@ pub fn default_opts() -> JwkOptions {
     JwkOptions {
         alg: true,
         use_sig: true,
-        ..Default::default()
+        use_enc: false,
+        kid: None,
     }
 }

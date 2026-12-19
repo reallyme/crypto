@@ -4,6 +4,11 @@
 
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { sha256 } from "@noble/hashes/sha2.js";
+import {
+  SECP256K1_SECRET_KEY_LENGTH,
+  SECP256K1_COMPRESSED_PUBLIC_KEY_LENGTH,
+  SECP256K1_SIGNATURE_LENGTH,
+} from "./gen/curveWidths.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { ensureByteArray } from "./validateBytes.js";
 
@@ -23,10 +28,6 @@ import { ensureByteArray } from "./validateBytes.js";
  *   high-S twin, and throws `invalid-signature` for a well-formed-but-wrong
  *   signature so callers cannot accidentally ignore a failed check.
  */
-export const SECP256K1_SECRET_KEY_LENGTH = 32;
-export const SECP256K1_COMPRESSED_PUBLIC_KEY_LENGTH = 33;
-export const SECP256K1_SIGNATURE_LENGTH = 64;
-
 export const ReallyMeSecp256k1 = {
   /** Generates a random keypair: 33-byte compressed public, 32-byte secret. */
   generateKeyPair(): { publicKey: Uint8Array; secretKey: Uint8Array } {

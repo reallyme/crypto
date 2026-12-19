@@ -9,7 +9,7 @@ use ml_kem::{
     Seed,
 };
 use x25519_dalek::{PublicKey, StaticSecret};
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::Zeroizing;
 
 use crate::combine::combine_shared_secret;
 use crate::expand::expand_decapsulation_key;
@@ -42,10 +42,8 @@ fn ml_kem_768_decapsulate(
     let decapsulation_key = MlKem768DecapsulationKey::from_seed(*seed);
     let ciphertext = MlKem768Ciphertext::try_from(ciphertext)
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
-    let mut shared_secret = decapsulation_key.decapsulate(&ciphertext);
-    let shared_secret_bytes = Zeroizing::new(shared_secret.as_slice().to_vec());
-    shared_secret.zeroize();
-    Ok(shared_secret_bytes)
+    let shared_secret = Zeroizing::new(decapsulation_key.decapsulate(&ciphertext));
+    crate::buffer::copy_secret(shared_secret.as_slice())
 }
 
 fn decapsulate(
@@ -72,16 +70,4 @@ fn decapsulate(
     )
 }
 
-/// Decapsulate an X-Wing ciphertext using the standard ML-KEM-768 suite.
-pub fn x_wing_768_decapsulate(
-    ciphertext: &[u8],
-    secret_key: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
-    let result = decapsulate(
-        XWingSuite::MlKem768,
-        ciphertext,
-        secret_key,
-        ml_kem_768_decapsulate,
-    )?;
-    Ok(result)
-}
+include!("gen/decapsulate.rs");

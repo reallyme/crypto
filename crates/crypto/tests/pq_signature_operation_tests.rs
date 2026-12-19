@@ -65,6 +65,14 @@ fn slh_dsa_operation_matches_primitive_and_rejects_tampering() {
         &seed_material,
     )
     .expect("operation derives SLH-DSA keypair");
+    let facade = reallyme_crypto::slh_dsa::derive_slh_dsa_sha2_128s_keypair(
+        &seed_material[..16],
+        &seed_material[16..32],
+        &seed_material[32..48],
+    )
+    .expect("fixed facade derives SLH-DSA keypair");
+    assert_eq!(facade.0, primitive_keypair.0);
+    assert_eq!(facade.1.as_slice(), primitive_keypair.1.as_slice());
     assert_eq!(operation_keypair.public_key, primitive_keypair.0);
     assert_eq!(
         operation_keypair.secret_key.as_slice(),
@@ -99,6 +107,18 @@ fn slh_dsa_operation_matches_primitive_and_rejects_tampering() {
 #[cfg(feature = "slh-dsa")]
 #[test]
 fn slh_dsa_derivation_rejects_partial_seed_material() {
+    let full = &[0x11; 16][..];
+    let short = &full[1..];
+    for [seed, prf, public] in [
+        [short, full, full],
+        [full, short, full],
+        [full, full, short],
+    ] {
+        assert!(matches!(
+            reallyme_crypto::slh_dsa::derive_slh_dsa_sha2_128s_keypair(seed, prf, public),
+            Err(crypto_core::CryptoError::PRIMITIVE_INVALID_KEY)
+        ));
+    }
     let result = reallyme_crypto::operations::signature::derive_key_pair(
         Algorithm::SlhDsaSha2_128s,
         &[0x11; 47],

@@ -30,6 +30,30 @@ import kotlin.test.assertTrue
 
 class ReallyMeCryptoSignatureTest : ReallyMeCryptoTestSupport() {
     @Test
+    fun signatureSnapshotIsConsistentAndClearedOnFailure() {
+        val input = byteArrayOf(1, 2, 3)
+        val pair =
+            deriveOwnedKeyPair(input, input.size) { snapshot ->
+                input.fill(4)
+                snapshot.copyOf()
+            }
+        assertContentEquals(byteArrayOf(1, 2, 3), pair.first)
+        assertContentEquals(pair.first, pair.second)
+        var failed: ByteArray? = null
+        assertFailsWith<ReallyMeCryptoException.ProviderFailure> {
+            deriveOwnedKeyPair(input, input.size) {
+                failed = it
+                throw ReallyMeCryptoException.ProviderFailure()
+            }
+        }
+        assertContentEquals(ByteArray(input.size), failed)
+        assertContentEquals(byteArrayOf(4, 4, 4), input)
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+            deriveOwnedKeyPair(input, input.size + 1) { error("unexpected derivation") }
+        }
+    }
+
+    @Test
     fun rsaRejectsWeakModuliAndPublicExponents() {
         val weakModulus = BigInteger.ONE.shiftLeft(511).add(BigInteger.ONE)
         val acceptableModulus = BigInteger.ONE.shiftLeft(1023).add(BigInteger.ONE)
@@ -671,6 +695,21 @@ class ReallyMeCryptoSignatureTest : ReallyMeCryptoTestSupport() {
             publicKeyDer,
             ReallyMeRsaPublicKeyDerEncoding.PKCS1,
         )
+        for ((signature, key) in listOf(
+            ByteArray(0) to publicKeyDer,
+            ByteArray(1025) to publicKeyDer,
+            pkcs1v15Sha256Signature to ByteArray(4097),
+        )) {
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeRsa.verify(
+                    ReallyMeSignatureAlgorithm.RSA_PKCS1V15_SHA256,
+                    signature,
+                    message,
+                    key,
+                    ReallyMeRsaPublicKeyDerEncoding.PKCS1,
+                )
+            }
+        }
         val tamperedPssSha256 = pssSha256Signature.copyOf()
         tamperedPssSha256[tamperedPssSha256.lastIndex] =
             (tamperedPssSha256.last().toInt() xor 0x01).toByte()

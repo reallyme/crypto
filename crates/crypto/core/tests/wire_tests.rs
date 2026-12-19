@@ -14,8 +14,8 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoErrorReason, CryptoHashRequest, CryptoPrimitiveError, CryptoProviderError,
 };
 use crypto_proto::wire::{
-    decode_protobuf, CryptoWireError, CryptoWireErrorBranch, CryptoWireErrorValidationError,
-    CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT,
+    decode_protobuf, encode_protobuf, CryptoWireError, CryptoWireErrorBranch,
+    CryptoWireErrorValidationError, CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT,
 };
 
 #[test]
@@ -59,7 +59,7 @@ fn wire_error_preserves_branch_and_reason_through_bytes() {
         CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PRIVATE_KEY,
     )
     .unwrap();
-    let decoded = CryptoWireError::decode(&original.encode_to_vec()).unwrap();
+    let decoded = CryptoWireError::decode(&encode_protobuf(&original.to_proto()).unwrap()).unwrap();
 
     assert_eq!(decoded, original);
 }
@@ -85,7 +85,7 @@ fn wire_error_preserves_unknown_reason_code_within_branch_range() {
         CryptoErrorReason::CRYPTO_ERROR_REASON_UNSPECIFIED
     );
     assert_eq!(
-        CryptoWireError::decode(&decoded.encode_to_vec()).unwrap(),
+        CryptoWireError::decode(&encode_protobuf(&decoded.to_proto()).unwrap()).unwrap(),
         decoded
     );
 }
@@ -211,7 +211,7 @@ fn every_nonzero_canonical_reason_round_trips_through_the_wire_owner() {
         assert_eq!(wire.known_reason(), Some(reason));
         assert_eq!(wire.reason_code(), native.code());
         assert_eq!(
-            CryptoWireError::decode(&wire.encode_to_vec()).unwrap(),
+            CryptoWireError::decode(&encode_protobuf(&wire.to_proto()).unwrap()).unwrap(),
             wire
         );
     }
@@ -234,7 +234,7 @@ fn provider_reasons_204_through_210_are_known_and_accepted() {
             Ok(wire)
         );
         assert_eq!(
-            CryptoWireError::decode(&wire.encode_to_vec()).unwrap(),
+            CryptoWireError::decode(&encode_protobuf(&wire.to_proto()).unwrap()).unwrap(),
             wire
         );
         assert_eq!(

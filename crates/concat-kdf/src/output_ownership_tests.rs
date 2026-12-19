@@ -32,3 +32,34 @@ fn finalized_digest_and_final_output_have_live_clearing_owners() {
     output.zeroize();
     assert!(output.as_bytes().iter().all(|byte| *byte == 0));
 }
+
+#[test]
+fn cleared_secret_and_algorithm_id_fail_closed() -> Result<(), crypto_core::CryptoError> {
+    use super::{
+        derive_checked, JwaAlgorithmId, JwaConcatKdfRequest, JwaPartyInfo, JwaSharedSecret,
+    };
+    use crypto_core::CryptoError;
+    let mut shared_secret = JwaSharedSecret::from_slice(&[1; 32])?;
+    let mut algorithm_id = JwaAlgorithmId::from_slice(b"A128GCM")?;
+    let party = JwaPartyInfo::from_slice(&[])?;
+    let derive = |shared_secret: &JwaSharedSecret, algorithm_id: &JwaAlgorithmId| {
+        derive_checked::<33>(&JwaConcatKdfRequest {
+            shared_secret,
+            algorithm_id,
+            party_u_info: &party,
+            party_v_info: &party,
+        })
+    };
+    algorithm_id.zeroize();
+    assert_eq!(
+        derive(&shared_secret, &algorithm_id).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
+    );
+    shared_secret.zeroize();
+    let algorithm_id = JwaAlgorithmId::from_slice(b"A128GCM")?;
+    assert_eq!(
+        derive(&shared_secret, &algorithm_id).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_SHARED_SECRET)
+    );
+    Ok(())
+}

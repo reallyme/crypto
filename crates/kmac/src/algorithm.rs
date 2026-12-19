@@ -11,67 +11,40 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 /// Minimum KMAC256 key length required by its 256-bit security-strength
 /// instantiation.
-pub const KMAC256_MIN_KEY_LENGTH: usize =
-    crypto_core::contract_constants::kmac::KMAC256_MIN_KEY_LENGTH;
+pub use crypto_core::contract_constants::kmac::KMAC256_MIN_KEY_LENGTH;
 
 /// Maximum KMAC256 key length accepted by the public primitive.
 ///
 /// Key-derivation keys are compact cryptographic material. The cap prevents
 /// attacker-controlled allocation when a boundary copies the key into its
 /// zeroizing owner.
-pub const KMAC256_MAX_KEY_LENGTH: usize =
-    crypto_core::contract_constants::kmac::KMAC256_MAX_KEY_LENGTH;
+pub use crypto_core::contract_constants::kmac::KMAC256_MAX_KEY_LENGTH;
 
 /// Maximum protocol context length accepted by the public primitive.
-pub const KMAC256_MAX_CONTEXT_LENGTH: usize =
-    crypto_core::contract_constants::kmac::KMAC256_MAX_CONTEXT_LENGTH;
+pub use crypto_core::contract_constants::kmac::KMAC256_MAX_CONTEXT_LENGTH;
 
 /// Maximum KMAC customization-string length accepted by the public primitive.
-pub const KMAC256_MAX_CUSTOMIZATION_LENGTH: usize =
-    crypto_core::contract_constants::kmac::KMAC256_MAX_CUSTOMIZATION_LENGTH;
+pub use crypto_core::contract_constants::kmac::KMAC256_MAX_CUSTOMIZATION_LENGTH;
 
 /// Maximum output accepted by the public primitive.
 ///
 /// Protocols normally derive compact traffic or wrapping keys. Bounding the
 /// output prevents attacker-controlled allocation when this API is used behind
 /// an FFI or protobuf adapter.
-pub const KMAC256_MAX_OUTPUT_LENGTH: usize =
-    crypto_core::contract_constants::kmac::KMAC256_MAX_OUTPUT_LENGTH;
+pub use crypto_core::contract_constants::kmac::KMAC256_MAX_OUTPUT_LENGTH;
 
-/// Secret KMAC256 key-derivation key.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct Kmac256Key {
-    bytes: Zeroizing<Vec<u8>>,
-}
-
-impl Kmac256Key {
-    /// Constructs a KMAC256 key after enforcing the minimum security-strength
-    /// length.
-    ///
-    /// # Errors
-    ///
-    /// Returns a typed KDF error when `input` is outside the accepted key
-    /// length range.
-    pub fn from_slice(input: &[u8]) -> Result<Self, CryptoError> {
-        if !(KMAC256_MIN_KEY_LENGTH..=KMAC256_MAX_KEY_LENGTH).contains(&input.len()) {
-            return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_PASSWORD);
-        }
-
-        Ok(Self {
-            bytes: Zeroizing::new(input.to_vec()),
-        })
-    }
-
-    /// Borrows the secret key bytes.
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-}
+include!("gen/inputs.rs");
 
 /// Output from KMAC256 key derivation.
 #[derive(Zeroize, ZeroizeOnDrop)]
 pub struct Kmac256Output {
     bytes: Zeroizing<Vec<u8>>,
+}
+
+impl From<Kmac256Output> for Zeroizing<Vec<u8>> {
+    fn from(mut output: Kmac256Output) -> Self {
+        core::mem::take(&mut output.bytes)
+    }
 }
 
 impl Kmac256Output {
@@ -121,7 +94,12 @@ pub fn derive_kmac256(
         return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
 
-    let mut output = Zeroizing::new(vec![0u8; output_length]);
-    compute_kmac256(key.as_bytes(), context, customization, &mut output)?;
+    let key = key.checked_bytes()?;
+    let mut output = Zeroizing::new(Vec::new());
+    output
+        .try_reserve_exact(output_length)
+        .map_err(|_| CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
+    output.resize(output_length, 0);
+    compute_kmac256(key, context, customization, &mut output)?;
     Ok(Kmac256Output { bytes: output })
 }

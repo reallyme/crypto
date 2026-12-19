@@ -29,7 +29,11 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
 public nonisolated enum ReallyMeProtoEcdsaEncoding: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
+
+  /// Strict DER ECDSA-Sig-Value.
   case der // = 100
+
+  /// Fixed-width big-endian `r || s`, 64/96/132 bytes for P-256/384/521.
   case fixedWidth // = 110
   case UNRECOGNIZED(Int)
 
@@ -70,9 +74,17 @@ public nonisolated enum ReallyMeProtoEcdsaEncoding: SwiftProtobuf.Enum, Swift.Ca
 public nonisolated enum ReallyMeProtoEd448Operation: SwiftProtobuf.Enum, Swift.CaseIterable {
   public typealias RawValue = Int
   case unspecified // = 0
+
+  /// Ordinary Ed448 signature verification.
   case verify // = 100
+
+  /// Signing by an explicitly injected non-exporting key provider.
   case opaqueSign // = 200
+
+  /// Protected software private-key generation.
   case softwareKeyGeneration // = 300
+
+  /// Protected software private-key import.
   case softwareKeyImport // = 310
   case UNRECOGNIZED(Int)
 

@@ -553,9 +553,12 @@ export const assertRustDispatchExportsMatchLedger = ({ ledger, readText, fail })
         "root Rust dispatch facade",
         fail,
       );
+  const include = /^include!\("gen\/dispatch_requests\.rs"\);$/mu;
+  if (!include.test(rootDispatchModule)) fail("root dispatch facade must include the generated adapters");
+  const dispatchSource = rootDispatchModule.replace(include, () => readText("crates/crypto/src/gen/dispatch_requests.rs"));
   const rootExports = [
-    ...extractRustPublicUseFunctions(rootDispatchModule),
-    ...extractRustPublicFunctions(rootDispatchModule),
+    ...extractRustPublicUseFunctions(dispatchSource),
+    ...extractRustPublicFunctions(dispatchSource),
   ];
   const rootLedgerExports = ledgerSymbolsForGroup(ledger, "rust.root.dispatch.exports", fail)
     .map((symbol) => symbol.replace(/^dispatch::/u, ""));
@@ -652,20 +655,17 @@ export const assertWasmExportsMatchLedger = ({ ledger, readText, fail, sourcePat
   for (const path of sourcePaths ?? listSourceFiles(wasmPackageSourceRoot, ".rs", fail)) {
     const source = readText(path);
     for (const match of source.matchAll(/#\[\s*wasm_bindgen\([^)]*\bjs_name\s*=\s*([A-Za-z0-9_]+)[^)]*\)\s*\]/g)) {
-      const functionStart = source.indexOf("pub fn", match.index + match[0].length);
-      const exportAttributes = functionStart === -1
-        ? ""
-        : source.slice(match.index, functionStart);
-      if (exportAttributes.includes('#[cfg(feature = "test-vectors")]')) {
-        continue;
-      }
+      // A conformance gate applies only to the immediately following binding.
+      // Searching ahead for the next function can attribute another item's gate to this one.
+      const precedingLine = source.slice(0, match.index).trimEnd().split("\n").at(-1)?.trim();
+      if (precedingLine === '#[cfg(feature = "test-vectors")]') continue;
       exportedNames.push(match[1]);
     }
   }
   const ledgerExports = ledgerSymbolsForGroup(ledger, "wasm.exports", fail);
   assertSameSet(exportedNames, ledgerExports, "wasm-bindgen public export ledger", fail);
 
-  const moduleTypes = readText("packages/ts/src/wasmModuleTypes.ts");
+  const moduleTypes = readText("packages/ts/src/gen/wasmModuleTypes.ts");
   const declaredExports = [...moduleTypes.matchAll(/\bexport\s+declare\s+function\s+([A-Za-z0-9_]+)\s*\(/g)]
     .map((match) => match[1])
     .filter((name) => name !== "initSync");
@@ -677,11 +677,12 @@ export const assertNoHandWrittenStructuredJsonContract = ({ readText, fail, sour
     "crates/crypto/src/operation_contract/request.rs",
     "crates/ffi/src/operation_response.rs",
     "crates/wasm/src/operation_response.rs",
+    "crates/wasm/src/gen/operation_response.rs",
     "packages/ts/src/operationResponse.ts",
     "packages/ts/src/cryptoFacade.ts",
     "packages/ts/src/wasmProvider.ts",
     "packages/swift/Sources/ReallyMeCrypto/OperationResponse.swift",
-    "packages/kotlin/src/main/kotlin/me/really/crypto/CryptoFacade.kt",
+    "packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacade.kt",
     "packages/kotlin/src/main/kotlin/me/really/crypto/OperationResponse.kt",
     ...listSourceFiles("crates/crypto/src/operation_contract", ".rs", fail),
   ];
@@ -707,22 +708,22 @@ export const assertHashSemanticOwnership = ({
   pathExists = existsSync,
 }) => {
   const requiredRoutes = [
-    ["crates/crypto/src/dispatch.rs", "crate::operations::hash::digest"],
-    ["crates/crypto/src/sha2.rs", "crate::operations::hash::sha2_256"],
-    ["crates/crypto/src/sha2.rs", "crate::operations::hash::sha2_384"],
-    ["crates/crypto/src/sha2.rs", "crate::operations::hash::sha2_512"],
-    ["crates/crypto/src/sha3.rs", "crate::operations::hash::sha3_224"],
-    ["crates/crypto/src/sha3.rs", "crate::operations::hash::sha3_256"],
-    ["crates/crypto/src/sha3.rs", "crate::operations::hash::sha3_384"],
-    ["crates/crypto/src/sha3.rs", "crate::operations::hash::sha3_512"],
+    ["crates/crypto/src/gen/dispatch_requests.rs", "crate::operations::hash::digest"],
+    ["crates/crypto/src/gen/sha2_facade.rs", "crate::operations::hash::sha2_256"],
+    ["crates/crypto/src/gen/sha2_facade.rs", "crate::operations::hash::sha2_384"],
+    ["crates/crypto/src/gen/sha2_facade.rs", "crate::operations::hash::sha2_512"],
+    ["crates/crypto/src/gen/sha3_facade.rs", "crate::operations::hash::sha3_224"],
+    ["crates/crypto/src/gen/sha3_facade.rs", "crate::operations::hash::sha3_256"],
+    ["crates/crypto/src/gen/sha3_facade.rs", "crate::operations::hash::sha3_384"],
+    ["crates/crypto/src/gen/sha3_facade.rs", "crate::operations::hash::sha3_512"],
     ["crates/crypto/src/operation_contract/operations.rs", "crate::operations::hash::digest"],
-    ["crates/ffi/src/sha2_256.rs", "reallyme_crypto::operations::hash::sha2_256"],
-    ["crates/ffi/src/sha2.rs", "reallyme_crypto::operations::hash::sha2_384"],
-    ["crates/ffi/src/sha2.rs", "reallyme_crypto::operations::hash::sha2_512"],
-    ["crates/ffi/src/sha3.rs", "reallyme_crypto::operations::hash::sha3_224"],
-    ["crates/ffi/src/sha3_256.rs", "reallyme_crypto::operations::hash::sha3_256"],
-    ["crates/ffi/src/sha3.rs", "reallyme_crypto::operations::hash::sha3_384"],
-    ["crates/ffi/src/sha3.rs", "reallyme_crypto::operations::hash::sha3_512"],
+    ["crates/ffi/src/gen/sha2_256.rs", "reallyme_crypto::operations::hash::sha2_256"],
+    ["crates/ffi/src/gen/sha2.rs", "reallyme_crypto::operations::hash::sha2_384"],
+    ["crates/ffi/src/gen/sha2.rs", "reallyme_crypto::operations::hash::sha2_512"],
+    ["crates/ffi/src/gen/sha3.rs", "reallyme_crypto::operations::hash::sha3_224"],
+    ["crates/ffi/src/gen/sha3_256.rs", "reallyme_crypto::operations::hash::sha3_256"],
+    ["crates/ffi/src/gen/sha3.rs", "reallyme_crypto::operations::hash::sha3_384"],
+    ["crates/ffi/src/gen/sha3.rs", "reallyme_crypto::operations::hash::sha3_512"],
     ["crates/ffi/src/constant_time.rs", "reallyme_crypto::operations::constant_time::equal"],
   ];
 
@@ -733,10 +734,10 @@ export const assertHashSemanticOwnership = ({
   }
 
   const forbiddenDirectHashCalls = [
-    ["crates/ffi/src/sha2_256.rs", "crypto_sha2_256::digest"],
-    ["crates/ffi/src/sha2.rs", "crypto_sha2::digest_sha2_"],
-    ["crates/ffi/src/sha3_256.rs", "crypto_sha3_256::digest"],
-    ["crates/ffi/src/sha3.rs", "crypto_sha3::digest_sha3_"],
+    ["crates/ffi/src/gen/sha2_256.rs", "crypto_sha2_256::digest"],
+    ["crates/ffi/src/gen/sha2.rs", "crypto_sha2::digest_sha2_"],
+    ["crates/ffi/src/gen/sha3_256.rs", "crypto_sha3_256::digest"],
+    ["crates/ffi/src/gen/sha3.rs", "crypto_sha3::digest_sha3_"],
   ];
   for (const [path, forbidden] of forbiddenDirectHashCalls) {
     if (readText(path).includes(forbidden)) {
@@ -755,10 +756,11 @@ export const assertHashSemanticOwnership = ({
     "crates/crypto/dispatch/src/lib.rs",
     "crates/crypto/dispatch/src/registry/signature.rs",
     "crates/ffi/src/lib.rs",
-    "crates/ffi/src/sha2.rs",
-    "crates/ffi/src/sha2_256.rs",
-    "crates/ffi/src/sha3.rs",
-    "crates/ffi/src/sha3_256.rs",
+    "crates/ffi/src/hash_buffers.rs",
+    "crates/ffi/src/gen/sha2.rs",
+    "crates/ffi/src/gen/sha2_256.rs",
+    "crates/ffi/src/gen/sha3.rs",
+    "crates/ffi/src/gen/sha3_256.rs",
     "crates/ffi/src/constant_time.rs",
   ];
   const inlineDocumentationTest = /(?:^|\n)\s*\/\/[\/!]?\s*```(?:rust(?:,[a-z_-]+)*)?\s*(?:\n|$)/u;
@@ -775,10 +777,11 @@ export const assertMacSemanticOwnership = ({
   pathExists = existsSync,
 }) => {
   const requiredRoutes = [
-    ["crates/crypto/src/dispatch.rs", "crate::operations::mac::authenticate"],
-    ["crates/crypto/src/dispatch.rs", "crate::operations::mac::verify"],
-    ["crates/crypto/src/hmac.rs", "crate::operations::mac::authenticate_tag"],
-    ["crates/crypto/src/hmac.rs", "crate::operations::mac::verify"],
+    ["crates/crypto/src/gen/dispatch_requests.rs", "crate::operations::mac::authenticate"],
+    ["crates/crypto/src/gen/dispatch_requests.rs", "crate::operations::mac::verify"],
+    ["crates/crypto/src/hmac.rs", 'include!("gen/hmac_facade.rs");'],
+    ["crates/crypto/src/gen/hmac_facade.rs", "crate::operations::mac::authenticate_tag(algorithm, key, message)"],
+    ["crates/crypto/src/gen/hmac_facade.rs", "crate::operations::mac::verify_tag(algorithm, key, message, expected_tag)"],
     ["crates/crypto/src/operation_contract/operations.rs", "crate::operations::mac::authenticate"],
     ["crates/crypto/src/operation_contract/operations.rs", "crate::operations::mac::verify"],
     ["crates/ffi/src/hmac.rs", "reallyme_crypto::hmac"],
@@ -834,6 +837,7 @@ export const assertMacSemanticOwnership = ({
 
   const macProductionDocumentationPaths = [
     "crates/crypto/src/dispatch.rs",
+    "crates/crypto/src/gen/dispatch_requests.rs",
     "crates/crypto/src/hmac.rs",
     "crates/crypto/src/operations/mac.rs",
     "crates/crypto/src/operation_contract/operations.rs",
@@ -855,27 +859,31 @@ export const assertAeadSemanticOwnership = ({
   pathExists = existsSync,
 }) => {
   const requiredRoutes = [
-    ["crates/crypto/src/dispatch.rs", "crate::operations::aead::seal"],
-    ["crates/crypto/src/dispatch.rs", "crate::operations::aead::open"],
-    ["crates/crypto/src/aes.rs", "crate::operations::aead::seal"],
-    ["crates/crypto/src/aes.rs", "crate::operations::aead::open"],
-    ["crates/crypto/src/aes_gcm_siv.rs", "crate::operations::aead::seal"],
-    ["crates/crypto/src/aes_gcm_siv.rs", "crate::operations::aead::open"],
-    ["crates/crypto/src/chacha20_poly1305.rs", "crate::operations::aead::seal"],
-    ["crates/crypto/src/chacha20_poly1305.rs", "crate::operations::aead::open"],
+    ["crates/crypto/src/gen/dispatch_requests.rs", "crate::operations::aead::seal"],
+    ["crates/crypto/src/gen/dispatch_requests.rs", "crate::operations::aead::open"],
+    ["crates/crypto/src/aes.rs", 'include!("gen/aes256_gcm_facade.rs");'],
+    ["crates/crypto/src/gen/aes256_gcm_facade.rs", "crate::operations::aead::seal"],
+    ["crates/crypto/src/gen/aes256_gcm_facade.rs", "crate::operations::aead::open"],
+    ["crates/crypto/src/aes_gcm_siv.rs", 'include!("gen/aes256_gcm_siv_facade.rs");'],
+    ["crates/crypto/src/gen/aes256_gcm_siv_facade.rs", "crate::operations::aead::seal"],
+    ["crates/crypto/src/gen/aes256_gcm_siv_facade.rs", "crate::operations::aead::open"],
+    ["crates/crypto/src/chacha20_poly1305.rs", 'include!("gen/chacha20_poly1305_facade.rs");'],
+    ["crates/crypto/src/gen/chacha20_poly1305_facade.rs", "crate::operations::aead::seal"],
+    ["crates/crypto/src/gen/chacha20_poly1305_facade.rs", "crate::operations::aead::open"],
     ["crates/crypto/src/operation_contract/operations.rs", "crate::operations::aead::seal"],
     ["crates/crypto/src/operation_contract/operations.rs", "crate::operations::aead::open"],
-    ["crates/ffi/src/aes256_gcm/encrypt.rs", "reallyme_crypto::aes"],
-    ["crates/ffi/src/aes256_gcm/decrypt.rs", "reallyme_crypto::aes"],
-    ["crates/ffi/src/aes256_gcm/mod.rs", "reallyme_crypto::aes"],
-    ["crates/ffi/src/aes256_gcm_siv.rs", "reallyme_crypto::aes_gcm_siv"],
-    ["crates/ffi/src/chacha20_poly1305.rs", "reallyme_crypto::chacha20_poly1305"],
-    ["crates/ffi/src/aes256_gcm/encrypt.rs", "reallyme_crypto::operations::aead::seal"],
-    ["crates/ffi/src/aes256_gcm_siv.rs", "reallyme_crypto::operations::aead::seal"],
-    ["crates/ffi/src/chacha20_poly1305.rs", "reallyme_crypto::operations::aead::seal"],
-    ["crates/ffi/src/aes256_gcm/decrypt.rs", "reallyme_crypto::operations::aead::open"],
-    ["crates/ffi/src/aes256_gcm_siv.rs", "reallyme_crypto::operations::aead::open"],
-    ["crates/ffi/src/chacha20_poly1305.rs", "reallyme_crypto::operations::aead::open"],
+    ["crates/ffi/src/aes256_gcm/mod.rs", 'include!("../gen/aes256_gcm_widths.rs");'],
+    ["crates/ffi/src/gen/aes256_gcm_widths.rs", "crypto_core::contract_constants::aes256_gcm::"],
+    ["crates/ffi/src/aes256_gcm_siv.rs", 'include!("gen/aes256_gcm_siv_widths.rs");'],
+    ["crates/ffi/src/gen/aes256_gcm_siv_widths.rs", "crypto_core::contract_constants::aes256_gcm_siv::"],
+    ["crates/ffi/src/chacha20_poly1305.rs", 'include!("gen/chacha20_poly1305_widths.rs");'],
+    ["crates/ffi/src/gen/chacha20_poly1305_widths.rs", "crypto_core::contract_constants::chacha20_poly1305::"],
+    ["crates/ffi/src/aead_buffers.rs", "reallyme_crypto::operations::aead::seal"],
+    ["crates/ffi/src/aead_buffers.rs", "reallyme_crypto::operations::aead::open"],
+    ...["aes256_gcm", "aes256_gcm_siv", "chacha20_poly1305"].flatMap(module => [
+      ["crates/ffi/src/gen/" + module + ".rs", "crate::aead_buffers::Direction::Seal"],
+      ["crates/ffi/src/gen/" + module + ".rs", "crate::aead_buffers::Direction::Open"],
+    ]),
     ["crates/wasm/src/aead.rs", "crypto_runtime::aes"],
     ["crates/wasm/src/aead.rs", "crypto_runtime::aes_gcm_siv"],
     ["crates/wasm/src/aead.rs", "crypto_runtime::chacha20_poly1305"],
@@ -888,8 +896,10 @@ export const assertAeadSemanticOwnership = ({
   }
 
   const forbiddenDirectAeadImports = [
-    ["crates/ffi/src/aes256_gcm/encrypt.rs", "crypto_aes256_gcm::"],
-    ["crates/ffi/src/aes256_gcm/decrypt.rs", "crypto_aes256_gcm::"],
+    ...["aead_buffers", "gen/aes256_gcm", "gen/aes256_gcm_siv", "gen/chacha20_poly1305",
+      "gen/aes256_gcm_widths", "gen/aes256_gcm_siv_widths", "gen/chacha20_poly1305_widths"].flatMap(module =>
+      ["crypto_aes256_gcm::", "crypto_aes256_gcm_siv::", "crypto_chacha20_poly1305::"].map(primitive =>
+        ["crates/ffi/src/" + module + ".rs", primitive])),
     ["crates/ffi/src/aes256_gcm/mod.rs", "crypto_aes256_gcm::"],
     ["crates/ffi/src/aes256_gcm_siv.rs", "crypto_aes256_gcm_siv::"],
     ["crates/ffi/src/chacha20_poly1305.rs", "crypto_chacha20_poly1305::"],
@@ -930,16 +940,18 @@ export const assertAeadSemanticOwnership = ({
     }
   }
 
-  const zeroizingOpenRoutes = [
-    ["crates/ffi/src/aes256_gcm/decrypt.rs", 3],
-    ["crates/ffi/src/aes256_gcm_siv.rs", 1],
-    ["crates/ffi/src/chacha20_poly1305.rs", 2],
-  ];
-  for (const [path, expectedCount] of zeroizingOpenRoutes) {
-    const source = readText(path);
-    const actualCount = source.split("reallyme_crypto::operations::aead::open").length - 1;
-    if (actualCount !== expectedCount) {
-      fail(`${path} must obtain every FFI plaintext from the zeroizing AEAD operation owner`);
+  const bridge = readText("crates/ffi/src/aead_buffers.rs");
+  if (bridge.split("reallyme_crypto::operations::aead::open").length !== 2) {
+    fail("the shared FFI bridge must obtain every FFI plaintext from the zeroizing AEAD operation owner");
+  }
+  for (const [module, count] of [["aes256_gcm", 3], ["aes256_gcm_siv", 1], ["chacha20_poly1305", 2]]) {
+    const source = readText("crates/ffi/src/gen/" + module + ".rs");
+    for (const [suffix, direction] of [["encrypt", "Seal"], ["decrypt", "Open"]]) {
+      const routes = source.split('pub unsafe extern "C" fn ').filter(item => item.split("(")[0].endsWith("_" + suffix));
+      if (routes.length !== count || routes.some(route => !route.includes("crate::aead_buffers::process(") ||
+          !route.includes("crate::aead_buffers::Direction::" + direction))) {
+        fail(module + " must route each " + suffix + " through the shared AEAD bridge");
+      }
     }
   }
 
@@ -958,8 +970,8 @@ export const assertKeyWrapSemanticOwnership = ({
   fail,
 }) => {
   const requiredRoutes = [
-    ["crates/crypto/src/aes_kw.rs", "crate::operations::key_wrap::wrap_key"],
-    ["crates/crypto/src/aes_kw.rs", "crate::operations::key_wrap::unwrap_key"],
+    ["crates/crypto/src/gen/key_wrap_facade.rs", "crate::operations::key_wrap::wrap_key"],
+    ["crates/crypto/src/gen/key_wrap_facade.rs", "crate::operations::key_wrap::unwrap_key"],
     ["crates/crypto/src/operation_contract/operations.rs", "crate::operations::key_wrap::wrap_key"],
     ["crates/crypto/src/operation_contract/operations.rs", "crate::operations::key_wrap::unwrap_key"],
     ["crates/ffi/src/aes_kw.rs", "reallyme_crypto::operations::key_wrap::wrap_key"],
@@ -1058,16 +1070,18 @@ export const assertKdfSemanticOwnership = ({
   }
 
   const prevalidationChecks = [
-    ["crates/ffi/src/argon2id.rs", "reallyme_crypto::operations::kdf::derive_argon2id"],
-    ["crates/ffi/src/pbkdf2.rs", "reallyme_crypto::operations::kdf::derive_pbkdf2_from_raw"],
-    ["crates/ffi/src/hkdf.rs", "derive_to_output::<16>"],
-    ["crates/ffi/src/kmac.rs", "reallyme_crypto::operations::kdf::derive_kmac256"],
+    ["crates/ffi/src/argon2id.rs", "reallyme_crypto::operations::kdf::derive_argon2id", ["secret", "salt"], "derived_key_out"],
+    ["crates/ffi/src/pbkdf2.rs", "reallyme_crypto::operations::kdf::derive_pbkdf2_from_raw", ["password", "salt"], "output"],
+    ["crates/ffi/src/hkdf.rs", "derive_to_output::<16>", ["ikm", "salt", "info"], "output_out"],
+    ["crates/ffi/src/kmac.rs", "reallyme_crypto::operations::kdf::derive_kmac256", ["key", "context", "customization"], "output"],
   ];
-  for (const [path, executionMarker] of prevalidationChecks) {
-    const source = readText(path);
-    const preflight = source.indexOf("let output_status = unsafe { write_fixed(");
+  for (const [path, executionMarker, inputs, output] of prevalidationChecks) {
+    const source = readText(path).replace(/\s+/gu, "").replace(/,([)\]])/gu, "$1");
+    const pairs = inputs.map(name => `(${name},${name}_len)`).join(",");
+    const call = `validate_derivation_buffers(&[${pairs}],${output},${output}_len)`;
+    const preflight = source.indexOf(`ifletErr(status)=${call}{returnstatus;}`);
     const execution = source.indexOf(executionMarker);
-    if (preflight < 0 || execution < 0 || preflight > execution || !source.includes("&[]")) {
+    if (preflight < 0 || execution < 0 || preflight > execution) {
       fail(`${path} must prevalidate output pointers before KDF execution`);
     }
   }
@@ -1154,13 +1168,21 @@ export const assertKdfSemanticOwnership = ({
     "pbkdf2IterationConversionEnforcesPublicWorkBounds",
     "Kotlin PBKDF2 work-factor boundary test",
   );
-  assertContainsKdf(
-    readText,
-    fail,
-    "packages/ts/src/pbkdf2.ts",
-    "PBKDF2_MIN_ITERATIONS = 100_000",
-    "TypeScript PBKDF2 modern policy floor",
-  );
+  for (const [path, required] of [
+    ["packages/ts/src/gen/pbkdf2Limits.ts", "PBKDF2_MIN_ITERATIONS = 100000;"],
+    ["packages/swift/Sources/ReallyMeCrypto/gen/Pbkdf2Limits.swift", "minIterations: UInt32 = 100000\n"],
+    ["packages/kotlin/src/main/kotlin/me/really/crypto/gen/Pbkdf2Limits.kt", "MIN_ITERATIONS: UInt = 100000u"],
+  ]) {
+    assertContainsKdf(readText, fail, path, required, "PBKDF2 modern policy floor");
+  }
+  for (const [path, required] of [
+    ["packages/ts/src/pbkdf2.ts", "iterations < PBKDF2_MIN_ITERATIONS"],
+    ["packages/ts/src/pbkdf2.ts", "iterations > PBKDF2_MAX_ITERATIONS"],
+    ["packages/swift/Sources/ReallyMeCrypto/Pbkdf2.swift", "(minIterations...maxIterations).contains(iterations)"],
+    ["packages/kotlin/src/main/kotlin/me/really/crypto/Pbkdf2.kt", "iterations < MIN_ITERATIONS"],
+  ]) {
+    assertContainsKdf(readText, fail, path, required, "PBKDF2 iteration validation");
+  }
 };
 
 const assertContainsKdf = (readText, fail, path, required, description) => {
@@ -1174,49 +1196,61 @@ export const assertSignatureSemanticOwnership = ({
   fail,
 }) => {
   const requiredRoutes = [
-    ["crates/crypto/src/operations/signature.rs", "crypto_dispatch::generate_keypair"],
-    ["crates/crypto/src/operations/signature.rs", "crypto_dispatch::derive_keypair"],
+    ...["signature", "kem", "key_agreement"].flatMap(family => {
+      const file = family + "_keypair.rs";
+      const path = "crates/crypto/src/gen/" + file;
+      return [
+        ["crates/crypto/src/operations/" + family + ".rs", 'include!("../gen/' + file + '");'],
+        [path, "crypto_dispatch::generate_keypair(algorithm)"],
+        [path, "crypto_dispatch::derive_keypair(algorithm, secret_key)"],
+        [path, "pub secret_key: Zeroizing<Vec<u8>>"],
+      ];
+    }),
     ["crates/crypto/src/operations/signature.rs", "crypto_dispatch::sign"],
     ["crates/crypto/src/operations/signature.rs", "crypto_dispatch::verify"],
     ["crates/crypto/src/operations/signature.rs", "algorithm.is_signature()"],
-    ["crates/crypto/src/operations/signature.rs", "crypto_dispatch::generate_keypair("],
-    ["crates/crypto/src/operations/signature.rs", "crypto_dispatch::derive_keypair("],
     ["crates/crypto/src/operations/signature.rs", "crypto_dispatch::sign("],
     ["crates/crypto/src/operations/signature.rs", "crypto_dispatch::verify("],
-    ["crates/crypto/src/ed25519.rs", "crate::operations::signature::generate_key_pair"],
-    ["crates/crypto/src/ed25519.rs", "crate::operations::signature::derive_key_pair"],
-    ["crates/crypto/src/ed25519.rs", "crate::operations::signature::sign"],
-    ["crates/crypto/src/p256.rs", "crate::operations::signature::generate_key_pair"],
-    ["crates/crypto/src/p256.rs", "crate::operations::signature::derive_key_pair"],
-    ["crates/crypto/src/p256.rs", "crate::operations::signature::sign"],
-    ["crates/crypto/src/p384.rs", "crate::operations::signature::generate_key_pair"],
-    ["crates/crypto/src/p384.rs", "crate::operations::signature::derive_key_pair"],
-    ["crates/crypto/src/p384.rs", "crate::operations::signature::sign"],
-    ["crates/crypto/src/p521.rs", "crate::operations::signature::generate_key_pair"],
-    ["crates/crypto/src/p521.rs", "crate::operations::signature::derive_key_pair"],
-    ["crates/crypto/src/p521.rs", "crate::operations::signature::sign"],
-    ["crates/crypto/src/secp256k1.rs", "crate::operations::signature::generate_key_pair"],
-    ["crates/crypto/src/secp256k1.rs", "crate::operations::signature::derive_key_pair"],
-    ["crates/crypto/src/secp256k1.rs", "crate::operations::signature::sign"],
+    ["crates/crypto/src/ed25519.rs", 'include!("gen/ed25519_facade.rs");'],
+    ["crates/crypto/src/gen/ed25519_facade.rs", "crate::operations::signature::generate_key_pair"],
+    ["crates/crypto/src/gen/ed25519_facade.rs", "crate::operations::signature::derive_key_pair"],
+    ["crates/crypto/src/gen/ed25519_facade.rs", "crate::operations::signature::sign"],
+    ["crates/crypto/src/gen/ed25519_facade.rs", "crate::operations::signature::verify"],
+    ["crates/crypto/src/gen/p256_facade.rs", "crate::operations::signature::generate_key_pair"],
+    ["crates/crypto/src/gen/p256_facade.rs", "crate::operations::signature::derive_key_pair"],
+    ["crates/crypto/src/gen/p256_facade.rs", "crate::operations::signature::sign"],
+    ["crates/crypto/src/gen/p384_facade.rs", "crate::operations::signature::generate_key_pair"],
+    ["crates/crypto/src/gen/p384_facade.rs", "crate::operations::signature::derive_key_pair"],
+    ["crates/crypto/src/gen/p384_facade.rs", "crate::operations::signature::sign"],
+    ["crates/crypto/src/gen/p521_facade.rs", "crate::operations::signature::generate_key_pair"],
+    ["crates/crypto/src/gen/p521_facade.rs", "crate::operations::signature::derive_key_pair"],
+    ["crates/crypto/src/gen/p521_facade.rs", "crate::operations::signature::sign"],
+    ["crates/crypto/src/secp256k1.rs", 'include!("gen/secp256k1_facade.rs");'],
+    ["crates/crypto/src/gen/secp256k1_facade.rs", "crate::operations::signature::generate_key_pair"],
+    ["crates/crypto/src/gen/secp256k1_facade.rs", "crate::operations::signature::derive_key_pair"],
+    ["crates/crypto/src/gen/secp256k1_facade.rs", "crate::operations::signature::sign"],
+    ["crates/crypto/src/gen/secp256k1_facade.rs", "crate::operations::signature::verify"],
     ["crates/crypto/src/operation_contract/signature.rs", "crate::operations::signature::generate_key_pair"],
     ["crates/crypto/src/operation_contract/signature.rs", "crate::operations::signature::derive_key_pair"],
     ["crates/crypto/src/operation_contract/signature.rs", "crate::operations::signature::sign"],
     ["crates/crypto/src/operation_contract/signature.rs", "crate::operations::signature::verify"],
-    ["crates/ffi/src/ed25519.rs", "reallyme_crypto::operations::signature::generate_key_pair"],
-    ["crates/ffi/src/ed25519.rs", "reallyme_crypto::operations::signature::derive_key_pair"],
-    ["crates/ffi/src/ed25519.rs", "reallyme_crypto::operations::signature::sign"],
-    ["crates/ffi/src/p256.rs", "reallyme_crypto::operations::signature::generate_key_pair"],
-    ["crates/ffi/src/p256.rs", "reallyme_crypto::operations::signature::derive_key_pair"],
-    ["crates/ffi/src/p256.rs", "reallyme_crypto::operations::signature::sign"],
-    ["crates/ffi/src/p384.rs", "reallyme_crypto::operations::signature::generate_key_pair"],
-    ["crates/ffi/src/p384.rs", "reallyme_crypto::operations::signature::derive_key_pair"],
-    ["crates/ffi/src/p384.rs", "reallyme_crypto::operations::signature::sign"],
-    ["crates/ffi/src/p521.rs", "reallyme_crypto::operations::signature::generate_key_pair"],
-    ["crates/ffi/src/p521.rs", "reallyme_crypto::operations::signature::derive_key_pair"],
-    ["crates/ffi/src/p521.rs", "reallyme_crypto::operations::signature::sign"],
-    ["crates/ffi/src/secp256k1.rs", "reallyme_crypto::operations::signature::generate_key_pair"],
-    ["crates/ffi/src/secp256k1.rs", "reallyme_crypto::operations::signature::derive_key_pair"],
-    ["crates/ffi/src/secp256k1.rs", "reallyme_crypto::operations::signature::sign"],
+    ["crates/ffi/src/signature_buffers.rs", "reallyme_crypto::operations::signature::sign("],
+    ["crates/ffi/src/signature_buffers.rs", "reallyme_crypto::operations::signature::verify("],
+    ["crates/ffi/src/secp256k1.rs", "reallyme_crypto::operations::signature::verify("],
+    ["crates/ffi/src/gen/ed25519.rs", "signature_buffers::verify("],
+    ["crates/ffi/src/gen/secp256k1.rs", "secp256k1::verify("],
+    ...["ed25519", "secp256k1", "ml_dsa_44", "ml_dsa_65", "ml_dsa_87"].flatMap(key => [
+      "signature_buffers::generate_keypair(", "signature_buffers::generate_keypair_from_secret::<",
+      "signature_buffers::sign(",
+    ].map(binding => ["crates/ffi/src/gen/" + key + ".rs", binding])),
+    ["crates/ffi/src/signature_buffers.rs", "reallyme_crypto::operations::signature::generate_key_pair"],
+    ["crates/ffi/src/signature_buffers.rs", "reallyme_crypto::operations::signature::derive_key_pair"],
+    ["crates/ffi/src/curve_buffers.rs", "reallyme_crypto::operations::signature::sign"],
+    ["crates/ffi/src/curve_buffers.rs", "reallyme_crypto::operations::signature::verify"],
+    ...["p256", "p384", "p521"].flatMap(curve => [
+      "signature_buffers::generate_keypair(", "signature_buffers::generate_keypair_from_secret::<",
+      "curve_buffers::sign_der_prehash(", "curve_buffers::verify_der_prehash(",
+    ].map(binding => ["crates/ffi/src/gen/" + curve + ".rs", binding])),
   ];
 
   for (const [path, required] of requiredRoutes) {
@@ -1245,12 +1279,20 @@ export const assertSignatureSemanticOwnership = ({
     fail("crates/ed25519 must use the package-owned Rust implementation for the WASM lane");
   }
 
-  const ffiEd25519 = readText("crates/ffi/src/ed25519.rs");
+  const ffiEd25519 = readText("crates/ffi/src/ed25519.rs") + readText("crates/ffi/src/gen/ed25519.rs");
   if (ffiEd25519.includes("ED25519_EXPANDED_SECRET_KEY_LEN")) {
     fail("crates/ffi/src/ed25519.rs must not expose expanded Ed25519 signing keys");
   }
   const tsEd25519 = readText("packages/ts/src/ed25519.ts");
-  if (!tsEd25519.includes("ED25519_SECRET_KEY_LENGTH = 32")) {
+  const widths = readText("packages/ts/src/gen/curveWidths.ts");
+  const seedImport = /^import \{[^{}]*\bED25519_SECRET_KEY_LENGTH\s*,[^{}]*\} from "\.\/gen\/curveWidths\.js";$/mu;
+  const checksSeed = method => {
+    const start = tsEd25519.indexOf("\n  " + method + "(");
+    const end = tsEd25519.indexOf("\n  },", start);
+    return start >= 0 && end > start && /if\s*\(secretKey\.length !== ED25519_SECRET_KEY_LENGTH\)\s*\{\s*throw new ReallyMeCryptoError\("invalid-input"\);/u.test(tsEd25519.slice(start, end));
+  };
+  if (!/^export const ED25519_SECRET_KEY_LENGTH = 32;$/mu.test(widths) ||
+      !seedImport.test(tsEd25519) || !checksSeed("derivePublicKey") || !checksSeed("sign")) {
     fail("packages/ts/src/ed25519.ts must retain the signature Ed25519 32-byte seed contract");
   }
 
@@ -1289,9 +1331,9 @@ export const assertSignatureSemanticOwnership = ({
   }
 
   for (const [path, forbidden] of [
-    ["packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "ReallyMeSignatureKeyPair: Equatable"],
+    ["packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeModels.swift", "ReallyMeSignatureKeyPair: Equatable"],
     ["packages/swift/Sources/ReallyMeCrypto/P256SecureEnclaveEcdsa.swift", "ReallyMeSignatureHandleKeyPair: Equatable"],
-    ["packages/swift/Sources/ReallyMeCryptoProtoAdapters/ProtoAdapters.swift", "ReallyMeSignatureKeyPairProtoValue: Equatable"],
+    ["packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/FacadeProtoModels.swift", "ReallyMeSignatureKeyPairProtoValue: Equatable"],
   ]) {
     if (readText(path).includes(forbidden)) {
       fail(`${path} must not expose variable-time synthesized equality for signature key material`);
@@ -1309,7 +1351,9 @@ export const assertBip340SemanticOwnership = ({
     ["crates/crypto/src/operations/signature.rs", "derive_bip340_public_key"],
     ["crates/crypto/src/operations/signature.rs", "sign_bip340"],
     ["crates/crypto/src/operations/signature.rs", "verify_bip340"],
-    ["crates/crypto/src/secp256k1.rs", "crate::operations::signature::sign_bip340"],
+    ["crates/crypto/src/secp256k1.rs", "pub use crate::operations::signature::sign_bip340 as sign_bip340_schnorr;"],
+    ["crates/crypto/src/secp256k1.rs", "pub use crate::operations::signature::verify_bip340 as verify_bip340_schnorr;"],
+    ["crates/crypto/src/secp256k1.rs", "pub use crate::operations::signature::derive_bip340_public_key as derive_bip340_schnorr_public_key;"],
     ["crates/crypto/src/secp256k1.rs", "crate::operations::signature::generate_bip340_key_pair"],
     ["crates/crypto/src/secp256k1.rs", "crate::operations::signature::derive_bip340_key_pair"],
     ["crates/crypto/src/operation_contract/request_signature.rs", "process_bip340_schnorr_sign_request"],
@@ -1350,7 +1394,7 @@ export const assertBip340SemanticOwnership = ({
     assertGeneratedDropZeroizesFields({ readText, fail, area: "BIP-340", typeName, fields });
   }
 
-  const ffiSecp256k1 = readText("crates/ffi/src/secp256k1.rs");
+  const ffiSecp256k1 = readText("crates/ffi/src/secp256k1.rs") + readText("crates/ffi/src/gen/secp256k1.rs");
   if (ffiSecp256k1.includes("rm_crypto_bip340_schnorr_")) {
     fail("BIP-340 C ABI routes must live in crates/ffi/src/bip340_schnorr.rs");
   }
@@ -1400,10 +1444,9 @@ export const assertRsaSemanticOwnership = ({
   fail,
 }) => {
   const requiredRoutes = [
-    ["crates/crypto/src/operations/signature.rs", "verify_rsa_pkcs1v15"],
-    ["crates/crypto/src/operations/signature.rs", "verify_rsa_pss"],
-    ["crates/crypto/src/rsa.rs", "crate::operations::signature::verify_rsa_pkcs1v15"],
-    ["crates/crypto/src/rsa.rs", "crate::operations::signature::verify_rsa_pss"],
+    ["crates/crypto/src/operations/signature.rs", 'include!("../gen/rsa_verification.rs");'],
+    ["crates/crypto/src/rsa.rs", "pub use crate::operations::signature::verify_rsa_pkcs1v15"],
+    ["crates/crypto/src/rsa.rs", "pub use crate::operations::signature::verify_rsa_pss"],
     ["crates/crypto/src/operation_contract/request.rs", "process_rsa_verify"],
     ["crates/crypto/src/operation_contract/signature.rs", "process_rsa_verify"],
     ["crates/crypto/src/operation_contract/signature.rs", "crate::operations::signature::verify_rsa_pkcs1v15"],
@@ -1416,6 +1459,19 @@ export const assertRsaSemanticOwnership = ({
   for (const [path, required] of requiredRoutes) {
     if (!readText(path).includes(required)) {
       fail(`${path} must route RSA verify behavior through ${required}`);
+    }
+  }
+
+  const bindings = "crates/crypto/src/gen/rsa_verification.rs";
+  const source = readText(bindings);
+  for (const [name, parameter] of [["verify_rsa_pkcs1v15", "hash"], ["verify_rsa_pss", "params"]]) {
+    const declaration = `#[cfg(feature = "rsa")]\npub fn ${name}(`;
+    const body = `    let _policy = bind_operation_policy(SecretMaterialOperation::SignatureVerify);
+    crypto_rsa::${name}(public_key_der, encoding, ${parameter}, message, signature)
+}`;
+    const sections = source.split(declaration);
+    if (sections.length !== 2 || sections[1].split("{\n", 2)[1]?.startsWith(body) !== true) {
+      fail(`${bindings} must route RSA verify behavior through the policy-bound ${name}`);
     }
   }
 
@@ -1456,20 +1512,27 @@ export const assertKeyAgreementSemanticOwnership = ({
 }) => {
   const requiredRoutes = [
     ["crates/crypto/src/operations/key_agreement.rs", "derive_shared_secret"],
-    ["crates/crypto/src/operations/key_agreement.rs", "is_key_agreement_algorithm"],
-    ["crates/crypto/src/x25519.rs", "crate::operations::key_agreement::derive_shared_secret"],
-    ["crates/crypto/src/p256.rs", "crate::operations::key_agreement::derive_shared_secret"],
-    ["crates/crypto/src/p384.rs", "crate::operations::key_agreement::derive_shared_secret"],
-    ["crates/crypto/src/p521.rs", "crate::operations::key_agreement::derive_shared_secret"],
+    ["crates/crypto/src/operations/key_agreement.rs", "algorithm.is_key_agreement()"],
+    ["crates/crypto/src/operations/kem.rs", "algorithm.is_kem()"],
+    ["crates/crypto/dispatch/src/provider.rs", "ProviderOperation::DeriveSharedSecret => algorithm.is_key_agreement()"],
+    ["crates/crypto/dispatch/src/provider.rs", "ProviderOperation::KemEncapsulate | ProviderOperation::KemDecapsulate => algorithm.is_kem()"],
+    ["crates/crypto/src/x25519.rs", 'include!("gen/x25519_facade.rs");'],
+    ["crates/crypto/src/gen/x25519_facade.rs", "crate::operations::key_agreement::generate_key_pair"],
+    ["crates/crypto/src/gen/x25519_facade.rs", "crate::operations::key_agreement::derive_key_pair"],
+    ["crates/crypto/src/gen/x25519_facade.rs", "crate::operations::key_agreement::derive_shared_secret"],
+    ["crates/crypto/src/gen/p256_facade.rs", "crate::operations::key_agreement::derive_shared_secret"],
+    ["crates/crypto/src/gen/p384_facade.rs", "crate::operations::key_agreement::derive_shared_secret"],
+    ["crates/crypto/src/gen/p521_facade.rs", "crate::operations::key_agreement::derive_shared_secret"],
     ["crates/crypto/src/operation_contract/operations.rs", "crate::operations::key_agreement::derive_shared_secret"],
     ["crates/crypto/src/operation_contract/operations.rs", "crate::operations::key_agreement::derive_key_pair"],
     ["crates/crypto/src/operation_contract/request.rs", "CryptoOperationResultBranch::KeyAgreementDeriveSharedSecret"],
     ["crates/crypto/src/operation_contract/request.rs", "CryptoOperationResultBranch::KeyAgreementDeriveKeyPair"],
-    ["crates/ffi/src/x25519.rs", "reallyme_crypto::operations::key_agreement::derive_shared_secret"],
+    ["crates/ffi/src/gen/x25519.rs", "curve_buffers::derive_shared_secret("],
+    ["crates/ffi/src/x25519.rs", "reallyme_crypto::operations::key_agreement::derive_key_pair"],
     ["crates/ffi/src/x25519.rs", "reallyme_crypto::operations::key_agreement::generate_key_pair"],
-    ["crates/ffi/src/p256.rs", "reallyme_crypto::operations::key_agreement::derive_shared_secret"],
-    ["crates/ffi/src/p384.rs", "reallyme_crypto::operations::key_agreement::derive_shared_secret"],
-    ["crates/ffi/src/p521.rs", "reallyme_crypto::operations::key_agreement::derive_shared_secret"],
+    ["crates/ffi/src/curve_buffers.rs", "reallyme_crypto::operations::key_agreement::derive_shared_secret"],
+    ...["p256", "p384", "p521"].map(curve =>
+      ["crates/ffi/src/gen/" + curve + ".rs", "curve_buffers::derive_shared_secret("]),
   ];
 
   for (const [path, required] of requiredRoutes) {
@@ -1484,11 +1547,12 @@ export const assertKeyAgreementSemanticOwnership = ({
   }
 
   const forbiddenDirectRoutes = [
-    ["crates/ffi/src/x25519.rs", "crypto_x25519::derive_x25519_shared_secret"],
+    ...["x25519", "gen/x25519", "curve_buffers"].map(module =>
+      ["crates/ffi/src/" + module + ".rs", "crypto_x25519::derive_x25519_shared_secret"]),
     ["crates/ffi/src/x25519.rs", "crypto_x25519::generate_x25519_keypair"],
-    ["crates/ffi/src/p256.rs", "crypto_p256::derive_p256_shared_secret"],
-    ["crates/ffi/src/p384.rs", "crypto_p384::derive_p384_shared_secret"],
-    ["crates/ffi/src/p521.rs", "crypto_p521::derive_p521_shared_secret"],
+    ...["p256", "p384", "p521"].flatMap(curve =>
+      ["crates/ffi/src/gen/" + curve + ".rs", "crates/ffi/src/curve_buffers.rs"].map(path =>
+        [path, "crypto_" + curve + "::derive_" + curve + "_shared_secret"])),
     ["crates/crypto/src/p256.rs", "derive_p256_shared_secret,"],
     ["crates/crypto/src/p384.rs", "derive_p384_shared_secret,"],
     ["crates/crypto/src/p521.rs", "derive_p521_shared_secret,"],
@@ -1550,11 +1614,20 @@ export const assertKeyAgreementSemanticOwnership = ({
     fail("schema tests must keep provider-owned platform operations outside the Rust transport");
   }
 
+  for (const curve of ["P256", "P384", "P521"]) {
+    const path = "packages/swift/Sources/ReallyMeCrypto/gen/" + curve + "Ecdh.swift";
+    if (!readText(path).includes("return try PrimeAgreement.sharedSecret(length: sharedSecretLength)")) {
+      fail(path + " must use the checked shared-secret owner");
+    }
+  }
+  const x25519 = readText("packages/swift/Sources/ReallyMeCrypto/gen/X25519.swift");
+  if (!x25519.includes("return try PrimeAgreement.x25519SharedSecret(length: sharedSecretLength)") ||
+      !readText("packages/swift/Sources/ReallyMeCrypto/ValidateX25519Secret.swift").includes("guard bytes.reduce(0, |) != 0")) {
+    fail("X25519 must reject all-zero agreement before releasing the result");
+  }
   const swiftSharedSecretCleanup = [
-    "packages/swift/Sources/ReallyMeCrypto/X25519.swift",
-    "packages/swift/Sources/ReallyMeCrypto/P256Ecdh.swift",
-    "packages/swift/Sources/ReallyMeCrypto/P384Ecdh.swift",
-    "packages/swift/Sources/ReallyMeCrypto/P521Ecdh.swift",
+    "packages/swift/Sources/ReallyMeCrypto/ValidateX25519Secret.swift",
+    "packages/swift/Sources/ReallyMeCrypto/PrimeAgreement.swift",
     "packages/swift/Sources/ReallyMeCrypto/P256SecureEnclaveEcdh.swift",
   ];
   for (const path of swiftSharedSecretCleanup) {
@@ -1644,7 +1717,7 @@ export const assertWasmHostProviderContract = ({
 }) => {
   const checkedPaths = sourcePaths ?? [
     ...listSourceFiles(wasmPackageSourceRoot, ".rs", fail),
-    "packages/ts/src/wasmModuleTypes.ts",
+    "packages/ts/src/gen/wasmModuleTypes.ts",
     ...(enforceFinalArchitecture
       ? primitiveCrateRoots.flatMap((root) => listSourceFiles(root, ".rs", fail))
       : []),

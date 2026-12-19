@@ -29,19 +29,12 @@ fn encrypt_then_decrypt_roundtrip() {
         key: &key,
         nonce,
         aad,
-        ciphertext: &encrypted,
+        ciphertext: encrypted.as_view(),
     })
     .expect("decryption should succeed");
 
-    assert_eq!(decrypted, plaintext);
-    let owned = crypto_aes256_gcm::decrypt_zeroizing(&DecryptRequest {
-        key: &key,
-        nonce,
-        aad,
-        ciphertext: &encrypted,
-    })
-    .expect("zeroizing decryption should succeed");
-    assert_eq!(owned.as_slice(), plaintext);
+    assert_eq!(decrypted.as_slice(), plaintext);
+    let _: &zeroize::Zeroizing<Vec<u8>> = &decrypted;
 }
 
 #[test]
@@ -63,7 +56,7 @@ fn empty_plaintext_is_supported() {
         key: &key,
         nonce,
         aad: b"",
-        ciphertext: &encrypted,
+        ciphertext: encrypted.as_view(),
     })
     .expect("decryption should succeed");
 
@@ -89,11 +82,11 @@ fn aes128_encrypt_then_decrypt_roundtrip() {
         key: &key,
         nonce,
         aad,
-        ciphertext: &encrypted,
+        ciphertext: encrypted.as_view(),
     })
     .expect("decryption should succeed");
 
-    assert_eq!(decrypted, plaintext);
+    assert_eq!(decrypted.as_slice(), plaintext);
 }
 
 #[test]
@@ -115,7 +108,7 @@ fn aes128_empty_plaintext_is_supported() {
         key: &key,
         nonce,
         aad: b"",
-        ciphertext: &encrypted,
+        ciphertext: encrypted.as_view(),
     })
     .expect("decryption should succeed");
 
@@ -141,11 +134,11 @@ fn aes192_encrypt_then_decrypt_roundtrip() {
         key: &key,
         nonce,
         aad,
-        ciphertext: &encrypted,
+        ciphertext: encrypted.as_view(),
     })
     .expect("decryption should succeed");
 
-    assert_eq!(decrypted, plaintext);
+    assert_eq!(decrypted.as_slice(), plaintext);
 }
 
 #[test]
@@ -167,7 +160,7 @@ fn aes192_empty_plaintext_is_supported() {
         key: &key,
         nonce,
         aad: b"",
-        ciphertext: &encrypted,
+        ciphertext: encrypted.as_view(),
     })
     .expect("decryption should succeed");
 

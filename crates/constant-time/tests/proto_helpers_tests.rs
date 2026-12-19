@@ -65,7 +65,21 @@ fn comparison_unknown_modifiers_fail_closed_and_owners_clear() -> Result<(), buf
     assert_unknown_wire(&wire, &[0xa0, 0x06, 0x01]);
     let mut owner = ConstantTimeInputs::try_from(&request(b"secret", b"other!")).expect("inputs");
     owner.zeroize();
-    assert_eq!(owner.equal_fixed::<0>(), Ok(true));
+    // Empty operands are legitimate. Erasing unequal operands must never turn
+    // a failed comparison into a successful empty comparison.
+    assert!(!owner.equal());
+    assert!(!owner.compare_result().equal);
+    assert_eq!(
+        owner.equal_fixed::<0>(),
+        Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
+    );
+    assert_eq!(
+        owner.require_equal().err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
+    );
+    let empty = ConstantTimeInputs::try_from(&request(b"", b"")).expect("empty operands");
+    assert_eq!(empty.equal_fixed::<0>(), Ok(true));
+    empty.require_equal().expect("legitimate empty comparison");
     Ok(())
 }
 

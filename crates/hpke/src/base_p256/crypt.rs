@@ -14,16 +14,10 @@ use crate::random::FixedRandomness;
 const UNCOMPRESSED_POINT_PREFIX: u8 =
     crypto_core::contract_constants::hpke_internal::UNCOMPRESSED_POINT_PREFIX;
 
-/// Separate RFC 9180 `enc` and ciphertext-with-tag; no application envelope.
-pub struct P256BaseSealed {
-    /// A 65-byte uncompressed ephemeral P-256 public key.
-    pub enc: [u8; PUBLIC_KEY_LEN],
-    /// AES-128-GCM ciphertext followed by its 16-byte tag.
-    pub ciphertext: Vec<u8>,
-}
+include!("../gen/p256_base.rs");
 
 /// Encrypt one record with fresh OS entropy, exact `info`, and empty AAD.
-pub fn seal(public: &[u8], info: &[u8], plaintext: &[u8]) -> Result<P256BaseSealed, P256BaseError> {
+pub fn seal(public: &[u8], info: &[u8], plaintext: &[u8]) -> SealResult {
     seal_with_rng(public, info, plaintext, &mut SystemRandom)
 }
 
@@ -34,7 +28,7 @@ pub fn seal_with_rng(
     info: &[u8],
     plaintext: &[u8],
     rng: &mut impl P256BaseRng,
-) -> Result<P256BaseSealed, P256BaseError> {
+) -> SealResult {
     crypto_core::with_sensitive_stack(|| {
         validate_bounds(info, plaintext.len())?;
         validate_point_encoding(public, P256BaseError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
@@ -81,7 +75,7 @@ pub fn open(
     enc: &[u8],
     info: &[u8],
     ciphertext: &[u8],
-) -> Result<P256BasePlaintext, P256BaseError> {
+) -> OpenResult {
     crypto_core::with_sensitive_stack(|| {
         let plaintext_length = ciphertext
             .len()

@@ -13,40 +13,6 @@ pub use crypto_p384::{
 };
 
 #[cfg(any(feature = "native", feature = "wasm"))]
-pub use crypto_p384::{compress_p384, compress_public_key, decompress_p384, decompress_public_key};
+pub use crypto_p384::{compress_public_key, decompress_public_key};
 
-/// Generate a P-384 ECDSA keypair through the signature operation owner.
-pub fn generate_p384_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    crate::operations::signature::generate_key_pair(Algorithm::P384)
-        .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}
-
-/// Reconstruct a P-384 ECDSA keypair from a validated 48-byte scalar.
-pub fn generate_p384_keypair_from_secret_key(
-    secret_key: &[u8; 48],
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    crate::operations::signature::derive_key_pair(Algorithm::P384, secret_key)
-        .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}
-
-/// Signs `message` with ECDSA P-384 and SHA-384, returning DER encoding.
-pub fn sign(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    crate::operations::signature::sign(Algorithm::P384, secret_key, message)
-}
-
-/// Verifies a DER-encoded ECDSA P-384/SHA-384 signature over `message`.
-pub fn verify(
-    public_key_sec1: &[u8],
-    message: &[u8],
-    signature_der: &[u8],
-) -> Result<(), CryptoError> {
-    crate::operations::signature::verify(Algorithm::P384, public_key_sec1, message, signature_der)
-}
-
-/// Derive the raw P-384 ECDH shared secret through the key-agreement owner.
-pub fn derive_p384_shared_secret(
-    secret_key: &[u8],
-    public_key: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
-    crate::operations::key_agreement::derive_shared_secret(Algorithm::P384, secret_key, public_key)
-}
+include!("gen/p384_facade.rs");

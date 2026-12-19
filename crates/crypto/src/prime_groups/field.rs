@@ -66,6 +66,16 @@ pub(super) fn form(
 }
 
 pub(super) fn encode(value: &BoxedUint, length: usize) -> Result<SecretSlice<u8>, CryptoError> {
+    encode_with(value, length, secret::copy)
+}
+
+// Copy the checked bytes straight from the wiping scratch buffer into the
+// caller's final owner. A borrowed view cannot escape this call.
+pub(super) fn encode_with<T>(
+    value: &BoxedUint,
+    length: usize,
+    store: impl FnOnce(&[u8]) -> Result<T, CryptoError>,
+) -> Result<T, CryptoError> {
     let bytes = Zeroizing::new(value.to_be_bytes());
     let start = bytes
         .len()
@@ -76,7 +86,7 @@ pub(super) fn encode(value: &BoxedUint, length: usize) -> Result<SecretSlice<u8>
     if prefix.iter().fold(0u8, |acc, byte| acc | byte) != 0 {
         return Err(CryptoError::BACKEND_INTERNAL);
     }
-    secret::copy(bytes.get(start..).ok_or(CryptoError::BACKEND_INTERNAL)?)
+    store(bytes.get(start..).ok_or(CryptoError::BACKEND_INTERNAL)?)
 }
 
 pub(super) fn encode_form(

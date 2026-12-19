@@ -4,6 +4,8 @@
 
 package me.really.crypto
 
+import me.really.crypto.v1.Argon2idKdfVersion
+
 internal object ReallyMeCryptoSymmetricFacade {
     internal fun processOperationResponse(request: ByteArray): ByteArray {
         ReallyMeRustNativeProvider.requireLoaded()
@@ -33,17 +35,6 @@ internal object ReallyMeCryptoSymmetricFacade {
             throw ReallyMeCryptoException.ProviderFailure()
         }
     }
-
-    internal fun hash(algorithm: ReallyMeHashAlgorithm, bytes: ByteArray): ByteArray =
-        when (algorithm) {
-            ReallyMeHashAlgorithm.SHA2_256 -> ReallyMeDigest.sha256(bytes)
-            ReallyMeHashAlgorithm.SHA2_384 -> ReallyMeDigest.sha384(bytes)
-            ReallyMeHashAlgorithm.SHA2_512 -> ReallyMeDigest.sha512(bytes)
-            ReallyMeHashAlgorithm.SHA3_224 -> ReallyMeDigest.sha3_224(bytes)
-            ReallyMeHashAlgorithm.SHA3_256 -> ReallyMeDigest.sha3_256(bytes)
-            ReallyMeHashAlgorithm.SHA3_384 -> ReallyMeDigest.sha3_384(bytes)
-            ReallyMeHashAlgorithm.SHA3_512 -> ReallyMeDigest.sha3_512(bytes)
-        }
 
     internal fun seal(
         algorithm: ReallyMeAeadAlgorithm,
@@ -86,18 +77,10 @@ internal object ReallyMeCryptoSymmetricFacade {
         }
 
     internal fun authenticate(algorithm: ReallyMeMacAlgorithm, key: ByteArray, message: ByteArray): ByteArray =
-        when (algorithm) {
-            ReallyMeMacAlgorithm.HMAC_SHA256 -> ReallyMeHmac.authenticateSha256(key, message)
-            ReallyMeMacAlgorithm.HMAC_SHA384 -> ReallyMeHmac.authenticateSha384(key, message)
-            ReallyMeMacAlgorithm.HMAC_SHA512 -> ReallyMeHmac.authenticateSha512(key, message)
-        }
+        ReallyMeHmac.authenticate(algorithm, key, message)
 
     internal fun verifyMac(algorithm: ReallyMeMacAlgorithm, tag: ByteArray, key: ByteArray, message: ByteArray) {
-        when (algorithm) {
-            ReallyMeMacAlgorithm.HMAC_SHA256 -> ReallyMeHmac.verifySha256(tag, key, message)
-            ReallyMeMacAlgorithm.HMAC_SHA384 -> ReallyMeHmac.verifySha384(tag, key, message)
-            ReallyMeMacAlgorithm.HMAC_SHA512 -> ReallyMeHmac.verifySha512(tag, key, message)
-        }
+        ReallyMeHmac.verifyMac(algorithm, tag, key, message)
     }
 
     internal fun deriveKey(
@@ -106,22 +89,9 @@ internal object ReallyMeCryptoSymmetricFacade {
         salt: ByteArray,
         iterations: UInt,
         outputLength: Int,
-    ): ByteArray =
-        when (algorithm) {
-            ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA256 ->
-                ReallyMePbkdf2.deriveHmacSha256(password, salt, iterations, outputLength)
-            ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA512 ->
-                ReallyMePbkdf2.deriveHmacSha512(password, salt, iterations, outputLength)
-            ReallyMeKdfAlgorithm.ARGON2ID,
-            ReallyMeKdfAlgorithm.HKDF_SHA256,
-            ReallyMeKdfAlgorithm.HKDF_SHA384,
-            ReallyMeKdfAlgorithm.HKDF_SHA512,
-            ReallyMeKdfAlgorithm.KMAC256,
-            ReallyMeKdfAlgorithm.JWA_CONCAT_KDF_SHA256,
-            -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-        }
+    ): ByteArray = Pbkdf2Provider.derive(algorithm, password, salt, iterations, outputLength)
 
-    internal fun deriveArgon2id(kdfVersion: UInt, secret: ByteArray, salt: ByteArray): ByteArray =
+    internal fun deriveArgon2id(kdfVersion: Argon2idKdfVersion, secret: ByteArray, salt: ByteArray): ByteArray =
         ReallyMeArgon2id.deriveKey(kdfVersion, secret, salt)
 
     internal fun deriveHkdf(
@@ -130,90 +100,17 @@ internal object ReallyMeCryptoSymmetricFacade {
         salt: ByteArray,
         info: ByteArray,
         outputLength: Int,
-    ): ByteArray =
-        when (algorithm) {
-            ReallyMeKdfAlgorithm.HKDF_SHA256 ->
-                ReallyMeHkdf.deriveSha256(inputKeyMaterial, salt, info, outputLength)
-            ReallyMeKdfAlgorithm.HKDF_SHA384 ->
-                ReallyMeHkdf.deriveSha384(inputKeyMaterial, salt, info, outputLength)
-            ReallyMeKdfAlgorithm.HKDF_SHA512 ->
-                ReallyMeHkdf.deriveSha512(inputKeyMaterial, salt, info, outputLength)
-            ReallyMeKdfAlgorithm.ARGON2ID,
-            ReallyMeKdfAlgorithm.KMAC256,
-            ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA256,
-            ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA512,
-            ReallyMeKdfAlgorithm.JWA_CONCAT_KDF_SHA256,
-            -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-        }
-
-    internal fun deriveJwaConcatKdfSha256(
-        algorithm: ReallyMeKdfAlgorithm,
-        sharedSecret: ByteArray,
-        algorithmId: ByteArray,
-        partyUInfo: ByteArray,
-        partyVInfo: ByteArray,
-        outputLength: Int,
-    ): ByteArray =
-        when (algorithm) {
-            ReallyMeKdfAlgorithm.JWA_CONCAT_KDF_SHA256 ->
-                ReallyMeJwaConcatKdf.deriveSha256(
-                    sharedSecret,
-                    algorithmId,
-                    partyUInfo,
-                    partyVInfo,
-                    outputLength,
-                )
-            ReallyMeKdfAlgorithm.ARGON2ID,
-            ReallyMeKdfAlgorithm.HKDF_SHA256,
-            ReallyMeKdfAlgorithm.HKDF_SHA384,
-            ReallyMeKdfAlgorithm.HKDF_SHA512,
-            ReallyMeKdfAlgorithm.KMAC256,
-            ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA256,
-            ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA512,
-            -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-        }
-
-    internal fun deriveKmac256(
-        algorithm: ReallyMeKdfAlgorithm,
-        key: ByteArray,
-        context: ByteArray,
-        customization: ByteArray,
-        outputLength: Int,
-    ): ByteArray =
-        when (algorithm) {
-            ReallyMeKdfAlgorithm.KMAC256 ->
-                ReallyMeKmac.deriveKmac256(key, context, customization, outputLength)
-            ReallyMeKdfAlgorithm.ARGON2ID,
-            ReallyMeKdfAlgorithm.HKDF_SHA256,
-            ReallyMeKdfAlgorithm.HKDF_SHA384,
-            ReallyMeKdfAlgorithm.HKDF_SHA512,
-            ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA256,
-            ReallyMeKdfAlgorithm.PBKDF2_HMAC_SHA512,
-            ReallyMeKdfAlgorithm.JWA_CONCAT_KDF_SHA256,
-            -> throw ReallyMeCryptoException.UnsupportedAlgorithm()
-        }
+    ): ByteArray = ReallyMeHkdf.deriveHkdf(algorithm, inputKeyMaterial, salt, info, outputLength)
 
     internal fun wrapKey(
         algorithm: ReallyMeKeyWrapAlgorithm,
         wrappingKey: ByteArray,
         keyToWrap: ByteArray,
-    ): ByteArray =
-        when (algorithm) {
-            ReallyMeKeyWrapAlgorithm.AES_128_KW,
-            ReallyMeKeyWrapAlgorithm.AES_192_KW,
-            ReallyMeKeyWrapAlgorithm.AES_256_KW,
-            -> ReallyMeAesKw.wrapKey(algorithm, wrappingKey, keyToWrap)
-        }
+    ): ByteArray = ReallyMeAesKw.wrapKey(algorithm, wrappingKey, keyToWrap)
 
     internal fun unwrapKey(
         algorithm: ReallyMeKeyWrapAlgorithm,
         wrappingKey: ByteArray,
         wrappedKey: ByteArray,
-    ): ByteArray =
-        when (algorithm) {
-            ReallyMeKeyWrapAlgorithm.AES_128_KW,
-            ReallyMeKeyWrapAlgorithm.AES_192_KW,
-            ReallyMeKeyWrapAlgorithm.AES_256_KW,
-            -> ReallyMeAesKw.unwrapKey(algorithm, wrappingKey, wrappedKey)
-        }
+    ): ByteArray = ReallyMeAesKw.unwrapKey(algorithm, wrappingKey, wrappedKey)
 }

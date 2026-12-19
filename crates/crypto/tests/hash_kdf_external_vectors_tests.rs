@@ -130,9 +130,10 @@ fn wycheproof_hkdf_sha512_matches_native_and_binary_operation_profiles() {
         let salt = decode_hex(&case.salt);
         let info = decode_hex(&case.info);
         let expected = decode_hex(&case.okm);
-        let native_ikm = HkdfInputKeyMaterial::from_slice(&ikm);
-        let native_salt = (!salt.is_empty()).then(|| HkdfSalt::from_slice(&salt));
-        let native_info = HkdfInfo::from_slice(&info);
+        let native_ikm = HkdfInputKeyMaterial::from_slice(&ikm).expect("HKDF input allocation");
+        let native_salt =
+            (!salt.is_empty()).then(|| HkdfSalt::from_slice(&salt).expect("HKDF input allocation"));
+        let native_info = HkdfInfo::from_slice(&info).expect("HKDF input allocation");
         let native = DeriveRequest {
             suite: HkdfSuite::Sha2_512,
             ikm: &native_ikm,
@@ -174,7 +175,7 @@ fn wycheproof_hkdf_sha512_matches_native_and_binary_operation_profiles() {
             admitted += 1;
         } else {
             let reason = match response.outcome.as_ref() {
-                Some(Outcome::Error(error)) => CryptoWireError::try_from_proto(error).ok(),
+                Some(Outcome::Error(error)) => CryptoWireError::try_from(error.as_ref()).ok(),
                 _ => None,
             }
             .map(|error| error.reason());

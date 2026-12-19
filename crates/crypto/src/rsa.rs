@@ -11,39 +11,8 @@ pub use crypto_rsa::{
     RSA_PUBLIC_KEY_DER_MAX_LEN, RSA_SIGNATURE_MAX_LEN,
 };
 
-/// Verifies an RSASSA-PKCS1-v1_5 signature.
-pub fn verify_rsa_pkcs1v15(
-    public_key_der: &[u8],
-    encoding: RsaPublicKeyDerEncoding,
-    hash: RsaHash,
-    message: &[u8],
-    signature: &[u8],
-) -> Result<(), CryptoError> {
-    crate::operations::signature::verify_rsa_pkcs1v15(
-        public_key_der,
-        encoding,
-        hash,
-        message,
-        signature,
-    )
-}
-
-/// Verifies an RSASSA-PSS signature.
-pub fn verify_rsa_pss(
-    public_key_der: &[u8],
-    encoding: RsaPublicKeyDerEncoding,
-    params: RsaPssParams,
-    message: &[u8],
-    signature: &[u8],
-) -> Result<(), CryptoError> {
-    crate::operations::signature::verify_rsa_pss(
-        public_key_der,
-        encoding,
-        params,
-        message,
-        signature,
-    )
-}
+pub use crate::operations::signature::verify_rsa_pkcs1v15;
+pub use crate::operations::signature::verify_rsa_pss;
 
 /// Public RSA material suitable for JWK publication.
 pub use crypto_rsa::RsaSigningPublicKey;

@@ -10,28 +10,4 @@ use zeroize::Zeroizing;
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub use crypto_x25519::{decode_public_key, encode_public_key};
 
-/// Generate an X25519 keypair through the key-agreement operation owner.
-pub fn generate_x25519_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    crate::operations::key_agreement::generate_key_pair(Algorithm::X25519)
-        .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}
-
-/// Reconstruct an X25519 keypair from an existing 32-byte secret seed.
-pub fn generate_x25519_keypair_from_seed(
-    seed: &[u8; 32],
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    crate::operations::key_agreement::derive_key_pair(Algorithm::X25519, seed)
-        .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}
-
-/// Derive the raw X25519 shared secret through the key-agreement operation owner.
-pub fn derive_x25519_shared_secret(
-    secret_key: &[u8],
-    public_key: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
-    crate::operations::key_agreement::derive_shared_secret(
-        Algorithm::X25519,
-        secret_key,
-        public_key,
-    )
-}
+include!("gen/x25519_facade.rs");

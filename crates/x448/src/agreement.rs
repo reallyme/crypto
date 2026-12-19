@@ -7,6 +7,8 @@ use subtle::ConstantTimeEq;
 
 use crate::{X448PrivateKey, X448PublicKey, X448SharedSecret, X448_SHARED_SECRET_LEN};
 
+include!("gen/agreement.rs");
+
 /// Derives a raw X448 shared secret without applying a KDF.
 ///
 /// `X448PublicKey` construction rejects low-order points before this operation,

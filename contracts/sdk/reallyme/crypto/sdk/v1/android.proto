@@ -1,0 +1,61 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.crypto.sdk.v1;
+
+import "google/protobuf/descriptor.proto";
+import "reallyme/crypto/v1/crypto.proto";
+
+// Android Keystore v1 handles use purpose and hardware codes established
+// before the portable platform-key enums. Changing either byte would also
+// change alias lookup or hardware admission for installed keys.
+option (android_keystore) = {
+  purposes: {
+    purpose: PLATFORM_KEY_PURPOSE_SIGNING
+    code: 1
+  }
+  purposes: {
+    purpose: PLATFORM_KEY_PURPOSE_KEY_AGREEMENT
+    code: 2
+  }
+  levels: {
+    level: PLATFORM_KEY_SECURITY_LEVEL_TRUSTED_EXECUTION_ENVIRONMENT
+    code: 1
+  }
+  levels: {
+    level: PLATFORM_KEY_SECURITY_LEVEL_STRONGBOX
+    code: 2
+  }
+  min_application_tag_length: 1
+  max_application_tag_length: 256
+  min_attestation_challenge_length: 16
+  max_attestation_challenge_length: 128
+  max_authentication_timeout_seconds: 86400
+};
+
+message AndroidHandlePurpose {
+  reallyme.crypto.v1.PlatformKeyPurpose purpose = 1;
+  uint32 code = 2;
+}
+
+message AndroidHandleLevel {
+  reallyme.crypto.v1.PlatformKeySecurityLevel level = 1;
+  uint32 code = 2;
+}
+
+message AndroidKeystoreProfile {
+  repeated AndroidHandlePurpose purposes = 1;
+  repeated AndroidHandleLevel levels = 2;
+  uint32 min_application_tag_length = 3;
+  uint32 max_application_tag_length = 4;
+  uint32 min_attestation_challenge_length = 5;
+  uint32 max_attestation_challenge_length = 6;
+  uint32 max_authentication_timeout_seconds = 7;
+}
+
+extend google.protobuf.FileOptions {
+  optional AndroidKeystoreProfile android_keystore = 51013;
+}

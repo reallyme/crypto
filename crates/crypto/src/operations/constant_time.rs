@@ -18,23 +18,10 @@ pub fn equal(left: &[u8], right: &[u8]) -> bool {
     crypto_constant_time::ct_eq(left, right)
 }
 
-/// Compare fixed-size byte arrays without data-dependent early exit.
-#[must_use = "the comparison result must be checked"]
-pub fn equal_fixed<const N: usize>(left: &[u8; N], right: &[u8; N]) -> bool {
-    let _policy = bind_operation_policy(SecretMaterialOperation::ConstantTimeCompare);
-    crypto_constant_time::ct_eq_fixed(left, right)
-}
+include!("../gen/compare_operations.rs");
 
 /// Require equality and return a fixed operation-layer reason on failure.
 pub fn require_equal(left: &[u8], right: &[u8]) -> Result<(), OperationError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::ConstantTimeCompare);
-    if left.len() != right.len() {
-        return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH);
-    }
-
-    if equal(left, right) {
-        return Ok(());
-    }
-
-    Err(crypto_core::CryptoError::PRIMITIVE_VERIFICATION_FAILED)
+    crypto_constant_time::require_ct_eq(left, right)
 }

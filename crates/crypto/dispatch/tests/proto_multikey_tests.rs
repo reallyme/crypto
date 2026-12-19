@@ -12,8 +12,7 @@
 use buffa::{EnumValue, Enumeration, Message, MessageField};
 use crypto_core::Algorithm;
 use crypto_dispatch::proto_multikey::{
-    GenerateMultikeyKeypairInputs, ProtectedGeneratedMultikeyKeypair, PublicKeyToMultikeyInputs,
-    VerificationMethodMultikeyInputs,
+    GenerateMultikeyKeypairInputs, PublicKeyToMultikeyInputs, VerificationMethodMultikeyInputs,
 };
 use crypto_dispatch::AlgorithmError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
@@ -132,7 +131,7 @@ fn all_new_byte_and_transitive_outputs_have_clearing_owners() {
     requires_owner::<CryptoPublicKeyToMultikeyResult>();
     requires_owner::<CryptoVerificationMethodMultikeyRequest>();
     requires_owner::<CryptoVerificationMethodMultikeyResult>();
-    requires_owner::<ProtectedGeneratedMultikeyKeypair>();
+    requires_owner::<crypto_dispatch::GeneratedKeypair>();
     requires_owner::<PublicKeyToMultikeyInputs>();
     requires_owner::<VerificationMethodMultikeyInputs>();
 }
@@ -293,44 +292,38 @@ fn request_identity_rejects_empty_public_key() {
 #[cfg(all(feature = "native", feature = "ed25519"))]
 #[test]
 fn generated_software_keypair_output_preserves_owners_and_native_binding() {
-    let mut owner = GenerateMultikeyKeypairInputs::try_from(&generation(Algorithm::Ed25519))
-        .expect("known identity")
-        .generate()
-        .expect("native software key generation");
-    let result = owner.to_result().expect("protected output copy");
-    let native = owner.as_native();
-    assert_eq!(result.public_key, native.public_key);
-    assert_eq!(result.secret_key, native.secret_key.as_slice());
-    assert_eq!(
-        result.public_key_multikey,
-        native.public_key_multikey.as_bytes()
-    );
+    let inputs = GenerateMultikeyKeypairInputs::try_from(&generation(Algorithm::Ed25519))
+        .expect("known identity");
+    let mut result = inputs.generate().expect("native software key generation");
     assert_eq!(
         Algorithm::try_from(result.algorithm.as_option().expect("output identity")),
         Ok(Algorithm::Ed25519)
     );
-    assert_eq!(
-        crypto_dispatch::public_key_to_multikey(Algorithm::Ed25519, &native.public_key),
-        Ok(native.public_key_multikey.clone())
-    );
+    let (public, _secret) = crypto_dispatch::derive_keypair(Algorithm::Ed25519, &result.secret_key)
+        .expect("returned software key derives its public half");
+    assert_eq!(result.public_key, public);
+    let encoded = crypto_dispatch::public_key_to_multikey(Algorithm::Ed25519, &public)
+        .expect("generated key encodes");
+    assert_eq!(result.public_key_multikey, encoded.as_bytes());
     assert_eq!(
         crypto_dispatch::validate_verification_method_multikey(
             Algorithm::Ed25519,
             "Multikey",
-            &native.public_key_multikey,
+            &encoded
         ),
         Ok(())
     );
-    owner.zeroize();
-    assert!(owner.as_native().public_key.is_empty());
-    assert!(owner.as_native().secret_key.is_empty());
-    assert!(owner.as_native().public_key_multikey.is_empty());
-    assert_eq!(
-        owner.to_result().err(),
-        Some(AlgorithmError::BACKEND_INVALID_STATE)
-    );
-    // Wiping one owner must not erase another still-live protected result.
+    let mut native = crypto_dispatch::generate_multikey_keypair(Algorithm::Ed25519)
+        .expect("independent native owner");
+    native.zeroize();
+    assert!(native.public_key.is_empty());
+    assert!(native.secret_key.is_empty());
+    assert!(native.public_key_multikey.is_empty());
     assert!(!result.secret_key.is_empty());
+    result.zeroize();
+    assert!(result.public_key.is_empty());
+    assert!(result.secret_key.is_empty());
+    assert!(result.public_key_multikey.is_empty());
 }
 
 fn assert_unknown_wire<M: buffa::Message>(message: &M, modifier: &[u8]) {

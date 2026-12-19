@@ -18,10 +18,6 @@ public struct ReallyMeKeyAgreementHandleKeyPair: Sendable {
 /// higher-level protocol retain its established Keychain application-tag namespace while
 /// ReallyMe Crypto remains the sole owner of Security.framework key creation and use.
 public struct ReallyMeP256SecureEnclaveEcdhKeyReference: Sendable {
-  public static let minimumApplicationTagLength = 1
-  public static let maximumApplicationTagLength = 512
-  private static let reservedStoragePrefix = Array("me.really.crypto.secure-enclave.".utf8)
-
   fileprivate let applicationTag: [UInt8]
 
   public init(applicationTag: [UInt8]) throws(ReallyMeCryptoError) {
@@ -42,36 +38,6 @@ public struct ReallyMeP256SecureEnclaveEcdhKeyReference: Sendable {
   }
 }
 
-/// Closed Secure Enclave access profiles for non-exportable P-256 ECDH keys.
-///
-/// Protocol owners choose the profile; ReallyMe Crypto maps it to one exact
-/// Security.framework construction so SDKs do not reproduce key policy or ECDH.
-public enum ReallyMeSecureEnclaveEcdhAccessPolicy: Sendable {
-  /// Background-capable key use while the device is unlocked.
-  case backgroundWhenUnlocked
-  /// Current-biometric authorization for every operation, invalidated when
-  /// biometric enrollment changes, with a configured device passcode required.
-  case biometryCurrentSetWhenPasscodeSet
-
-  fileprivate var accessibility: CFString {
-    switch self {
-    case .backgroundWhenUnlocked:
-      return kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-    case .biometryCurrentSetWhenPasscodeSet:
-      return kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly
-    }
-  }
-
-  fileprivate var accessControlFlags: SecAccessControlCreateFlags {
-    switch self {
-    case .backgroundWhenUnlocked:
-      return [.privateKeyUsage]
-    case .biometryCurrentSetWhenPasscodeSet:
-      return [.privateKeyUsage, .biometryCurrentSet]
-    }
-  }
-}
-
 /// P-256 ECDH with the private key held by Secure Enclave / Keychain.
 ///
 /// The byte-oriented ECDH APIs accept raw private keys. This type exists for
@@ -86,13 +52,6 @@ public enum ReallyMeSecureEnclaveEcdhAccessPolicy: Sendable {
 /// `LAContext` for each ECDH operation. Secure Enclave residency alone never
 /// implies user authentication.
 public enum ReallyMeP256SecureEnclaveEcdh {
-  public static let handlePrefix = Array("SE:".utf8)
-  public static let minTagLength = 1
-  public static let maxTagLength = 256
-  public static let compressedPublicKeyLength = ReallyMeP256Ecdh.compressedPublicKeyLength
-  public static let sharedSecretLength = ReallyMeP256Ecdh.sharedSecretLength
-  internal static let storageTagPrefix =
-    Array("me.really.crypto.secure-enclave.ecdh.v1:".utf8)
   private static let lifecycleLock = NSLock()
 
   public static func encodePrivateKeyHandle(tag: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {

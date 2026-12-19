@@ -114,11 +114,21 @@ fn protected_signing_contract_matches_native_owner() -> Result<(), CryptoError> 
         secret_key: KEY.to_vec().into(),
         message: b"message".to_vec().into(),
     };
-    let operation = crate::proto_operations::RsaPkcs1v15Sha256SignInputs::try_from(&request)?;
+    let operation = crate::proto_operations::RsaPkcs1v15Sha256SignInputs::try_from(request)?;
     assert_eq!(
         operation.sign()?.signature.as_ref(),
         key.sign_rs256(b"message")?.as_slice()
     );
+    assert_eq!(wire_public.modulus.as_ref(), public.modulus.as_slice());
+    assert_eq!(wire_public.exponent.as_ref(), public.exponent.as_slice());
+    let malformed = CryptoRsaPkcs1v15Sha256SignRequest {
+        secret_key: vec![0].into(),
+        message: b"message".to_vec().into(),
+    };
+    assert!(matches!(
+        crate::proto_operations::RsaPkcs1v15Sha256SignInputs::try_from(malformed),
+        Err(CryptoError::PRIMITIVE_INVALID_KEY)
+    ));
     let invalid = CryptoRsaSigningKeyImportRequest {
         secret_key: vec![0].into(),
     };

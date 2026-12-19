@@ -6,67 +6,52 @@ package me.really.crypto
 
 import java.security.MessageDigest
 import java.security.NoSuchAlgorithmException
+import java.security.ProviderException
 
-/**
- * JWA ECDH-ES Concat KDF over SHA-256.
- *
- * JOSE parsing and header policy stay outside this primitive; callers pass
- * already-decoded `AlgorithmID`, `PartyUInfo`, and `PartyVInfo` values.
- */
-public object ReallyMeJwaConcatKdf {
-    public const val SHA256_DIGEST_LENGTH: Int = 32
-    public const val MAX_SHARED_SECRET_LENGTH: Int = 4096
-    public const val MAX_INFO_LENGTH: Int = 4096
-    public const val MIN_OUTPUT_LENGTH: Int = 1
-    public const val MAX_OUTPUT_LENGTH: Int = 4096
-
-    public fun deriveSha256(
+internal object JwaConcatProvider {
+    internal fun deriveSha256(
         sharedSecret: ByteArray,
         algorithmId: ByteArray,
         partyUInfo: ByteArray,
         partyVInfo: ByteArray,
         outputLength: Int,
     ): ByteArray {
-        validate(sharedSecret, algorithmId, partyUInfo, partyVInfo, outputLength)
+        ReallyMeJwaConcatKdf.validate(sharedSecret, algorithmId, partyUInfo, partyVInfo, outputLength)
         val outputBits = checkedOutputBits(outputLength)
         val otherInfo = buildOtherInfo(algorithmId, partyUInfo, partyVInfo, outputBits)
-        val reps = (outputLength + SHA256_DIGEST_LENGTH - 1) / SHA256_DIGEST_LENGTH
-        val derived = ByteArray(reps * SHA256_DIGEST_LENGTH)
-
-        for (counter in 1..reps) {
+        try {
             val digest = sha256Digest()
-            val counterBytes = uint32be(counter)
-            digest.update(counterBytes)
-            digest.update(sharedSecret)
-            digest.update(otherInfo)
-            val block = digest.digest()
-            block.copyInto(derived, destinationOffset = (counter - 1) * SHA256_DIGEST_LENGTH)
-            block.fill(0)
-            counterBytes.fill(0)
-        }
-
-        val output = derived.copyOf(outputLength)
-        derived.fill(0)
-        otherInfo.fill(0)
-        return output
-    }
-
-    private fun validate(
-        sharedSecret: ByteArray,
-        algorithmId: ByteArray,
-        partyUInfo: ByteArray,
-        partyVInfo: ByteArray,
-        outputLength: Int,
-    ) {
-        if (sharedSecret.isEmpty() ||
-            sharedSecret.size > MAX_SHARED_SECRET_LENGTH ||
-            algorithmId.isEmpty() ||
-            algorithmId.size > MAX_INFO_LENGTH ||
-            partyUInfo.size > MAX_INFO_LENGTH ||
-            partyVInfo.size > MAX_INFO_LENGTH ||
-            outputLength !in MIN_OUTPUT_LENGTH..MAX_OUTPUT_LENGTH
-        ) {
-            throw ReallyMeCryptoException.InvalidInput()
+            val derived = ByteArray(outputLength)
+            var complete = false
+            try {
+                var offset = 0
+                var counter = 1
+                while (offset < outputLength) {
+                    digest.update(uint32be(counter))
+                    digest.update(sharedSecret)
+                    digest.update(otherInfo)
+                    val block = digest.digest()
+                    try {
+                        if (block.size != PrimitiveWidths.JWA_CONCAT_KDF_SHA256_DIGEST_LENGTH) {
+                            throw ReallyMeCryptoException.ProviderFailure()
+                        }
+                        val count = minOf(block.size, outputLength - offset)
+                        block.copyInto(derived, destinationOffset = offset, endIndex = count)
+                        offset += count
+                        counter++
+                    } finally {
+                        block.fill(0)
+                    }
+                }
+                complete = true
+                return derived
+            } finally {
+                if (!complete) derived.fill(0)
+            }
+        } catch (_: ProviderException) {
+            throw ReallyMeCryptoException.ProviderFailure()
+        } finally {
+            otherInfo.fill(0)
         }
     }
 

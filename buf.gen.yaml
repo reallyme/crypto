@@ -498,7 +498,194 @@ plugins:
   - local: protoc-gen-reallyme-buffa-packaging
     out: crates/proto/src/generated/buffa
     strategy: all
-  # TypeScript
+  # TypeScript and native SDK projections
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/ffi/src/gen
+    strategy: all
+    opt: [ffi]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/wasm/src/gen
+    strategy: all
+    opt: [wasm]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/conformance/src/bin/gen_vectors/gen
+    strategy: all
+    opt: [fixtures]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: packages/swift/Sources/ReallyMeCrypto/gen
+    strategy: all
+    opt: [sdk=swift]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen
+    strategy: all
+    opt: [sdk=swift-adapters]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: packages/kotlin/src/main/kotlin/me/really/crypto/gen
+    strategy: all
+    opt: [sdk=kotlin]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: packages/kotlin-android/src/main/kotlin/me/really/crypto/gen
+    strategy: all
+    opt: [sdk=android]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: packages/ts/src/gen
+    strategy: all
+    opt: [sdk=typescript]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/proto/src/generated
+    strategy: all
+    opt: [contract]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/hpke/src/generated
+    strategy: all
+    opt: [hpke-constants]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/jwk/src/gen
+    strategy: all
+    opt: [jwk]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/aes-kw/src/gen
+    strategy: all
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/argon2id/src/gen
+    strategy: all
+    opt: [requests=argon2id]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/constant-time/src/gen
+    strategy: all
+    opt: [requests=constant-time]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/crypto/core/src/gen
+    strategy: all
+    opt: [requests=crypto/core]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/jwk/src/gen
+    strategy: all
+    opt: [requests=jwk]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/jwk-multikey/src/gen
+    strategy: all
+    opt: [requests=jwk-multikey]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/sha2/src/gen
+    strategy: all
+    opt: [requests=sha2]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/sha3/src/gen
+    strategy: all
+    opt: [requests=sha3]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/sha2-256/src/gen
+    strategy: all
+    opt: [requests=sha2-256]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/sha3-256/src/gen
+    strategy: all
+    opt: [requests=sha3-256]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/crypto/dispatch/src/gen
+    strategy: all
+    opt: [requests=crypto/dispatch]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/crypto/signer/src/gen
+    strategy: all
+    opt: [requests=crypto/signer]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/concat-kdf/src/gen
+    strategy: all
+    opt: [requests=concat-kdf]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/crypto/src/gen
+    strategy: all
+    opt: [requests=crypto]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/p256/src/gen
+    strategy: all
+    opt: [requests=p256]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/p384/src/gen
+    strategy: all
+    opt: [requests=p384]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/p521/src/gen
+    strategy: all
+    opt: [requests=p521]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/x-wing/src/gen
+    strategy: all
+    opt: [requests=x-wing]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/ml-kem-512/src/gen
+    strategy: all
+    opt: [requests=ml-kem-512]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/ml-kem-768/src/gen
+    strategy: all
+    opt: [requests=ml-kem-768]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/ml-kem-1024/src/gen
+    strategy: all
+    opt: [requests=ml-kem-1024]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/ml-dsa-44/src/gen
+    strategy: all
+    opt: [requests=ml-dsa-44]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/ml-dsa-65/src/gen
+    strategy: all
+    opt: [requests=ml-dsa-65]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/ml-dsa-87/src/gen
+    strategy: all
+    opt: [requests=ml-dsa-87]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/csprng/src/gen
+    strategy: all
+    opt: [requests=csprng]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/hkdf/src/gen
+    strategy: all
+    opt: [requests=hkdf]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/hpke/src/gen
+    strategy: all
+    opt: [requests=hpke]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/pbkdf2/src/gen
+    strategy: all
+    opt: [requests=pbkdf2]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/slh-dsa/src/gen
+    strategy: all
+    opt: [requests=slh-dsa]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/x448/src/gen
+    strategy: all
+    opt: [requests=x448]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/hmac/src/gen
+    strategy: all
+    opt: [requests=hmac]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/kmac/src/gen
+    strategy: all
+    opt: [requests=kmac]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/rsa/src/gen
+    strategy: all
+    opt: [requests=rsa]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/aes256-gcm/src/gen
+    strategy: all
+    opt: [aes256-gcm]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/aes256-gcm-siv/src/gen
+    strategy: all
+    opt: [aes256-gcm-siv]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/chacha20-poly1305/src/gen
+    strategy: all
+    opt: [chacha20-poly1305]
   - local: [node, packages/ts/node_modules/@bufbuild/protoc-gen-es/bin/protoc-gen-es]
     out: gen/es
     opt:

@@ -14,6 +14,8 @@ use crate::validation::{
     validate_key_schedule_inputs, validate_private_key,
 };
 
+include!("../gen/receiver_signatures.rs");
+
 /// Establishes a Base-mode receiver context and exports a bound secret.
 pub fn receiver_export(
     request: &HpkeReceiverExportRequest<'_>,

@@ -102,9 +102,18 @@ fn full_bindings_share_type_identity_names_and_numeric_identity() -> Result<(), 
         assert_eq!(wire.proto_name(), reason.name());
         assert_eq!(WireReason::from_proto_name(reason.name()), Some(reason));
         let encoded = serde_json::to_string(&wire).map_err(|_| CryptoError::BACKEND_INTERNAL)?;
+        assert_eq!(encoded, format!("\"{}\"", reason.name()));
         let decoded: WireReason =
             serde_json::from_str(&encoded).map_err(|_| CryptoError::BACKEND_INTERNAL)?;
         assert_eq!(decoded, reason);
+    }
+    // ProtoJSON null maps to the zero sentinel. It cannot become a validated error.
+    let absent =
+        serde_json::from_str::<WireReason>("null").map_err(|_| CryptoError::BACKEND_INTERNAL)?;
+    assert_eq!(absent, WireReason::CRYPTO_ERROR_REASON_UNSPECIFIED);
+    assert!(CryptoError::try_new(absent).is_err());
+    for malformed in ["-1", "2147483647", r#""UNREGISTERED_REASON""#, "{}", "1.5"] {
+        assert!(serde_json::from_str::<WireReason>(malformed).is_err());
     }
     Ok(())
 }

@@ -249,8 +249,8 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
     @Test
     fun mlDsaDerivesKeyPairFromSuppliedSeed() {
         val secretSeed = ByteArray(ReallyMeMlDsa.SECRET_SEED_LENGTH) { 0x31.toByte() }
-        val keyPair = ReallyMeCrypto.deriveMlDsaKeyPair(ReallyMeSignatureAlgorithm.ML_DSA_65, secretSeed)
-        val repeatedKeyPair = ReallyMeCrypto.deriveMlDsaKeyPair(ReallyMeSignatureAlgorithm.ML_DSA_65, secretSeed)
+        val keyPair = ReallyMeCrypto.deriveKeyPair(ReallyMeSignatureAlgorithm.ML_DSA_65, secretSeed)
+        val repeatedKeyPair = ReallyMeCrypto.deriveKeyPair(ReallyMeSignatureAlgorithm.ML_DSA_65, secretSeed)
 
         assertEquals(1_952, keyPair.publicKey.size)
         assertContentEquals(keyPair.publicKey, repeatedKeyPair.publicKey)
@@ -267,7 +267,7 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
             ReallyMeMlDsa.derivePublicKey(ReallyMeSignatureAlgorithm.ML_DSA_44, ByteArray(31))
         }
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
-            ReallyMeCrypto.deriveMlDsaKeyPair(ReallyMeSignatureAlgorithm.ML_DSA_44, ByteArray(31))
+            ReallyMeCrypto.deriveKeyPair(ReallyMeSignatureAlgorithm.ML_DSA_44, ByteArray(31))
         }
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
             ReallyMeCrypto.verify(
@@ -300,6 +300,9 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
             assertTrue(covered.add(algorithm))
             val publicKey = base64UrlBytes(vector.get("public_key").asString)
             val signature = base64UrlBytes(vector.get("signature").asString)
+            val sizes = ReallyMeSlhDsa.sizes(algorithm)
+            assertEquals(publicKey.size, sizes.publicKey)
+            assertEquals(signature.size, sizes.signature)
             ReallyMeCrypto.verify(algorithm, signature, message, publicKey)
             assertFailsWith<ReallyMeCryptoException.InvalidInput> {
                 ReallyMeCrypto.verify(algorithm, signature.copyOfRange(1, signature.size), message, publicKey)
@@ -394,9 +397,13 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
                 keyPair.secretKey,
             )
 
-        assertEquals(ReallyMeSlhDsa.PUBLIC_KEY_LENGTH, keyPair.publicKey.size)
-        assertEquals(ReallyMeSlhDsa.SECRET_KEY_LENGTH, keyPair.secretKey.size)
-        assertEquals(ReallyMeSlhDsa.SIGNATURE_LENGTH, signature.size)
+        val sizes = ReallyMeSlhDsa.sizes(ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S)
+        assertFailsWith<ReallyMeCryptoException.UnsupportedAlgorithm> {
+            ReallyMeSlhDsa.sizes(ReallyMeSignatureAlgorithm.ML_DSA_44)
+        }
+        assertEquals(sizes.publicKey, keyPair.publicKey.size)
+        assertEquals(sizes.secretKey, keyPair.secretKey.size)
+        assertEquals(sizes.signature, signature.size)
         ReallyMeCrypto.verify(
             ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
             signature,
@@ -415,7 +422,7 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
             ReallyMeCrypto.sign(
                 ReallyMeSignatureAlgorithm.SLH_DSA_SHA2_128S,
                 message,
-                ByteArray(ReallyMeSlhDsa.SECRET_KEY_LENGTH - 1),
+                ByteArray(sizes.secretKey - 1),
             )
         }
         assertFailsWith<ReallyMeCryptoException.InvalidInput> {
@@ -527,6 +534,15 @@ class ReallyMeCryptoPostQuantumTest : ReallyMeCryptoTestSupport() {
                 encapsulationSeed,
             )
 
+        val seed = secretKey.copyOf()
+        val derived = ReallyMeCrypto.deriveKemKeyPair(algorithm, seed)
+        seed.fill(0)
+        try {
+            assertContentEquals(publicKey, derived.publicKey)
+            assertContentEquals(secretKey, derived.secretKey)
+        } finally {
+            derived.secretKey.fill(0)
+        }
         assertContentEquals(publicKey, ReallyMeXWing.derivePublicKey(algorithm, secretKey))
         assertContentEquals(ciphertext, encapsulation.ciphertext)
         assertContentEquals(sharedSecret, encapsulation.sharedSecret)

@@ -26,21 +26,7 @@ use crate::validation::{
     validate_private_key, validate_psk,
 };
 
-/// Inputs required to establish an RFC 9180 PSK-mode receiver context.
-pub struct HpkePskReceiverSetupRequest<'a> {
-    /// Ciphersuite to use.
-    pub suite: HpkeSuite,
-    /// Encapsulated key produced by sender setup.
-    pub encapsulated_key: &'a [u8],
-    /// Encoded recipient private key.
-    pub recipient_private_key: &'a [u8],
-    /// RFC 9180 `info` value.
-    pub info: &'a [u8],
-    /// Validated high-entropy pre-shared key.
-    pub psk: HpkePskRef<'a>,
-    /// Validated application identifier for the pre-shared key.
-    pub psk_id: HpkePskIdRef<'a>,
-}
+include!("gen/setup_receiver_requests.rs");
 
 trait ReceiverContextBackend: Send {
     fn open(&mut self, aad: &[u8], ciphertext: &[u8]) -> Result<Zeroizing<Vec<u8>>, HpkeError>;
@@ -104,6 +90,8 @@ pub struct HpkeReceiverContext {
 // zeroizes on drop. The marker exposes that destruction contract to adapters
 // without making the underlying state accessible.
 impl ZeroizeOnDrop for HpkeReceiverContext {}
+
+include!("gen/setup_receiver_signatures.rs");
 
 impl HpkeReceiverContext {
     /// Authenticates and decrypts one message and advances the sequence number.

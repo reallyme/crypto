@@ -4,36 +4,7 @@
 
 use super::parameters;
 
-/// Reviewed standard prime-order groups. Protocol strength policy is external.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum PrimeGroup {
-    /// RFC 5114 section 2.1. Legacy 1024-bit modulus, 160-bit subgroup.
-    Rfc5114Dh1024_160,
-    /// RFC 5114 section 2.2. 2048-bit modulus, 224-bit subgroup.
-    Rfc5114Dh2048_224,
-    /// RFC 5114 section 2.3. 2048-bit modulus, 256-bit subgroup.
-    Rfc5114Dh2048_256,
-    /// NIST P-256.
-    NistP256,
-    /// brainpoolP256r1.
-    BrainpoolP256r1,
-    /// brainpoolP320r1.
-    BrainpoolP320r1,
-    /// NIST P-384.
-    NistP384,
-    /// brainpoolP384r1.
-    BrainpoolP384r1,
-    /// brainpoolP512r1.
-    BrainpoolP512r1,
-    /// NIST P-521.
-    NistP521,
-    /// NIST P-192 (secp192r1). Legacy deployment policy belongs to the caller.
-    NistP192,
-    /// brainpoolP192r1. Legacy deployment policy belongs to the caller.
-    BrainpoolP192r1,
-    /// brainpoolP224r1. Legacy deployment policy belongs to the caller.
-    BrainpoolP224r1,
-}
+include!("../gen/operations/prime_group.rs");
 
 pub(super) struct Domain {
     pub p: &'static [u8],

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crypto_core::{CryptoError, RngOutputKind};
+use secrecy::{ExposeSecretMut, SecretBox};
 use zeroize::Zeroizing;
 
 use crate::constants::{
@@ -15,54 +16,7 @@ use crate::types::{
     RandomBytes,
 };
 
-/// Generates a random 12-byte AEAD nonce from the given secure RNG, returning an
-/// error if the RNG fails to provide entropy.
-pub fn generate_aead_nonce_12(rng: &mut impl SecureRandom) -> Result<AeadNonce12, CryptoError> {
-    let random = generate_bytes::<AEAD_NONCE_12_LENGTH>(rng, RngOutputKind::AeadNonce12)?;
-    Ok(AeadNonce12::from_array(random.into_bytes()))
-}
-
-/// Generates a random 16-byte Argon2 salt from the given secure RNG, returning
-/// an error if the RNG fails to provide entropy.
-pub fn generate_argon2_salt_16(rng: &mut impl SecureRandom) -> Result<Argon2Salt16, CryptoError> {
-    let random = generate_bytes::<ARGON2_SALT_16_LENGTH>(rng, RngOutputKind::Argon2Salt16)?;
-    Ok(Argon2Salt16::from_array(random.into_bytes()))
-}
-
-/// Generates a random 32-byte Argon2 salt from the given secure RNG, returning
-/// an error if the RNG fails to provide entropy.
-pub fn generate_argon2_salt_32(rng: &mut impl SecureRandom) -> Result<Argon2Salt32, CryptoError> {
-    let random = generate_bytes::<ARGON2_SALT_32_LENGTH>(rng, RngOutputKind::Argon2Salt32)?;
-    Ok(Argon2Salt32::from_array(random.into_bytes()))
-}
-
-/// Generates a random AES-256-GCM key from the given secure RNG.
-///
-/// The returned owner zeroizes on drop.
-pub fn generate_aes256_gcm_key(
-    rng: &mut impl SecureRandom,
-) -> Result<Aes256GcmKeyMaterial, CryptoError> {
-    let random = generate_bytes::<AES_256_GCM_KEY_LENGTH>(rng, RngOutputKind::Aes256GcmKey)?;
-    Ok(Aes256GcmKeyMaterial::from_array(random.into_bytes()))
-}
-
-/// Generates a random ML-KEM-1024 FIPS 203 seed from the given secure RNG.
-///
-/// The returned owner zeroizes on drop.
-pub fn generate_ml_kem_1024_seed(
-    rng: &mut impl SecureRandom,
-) -> Result<MlKem1024Seed, CryptoError> {
-    let random = generate_bytes::<ML_KEM_1024_SEED_LENGTH>(rng, RngOutputKind::MlKem1024Seed)?;
-    Ok(MlKem1024Seed::from_array(random.into_bytes()))
-}
-
-/// Generates a random ML-DSA-87 FIPS 204 seed from the given secure RNG.
-///
-/// The returned owner zeroizes on drop.
-pub fn generate_ml_dsa_87_seed(rng: &mut impl SecureRandom) -> Result<MlDsa87Seed, CryptoError> {
-    let random = generate_bytes::<ML_DSA_87_SEED_LENGTH>(rng, RngOutputKind::MlDsa87Seed)?;
-    Ok(MlDsa87Seed::from_array(random.into_bytes()))
-}
+include!("gen/random_generators.rs");
 
 /// Generates `N` random bytes from the given secure RNG, tagging any error with
 /// `kind`. Returns an error if `N` is zero or the RNG fails to provide entropy.
@@ -70,6 +24,7 @@ pub fn generate_bytes<const N: usize>(
     rng: &mut impl SecureRandom,
     kind: RngOutputKind,
 ) -> Result<RandomBytes<N>, CryptoError> {
+    kind.validate_length(N)?;
     if N < crypto_core::contract_constants::csprng::RANDOM_BYTES_MIN_LENGTH {
         return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH);
     }
@@ -78,5 +33,17 @@ pub fn generate_bytes<const N: usize>(
     // Copy array into the returned owner cannot clear this source allocation.
     let mut output = Zeroizing::new([0u8; N]);
     rng.fill_secure(output.as_mut(), kind)?;
-    Ok(RandomBytes::from_array(*output))
+    Ok(RandomBytes::from_array(*output, kind))
+}
+
+// Fill the final allocation directly. A provider can write a prefix and
+// then fail or unwind, so the clearing owner must exist before the call.
+fn generate_secret<const N: usize>(
+    rng: &mut impl SecureRandom,
+    kind: RngOutputKind,
+) -> Result<SecretBox<[u8; N]>, CryptoError> {
+    kind.validate_length(N)?;
+    let mut bytes = SecretBox::new(Box::new([0u8; N]));
+    rng.fill_secure(bytes.expose_secret_mut(), kind)?;
+    Ok(bytes)
 }

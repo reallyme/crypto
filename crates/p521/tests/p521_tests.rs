@@ -8,9 +8,9 @@
 
 use crypto_core::CryptoError;
 use crypto_p521::{
-    compress_p521, compress_public_key, decompress_p521, decompress_public_key,
-    derive_p521_shared_secret, generate_p521_keypair, generate_p521_keypair_from_secret_key,
-    sign_p521_der_prehash, verify_p521_der_prehash, P521_PUBLIC_KEY_COMPRESSED_LEN,
+    compress_public_key, decompress_public_key, derive_p521_shared_secret, generate_p521_keypair,
+    generate_p521_keypair_from_secret_key, sign_p521_sha512_message_der,
+    verify_p521_sha512_message_der, P521_PUBLIC_KEY_COMPRESSED_LEN,
     P521_PUBLIC_KEY_UNCOMPRESSED_LEN, P521_SECRET_KEY_LEN, P521_SHARED_SECRET_LEN,
 };
 
@@ -37,8 +37,8 @@ fn secret_key_constructor_is_deterministic_and_rejects_zero() -> Result<(), Cryp
         Err(CryptoError::PRIMITIVE_INVALID_KEY)
     ));
 
-    let signature = sign_p521_der_prehash(&secret_a, b"seeded p521")?;
-    verify_p521_der_prehash(&signature, b"seeded p521", &public_a)?;
+    let signature = sign_p521_sha512_message_der(&secret_a, b"seeded p521")?;
+    verify_p521_sha512_message_der(&signature, b"seeded p521", &public_a)?;
     Ok(())
 }
 
@@ -46,19 +46,19 @@ fn secret_key_constructor_is_deterministic_and_rejects_zero() -> Result<(), Cryp
 fn sign_and_verify_roundtrip() -> Result<(), CryptoError> {
     let (public_key, secret_key) = generate_p521_keypair()?;
     let message = b"p521 test";
-    let signature = sign_p521_der_prehash(&secret_key, message)?;
+    let signature = sign_p521_sha512_message_der(&secret_key, message)?;
 
-    verify_p521_der_prehash(&signature, message, &public_key)?;
+    verify_p521_sha512_message_der(&signature, message, &public_key)?;
     Ok(())
 }
 
 #[test]
 fn verification_fails_on_modified_message() -> Result<(), CryptoError> {
     let (public_key, secret_key) = generate_p521_keypair()?;
-    let signature = sign_p521_der_prehash(&secret_key, b"hello")?;
+    let signature = sign_p521_sha512_message_der(&secret_key, b"hello")?;
 
     assert!(matches!(
-        verify_p521_der_prehash(&signature, b"hell0", &public_key),
+        verify_p521_sha512_message_der(&signature, b"hell0", &public_key),
         Err(CryptoError::PRIMITIVE_INVALID_SIGNATURE)
     ));
     Ok(())
@@ -67,8 +67,8 @@ fn verification_fails_on_modified_message() -> Result<(), CryptoError> {
 #[test]
 fn compression_roundtrip() -> Result<(), CryptoError> {
     let (compressed, _secret_key) = generate_p521_keypair()?;
-    let uncompressed = decompress_p521(&compressed)?;
-    let recompressed = compress_p521(&uncompressed)?;
+    let uncompressed = decompress_public_key(&compressed)?;
+    let recompressed = compress_public_key(&uncompressed)?;
 
     assert_eq!(uncompressed.len(), P521_PUBLIC_KEY_UNCOMPRESSED_LEN);
     assert_eq!(compressed, recompressed);
@@ -78,54 +78,54 @@ fn compression_roundtrip() -> Result<(), CryptoError> {
 #[test]
 fn compression_helpers_reject_wrong_sec1_shapes() -> Result<(), CryptoError> {
     let (compressed, _secret_key) = generate_p521_keypair()?;
-    let uncompressed = decompress_p521(&compressed)?;
+    let uncompressed = decompress_public_key(&compressed)?;
 
     assert!(matches!(
-        compress_p521(&compressed),
+        compress_public_key(&compressed),
         Err(CryptoError::PRIMITIVE_INVALID_KEY)
     ));
     assert!(matches!(
-        decompress_p521(&uncompressed),
+        decompress_public_key(&uncompressed),
         Err(CryptoError::PRIMITIVE_INVALID_KEY)
     ));
 
     let mut wrong_compressed_prefix = compressed;
     wrong_compressed_prefix[0] = 0x04;
     assert!(matches!(
-        decompress_p521(&wrong_compressed_prefix),
+        decompress_public_key(&wrong_compressed_prefix),
         Err(CryptoError::PRIMITIVE_INVALID_KEY)
     ));
 
     let mut wrong_uncompressed_prefix = uncompressed;
     wrong_uncompressed_prefix[0] = 0x02;
     assert!(matches!(
-        compress_p521(&wrong_uncompressed_prefix),
+        compress_public_key(&wrong_uncompressed_prefix),
         Err(CryptoError::PRIMITIVE_INVALID_KEY)
     ));
     Ok(())
 }
 
 #[test]
-fn uniform_public_key_aliases_match_curve_specific_names() -> Result<(), CryptoError> {
-    let (compressed, _secret_key) = generate_p521_keypair()?;
-    let uncompressed = decompress_public_key(&compressed)?;
-
-    assert_eq!(uncompressed, decompress_p521(&compressed)?);
-    assert_eq!(
-        compress_public_key(&uncompressed)?,
-        compress_p521(&uncompressed)?
-    );
+fn both_sec1_directions_preserve_the_encoded_parity_bit() -> Result<(), CryptoError> {
+    let (mut compressed, _secret_key) = generate_p521_keypair()?;
+    for prefix in [2, 3] {
+        compressed[0] = prefix;
+        let uncompressed = decompress_public_key(&compressed)?;
+        assert_eq!(uncompressed.first(), Some(&4));
+        assert_eq!(uncompressed.last().map(|byte| byte & 1), Some(prefix & 1));
+        assert_eq!(compress_public_key(&uncompressed)?, compressed);
+    }
     Ok(())
 }
 
 #[test]
 fn verify_accepts_uncompressed_public_key() -> Result<(), CryptoError> {
     let (compressed, secret_key) = generate_p521_keypair()?;
-    let uncompressed = decompress_p521(&compressed)?;
+    let uncompressed = decompress_public_key(&compressed)?;
     let message = b"p521 uncompressed";
-    let signature = sign_p521_der_prehash(&secret_key, message)?;
+    let signature = sign_p521_sha512_message_der(&secret_key, message)?;
 
-    verify_p521_der_prehash(&signature, message, &uncompressed)?;
+    verify_p521_sha512_message_der(&signature, message, &uncompressed)?;
     Ok(())
 }
 
@@ -146,7 +146,7 @@ fn ecdh_shared_secret_matches_for_both_parties() -> Result<(), CryptoError> {
 fn ecdh_accepts_uncompressed_public_key() -> Result<(), CryptoError> {
     let (alice_public, alice_secret) = generate_p521_keypair()?;
     let (bob_public, bob_secret) = generate_p521_keypair()?;
-    let bob_public_uncompressed = decompress_p521(&bob_public)?;
+    let bob_public_uncompressed = decompress_public_key(&bob_public)?;
 
     let alice_shared = derive_p521_shared_secret(&alice_secret, &bob_public_uncompressed)?;
     let bob_shared = derive_p521_shared_secret(&bob_secret, &alice_public)?;
@@ -158,19 +158,19 @@ fn ecdh_accepts_uncompressed_public_key() -> Result<(), CryptoError> {
 #[test]
 fn invalid_inputs_are_rejected() -> Result<(), CryptoError> {
     assert!(matches!(
-        sign_p521_der_prehash(&[0u8; 10], b"message"),
+        sign_p521_sha512_message_der(&[0u8; 10], b"message"),
         Err(CryptoError::PRIMITIVE_INVALID_KEY)
     ));
     assert!(matches!(
-        verify_p521_der_prehash(&[0x30, 0x00], b"message", &[0x04; 10]),
+        verify_p521_sha512_message_der(&[0x30, 0x00], b"message", &[0x04; 10]),
         Err(CryptoError::PRIMITIVE_INVALID_KEY)
     ));
     assert!(matches!(
-        compress_p521(&[0x04; 10]),
+        compress_public_key(&[0x04; 10]),
         Err(CryptoError::PRIMITIVE_INVALID_KEY)
     ));
     assert!(matches!(
-        decompress_p521(&[0x02; 10]),
+        decompress_public_key(&[0x02; 10]),
         Err(CryptoError::PRIMITIVE_INVALID_KEY)
     ));
     let (public, secret) = generate_p521_keypair()?;
@@ -190,10 +190,10 @@ fn signature_does_not_verify_under_different_key() -> Result<(), CryptoError> {
     let (_public_key_1, secret_key_1) = generate_p521_keypair()?;
     let (public_key_2, _secret_key_2) = generate_p521_keypair()?;
     let message = b"p521 wrong key";
-    let signature = sign_p521_der_prehash(&secret_key_1, message)?;
+    let signature = sign_p521_sha512_message_der(&secret_key_1, message)?;
 
     assert!(matches!(
-        verify_p521_der_prehash(&signature, message, &public_key_2),
+        verify_p521_sha512_message_der(&signature, message, &public_key_2),
         Err(CryptoError::PRIMITIVE_INVALID_SIGNATURE)
     ));
     Ok(())
@@ -203,10 +203,10 @@ fn signature_does_not_verify_under_different_key() -> Result<(), CryptoError> {
 fn verification_fails_on_modified_signature() -> Result<(), CryptoError> {
     let (public_key, secret_key) = generate_p521_keypair()?;
     let message = b"p521 tamper";
-    let mut signature = sign_p521_der_prehash(&secret_key, message)?;
+    let mut signature = sign_p521_sha512_message_der(&secret_key, message)?;
     signature[0] ^= 0x01;
     assert!(matches!(
-        verify_p521_der_prehash(&signature, message, &public_key),
+        verify_p521_sha512_message_der(&signature, message, &public_key),
         Err(CryptoError::PRIMITIVE_INVALID_SIGNATURE)
     ));
     Ok(())

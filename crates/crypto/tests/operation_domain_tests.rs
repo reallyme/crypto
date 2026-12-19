@@ -13,44 +13,45 @@ use reallyme_crypto::secret_material::{
 
 #[test]
 fn secret_material_operation_discriminants_remain_stable() {
+    // Published identifiers leave gaps for additions within an operation family.
     let established_discriminants = [
-        (SecretMaterialOperation::AeadSeal, 0),
-        (SecretMaterialOperation::AeadOpen, 1),
-        (SecretMaterialOperation::ConstantTimeCompare, 2),
-        (SecretMaterialOperation::Hash, 3),
-        (SecretMaterialOperation::MacAuthenticate, 4),
-        (SecretMaterialOperation::MacVerify, 5),
-        (SecretMaterialOperation::KeyDerivation, 6),
-        (SecretMaterialOperation::KeyWrap, 7),
-        (SecretMaterialOperation::KeyUnwrap, 8),
-        (SecretMaterialOperation::SignatureKeyGeneration, 9),
-        (SecretMaterialOperation::SignatureKeyDerivation, 10),
-        (SecretMaterialOperation::SignatureSign, 11),
-        (SecretMaterialOperation::SignatureVerify, 12),
-        (SecretMaterialOperation::KeyAgreementKeyGeneration, 13),
-        (SecretMaterialOperation::KeyAgreementKeyDerivation, 14),
-        (SecretMaterialOperation::KeyAgreementSharedSecret, 15),
-        (SecretMaterialOperation::KemKeyGeneration, 16),
-        (SecretMaterialOperation::KemKeyDerivation, 17),
-        (SecretMaterialOperation::KemEncapsulate, 18),
-        (SecretMaterialOperation::KemDecapsulate, 19),
-        (SecretMaterialOperation::HpkeKeyGeneration, 20),
-        (SecretMaterialOperation::HpkeKeyDerivation, 21),
-        (SecretMaterialOperation::HpkeSenderSetup, 22),
-        (SecretMaterialOperation::HpkeReceiverSetup, 23),
-        (SecretMaterialOperation::HpkeSeal, 24),
-        (SecretMaterialOperation::HpkeOpen, 25),
-        (SecretMaterialOperation::HpkeExport, 26),
-        (SecretMaterialOperation::RandomFill, 27),
-        (SecretMaterialOperation::RandomNonce, 28),
-        (SecretMaterialOperation::RandomSalt, 29),
-        (SecretMaterialOperation::PublicKeyEncoding, 30),
+        (SecretMaterialOperation::AeadSeal, 100),
+        (SecretMaterialOperation::AeadOpen, 110),
+        (SecretMaterialOperation::ConstantTimeCompare, 200),
+        (SecretMaterialOperation::Hash, 300),
+        (SecretMaterialOperation::ShakeExpand, 310),
+        (SecretMaterialOperation::MacAuthenticate, 400),
+        (SecretMaterialOperation::MacVerify, 410),
+        (SecretMaterialOperation::KeyDerivation, 500),
+        (SecretMaterialOperation::KeyWrap, 600),
+        (SecretMaterialOperation::KeyUnwrap, 610),
+        (SecretMaterialOperation::SignatureKeyGeneration, 700),
+        (SecretMaterialOperation::SignatureKeyDerivation, 710),
+        (SecretMaterialOperation::SignatureSign, 720),
+        (SecretMaterialOperation::SignatureVerify, 730),
+        (SecretMaterialOperation::SignatureEncoding, 740),
+        (SecretMaterialOperation::KeyAgreementKeyGeneration, 800),
+        (SecretMaterialOperation::KeyAgreementKeyDerivation, 810),
+        (SecretMaterialOperation::KeyAgreementSharedSecret, 820),
+        (SecretMaterialOperation::KemKeyGeneration, 900),
+        (SecretMaterialOperation::KemKeyDerivation, 910),
+        (SecretMaterialOperation::KemEncapsulate, 920),
+        (SecretMaterialOperation::KemDecapsulate, 930),
+        (SecretMaterialOperation::HpkeKeyGeneration, 1000),
+        (SecretMaterialOperation::HpkeKeyDerivation, 1010),
+        (SecretMaterialOperation::HpkeSenderSetup, 1020),
+        (SecretMaterialOperation::HpkeReceiverSetup, 1030),
+        (SecretMaterialOperation::HpkeSeal, 1040),
+        (SecretMaterialOperation::HpkeOpen, 1050),
+        (SecretMaterialOperation::HpkeExport, 1060),
+        (SecretMaterialOperation::RandomFill, 1100),
+        (SecretMaterialOperation::RandomNonce, 1110),
+        (SecretMaterialOperation::RandomSalt, 1120),
+        (SecretMaterialOperation::PublicKeyEncoding, 1200),
     ];
-
     for (operation, expected) in established_discriminants {
-        assert_eq!(operation as isize, expected);
+        assert_eq!(operation as i32, expected);
     }
-    assert_eq!(SecretMaterialOperation::SignatureEncoding as isize, 31);
 }
 
 #[test]

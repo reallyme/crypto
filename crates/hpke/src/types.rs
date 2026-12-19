@@ -55,124 +55,7 @@ impl<'a> HpkePskIdRef<'a> {
     }
 }
 
-/// HPKE Base-mode encryption request.
-pub struct HpkeSealRequest<'a> {
-    /// Ciphersuite to use.
-    pub suite: HpkeSuite,
-    /// Encoded recipient public key.
-    pub recipient_public_key: &'a [u8],
-    /// RFC 9180 `info` value.
-    pub info: &'a [u8],
-    /// Associated data authenticated with the ciphertext.
-    pub aad: &'a [u8],
-    /// Plaintext to encrypt.
-    pub plaintext: &'a [u8],
-}
-
-/// HPKE Base-mode decryption request.
-pub struct HpkeOpenRequest<'a> {
-    /// Ciphersuite to use.
-    pub suite: HpkeSuite,
-    /// Encapsulated key produced by the sender.
-    pub encapsulated_key: &'a [u8],
-    /// Encoded recipient private key.
-    pub recipient_private_key: &'a [u8],
-    /// RFC 9180 `info` value.
-    pub info: &'a [u8],
-    /// Associated data authenticated with the ciphertext.
-    pub aad: &'a [u8],
-    /// Ciphertext with authentication tag.
-    pub ciphertext: &'a [u8],
-}
-
-/// HPKE PSK-mode encryption request.
-pub struct HpkePskSealRequest<'a> {
-    /// Ciphersuite to use.
-    pub suite: HpkeSuite,
-    /// Encoded recipient public key.
-    pub recipient_public_key: &'a [u8],
-    /// RFC 9180 `info` value.
-    pub info: &'a [u8],
-    /// Associated data authenticated with the ciphertext.
-    pub aad: &'a [u8],
-    /// Plaintext to encrypt.
-    pub plaintext: &'a [u8],
-    /// High-entropy pre-shared key.
-    pub psk: &'a [u8],
-    /// Application identifier for the pre-shared key.
-    pub psk_id: &'a [u8],
-}
-
-/// HPKE PSK-mode decryption request.
-pub struct HpkePskOpenRequest<'a> {
-    /// Ciphersuite to use.
-    pub suite: HpkeSuite,
-    /// Encapsulated key produced by the sender.
-    pub encapsulated_key: &'a [u8],
-    /// Encoded recipient private key.
-    pub recipient_private_key: &'a [u8],
-    /// RFC 9180 `info` value.
-    pub info: &'a [u8],
-    /// Associated data authenticated with the ciphertext.
-    pub aad: &'a [u8],
-    /// Ciphertext with authentication tag.
-    pub ciphertext: &'a [u8],
-    /// High-entropy pre-shared key.
-    pub psk: &'a [u8],
-    /// Application identifier for the pre-shared key.
-    pub psk_id: &'a [u8],
-}
-
-/// HPKE sender secret-export request.
-pub struct HpkeSenderExportRequest<'a> {
-    /// Ciphersuite to use, including export-only where appropriate.
-    pub suite: HpkeSuite,
-    /// Encoded recipient public key.
-    pub recipient_public_key: &'a [u8],
-    /// RFC 9180 `info` value.
-    pub info: &'a [u8],
-    /// Exporter context bound into the exported secret.
-    pub exporter_context: &'a [u8],
-    /// Requested output length.
-    pub output_length: usize,
-}
-
-/// HPKE receiver secret-export request.
-pub struct HpkeReceiverExportRequest<'a> {
-    /// Ciphersuite to use, including export-only where appropriate.
-    pub suite: HpkeSuite,
-    /// Encapsulated key produced by sender setup.
-    pub encapsulated_key: &'a [u8],
-    /// Encoded recipient private key.
-    pub recipient_private_key: &'a [u8],
-    /// RFC 9180 `info` value.
-    pub info: &'a [u8],
-    /// Exporter context bound into the exported secret.
-    pub exporter_context: &'a [u8],
-    /// Requested output length.
-    pub output_length: usize,
-}
-
-/// HPKE encryption result.
-pub struct HpkeSealOutput {
-    /// Encapsulated key to send with the ciphertext.
-    pub encapsulated_key: Vec<u8>,
-    /// Ciphertext with authentication tag.
-    pub ciphertext: Vec<u8>,
-}
-
-/// HPKE decryption result.
-pub struct HpkeOpenOutput {
-    /// Decrypted plaintext. Message payloads can contain user data or secrets.
-    pub plaintext: Zeroizing<Vec<u8>>,
-}
-
-/// HPKE sender export result.
-pub struct HpkeSenderExportOutput {
-    /// Encapsulated key required by the receiver setup.
-    pub encapsulated_key: Vec<u8>,
-    exporter_secret: Zeroizing<Vec<u8>>,
-}
+include!("gen/types_requests.rs");
 
 impl HpkeSenderExportOutput {
     #[cfg(feature = "backend-native")]
@@ -190,7 +73,7 @@ impl HpkeSenderExportOutput {
 
     /// Transfers the exporter output into a zeroizing owner.
     pub fn into_exporter_secret(mut self) -> Zeroizing<Vec<u8>> {
-        Zeroizing::new(core::mem::take(&mut *self.exporter_secret))
+        core::mem::take(&mut self.exporter_secret)
     }
 }
 
@@ -214,12 +97,7 @@ impl HpkeExporterSecret {
     }
 }
 
-/// HPKE KEM keypair.
-pub struct HpkeKeyPair {
-    /// Encoded public key.
-    pub public_key: Vec<u8>,
-    private_key: HpkePrivateKeyBytes,
-}
+include!("gen/keypair_owner.rs");
 
 impl HpkeKeyPair {
     #[cfg(feature = "backend-native")]
@@ -241,40 +119,6 @@ impl HpkeKeyPair {
     }
 }
 
-/// HPKE deterministic encryption request for conformance vectors.
-#[cfg(feature = "test-vectors")]
-pub struct HpkeDerandSealRequest<'a> {
-    /// Ciphersuite to use.
-    pub suite: HpkeSuite,
-    /// Encoded recipient public key.
-    pub recipient_public_key: &'a [u8],
-    /// Suite-specific randomness consumed by the HPKE KEM.
-    pub encapsulation_randomness: &'a [u8],
-    /// RFC 9180 `info` value.
-    pub info: &'a [u8],
-    /// Associated data authenticated with the ciphertext.
-    pub aad: &'a [u8],
-    /// Plaintext to encrypt.
-    pub plaintext: &'a [u8],
-}
-
-/// Deterministic HPKE sender-export request for conformance vectors.
-#[cfg(feature = "test-vectors")]
-pub struct HpkeDerandSenderExportRequest<'a> {
-    /// Ciphersuite to use, including export-only where appropriate.
-    pub suite: HpkeSuite,
-    /// Encoded recipient public key.
-    pub recipient_public_key: &'a [u8],
-    /// Suite-specific randomness consumed by the HPKE KEM.
-    pub encapsulation_randomness: &'a [u8],
-    /// RFC 9180 `info` value.
-    pub info: &'a [u8],
-    /// Exporter context bound into the exported secret.
-    pub exporter_context: &'a [u8],
-    /// Requested output length.
-    pub output_length: usize,
-}
-
 /// Typed zeroizing owner for an encoded HPKE private key.
 #[derive(Zeroize, ZeroizeOnDrop)]
 pub struct HpkePrivateKeyBytes {
@@ -282,13 +126,31 @@ pub struct HpkePrivateKeyBytes {
 }
 
 impl HpkePrivateKeyBytes {
-    /// Creates a new zeroizing private-key owner.
-    pub fn new(bytes: Vec<u8>) -> Self {
-        Self { bytes }
+    #[cfg(feature = "backend-native")]
+    pub(crate) fn copy_from(bytes: &[u8]) -> Result<Self, HpkeError> {
+        let mut owner = Self { bytes: Vec::new() };
+        owner
+            .bytes
+            .try_reserve_exact(bytes.len())
+            .map_err(|_| HpkeError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
+        owner.bytes.extend_from_slice(bytes);
+        Ok(owner)
     }
 
     /// Borrows the private-key bytes.
     pub fn as_slice(&self) -> &[u8] {
         &self.bytes
+    }
+}
+
+impl From<HpkeExporterSecret> for Zeroizing<Vec<u8>> {
+    fn from(mut secret: HpkeExporterSecret) -> Self {
+        Self::new(core::mem::take(&mut secret.bytes))
+    }
+}
+
+impl From<HpkePrivateKeyBytes> for Zeroizing<Vec<u8>> {
+    fn from(mut key: HpkePrivateKeyBytes) -> Self {
+        Self::new(core::mem::take(&mut key.bytes))
     }
 }

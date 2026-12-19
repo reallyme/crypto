@@ -217,17 +217,17 @@ fn write_aes_vector(dir: &Path) -> Result<(), VectorGenError> {
     })
     .map_err(|_| VectorGenError::AesEncrypt)?;
     let ciphertext_bytes = ciphertext.as_bytes().to_vec();
-    let ciphertext_for_decrypt = CiphertextWithTag::from_vec(ciphertext_bytes.clone())
+    let ciphertext_for_decrypt = CiphertextWithTagRef::from_slice(&ciphertext_bytes)
         .map_err(|_| VectorGenError::AesCiphertext)?;
     let decrypted = decrypt(&DecryptRequest {
         key: &key,
         nonce,
         aad: AES_AAD,
-        ciphertext: &ciphertext_for_decrypt,
+        ciphertext: ciphertext_for_decrypt,
     })
     .map_err(|_| VectorGenError::AesDecrypt)?;
 
-    if decrypted != AES_PLAINTEXT {
+    if decrypted.as_slice() != AES_PLAINTEXT {
         return Err(VectorGenError::AesDecrypt);
     }
 
@@ -255,17 +255,17 @@ fn write_aes128_gcm_vector(dir: &Path) -> Result<(), VectorGenError> {
     })
     .map_err(|_| VectorGenError::AesEncrypt)?;
     let ciphertext_bytes = ciphertext.as_bytes().to_vec();
-    let ciphertext_for_decrypt = CiphertextWithTag::from_vec(ciphertext_bytes.clone())
+    let ciphertext_for_decrypt = CiphertextWithTagRef::from_slice(&ciphertext_bytes)
         .map_err(|_| VectorGenError::AesCiphertext)?;
     let decrypted = decrypt_aes128_gcm(&Aes128GcmDecryptRequest {
         key: &key,
         nonce,
         aad: AES_AAD,
-        ciphertext: &ciphertext_for_decrypt,
+        ciphertext: ciphertext_for_decrypt,
     })
     .map_err(|_| VectorGenError::AesDecrypt)?;
 
-    if decrypted != AES_128_PLAINTEXT {
+    if decrypted.as_slice() != AES_128_PLAINTEXT {
         return Err(VectorGenError::AesDecrypt);
     }
 
@@ -293,17 +293,17 @@ fn write_aes192_gcm_vector(dir: &Path) -> Result<(), VectorGenError> {
     })
     .map_err(|_| VectorGenError::AesEncrypt)?;
     let ciphertext_bytes = ciphertext.as_bytes().to_vec();
-    let ciphertext_for_decrypt = CiphertextWithTag::from_vec(ciphertext_bytes.clone())
+    let ciphertext_for_decrypt = CiphertextWithTagRef::from_slice(&ciphertext_bytes)
         .map_err(|_| VectorGenError::AesCiphertext)?;
     let decrypted = decrypt_aes192_gcm(&Aes192GcmDecryptRequest {
         key: &key,
         nonce,
         aad: AES_AAD,
-        ciphertext: &ciphertext_for_decrypt,
+        ciphertext: ciphertext_for_decrypt,
     })
     .map_err(|_| VectorGenError::AesDecrypt)?;
 
-    if decrypted != AES_192_PLAINTEXT {
+    if decrypted.as_slice() != AES_192_PLAINTEXT {
         return Err(VectorGenError::AesDecrypt);
     }
 
@@ -364,16 +364,16 @@ fn write_aes_gcm_siv_vector(dir: &Path) -> Result<(), VectorGenError> {
     })
     .map_err(|_| VectorGenError::AesGcmSiv)?;
     let ciphertext_bytes = ciphertext.as_bytes().to_vec();
-    let ciphertext_for_decrypt = GcmSivCiphertextWithTag::from_vec(ciphertext_bytes.clone())
+    let ciphertext_for_decrypt = GcmSivCiphertextWithTagRef::from_slice(&ciphertext_bytes)
         .map_err(|_| VectorGenError::AesGcmSiv)?;
     let decrypted = gcm_siv_decrypt(&GcmSivDecryptRequest {
         key: &key,
         nonce,
         aad: GCM_SIV_AAD,
-        ciphertext: &ciphertext_for_decrypt,
+        ciphertext: ciphertext_for_decrypt,
     })
     .map_err(|_| VectorGenError::AesGcmSiv)?;
-    if decrypted != GCM_SIV_PLAINTEXT {
+    if decrypted.as_slice() != GCM_SIV_PLAINTEXT {
         return Err(VectorGenError::AesGcmSiv);
     }
 

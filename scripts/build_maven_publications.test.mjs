@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { nativeManifestBytes } from "../contracts/native/scripts/native_manifest.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -27,8 +28,8 @@ function fixture(t) {
     entries.push({ path: `${platform}/${filename}`, size: bytes.length,
       sha256: createHash("sha256").update(bytes).digest("hex") });
   }
-  const manifest = { schemaVersion: 1, package: "reallyme-crypto-native", commitSha: SHA, entries };
-  writeFileSync(join(native, "native-manifest.json"), JSON.stringify(manifest));
+  const manifest = nativeManifestBytes(SHA, entries);
+  writeFileSync(join(native, "native-manifest.pb"), manifest);
   for (const [lane, kind] of [["kotlin", "jvm"], ["kotlin-android", "android"]]) {
     mkdirSync(join(root, "packages", lane), { recursive: true });
     writeFileSync(join(root, "packages", lane, "build.gradle.kts"), 'version = "0.4.7"\n');
@@ -43,7 +44,7 @@ function fixture(t) {
   const scratch = join(root, "scratch");
   mkdirSync(destination);
   mkdirSync(scratch);
-  return { root, resources, native, manifest, destination, scratch };
+  return { root, resources, native, entries, manifest, destination, scratch };
 }
 
 test("local Maven staging builds publications without querying ecosystem preflights", async (t) => {
@@ -65,6 +66,34 @@ test("local Maven staging builds publications without querying ecosystem preflig
   }
 });
 
+test("native manifest encoding is deterministic and rejects inadmissible entries", (t) => {
+  const { entries, manifest } = fixture(t);
+  assert.deepEqual(nativeManifestBytes(SHA, [...entries].reverse()), manifest);
+  const entry = entries[0];
+  for (const patch of [
+    { path: "../libcrypto_ffi.so" }, { sha256: "0".repeat(63) },
+    { size: 0 }, { size: 0.5 }, { size: 536_870_913 },
+  ]) {
+    assert.throws(() => nativeManifestBytes(SHA, [{ ...entry, ...patch }]), TypeError);
+  }
+  assert.throws(() => nativeManifestBytes(SHA, [entry, entry]), TypeError);
+  assert.throws(() => nativeManifestBytes(SHA, []), TypeError);
+  assert.throws(() => nativeManifestBytes("invalid", entries), TypeError);
+});
+
+test("native manifests reject truncated, duplicated and unknown fields", async (t) => {
+  const { native, manifest, resources } = fixture(t);
+  for (const invalid of [
+    manifest.slice(0, -1),
+    Buffer.concat([manifest, Buffer.from([8, 1])]),
+    Buffer.concat([manifest, Buffer.from([40, 1])]),
+    Buffer.alloc(65_537),
+  ]) {
+    writeFileSync(join(native, "native-manifest.pb"), invalid);
+    await assert.rejects(verifyLocalNativeResources(resources, SHA), MavenPublicationError);
+  }
+});
+
 test("native resource manifests reject wrong revisions, modified bytes and unexpected files", async (t) => {
   const f = fixture(t);
   await verifyLocalNativeResources(f.resources, SHA);
@@ -79,7 +108,7 @@ test("native resource manifests reject wrong revisions, modified bytes and unexp
 });
 
 function nativeBuildRunner(f, scenario) {
-  const names = f.manifest.entries.map((entry) => entry.path.split("/")[0]);
+  const names = f.entries.map((entry) => entry.path.split("/")[0]);
   const payloads = names.map((name) => Buffer.from(name));
   const preflight = scenario.startsWith("preflight-");
   const nativeWorkflow = preflight ? "kotlin-android-package-preflight.yml" : "jvm-native-resources.yml";
@@ -115,7 +144,7 @@ function nativeBuildRunner(f, scenario) {
     }
     if (command === "jar") {
       const platform = args[1].split("/").at(-1).replace(/\.zip$/u, "");
-      const entry = f.manifest.entries.find((item) => item.path.startsWith(platform + "/"));
+      const entry = f.entries.find((item) => item.path.startsWith(platform + "/"));
       const path = "me/really/crypto/native/" + entry.path;
       if (args[0] === "tf") return path + "\n";
       assert.equal(args[0], "xf");
@@ -127,7 +156,7 @@ function nativeBuildRunner(f, scenario) {
     }
     if (command === process.execPath && args[0].endsWith("write_native_manifest.mjs")) {
       mkdirSync(join(args[2], ".."), { recursive: true });
-      writeFileSync(args[2], JSON.stringify(f.manifest));
+      writeFileSync(args[2], f.manifest);
     }
     return "";
   };

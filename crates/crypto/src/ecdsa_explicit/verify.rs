@@ -2,10 +2,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crypto_core::has_standard_sec1_encoding;
+use crypto_core::sec1_encodings;
 use ecdsa::signature::hazmat::PrehashVerifier;
 
 use super::{digest::with_digest, CryptoError, EcdsaCurve, EcdsaEncoding, EcdsaInput};
+
+include!("../gen/ecdsa_verification.rs");
 
 // The backend also accepts compact (0x05) points. All explicit NIST entry
 // points must enforce the same wire shapes as their primitive counterparts,
@@ -14,24 +16,13 @@ pub(super) fn validate_public_key_encoding(
     curve: EcdsaCurve,
     public: &[u8],
 ) -> Result<(), CryptoError> {
-    use crypto_core::contract_constants::{p256, p384, p521};
-
-    let (compressed_len, uncompressed_len) = match curve {
-        EcdsaCurve::P256 => (
-            p256::P256_PUBLIC_KEY_COMPRESSED_LEN,
-            p256::P256_PUBLIC_KEY_UNCOMPRESSED_LEN,
-        ),
-        EcdsaCurve::P384 => (
-            p384::P384_PUBLIC_KEY_COMPRESSED_LEN,
-            p384::P384_PUBLIC_KEY_UNCOMPRESSED_LEN,
-        ),
-        EcdsaCurve::P521 => (
-            p521::P521_PUBLIC_KEY_COMPRESSED_LEN,
-            p521::P521_PUBLIC_KEY_UNCOMPRESSED_LEN,
-        ),
+    let valid = match curve {
+        EcdsaCurve::P256 => sec1_encodings::p256(public),
+        EcdsaCurve::P384 => sec1_encodings::p384(public),
+        EcdsaCurve::P521 => sec1_encodings::p521(public),
         _ => return Ok(()),
     };
-    if has_standard_sec1_encoding(public, compressed_len, uncompressed_len) {
+    if valid {
         Ok(())
     } else {
         Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)

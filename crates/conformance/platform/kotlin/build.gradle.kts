@@ -5,11 +5,17 @@
 buildscript {
     configurations.classpath {
         resolutionStrategy.activateDependencyLocking()
+        // Plugin classpaths resolve before application dependency constraints.
+        resolutionStrategy.force(
+            "com.google.code.gson:gson:2.15.0",
+            "com.google.errorprone:error_prone_annotations:2.53.0",
+            "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0",
+        )
     }
 }
 
 plugins {
-    id("org.jlleitschuh.gradle.ktlint") version "15.0.0"
+    id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     kotlin("jvm") version "2.5.0"
 }
 
@@ -20,7 +26,7 @@ ktlint {
 }
 
 group = "me.really"
-version = "0.5.7"
+version = "0.6.0"
 
 dependencyLocking {
     lockAllConfigurations()

@@ -23,7 +23,5 @@ pub use constants::{
     AES_KW_MIN_WRAPPED_KEY_LENGTH,
 };
 pub use types::{Aes128KwKek, Aes192KwKek, Aes256KwKek, AesKwKeyData, AesKwWrappedKey};
-#[cfg(any(feature = "native", feature = "wasm"))]
-pub use unwrap_key::{unwrap_key, unwrap_key_aes128, unwrap_key_aes192, unwrap_key_aes256};
-#[cfg(any(feature = "native", feature = "wasm"))]
-pub use wrap_key::{wrap_key, wrap_key_aes128, wrap_key_aes192, wrap_key_aes256};
+
+include!("gen/operations.rs");

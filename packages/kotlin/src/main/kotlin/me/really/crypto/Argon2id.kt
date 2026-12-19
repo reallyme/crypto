@@ -4,6 +4,8 @@
 
 package me.really.crypto
 
+import me.really.crypto.v1.Argon2idKdfVersion
+
 /**
  * Argon2id key derivation backed by the ReallyMe Rust native provider.
  *
@@ -12,18 +14,16 @@ package me.really.crypto
  * share the same versioned cost profiles and output contract.
  */
 public object ReallyMeArgon2id {
-    public const val DERIVED_KEY_LENGTH: Int = 32
-    public const val SALT_MIN_LENGTH: Int = 16
-    public const val SALT_MAX_LENGTH: Int = 32
-    public const val SECRET_MAX_LENGTH: Int = 1_048_576
-    public const val V1: UInt = 1u
-    public const val V2: UInt = 2u
+    public const val DERIVED_KEY_LENGTH: Int = PrimitiveWidths.ARGON2ID_DERIVED_KEY_LENGTH
+    public const val SALT_MIN_LENGTH: Int = PrimitiveWidths.ARGON2ID_SALT_MIN_LENGTH
+    public const val SALT_MAX_LENGTH: Int = PrimitiveWidths.ARGON2ID_SALT_MAX_LENGTH
+    public const val SECRET_MAX_LENGTH: Int = PrimitiveWidths.ARGON2ID_SECRET_MAX_LENGTH
 
-    public fun deriveKey(kdfVersion: UInt, secret: ByteArray, salt: ByteArray): ByteArray {
+    public fun deriveKey(kdfVersion: Argon2idKdfVersion, secret: ByteArray, salt: ByteArray): ByteArray {
         validate(kdfVersion, secret, salt)
         ReallyMeRustNativeProvider.requireLoaded()
         return try {
-            requireRustNativeBytes(deriveKeyNative(kdfVersion.toInt(), secret, salt))
+            requireRustNativeBytes(deriveKeyNative(kdfVersion.number, secret, salt))
         } catch (error: ReallyMeCryptoException) {
             throw error
         } catch (_: LinkageError) {
@@ -36,9 +36,12 @@ public object ReallyMeArgon2id {
     @JvmStatic
     private external fun deriveKeyNative(kdfVersion: Int, secret: ByteArray, salt: ByteArray): ByteArray?
 
-    private fun validate(kdfVersion: UInt, secret: ByteArray, salt: ByteArray) {
+    private fun validate(kdfVersion: Argon2idKdfVersion, secret: ByteArray, salt: ByteArray) {
         if (
-            (kdfVersion != V1 && kdfVersion != V2) ||
+            (
+                kdfVersion != Argon2idKdfVersion.ARGON2ID_KDF_VERSION_V1 &&
+                    kdfVersion != Argon2idKdfVersion.ARGON2ID_KDF_VERSION_V2
+            ) ||
             secret.size !in 1..SECRET_MAX_LENGTH ||
             salt.size !in SALT_MIN_LENGTH..SALT_MAX_LENGTH
         ) {

@@ -56,7 +56,8 @@ fn fixed_request_preserves_exact_inputs_and_clearing_owners() {
     require_cleanup::<Argon2DeriveInputs>();
     let wire = request();
     let mut native = Argon2DeriveInputs::try_from(&wire).expect("fixed request");
-    let returned = CryptoArgon2FixedDeriveRequest::from(&native.as_request());
+    let returned =
+        CryptoArgon2FixedDeriveRequest::try_from(&native.as_request()).expect("valid owners");
     assert_eq!(returned.secret, wire.secret);
     assert_eq!(returned.salt, wire.salt);
     assert_eq!(
@@ -64,6 +65,14 @@ fn fixed_request_preserves_exact_inputs_and_clearing_owners() {
         wire.profile.as_option().expect("profile").kdf_version
     );
     native.zeroize();
+    assert_eq!(
+        crypto_argon2id::derive_key(&native.as_request()).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PASSWORD)
+    );
+    assert_eq!(
+        CryptoArgon2FixedDeriveRequest::try_from(&native.as_request()).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PASSWORD)
+    );
     assert!(native.as_request().secret.as_bytes().is_empty());
     assert!(native.as_request().salt.as_bytes().is_empty());
 }

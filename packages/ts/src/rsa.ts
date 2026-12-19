@@ -2,7 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import type { ReallyMeSignatureAlgorithm } from "./algorithms.js";
+import { rsaDerEncodings, type ReallyMeRsaPublicKeyDerEncoding } from "./gen/operations.js";
+import type { ReallyMeCryptoFacade } from "./gen/operations.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import {
   ensureByteArray,
@@ -12,27 +13,12 @@ import {
 import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "./wasmProvider.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
 
-export type ReallyMeRsaPublicKeyDerEncoding = "PKCS1" | "SPKI";
-
-export const RSA_PUBLIC_KEY_DER_MAX_LENGTH = 4_096;
-export const RSA_SIGNATURE_MAX_LENGTH = 1_024;
-
-const RSA_HASH_SHA1 = 1;
-const RSA_HASH_SHA256 = 2;
-const RSA_HASH_SHA384 = 3;
-const RSA_HASH_SHA512 = 4;
-const RSA_PUBLIC_KEY_ENCODING_PKCS1_DER = 1;
-const RSA_PUBLIC_KEY_ENCODING_SPKI_DER = 2;
-
-type RsaPkcs1v15Suite = Readonly<{
-  hashSuite: number;
-}>;
-
-type RsaPssSuite = Readonly<{
-  messageHashSuite: number;
-  mgf1HashSuite: number;
-  saltLength: number;
-}>;
+import {
+  RSA_PUBLIC_KEY_DER_MAX_LENGTH,
+  RSA_SIGNATURE_MAX_LENGTH,
+  pkcs1v15Suite,
+  pssSuite,
+} from "./gen/rsaParameters.js";
 
 const validateBytes = (bytes: Uint8Array, maxLength: number): void => {
   ensureByteArray(bytes);
@@ -42,62 +28,10 @@ const validateBytes = (bytes: Uint8Array, maxLength: number): void => {
 };
 
 const encodingId = (encoding: ReallyMeRsaPublicKeyDerEncoding): number => {
-  switch (encoding) {
-    case "PKCS1":
-      return RSA_PUBLIC_KEY_ENCODING_PKCS1_DER;
-    case "SPKI":
-      return RSA_PUBLIC_KEY_ENCODING_SPKI_DER;
-    default:
-      throw new ReallyMeCryptoError("invalid-input");
+  if (typeof encoding !== "string" || !Object.hasOwn(rsaDerEncodings, encoding)) {
+    throw new ReallyMeCryptoError("invalid-input");
   }
-};
-
-const pkcs1v15Suite = (
-  algorithm: ReallyMeSignatureAlgorithm,
-): RsaPkcs1v15Suite | undefined => {
-  switch (algorithm) {
-    case "RSA-PKCS1v15-SHA1":
-      return { hashSuite: RSA_HASH_SHA1 };
-    case "RSA-PKCS1v15-SHA256":
-      return { hashSuite: RSA_HASH_SHA256 };
-    case "RSA-PKCS1v15-SHA384":
-      return { hashSuite: RSA_HASH_SHA384 };
-    case "RSA-PKCS1v15-SHA512":
-      return { hashSuite: RSA_HASH_SHA512 };
-    default:
-      return undefined;
-  }
-};
-
-const pssSuite = (algorithm: ReallyMeSignatureAlgorithm): RsaPssSuite | undefined => {
-  switch (algorithm) {
-    case "RSA-PSS-SHA1-MGF1-SHA1":
-      return {
-        messageHashSuite: RSA_HASH_SHA1,
-        mgf1HashSuite: RSA_HASH_SHA1,
-        saltLength: 20,
-      };
-    case "RSA-PSS-SHA256-MGF1-SHA256":
-      return {
-        messageHashSuite: RSA_HASH_SHA256,
-        mgf1HashSuite: RSA_HASH_SHA256,
-        saltLength: 32,
-      };
-    case "RSA-PSS-SHA384-MGF1-SHA384":
-      return {
-        messageHashSuite: RSA_HASH_SHA384,
-        mgf1HashSuite: RSA_HASH_SHA384,
-        saltLength: 48,
-      };
-    case "RSA-PSS-SHA512-MGF1-SHA512":
-      return {
-        messageHashSuite: RSA_HASH_SHA512,
-        mgf1HashSuite: RSA_HASH_SHA512,
-        saltLength: 64,
-      };
-    default:
-      return undefined;
-  }
+  return rsaDerEncodings[encoding];
 };
 
 const readVoid = (value: unknown): void => {
@@ -108,11 +42,7 @@ const readVoid = (value: unknown): void => {
 
 const verifyWithProvider = (
   provider: ReallyMeWasmProvider,
-  algorithm: ReallyMeSignatureAlgorithm,
-  signature: Uint8Array,
-  message: Uint8Array,
-  publicKeyDer: Uint8Array,
-  publicKeyEncoding: ReallyMeRsaPublicKeyDerEncoding,
+  ...[algorithm, signature, message, publicKeyDer, publicKeyEncoding]: Parameters<ReallyMeCryptoFacade["verifyRsa"]>
 ): void => {
   requireTrustedReallyMeWasmProvider(provider);
   validateBytes(publicKeyDer, RSA_PUBLIC_KEY_DER_MAX_LENGTH);
@@ -160,22 +90,8 @@ const verifyWithProvider = (
  * API is exposed.
  */
 export const ReallyMeRsa = {
-  verify(
-    algorithm: ReallyMeSignatureAlgorithm,
-    signature: Uint8Array,
-    message: Uint8Array,
-    publicKeyDer: Uint8Array,
-    publicKeyEncoding: ReallyMeRsaPublicKeyDerEncoding,
-  ): void {
-    verifyWithProvider(
-      requireReallyMeWasmProvider(),
-      algorithm,
-      signature,
-      message,
-      publicKeyDer,
-      publicKeyEncoding,
-    );
+  verify(...args: Parameters<ReallyMeCryptoFacade["verifyRsa"]>): void {
+    verifyWithProvider(requireReallyMeWasmProvider(), ...args);
   },
-
   verifyWithProvider,
 } as const;

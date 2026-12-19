@@ -17,11 +17,11 @@ pub use crypto_p256::{
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub use crypto_p256::{compress_public_key, decompress_public_key};
 
-// Retain the historical umbrella exports until its dependency requirement can
-// advance together with the standalone P-256 crate.
 #[cfg(any(feature = "native", feature = "wasm"))]
-#[allow(deprecated)]
-pub use crypto_p256::{sign_p256_digest_der, verify_p256_digest_der};
+pub use crypto_p256::{
+    sign_p256_sha256_digest_low_s_der, sign_p256_sha256_message_low_s_der,
+    verify_p256_sha256_digest_low_s_der, P256Sha256Digest, P256Sha256DigestError,
+};
 
 #[cfg(feature = "native")]
 pub use crypto_p256::{
@@ -30,41 +30,4 @@ pub use crypto_p256::{
     public_key_from_spki_der, public_key_from_spki_pem,
 };
 
-/// Generate a P-256 ECDSA keypair through the signature operation owner.
-pub fn generate_p256_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    crate::operations::signature::generate_key_pair(Algorithm::P256)
-        .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}
-
-/// Reconstruct a P-256 ECDSA keypair from a validated 32-byte scalar.
-pub fn generate_p256_keypair_from_secret_key(
-    secret_key: &[u8; 32],
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    crate::operations::signature::derive_key_pair(Algorithm::P256, secret_key)
-        .map(|key_pair| (key_pair.public_key, key_pair.secret_key))
-}
-
-/// Hash `message` with SHA-256, sign it with P-256 ECDSA, and return DER.
-///
-/// Despite the retained low-level function name, callers pass the original
-/// message. The primitive performs exactly one SHA-256 hash internally.
-pub fn sign_p256_der_prehash(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    crate::operations::signature::sign(Algorithm::P256, secret_key, message)
-}
-
-/// Verify a DER-encoded P-256 ECDSA/SHA-256 signature over `message`.
-pub fn verify_p256_der_prehash(
-    signature_der: &[u8],
-    message: &[u8],
-    public_key_sec1: &[u8],
-) -> Result<(), CryptoError> {
-    crate::operations::signature::verify(Algorithm::P256, public_key_sec1, message, signature_der)
-}
-
-/// Derive the raw P-256 ECDH shared secret through the key-agreement owner.
-pub fn derive_p256_shared_secret(
-    secret_key: &[u8],
-    public_key: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
-    crate::operations::key_agreement::derive_shared_secret(Algorithm::P256, secret_key, public_key)
-}
+include!("gen/p256_facade.rs");

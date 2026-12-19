@@ -87,24 +87,22 @@ async function verifyNativeResources(resources, sourceSha) {
     native = join(native, component);
     directory(native);
   }
-  const manifestPath = join(native, "native-manifest.json");
-  const manifest = parseJson(readBoundedFile(manifestPath, MAX_MANIFEST_BYTES).toString("utf8"));
-  if (!record(manifest) || manifest.schemaVersion !== 1 || manifest.package !== "reallyme-crypto-native" ||
-      manifest.commitSha !== sourceSha || !Array.isArray(manifest.entries) || manifest.entries.length !== JVM_LIBRARIES.length) {
-    fail("native resources must include a checksum manifest for the selected source SHA");
-  }
+  const manifestPath = join(native, "native-manifest.pb");
+  const { nativeManifestBytes } = await import("../contracts/native/scripts/native_manifest.mjs");
+  const manifest = readBoundedFile(manifestPath, MAX_MANIFEST_BYTES);
+  const entries = [];
   const rootNames = readdirSync(native).sort();
-  const expectedNames = [...JVM_LIBRARIES.map(([platform]) => platform), "native-manifest.json"].sort();
-  if (JSON.stringify(rootNames) !== JSON.stringify(expectedNames)) fail("native resources contain unexpected files");
+  const expectedNames = [...JVM_LIBRARIES.map(([platform]) => platform), "native-manifest.pb"].sort();
+  if (rootNames.length !== expectedNames.length || rootNames.some((name, i) => name !== expectedNames[i])) fail("native resources contain unexpected files");
   for (const [platform, filename] of JVM_LIBRARIES) {
     const platformPath = join(native, platform);
     directory(platformPath);
-    if (JSON.stringify(readdirSync(platformPath)) !== JSON.stringify([filename])) fail("native resource platform contains unexpected files");
-    const entries = manifest.entries.filter((entry) => record(entry) && entry.path === `${platform}/${filename}`);
-    const actual = await digest(join(platformPath, filename));
-    if (entries.length !== 1 || entries[0].sha256 !== actual.sha256 || entries[0].size !== actual.size) {
-      fail("native resource bytes do not match their checksum manifest");
-    }
+    const files = readdirSync(platformPath);
+    if (files.length !== 1 || files[0] !== filename) fail("native resource platform contains unexpected files");
+    entries.push({ path: platform + "/" + filename, ...await digest(join(platformPath, filename)) });
+  }
+  if (!Buffer.from(manifest).equals(nativeManifestBytes(sourceSha, entries))) {
+    fail("native resource bytes or source revision do not match the checksum manifest");
   }
 }
 
@@ -122,7 +120,7 @@ async function acquireNativeResources(root, sourceSha, scratch, environment, run
   if (configured !== undefined && configured.length > 0) {
     await verifyLocalNativeResources(configured, sourceSha);
     const snapshot = join(scratch, "native-resources");
-    const files = [...JVM_LIBRARIES.map(([platform, filename]) => `${platform}/${filename}`), "native-manifest.json"];
+    const files = [...JVM_LIBRARIES.map(([platform, filename]) => `${platform}/${filename}`), "native-manifest.pb"];
     for (const path of files) {
       const destination = join(snapshot, NATIVE_ROOT, path);
       mkdirSync(join(destination, ".."), { recursive: true });
@@ -177,7 +175,7 @@ async function acquireNativeResources(root, sourceSha, scratch, environment, run
     run("jar", ["xf", archive, path], "could not extract a native-build library", { cwd: resources });
   }
   run(process.execPath, [join(root, "scripts/write_native_manifest.mjs"), join(resources, NATIVE_ROOT),
-    join(resources, NATIVE_ROOT, "native-manifest.json")], "could not write the native resource checksum manifest");
+    join(resources, NATIVE_ROOT, "native-manifest.pb")], "could not write the native resource checksum manifest");
   await verifyLocalNativeResources(resources, sourceSha);
   return resources;
 }
@@ -206,7 +204,7 @@ export async function buildLocalMavenPublications(root, version, sourceSha, dest
     timeout: BUILD_TIMEOUT_MS, stdio: "inherit",
   });
   run(process.execPath, [join(root, "scripts/write_native_manifest.mjs"), jni,
-    join(assets, "reallyme-crypto/native-manifest.json")], "could not write the Android native checksum manifest");
+    join(assets, "reallyme-crypto/native-manifest.pb")], "could not write the Android native checksum manifest");
   const gradle = (lane, tasks, properties) => run(join(root, "packages", lane, "gradlew"), [
     "--dependency-verification", "strict", "-p", join(root, "packages", lane), ...tasks, ...properties,
   ], "local Gradle publication build failed", { timeout: BUILD_TIMEOUT_MS, stdio: "inherit" });

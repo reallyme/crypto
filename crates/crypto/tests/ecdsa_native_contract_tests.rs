@@ -18,6 +18,7 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 use reallyme_crypto::ecdsa_explicit::{
     contract, EcdsaCurve, EcdsaEncoding, EcdsaHash, EcdsaInput, EcdsaKey, OpaqueEcdsaSigner,
 };
+use secrecy::ExposeSecret;
 
 fn message(bytes: &[u8]) -> CryptoEcdsaInput {
     let mut body = CryptoEcdsaMessageInput::default();
@@ -207,6 +208,7 @@ fn message_and_prehash_signing_preserve_native_results() -> Result<(), CryptoErr
 struct Provider {
     key: EcdsaKey,
     denied: bool,
+    output: core::cell::Cell<*const u8>,
 }
 impl OpaqueEcdsaSigner for Provider {
     fn curve(&self) -> EcdsaCurve {
@@ -224,13 +226,15 @@ impl OpaqueEcdsaSigner for Provider {
         if self.denied {
             return Err(CryptoError::PROVIDER_ACCESS_DENIED);
         }
-        self.key.sign(
+        let signature = self.key.sign(
             EcdsaInput::Prehash {
                 hash,
                 bytes: digest,
             },
             encoding,
-        )
+        )?;
+        self.output.set(signature.as_ptr());
+        Ok(signature)
     }
 }
 
@@ -240,10 +244,18 @@ fn opaque_provider_keeps_typed_failure_and_nonexporting_capabilities() -> Result
     let mut provider = Provider {
         key: EcdsaKey::try_from(&import())?,
         denied: false,
+        output: core::cell::Cell::new(core::ptr::null()),
     };
     let request = request(b"exact\0provider bytes");
+    let mut missing_options = CryptoEcdsaSignRequest::default();
+    missing_options.input = MessageField::some(message(b"unadmitted"));
+    assert!(matches!(contract::sign_opaque(&provider, &missing_options),
+        Err(error) if error == CryptoError::PRIMITIVE_INVALID_PARAMETER));
+    assert!(provider.output.get().is_null());
+    let signed = contract::sign_opaque(&provider, &request)?;
+    assert_eq!(signed.signature.as_ptr(), provider.output.get());
     assert_eq!(
-        contract::sign_opaque(&provider, &request)?.signature,
+        signed.signature,
         contract::sign(&provider.key, &request)?.signature
     );
     let descriptor = contract::describe_opaque(&provider)?;
@@ -284,10 +296,7 @@ fn agreement_adapter_preserves_native_clearing_result_and_key_errors() -> Result
         .is_ok());
     let native = key.agree(key.public_key())?;
     let adapted = contract::agree(&key, &request)?;
-    assert_eq!(
-        contract::agreement_result(&adapted)?.shared_secret,
-        contract::agreement_result(&native)?.shared_secret
-    );
+    assert_eq!(adapted.shared_secret, native.expose_secret());
     request.peer_sec1.resize(1, 0)?;
     assert!(
         matches!(contract::agree(&key, &request), Err(error) if error == CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)

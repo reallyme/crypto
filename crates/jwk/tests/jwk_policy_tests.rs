@@ -4,7 +4,7 @@
 
 #![allow(clippy::expect_used, missing_docs)]
 
-use envelopes_jwk::{public_key_bytes_from_jwk, Jwk, Jwks};
+use envelopes_jwk::{Jwk, Jwks};
 use serde_json::Value;
 
 #[test]
@@ -16,7 +16,7 @@ fn shared_jwk_metadata_policy() {
         .expect("valid JWK cases must be an array")
     {
         let jwk: Jwk = serde_json::from_value(value.clone()).expect("valid JWK must parse");
-        public_key_bytes_from_jwk(&jwk).expect("valid JWK must decode");
+        jwk.public_key_bytes().expect("valid JWK must decode");
     }
     for case in policy["null_metadata_jwk"]
         .as_array()
@@ -27,8 +27,12 @@ fn shared_jwk_metadata_policy() {
         let without_null: Jwk = serde_json::from_value(case["without_null"].clone())
             .expect("absent metadata must parse");
         assert_eq!(
-            public_key_bytes_from_jwk(&with_null).expect("null metadata key must decode"),
-            public_key_bytes_from_jwk(&without_null).expect("absent metadata key must decode"),
+            with_null
+                .public_key_bytes()
+                .expect("null metadata key must decode"),
+            without_null
+                .public_key_bytes()
+                .expect("absent metadata key must decode"),
         );
         assert_eq!(
             serde_json::to_value(&with_null).expect("public JWK must serialize"),
@@ -49,7 +53,7 @@ fn shared_jwk_metadata_policy() {
         .expect("invalid JWK cases must be an array")
     {
         let rejected = serde_json::from_value::<Jwk>(value.clone())
-            .map(|jwk| public_key_bytes_from_jwk(&jwk).is_err())
+            .map(|jwk| jwk.public_key_bytes().is_err())
             .unwrap_or(true);
         assert!(rejected, "invalid JWK must be rejected");
     }
@@ -58,7 +62,9 @@ fn shared_jwk_metadata_policy() {
         .expect("valid JWKS cases must be an array")
     {
         let keys: Jwks = serde_json::from_value(value.clone()).expect("valid JWKS must parse");
-        assert_eq!(keys.keys.len(), 1);
-        public_key_bytes_from_jwk(&keys.keys[0]).expect("valid JWKS key must decode");
+        assert_eq!(keys.keys().len(), 1);
+        keys.keys()[0]
+            .public_key_bytes()
+            .expect("valid JWKS key must decode");
     }
 }

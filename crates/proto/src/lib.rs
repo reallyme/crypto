@@ -30,9 +30,6 @@ mod guarded_view;
 pub use guarded_view::GuardedOwnedView;
 
 #[cfg(feature = "generated")]
-mod error_reason_codec;
-
-#[cfg(feature = "generated")]
 mod deserialize_sensitive;
 
 /// Canonical typed failure for generated identity conversions.

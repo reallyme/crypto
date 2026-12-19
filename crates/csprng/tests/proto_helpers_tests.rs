@@ -80,6 +80,18 @@ fn wrong_lengths_zero_generation_and_provider_failures_keep_exact_errors() {
         owner.generate::<4>(&mut PartialFailure).err(),
         Some(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     );
+    let mut partial = [0x55; 4];
+    assert_eq!(
+        owner.fill(&mut PartialFailure, &mut partial),
+        Err(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+    );
+    assert_eq!(partial, [0; 4]);
+    let mut short = [0x55; 3];
+    assert_eq!(
+        owner.fill(&mut PartialFailure, &mut short),
+        Err(CryptoError::PRIMITIVE_INVALID_LENGTH)
+    );
+    assert_eq!(short, [0x55; 3]);
     let zero = RandomBytesRequest::try_from(&request(0)).expect("zero fill is representable");
     zero.fill(&mut Deterministic, &mut [])
         .expect("native zero fill");
@@ -248,4 +260,87 @@ fn assert_unknown_wire<M: buffa::Message>(message: &M, modifier: &[u8]) {
     wire.extend_from_slice(modifier);
     assert!(matches!(crypto_proto::wire::decode_protobuf::<M>(&wire),
         Err(error) if error == crypto_proto::wire::CryptoWireError::malformed_protobuf()));
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn equal_width_results_cannot_be_relabelled_or_exported_after_cleanup() {
+    use zeroize::Zeroize;
+
+    let mut wire = request(32);
+    wire.purpose = ProtoKind::RNG_OUTPUT_KIND_AES_256_GCM_KEY.into();
+    let key = RandomBytesRequest::try_from(&wire).expect("key request");
+    wire.purpose = ProtoKind::RNG_OUTPUT_KIND_ARGON2_SALT_32.into();
+    let salt = RandomBytesRequest::try_from(&wire).expect("salt request");
+    let mut generated = key.generate::<32>(&mut Deterministic).expect("key");
+    assert_eq!(
+        salt.to_result(&generated).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
+    );
+    assert_eq!(
+        key.to_result(&generated)
+            .expect("matching purpose")
+            .value
+            .len(),
+        32
+    );
+    generated.zeroize();
+    assert_eq!(
+        key.to_result(&generated).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
+    );
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn invalid_purpose_widths_are_rejected_before_entropy_is_requested() {
+    for (purpose, length) in [
+        (ProtoKind::RNG_OUTPUT_KIND_AEAD_NONCE_12, 12),
+        (ProtoKind::RNG_OUTPUT_KIND_ARGON2_SALT_16, 16),
+        (ProtoKind::RNG_OUTPUT_KIND_ARGON2_SALT_32, 32),
+        (ProtoKind::RNG_OUTPUT_KIND_AES_256_GCM_KEY, 32),
+        (ProtoKind::RNG_OUTPUT_KIND_ML_KEM_1024_SEED, 64),
+        (ProtoKind::RNG_OUTPUT_KIND_ML_DSA_87_SEED, 32),
+        (ProtoKind::RNG_OUTPUT_KIND_ED25519_SEED, 32),
+        (ProtoKind::RNG_OUTPUT_KIND_SLH_DSA_SHA2_128S_SEED, 16),
+        (ProtoKind::RNG_OUTPUT_KIND_SLH_DSA_SEED_16, 16),
+        (ProtoKind::RNG_OUTPUT_KIND_SLH_DSA_SEED_24, 24),
+        (ProtoKind::RNG_OUTPUT_KIND_SLH_DSA_SEED_32, 32),
+    ] {
+        let mut wire = request(length);
+        wire.purpose = purpose.into();
+        assert!(RandomBytesRequest::try_from(&wire).is_ok());
+        for invalid in [0, length - 1, length + 1, u64::MAX] {
+            wire.output_length = invalid;
+            assert_eq!(
+                RandomBytesRequest::try_from(&wire).err(),
+                Some(CryptoError::PRIMITIVE_INVALID_LENGTH)
+            );
+        }
+    }
+    assert_eq!(
+        crypto_csprng::generate_bytes::<31>(&mut PartialFailure, RngOutputKind::Aes256GcmKey).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_LENGTH)
+    );
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn cleared_named_products_cannot_be_exported_as_fresh_entropy() {
+    use zeroize::Zeroize;
+
+    let mut salt = crypto_csprng::generate_argon2_salt_16(&mut Deterministic).expect("salt");
+    let mut key = crypto_csprng::generate_aes256_gcm_key(&mut Deterministic).expect("key");
+    salt.zeroize();
+    key.zeroize();
+    assert_eq!(salt.as_bytes(), &[0; 16]);
+    assert_eq!(key.as_bytes(), &[0; 32]);
+    assert_eq!(
+        CryptoRandomBytesResult::try_from(&salt).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
+    );
+    assert_eq!(
+        CryptoRandomBytesResult::try_from(&key).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
+    );
 }

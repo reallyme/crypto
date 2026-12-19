@@ -47,6 +47,9 @@ export function redactSdkProtoDebug(root, policy) {
 /** Keep platform output deterministic without invalidating identical files. */
 export function normalizeSdkProtos(root) {
   for (const [folder, extensions] of [
+    ["gen/java/me/really/crypto/packaging/v1", [".java"]],
+    ["contracts/native/gen/reallyme/crypto/packaging/v1", [".js"]],
+    ["crates/conformance/scripts/gen/reallyme/crypto/vectors/v1", [".js"]],
     ["gen/java/me/really/crypto/v1", [".java"]], ["gen/kotlin/me/really/crypto/v1", [".kt"]],
     ["gen/swift/reallyme/crypto/v1", [".swift"]], ["gen/es/reallyme/crypto/v1", [".js", ".ts"]],
     ["packages/ts/src/proto/generated/reallyme/crypto/v1", [".ts"]],

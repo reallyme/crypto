@@ -9,7 +9,7 @@
 //! load errors) when the corpus has not been vendored.
 
 use crypto_chacha20_poly1305::{
-    decrypt, encrypt, ChaCha20Poly1305Key, ChaCha20Poly1305Nonce, CiphertextWithTag,
+    decrypt, encrypt, ChaCha20Poly1305Key, ChaCha20Poly1305Nonce, CiphertextWithTagRef,
     DecryptRequest, EncryptRequest, CHACHA20_POLY1305_KEY_LENGTH, CHACHA20_POLY1305_NONCE_LENGTH,
 };
 use external_vector_audit::support::{hex_bytes, load_json, AuditError};
@@ -114,14 +114,13 @@ fn run_case(case: &AeadCase) -> Result<(), AuditError> {
 
     let mut expected = hex_bytes(&case.ct)?;
     expected.extend_from_slice(&hex_bytes(&case.tag)?);
-    let ciphertext =
-        CiphertextWithTag::from_vec(expected.clone()).map_err(|_| AuditError::Shape)?;
+    let ciphertext = CiphertextWithTagRef::from_slice(&expected).map_err(|_| AuditError::Shape)?;
 
     let decrypt_request = DecryptRequest {
         key: &key,
         nonce,
         aad: &aad,
-        ciphertext: &ciphertext,
+        ciphertext,
     };
 
     match case.result {
@@ -139,7 +138,7 @@ fn run_case(case: &AeadCase) -> Result<(), AuditError> {
             }
             // Decryption must recover the plaintext.
             let opened = decrypt(&decrypt_request).map_err(|_| AuditError::Mismatch)?;
-            if opened != msg {
+            if opened.as_slice() != msg {
                 return Err(AuditError::Mismatch);
             }
             Ok(())

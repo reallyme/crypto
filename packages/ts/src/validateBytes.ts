@@ -3,76 +3,79 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { ReallyMeCryptoError } from "./errors.js";
+import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./gen/wireLimits.js";
 
 // Match the structured operation boundary so direct primitive facades cannot
 // ask a provider to copy or allocate an attacker-controlled unbounded buffer.
-export const MAX_CRYPTO_INPUT_LENGTH = 1_048_576;
+export const MAX_CRYPTO_INPUT_LENGTH = MAX_CRYPTO_PROTO_MESSAGE_BYTES;
 
 // The intrinsic getter reads the typed-array element kind from internal slots.
 // instanceof rejects legitimate arrays from other realms, while an object's
 // constructor name or own toStringTag can be spoofed.
-const typedArrayTagGetter = Object.getOwnPropertyDescriptor(
-  Object.getPrototypeOf(Uint8Array.prototype),
-  Symbol.toStringTag,
-)?.get;
+const typedArrayPrototype: object = Object.getPrototypeOf(Uint8Array.prototype);
+const typedArrayTagGetter = Object.getOwnPropertyDescriptor(typedArrayPrototype, Symbol.toStringTag)?.get;
+const lengthGetter = Object.getOwnPropertyDescriptor(typedArrayPrototype, "length")?.get;
+const bufferGetter = Object.getOwnPropertyDescriptor(typedArrayPrototype, "buffer")?.get;
+const offsetGetter = Object.getOwnPropertyDescriptor(typedArrayPrototype, "byteOffset")?.get;
 
-export function ensureByteArray(value: unknown): asserts value is Uint8Array {
+const arrayBufferSize = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")?.get;
+
+function validatedLength(value: unknown): number {
   if (!ArrayBuffer.isView(value) || typedArrayTagGetter === undefined) {
     throw new ReallyMeCryptoError("invalid-input");
   }
   try {
     const elementKind: unknown = Reflect.apply(typedArrayTagGetter, value, []);
-    if (elementKind !== "Uint8Array") {
+    // A genuine typed array can still shadow the metadata used by protobuf
+    // readers. Compare it with the backing view before passing it on.
+    const length: unknown = lengthGetter?.call(value);
+    if (elementKind !== "Uint8Array" || typeof length !== "number" ||
+        length !== value.byteLength || length !== Reflect.get(value, "length") ||
+        bufferGetter?.call(value) !== value.buffer || offsetGetter?.call(value) !== value.byteOffset) {
       throw new ReallyMeCryptoError("invalid-input");
     }
     // Detached views report zero length; validate the backing store before a
     // provider can confuse them with an intentionally empty message.
     Uint8Array.prototype.values.call(value);
+    return length;
   } catch {
     throw new ReallyMeCryptoError("invalid-input");
   }
+}
+
+export function ensureByteArray(value: unknown): asserts value is Uint8Array {
+  validatedLength(value);
 }
 
 export const ensureByteArrayAtMost = (
   value: Uint8Array,
   maximumLength: number,
 ): void => {
-  ensureByteArray(value);
-  if (value.length > maximumLength) {
+  if (validatedLength(value) > maximumLength) {
     throw new ReallyMeCryptoError("invalid-input");
   }
 };
 
 export const ensureBytes = (value: Uint8Array, expectedLength: number): void => {
-  ensureByteArray(value);
-  if (value.length !== expectedLength) {
+  if (validatedLength(value) !== expectedLength) {
     throw new ReallyMeCryptoError("invalid-input");
   }
 };
 
-export const byteArraysOverlap = (
-  left: Uint8Array,
-  right: Uint8Array,
-): boolean => {
-  if (left.buffer !== right.buffer) {
-    return false;
-  }
-  const leftEnd = left.byteOffset + left.byteLength;
-  const rightEnd = right.byteOffset + right.byteLength;
-  return left.byteOffset < rightEnd && right.byteOffset < leftEnd;
-};
-
-export const ensureIndependentByteArray = (
-  value: Uint8Array,
-  disallowedViews: ReadonlyArray<Uint8Array>,
-): void => {
-  // A disjoint view into the same ArrayBuffer is still not independently
-  // owned: transferring or detaching the caller's buffer would invalidate the
-  // provider output too. Provider results must own separate backing storage.
-  if (disallowedViews.some((view) => value.buffer === view.buffer)) {
+function independentLength(value: Uint8Array, inputs: ReadonlyArray<Uint8Array>): number {
+  // Distinct SharedArrayBuffer wrappers can alias the same storage. Require
+  // ordinary buffers before relying on identity to authorize cleanup.
+  try {
+    const buffer: unknown = bufferGetter?.call(value);
+    if (arrayBufferSize === undefined || inputs.some((view) => buffer === bufferGetter?.call(view))) {
+      throw new ReallyMeCryptoError("provider-failure");
+    }
+    Reflect.apply(arrayBufferSize, buffer, []);
+    return validatedLength(value);
+  } catch {
     throw new ReallyMeCryptoError("provider-failure");
   }
-};
+}
 
 const readProviderByteArrayProperty = (
   value: unknown,
@@ -101,14 +104,7 @@ export const readIndependentByteArrayProperty = (
   disallowedViews: ReadonlyArray<Uint8Array>,
 ): Uint8Array => {
   const property = readProviderByteArrayProperty(value, propertyName);
-  // Check ownership before cleanup so a malformed provider cannot make the
-  // validator erase a caller-owned input view.
-  ensureIndependentByteArray(property, disallowedViews);
-  if (property.length !== expectedLength) {
-    property.fill(0);
-    throw new ReallyMeCryptoError("provider-failure");
-  }
-  return property;
+  return readIndependentProviderBytes(property, expectedLength, disallowedViews);
 };
 
 export const readIndependentProviderBytes = (
@@ -135,9 +131,9 @@ export const readIndependentProviderBytesInRange = (
   }
   // Provider-owned secret outputs are cleared on malformed length, but only
   // after proving the provider did not hand back a caller-owned buffer.
-  ensureIndependentByteArray(value, disallowedViews);
-  if (value.length < minimumLength || value.length > maximumLength) {
-    value.fill(0);
+  const length = independentLength(value, disallowedViews);
+  if (length < minimumLength || length > maximumLength) {
+    Uint8Array.prototype.fill.call(value, 0);
     throw new ReallyMeCryptoError("provider-failure");
   }
   return value;

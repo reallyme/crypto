@@ -10,7 +10,7 @@ use crate::CryptoError;
 ///
 /// The backend must authenticate the entire record before returning `Ok(())`.
 /// Its typed error is returned without transferring the working buffer.
-pub fn authenticate_record<const TAG_LEN: usize>(
+pub(crate) fn authenticate_record<const TAG_LEN: usize>(
     record: &[u8],
     authenticate: impl FnOnce(&mut [u8], &[u8; TAG_LEN]) -> Result<(), CryptoError>,
 ) -> Result<Zeroizing<Vec<u8>>, CryptoError> {

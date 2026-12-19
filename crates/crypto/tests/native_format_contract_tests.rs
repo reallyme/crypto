@@ -112,7 +112,7 @@ fn nist_sec1_transforms_match_existing_leaf_and_fail_on_wrong_points() -> Result
     let Some(Representation::Encoded(compressed)) = compressed.representation.as_ref() else {
         return Err(CryptoError::BACKEND_INTERNAL);
     };
-    assert_eq!(compressed.value, crypto_p256::compress_p256(&public)?);
+    assert_eq!(compressed.value, crypto_p256::compress_public_key(&public)?);
     let uncompressed = transform_public_key(&request(
         KeyAlgorithm::KEY_ALGORITHM_P256,
         PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECOMPRESS,
@@ -335,19 +335,19 @@ fn fixed_public_key_helpers_preserve_leaf_validation_and_error_parity() -> Resul
                 KeyAlgorithm::KEY_ALGORITHM_ML_KEM_512,
                 PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE,
                 &bytes,
-                crypto_ml_kem_512::encode_ml_kem_512_public_key(&bytes),
+                crypto_ml_kem_512::encode_public_key(&bytes),
             )?;
             check(
                 KeyAlgorithm::KEY_ALGORITHM_ML_KEM_512,
                 PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE,
                 &bytes,
-                crypto_ml_kem_512::decode_ml_kem_512_public_key(&bytes),
+                crypto_ml_kem_512::decode_public_key(&bytes),
             )?;
             check(
                 KeyAlgorithm::KEY_ALGORITHM_ML_KEM_512,
                 PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT,
                 &bytes,
-                crypto_ml_kem_512::assert_ml_kem_512_public_key(&bytes).map(<[u8]>::to_vec),
+                crypto_ml_kem_512::assert_public_key(&bytes).map(<[u8]>::to_vec),
             )?;
         }
     }
@@ -362,19 +362,19 @@ fn fixed_public_key_helpers_preserve_leaf_validation_and_error_parity() -> Resul
                 KeyAlgorithm::KEY_ALGORITHM_ML_KEM_768,
                 PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE,
                 &bytes,
-                crypto_ml_kem_768::encode_ml_kem_768_public_key(&bytes),
+                crypto_ml_kem_768::encode_public_key(&bytes),
             )?;
             check(
                 KeyAlgorithm::KEY_ALGORITHM_ML_KEM_768,
                 PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE,
                 &bytes,
-                crypto_ml_kem_768::decode_ml_kem_768_public_key(&bytes),
+                crypto_ml_kem_768::decode_public_key(&bytes),
             )?;
             check(
                 KeyAlgorithm::KEY_ALGORITHM_ML_KEM_768,
                 PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT,
                 &bytes,
-                crypto_ml_kem_768::assert_ml_kem_768_public_key(&bytes).map(<[u8]>::to_vec),
+                crypto_ml_kem_768::assert_public_key(&bytes).map(<[u8]>::to_vec),
             )?;
         }
     }
@@ -389,19 +389,19 @@ fn fixed_public_key_helpers_preserve_leaf_validation_and_error_parity() -> Resul
                 KeyAlgorithm::KEY_ALGORITHM_ML_KEM_1024,
                 PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE,
                 &bytes,
-                crypto_ml_kem_1024::encode_ml_kem_1024_public_key(&bytes),
+                crypto_ml_kem_1024::encode_public_key(&bytes),
             )?;
             check(
                 KeyAlgorithm::KEY_ALGORITHM_ML_KEM_1024,
                 PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE,
                 &bytes,
-                crypto_ml_kem_1024::decode_ml_kem_1024_public_key(&bytes),
+                crypto_ml_kem_1024::decode_public_key(&bytes),
             )?;
             check(
                 KeyAlgorithm::KEY_ALGORITHM_ML_KEM_1024,
                 PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT,
                 &bytes,
-                crypto_ml_kem_1024::assert_ml_kem_1024_public_key(&bytes).map(<[u8]>::to_vec),
+                crypto_ml_kem_1024::assert_public_key(&bytes).map(<[u8]>::to_vec),
             )?;
         }
     }
@@ -418,10 +418,11 @@ fn fixed_public_key_helpers_preserve_leaf_validation_and_error_parity() -> Resul
                 KeyAlgorithm::KEY_ALGORITHM_X_WING_768,
                 operation,
                 &bytes,
-                reallyme_crypto::operations::key_encoding::copy_fixed_public_key(
-                    &bytes,
-                    crypto_x_wing::X_WING_768_PUBLIC_KEY_LEN,
-                ),
+                if bytes.len() == crypto_x_wing::X_WING_768_PUBLIC_KEY_LEN {
+                    Ok(bytes.clone())
+                } else {
+                    Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
+                },
             )?;
         }
     }

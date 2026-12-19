@@ -77,10 +77,10 @@ fuzz_target!(|data: &[u8]| {
     let _ = secp256k1::decode_bip340_schnorr_public_key(data);
 
     if let Some(public_key) = p384_public_key() {
-        let _ = p384_primitive::verify_p384_der_prehash(data, b"reallyme-fuzz", public_key);
+        let _ = p384_primitive::verify_p384_sha384_message_der(data, b"reallyme-fuzz", public_key);
     }
     if let Some(public_key) = p521_public_key() {
-        let _ = p521_primitive::verify_p521_der_prehash(data, b"reallyme-fuzz", public_key);
+        let _ = p521_primitive::verify_p521_sha512_message_der(data, b"reallyme-fuzz", public_key);
     }
 
     // Secure Enclave handles are serialized opaque identifiers and need the

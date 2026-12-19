@@ -2,36 +2,20 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import type { ReallyMeCryptoFacade } from "./gen/operations.js";
 import { createReallyMeAsymmetricFacade } from "./cryptoFacadeAsymmetric.js";
 import { createReallyMeSymmetricFacade } from "./cryptoFacadeSymmetric.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "./wasmProvider.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
 
-export type ReallyMeSignatureKeyPair = Readonly<{
-  publicKey: Uint8Array;
-  secretKey: Uint8Array;
-}>;
-
-export type ReallyMeKemKeyPair = Readonly<{
-  publicKey: Uint8Array;
-  secretKey: Uint8Array;
-}>;
-
-export type ReallyMeKeyAgreementKeyPair = Readonly<{
-  publicKey: Uint8Array;
-  secretKey: Uint8Array;
-}>;
-
-export type ReallyMeKemEncapsulation = Readonly<{
-  sharedSecret: Uint8Array;
-  ciphertext: Uint8Array;
-}>;
-
-export type ReallyMeHpkeSealedMessage = Readonly<{
-  encapsulatedKey: Uint8Array;
-  ciphertext: Uint8Array;
-}>;
+export type {
+  ReallyMeSignatureKeyPair,
+  ReallyMeKemKeyPair,
+  ReallyMeKeyAgreementKeyPair,
+  ReallyMeKemEncapsulation,
+  ReallyMeHpkeSealedMessage,
+} from "./gen/sdk-models.js";
 
 export type ReallyMeCryptoProviders = Readonly<{
   wasmProvider?: ReallyMeWasmProvider;
@@ -45,12 +29,10 @@ export type ReallyMeCryptoProviders = Readonly<{
  */
 export const createReallyMeCryptoFacade = (
   resolveWasmProvider: () => ReallyMeWasmProvider,
-) => Object.freeze({
+): ReallyMeCryptoFacade => Object.freeze({
   ...createReallyMeSymmetricFacade(resolveWasmProvider),
   ...createReallyMeAsymmetricFacade(resolveWasmProvider),
 });
-
-export type ReallyMeCryptoFacade = ReturnType<typeof createReallyMeCryptoFacade>;
 
 export const createReallyMeCrypto = (
   providers: ReallyMeCryptoProviders = {},

@@ -17,7 +17,6 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoPrimeGroupScalarDescriptor, CryptoPrimeGroupScalarGenerateRequest,
     CryptoPrimeGroupScalarImportRequest, NativeKeySource, PrimeGroup as ProtoGroup,
 };
-use secrecy::{ExposeSecret, SecretSlice};
 
 use super::{GroupElement, GroupScalar, PrimeGroup};
 use crate::native_contract_support::{capabilities, copy_bytes};
@@ -134,58 +133,28 @@ pub fn linear_combination(
     )?;
     group(request.group.as_option())?.linear_combination(&request.coefficient, &base, &offset)
 }
-/// Protected reduction output bound to its actual standard field.
-pub struct ReducedField {
-    group: PrimeGroup,
-    value: SecretSlice<u8>,
-}
-impl zeroize::ZeroizeOnDrop for ReducedField {}
-impl ReducedField {
-    /// The field identity selected for this reduction.
-    #[must_use]
-    pub const fn group(&self) -> PrimeGroup {
-        self.group
-    }
-    /// Borrow the clearing result without creating another owner.
-    #[must_use]
-    pub fn as_bytes(&self) -> &[u8] {
-        self.value.expose_secret()
-    }
-}
-/// Preserve constant-time bounded reduction and its native secrecy owner.
+/// Return the exact-width field value in its clearing protobuf owner.
 pub fn reduce_to_field(
     request: &CryptoPrimeGroupReduceToFieldRequest,
-) -> Result<ReducedField, CryptoError> {
+) -> Result<CryptoPrimeGroupFieldValue, CryptoError> {
     let group = group(request.group.as_option())?;
-    Ok(ReducedField {
-        group,
-        value: group.reduce_to_field(&request.input)?,
+    Ok(CryptoPrimeGroupFieldValue {
+        group: MessageField::some(identifier(group)),
+        value: group.reduce_into(&request.input, crypto_proto::SecretBytes::try_from_slice)?,
     })
-}
-/// Copy through a clearing DTO while retaining the actual reduction domain.
-pub fn field_result(value: &ReducedField) -> Result<CryptoPrimeGroupFieldValue, CryptoError> {
-    let mut output = CryptoPrimeGroupFieldValue {
-        group: MessageField::some(identifier(value.group)),
-        value: Vec::new().into(),
-    };
-    copy_bytes(&mut output.value, value.as_bytes())?;
-    Ok(output)
 }
 /// Existing field encoding owns all canonical/nonzero/domain validation.
 pub fn encode_field(request: &CryptoPrimeGroupFieldValue) -> Result<GroupElement, CryptoError> {
     group(request.group.as_option())?.encode_field(&request.value)
 }
-/// Return the existing clearing x-coordinate/DH-value agreement owner.
-pub fn agreement_secret(element: &GroupElement) -> Result<SecretSlice<u8>, CryptoError> {
-    element.agreement_secret()
-}
-/// Explicit protected transport copy; native owners remain caller-held.
-pub fn agreement_result(
-    secret: &SecretSlice<u8>,
-) -> Result<CryptoNativeAgreementResult, CryptoError> {
-    let mut output = CryptoNativeAgreementResult::default();
-    copy_bytes(&mut output.shared_secret, secret.expose_secret())?;
-    Ok(output)
+// Require a validated group element. An arbitrary secret buffer has no
+// domain identity and must never be relabelled as an agreement result.
+impl TryFrom<&GroupElement> for CryptoNativeAgreementResult {
+    type Error = CryptoError;
+
+    fn try_from(element: &GroupElement) -> Result<Self, Self::Error> {
+        crate::native_contract_support::agreement_result(element.agreement_secret()?)
+    }
 }
 /// Read only standard domain metadata; no user parameters select arithmetic.
 pub fn domain(
@@ -231,9 +200,5 @@ pub fn public_element(
 ) -> Result<GroupElement, CryptoError> {
     scalar.public_element()
 }
-/// Import/validate an explicit element before extracting its native agreement bytes.
-pub fn agreement_secret_from_proto(
-    element: &CryptoPrimeGroupElement,
-) -> Result<SecretSlice<u8>, CryptoError> {
-    GroupElement::try_from(element)?.agreement_secret()
-}
+
+include!("../gen/prime_group_contract.rs");

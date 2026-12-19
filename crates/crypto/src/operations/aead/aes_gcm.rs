@@ -53,14 +53,14 @@ pub(super) fn open_aes128_gcm(
 ) -> Result<Zeroizing<Vec<u8>>, OperationError> {
     let key = crypto_aes256_gcm::Aes128GcmKey::from_slice(key)?;
     let nonce = crypto_aes256_gcm::Aes128GcmNonce::from_slice(nonce)?;
-    let ciphertext = crypto_aes256_gcm::CiphertextWithTag::from_vec(ciphertext_with_tag.to_vec())?;
+    let ciphertext = crypto_aes256_gcm::CiphertextWithTagRef::from_slice(ciphertext_with_tag)?;
     let request = crypto_aes256_gcm::Aes128GcmDecryptRequest {
         key: &key,
         nonce,
         aad,
-        ciphertext: &ciphertext,
+        ciphertext,
     };
-    crypto_aes256_gcm::decrypt_aes128_gcm_zeroizing(&request)
+    crypto_aes256_gcm::decrypt_aes128_gcm(&request)
 }
 
 #[cfg(not(all(
@@ -123,14 +123,14 @@ pub(super) fn open_aes192_gcm(
 ) -> Result<Zeroizing<Vec<u8>>, OperationError> {
     let key = crypto_aes256_gcm::Aes192GcmKey::from_slice(key)?;
     let nonce = crypto_aes256_gcm::Aes192GcmNonce::from_slice(nonce)?;
-    let ciphertext = crypto_aes256_gcm::CiphertextWithTag::from_vec(ciphertext_with_tag.to_vec())?;
+    let ciphertext = crypto_aes256_gcm::CiphertextWithTagRef::from_slice(ciphertext_with_tag)?;
     let request = crypto_aes256_gcm::Aes192GcmDecryptRequest {
         key: &key,
         nonce,
         aad,
-        ciphertext: &ciphertext,
+        ciphertext,
     };
-    crypto_aes256_gcm::decrypt_aes192_gcm_zeroizing(&request)
+    crypto_aes256_gcm::decrypt_aes192_gcm(&request)
 }
 
 #[cfg(not(all(
@@ -192,14 +192,14 @@ pub(super) fn open_aes256_gcm(
 ) -> Result<Zeroizing<Vec<u8>>, OperationError> {
     let key = crypto_aes256_gcm::Aes256GcmKey::from_slice(key)?;
     let nonce = crypto_aes256_gcm::Aes256GcmNonce::from_slice(nonce)?;
-    let ciphertext = crypto_aes256_gcm::CiphertextWithTag::from_vec(ciphertext_with_tag.to_vec())?;
+    let ciphertext = crypto_aes256_gcm::CiphertextWithTagRef::from_slice(ciphertext_with_tag)?;
     let request = crypto_aes256_gcm::DecryptRequest {
         key: &key,
         nonce,
         aad,
-        ciphertext: &ciphertext,
+        ciphertext,
     };
-    crypto_aes256_gcm::decrypt_zeroizing(&request)
+    crypto_aes256_gcm::decrypt(&request)
 }
 
 #[cfg(not(all(

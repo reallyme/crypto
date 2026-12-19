@@ -2,23 +2,15 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! # reallyme-crypto
+//! ReallyMe cryptographic primitives, dispatch and signing.
 //!
-//! ReallyMe cryptographic primitives, dispatch, and signing behind one
-//! dependency and a consistent feature set.
+//! Cargo features and the target select the native or WebAssembly backend.
+//! Swift and Kotlin select providers in their SDKs. Providers fail closed
+//! without fallback. The protobuf contract defines operations and typed
+//! errors. Conformance vectors test parity across provider routes.
 //!
-//! Rust selects `native` or `wasm` through Cargo features and the target. Swift
-//! and Kotlin select providers in their facades, using FFI/JNI where policy
-//! specifies Rust. Providers fail closed without fallback.
-//!
-//! Protobuf operations and enums, package identifiers, typed errors, the provider
-//! manifest, and conformance vectors define the shared contract. Platform routes
-//! are interchangeable where vectors and typed-error tests prove matching inputs,
-//! outputs, failures, and edge cases.
-//!
-//! Unsafe code is forbidden, secret owners zeroize, and verification fails closed.
-//! See `SECURITY.md` and the compile-checked examples
-//! in the crate README.
+//! This crate forbids unsafe code. Secret owners zeroize on drop.
+//! See SECURITY.md for the security model and the examples below for usage.
 
 #![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
@@ -106,10 +98,6 @@ pub mod signer;
 /// wrappers and length constants.
 #[cfg(feature = "aes")]
 pub mod aes;
-
-/// AES-256-GCM authenticated encryption with typed key and nonce boundaries.
-#[cfg(feature = "aes")]
-pub mod aes256_gcm;
 
 /// AES-128, AES-192, and AES-256 Key Wrap (RFC 3394) for compact key material.
 #[cfg(feature = "aes-kw")]
@@ -199,14 +187,17 @@ pub mod kmac;
 
 /// ML-DSA-44 (FIPS 204) key generation, signatures and public-key encoding.
 #[cfg(feature = "ml-dsa-44")]
+#[path = "gen/ml_dsa_44.rs"]
 pub mod ml_dsa_44;
 
 /// ML-DSA-65 (FIPS 204) key generation, signatures and public-key encoding.
 #[cfg(feature = "ml-dsa-65")]
+#[path = "gen/ml_dsa_65.rs"]
 pub mod ml_dsa_65;
 
 /// ML-DSA-87 (FIPS 204) key generation, signatures and public-key encoding.
 #[cfg(feature = "ml-dsa-87")]
+#[path = "gen/ml_dsa_87.rs"]
 pub mod ml_dsa_87;
 
 /// SLH-DSA-SHA2-128s (FIPS 205) hash-based post-quantum signatures.
@@ -216,16 +207,19 @@ pub mod slh_dsa;
 /// ML-KEM-512 (FIPS 203) post-quantum key encapsulation: keygen, encapsulate,
 /// and decapsulate.
 #[cfg(feature = "ml-kem-512")]
+#[path = "gen/ml_kem_512.rs"]
 pub mod ml_kem_512;
 
 /// ML-KEM-768 (FIPS 203) post-quantum key encapsulation: keygen, encapsulate,
 /// and decapsulate.
 #[cfg(feature = "ml-kem-768")]
+#[path = "gen/ml_kem_768.rs"]
 pub mod ml_kem_768;
 
 /// ML-KEM-1024 (FIPS 203) post-quantum key encapsulation: keygen, encapsulate,
 /// and decapsulate.
 #[cfg(feature = "ml-kem-1024")]
+#[path = "gen/ml_kem_1024.rs"]
 pub mod ml_kem_1024;
 
 /// SHA-2-256 hashing and its fixed-length digest wrapper.

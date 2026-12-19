@@ -11,7 +11,7 @@ use crate::types::{CiphertextWithTag, EncryptRequest};
 
 /// Encrypts a plaintext with AES-256-GCM-SIV, returning the `ciphertext || tag`.
 /// Fails with an error on invalid key material or backend failure.
-pub fn encrypt(request: &EncryptRequest<'_>) -> Result<CiphertextWithTag, CryptoError> {
+pub(crate) fn encrypt(request: &EncryptRequest<'_>) -> Result<CiphertextWithTag, CryptoError> {
     let key_material = Zeroizing::new(*request.key.as_bytes());
 
     let cipher = Aes256GcmSiv::new_from_slice(&*key_material)

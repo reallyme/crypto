@@ -3,6 +3,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { x25519 } from "@noble/curves/ed25519.js";
+import {
+  X25519_SECRET_KEY_LENGTH,
+  X25519_PUBLIC_KEY_LENGTH,
+} from "./gen/curveWidths.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { ensureByteArray } from "./validateBytes.js";
 
@@ -15,10 +19,6 @@ import { ensureByteArray } from "./validateBytes.js";
  * not apply HKDF implicitly because HPKE, MLS, and ratchets label transcripts
  * differently.
  */
-export const X25519_SECRET_KEY_LENGTH = 32;
-export const X25519_PUBLIC_KEY_LENGTH = 32;
-export const X25519_SHARED_SECRET_LENGTH = 32;
-
 export const ReallyMeX25519 = {
   /** Generates a random X25519 keypair: 32-byte public key, 32-byte secret. */
   generateKeyPair(): { publicKey: Uint8Array; secretKey: Uint8Array } {

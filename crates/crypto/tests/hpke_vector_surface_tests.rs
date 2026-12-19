@@ -7,8 +7,7 @@
 #![cfg(all(feature = "native", feature = "hpke", feature = "test-vectors"))]
 
 use reallyme_crypto::hpke::{
-    derive_keypair, receiver_export_operation, seal_base_derand_operation, seal_base_derand_raw,
-    sender_export_derand_operation, sender_export_derand_raw, HpkeDerandSealRequest,
+    derive_keypair, receiver_export, seal_base_derand, sender_export_derand, HpkeDerandSealRequest,
     HpkeDerandSenderExportRequest, HpkeReceiverExportRequest,
     HPKE_MLKEM1024P384_SHAKE256_AES256GCM,
 };
@@ -20,7 +19,7 @@ fn root_hpke_facade_exposes_deterministic_vector_mode_only_with_feature() {
     let recipient = derive_keypair(suite, &ikm).expect("recipient derivation must succeed");
     let randomness = vec![0x6d; suite.encapsulation_randomness_len().expect("supported KEM")];
 
-    let first = seal_base_derand_raw(&HpkeDerandSealRequest {
+    let first = crypto_hpke::seal_base_derand(&HpkeDerandSealRequest {
         suite,
         recipient_public_key: &recipient.public_key,
         encapsulation_randomness: randomness.as_slice(),
@@ -29,7 +28,7 @@ fn root_hpke_facade_exposes_deterministic_vector_mode_only_with_feature() {
         plaintext: b"payload",
     })
     .expect("deterministic seal must succeed");
-    let second = seal_base_derand_operation(&HpkeDerandSealRequest {
+    let second = seal_base_derand(&HpkeDerandSealRequest {
         suite,
         recipient_public_key: &recipient.public_key,
         encapsulation_randomness: randomness.as_slice(),
@@ -50,9 +49,9 @@ fn root_hpke_facade_exposes_deterministic_vector_mode_only_with_feature() {
         exporter_context: b"openmls exporter context",
         output_length: 48,
     };
-    let raw_export = sender_export_derand_raw(&export_request)
+    let raw_export = crypto_hpke::sender_export_derand(&export_request)
         .expect("raw deterministic sender export must succeed");
-    let operation_export = sender_export_derand_operation(&export_request)
+    let operation_export = sender_export_derand(&export_request)
         .expect("operation deterministic sender export must succeed");
     assert_eq!(
         raw_export.encapsulated_key,
@@ -63,7 +62,7 @@ fn root_hpke_facade_exposes_deterministic_vector_mode_only_with_feature() {
         operation_export.exporter_secret()
     );
 
-    let receiver_export = receiver_export_operation(&HpkeReceiverExportRequest {
+    let receiver_export = receiver_export(&HpkeReceiverExportRequest {
         suite,
         encapsulated_key: &operation_export.encapsulated_key,
         recipient_private_key: recipient.private_key(),

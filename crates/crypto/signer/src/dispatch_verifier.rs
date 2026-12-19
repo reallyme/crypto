@@ -2,29 +2,16 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crypto_core::Algorithm;
+use crypto_core::{Algorithm, CryptoError};
+use zeroize::Zeroizing;
 
-use crate::{Verifier, VerifierError};
+include!("gen/verifier.rs");
 
-/// Public-key verifier implemented through `crypto_dispatch::verify`.
-///
-/// Public keys are not secret, but the wrapper still keeps the bytes
-/// private to prevent accidental mutation between construction and use.
-#[derive(Debug)]
-pub struct DispatchVerifier {
-    alg: Algorithm,
-    public_key: Vec<u8>,
-}
-
-impl DispatchVerifier {
-    /// Create a dispatch-backed verifier from a public key.
-    pub fn new(alg: Algorithm, public_key: Vec<u8>) -> Self {
-        Self { alg, public_key }
-    }
-
-    /// The public key this verifier checks against.
-    pub fn public_key(&self) -> &[u8] {
-        &self.public_key
+impl core::fmt::Debug for DispatchVerifier {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("DispatchVerifier")
+            .field("alg", &self.alg)
+            .finish_non_exhaustive()
     }
 }
 
@@ -33,7 +20,7 @@ impl Verifier for DispatchVerifier {
         self.alg
     }
 
-    fn verify(&self, message: &[u8], signature: &[u8]) -> Result<(), VerifierError> {
+    fn verify(&self, message: &[u8], signature: &[u8]) -> Result<(), CryptoError> {
         crypto_dispatch::verify(self.alg, &self.public_key, message, signature)
     }
 }

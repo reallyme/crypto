@@ -26,8 +26,16 @@ fn platform_key_operations_have_one_semantic_family() {
 
 #[test]
 fn platform_key_secret_and_handle_policy_is_explicit() {
-    assert!(!PlatformKeyOperation::Generate.requires_existing_key());
-    assert!(PlatformKeyOperation::Sign.requires_existing_key());
-    assert!(PlatformKeyOperation::DeriveSharedSecret.produces_secret_material());
-    assert!(!PlatformKeyOperation::GetPublicKey.produces_secret_material());
+    for (operation, existing, secret) in [
+        (PlatformKeyOperation::Generate, false, false),
+        (PlatformKeyOperation::GetPublicKey, true, false),
+        (PlatformKeyOperation::Sign, true, false),
+        (PlatformKeyOperation::Verify, true, false),
+        (PlatformKeyOperation::DeriveSharedSecret, true, true),
+        (PlatformKeyOperation::Delete, true, false),
+        (PlatformKeyOperation::Attest, true, false),
+    ] {
+        assert_eq!(operation.requires_existing_key(), existing);
+        assert_eq!(operation.produces_secret_material(), secret);
+    }
 }

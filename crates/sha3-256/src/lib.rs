@@ -4,6 +4,7 @@
 
 //! SHA3-256 (FIPS 202) digest wrapper.
 
+#[path = "gen/digest.rs"]
 mod digest;
 
 pub use digest::{digest, Sha3_256Digest, SHA3_256_DIGEST_LENGTH};

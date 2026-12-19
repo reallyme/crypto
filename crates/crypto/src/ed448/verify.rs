@@ -106,3 +106,5 @@ fn decode_point(bytes: &[u8]) -> Result<EdwardsPoint, CryptoError> {
     }
     Ok(point.to_edwards())
 }
+
+include!("../gen/ed448_verify.rs");

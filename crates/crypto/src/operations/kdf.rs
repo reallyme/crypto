@@ -7,120 +7,36 @@
 use super::OperationError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
-#[cfg(feature = "argon2id")]
-/// Derives a fixed Argon2id key with an explicit reviewed profile.
-pub fn derive_argon2id(
-    request: &crypto_argon2id::DeriveKeyRequest<'_>,
-) -> Result<crypto_argon2id::Argon2idDerivedKey, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
-    crypto_argon2id::derive_key(request)
-}
-
-#[cfg(feature = "argon2id")]
-/// Derives a fixed Argon2id key from the public versioned profile selector.
-pub fn derive_argon2id_for_version(
-    kdf_version: u32,
-    secret: &[u8],
-    salt: &[u8],
-) -> Result<crypto_argon2id::Argon2idDerivedKey, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
-    crypto_argon2id::derive_key_for_version(kdf_version, secret, salt)
-}
-
-#[cfg(feature = "hkdf")]
-/// Derives fixed-length HKDF output with the selected suite.
-pub fn derive_hkdf<const N: usize>(
-    request: &crypto_hkdf::DeriveRequest<'_>,
-) -> Result<crypto_hkdf::HkdfOutput<N>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
-    crypto_hkdf::derive::<N>(request)
-}
-
-#[cfg(feature = "hkdf")]
-/// Extracts an HKDF-SHA384 pseudorandom key from input keying material.
-pub fn extract_hkdf_sha384(
-    salt: Option<&crypto_hkdf::HkdfSalt>,
-    ikm: &crypto_hkdf::HkdfInputKeyMaterial,
-) -> Result<crypto_hkdf::HkdfSha384Prk, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
-    crypto_hkdf::extract_sha384(salt, ikm)
-}
-
-#[cfg(feature = "hkdf")]
-/// Expands an HKDF-SHA384 pseudorandom key into fixed-size output material.
-pub fn expand_hkdf_sha384<const N: usize>(
-    prk: &crypto_hkdf::HkdfSha384Prk,
-    info: &crypto_hkdf::HkdfInfo,
-) -> Result<crypto_hkdf::HkdfOutput<N>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
-    crypto_hkdf::expand_sha384::<N>(prk, info)
-}
-
-#[cfg(feature = "hkdf")]
-/// Derives the workspace domain-separated 32-byte HKDF key profile.
-pub fn derive_domain_hkdf_key_32(
-    ikm: &crypto_hkdf::HkdfInputKeyMaterial,
-    salt: Option<&crypto_hkdf::HkdfSalt>,
-    purpose: crypto_hkdf::DomainKeyPurpose,
-    domain_tag: &crypto_hkdf::DomainTag,
-) -> Result<crypto_hkdf::HkdfOutput<32>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
-    crypto_hkdf::derive_domain_key_32(ikm, salt, purpose, domain_tag)
-}
+include!("../gen/kdf_operations.rs");
 
 #[cfg(all(feature = "pbkdf2", any(feature = "native", feature = "wasm")))]
 /// Derives PBKDF2 output under the modern public work-factor policy.
-pub fn derive_pbkdf2(
+fn derive_modern(
     request: &crypto_pbkdf2::Pbkdf2Request<'_>,
 ) -> Result<crypto_pbkdf2::Pbkdf2Output, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
-    if !(crypto_pbkdf2::PBKDF2_MODERN_MIN_ITERATIONS..=crypto_pbkdf2::PBKDF2_MAX_ITERATIONS)
-        .contains(&request.iterations.as_u32())
-    {
-        return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_PARAMETER);
-    }
+    // A typed request may have been constructed for standards-level vectors.
+    // Reapply the same modern admission rule as the raw-input entry point.
+    crypto_pbkdf2::Pbkdf2Iterations::from_u32_modern(request.iterations.as_u32(), request.prf)?;
     crypto_pbkdf2::derive_key(request)
 }
 
 #[cfg(all(feature = "pbkdf2", any(feature = "native", feature = "wasm")))]
 /// Builds PBKDF2 owners under the modern policy, then derives key material.
-pub fn derive_pbkdf2_from_raw(
+fn derive_modern_from_raw(
     prf: crypto_pbkdf2::Pbkdf2Prf,
     password: &[u8],
     salt: &[u8],
     iterations: u32,
     output_len: usize,
 ) -> Result<crypto_pbkdf2::Pbkdf2Output, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
     let password = crypto_pbkdf2::Pbkdf2Password::from_slice(password, prf)?;
     let salt = crypto_pbkdf2::Pbkdf2Salt::from_slice(salt, prf)?;
     let iterations = crypto_pbkdf2::Pbkdf2Iterations::from_u32_modern(iterations, prf)?;
-    derive_pbkdf2(&crypto_pbkdf2::Pbkdf2Request {
+    crypto_pbkdf2::derive_key(&crypto_pbkdf2::Pbkdf2Request {
         prf,
         password: &password,
         salt: &salt,
         iterations,
         output_len,
     })
-}
-
-#[cfg(all(feature = "kmac", any(feature = "native", feature = "wasm")))]
-/// Derives KMAC256 output keying material.
-pub fn derive_kmac256(
-    key: &crypto_kmac::Kmac256Key,
-    context: &[u8],
-    customization: &[u8],
-    output_len: usize,
-) -> Result<crypto_kmac::Kmac256Output, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
-    crypto_kmac::derive_kmac256(key, context, customization, output_len)
-}
-
-#[cfg(feature = "concat-kdf")]
-/// Derives fixed-length JWA ECDH-ES Concat KDF output with SHA-256.
-pub fn derive_jwa_concat_kdf_sha256<const N: usize>(
-    request: &crypto_concat_kdf::JwaConcatKdfRequest<'_>,
-) -> Result<crypto_concat_kdf::JwaConcatKdfOutput<N>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::KeyDerivation);
-    crypto_concat_kdf::derive_jwa_concat_kdf_sha256::<N>(request)
 }

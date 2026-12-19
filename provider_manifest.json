@@ -445,10 +445,10 @@
       "family": "mac",
       "packageApi": true,
       "lanes": {
-        "swift": {"status": "supported", "providers": ["CryptoKit"], "usesRust": false, "api": "ReallyMeHmac.authenticateSha*", "fallback": "typed_provider_failure"},
-        "kotlin_jvm": {"status": "supported", "providers": ["JCA/JCE"], "usesRust": false, "api": "ReallyMeHmac.authenticateSha*", "fallback": "typed_provider_failure"},
-        "kotlin_android": {"status": "supported", "providers": ["JCA/JCE"], "usesRust": false, "api": "ReallyMeHmac.authenticateSha*", "fallback": "typed_provider_failure"},
-        "typescript_wasm": {"status": "supported", "providers": ["@noble/hashes"], "usesRust": false, "api": "ReallyMeHmac.authenticateSha*", "fallback": "typed_provider_failure"}
+        "swift": {"status": "supported", "providers": ["CryptoKit"], "usesRust": false, "api": "ReallyMeCrypto.authenticate / ReallyMeCrypto.verifyMac via ReallyMeHmac", "fallback": "typed_provider_failure"},
+        "kotlin_jvm": {"status": "supported", "providers": ["JCA/JCE"], "usesRust": false, "api": "ReallyMeCrypto.authenticate / ReallyMeCrypto.verifyMac via ReallyMeHmac", "fallback": "typed_provider_failure"},
+        "kotlin_android": {"status": "supported", "providers": ["JCA/JCE"], "usesRust": false, "api": "ReallyMeCrypto.authenticate / ReallyMeCrypto.verifyMac via ReallyMeHmac", "fallback": "typed_provider_failure"},
+        "typescript_wasm": {"status": "supported", "providers": ["@noble/hashes"], "usesRust": false, "api": "ReallyMeCrypto.authenticate / ReallyMeCrypto.verifyMac via ReallyMeHmac", "fallback": "typed_provider_failure"}
       }
     },
     {
@@ -468,10 +468,10 @@
       "family": "kdf",
       "packageApi": true,
       "lanes": {
-        "swift": {"status": "supported", "providers": ["CryptoKit"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha256", "fallback": "typed_provider_failure"},
-        "kotlin_jvm": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha256", "fallback": "typed_provider_failure"},
-        "kotlin_android": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha256", "fallback": "typed_provider_failure"},
-        "typescript_wasm": {"status": "supported", "providers": ["@noble/hashes"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha256", "fallback": "typed_provider_failure"}
+        "swift": {"status": "supported", "providers": ["CryptoKit"], "usesRust": false, "api": "ReallyMeCrypto.deriveHkdf via ReallyMeHkdf", "fallback": "typed_provider_failure"},
+        "kotlin_jvm": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeCrypto.deriveHkdf via ReallyMeHkdf", "fallback": "typed_provider_failure"},
+        "kotlin_android": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeCrypto.deriveHkdf via ReallyMeHkdf", "fallback": "typed_provider_failure"},
+        "typescript_wasm": {"status": "supported", "providers": ["@noble/hashes"], "usesRust": false, "api": "ReallyMeCrypto.deriveHkdf via ReallyMeHkdf", "fallback": "typed_provider_failure"}
       }
     },
     {
@@ -479,10 +479,10 @@
       "family": "kdf",
       "packageApi": true,
       "lanes": {
-        "swift": {"status": "supported", "providers": ["CryptoKit"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha384", "fallback": "typed_provider_failure"},
-        "kotlin_jvm": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha384", "fallback": "typed_provider_failure"},
-        "kotlin_android": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha384", "fallback": "typed_provider_failure"},
-        "typescript_wasm": {"status": "supported", "providers": ["@noble/hashes"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha384", "fallback": "typed_provider_failure"}
+        "swift": {"status": "supported", "providers": ["CryptoKit"], "usesRust": false, "api": "ReallyMeCrypto.deriveHkdf via ReallyMeHkdf", "fallback": "typed_provider_failure"},
+        "kotlin_jvm": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeCrypto.deriveHkdf via ReallyMeHkdf", "fallback": "typed_provider_failure"},
+        "kotlin_android": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeCrypto.deriveHkdf via ReallyMeHkdf", "fallback": "typed_provider_failure"},
+        "typescript_wasm": {"status": "supported", "providers": ["@noble/hashes"], "usesRust": false, "api": "ReallyMeCrypto.deriveHkdf via ReallyMeHkdf", "fallback": "typed_provider_failure"}
       }
     },
     {
@@ -490,10 +490,10 @@
       "family": "kdf",
       "packageApi": true,
       "lanes": {
-        "swift": {"status": "supported", "providers": ["CryptoKit"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha512", "fallback": "typed_provider_failure"},
-        "kotlin_jvm": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha512", "fallback": "typed_provider_failure"},
-        "kotlin_android": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha512", "fallback": "typed_provider_failure"},
-        "typescript_wasm": {"status": "supported", "providers": ["@noble/hashes"], "usesRust": false, "api": "ReallyMeHkdf.deriveSha512", "fallback": "typed_provider_failure"}
+        "swift": {"status": "supported", "providers": ["CryptoKit"], "usesRust": false, "api": "ReallyMeCrypto.deriveHkdf via ReallyMeHkdf", "fallback": "typed_provider_failure"},
+        "kotlin_jvm": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeCrypto.deriveHkdf via ReallyMeHkdf", "fallback": "typed_provider_failure"},
+        "kotlin_android": {"status": "supported", "providers": ["BouncyCastle"], "usesRust": false, "api": "ReallyMeCrypto.deriveHkdf via ReallyMeHkdf", "fallback": "typed_provider_failure"},
+        "typescript_wasm": {"status": "supported", "providers": ["@noble/hashes"], "usesRust": false, "api": "ReallyMeCrypto.deriveHkdf via ReallyMeHkdf", "fallback": "typed_provider_failure"}
       }
     },
     {

@@ -3,25 +3,29 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, realpathSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import test from "node:test";
 
 async function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(), "readiness-core-test-"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "readiness-core-test-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  mkdirSync(join(root, "release-readiness"));
-  for (const path of ["load_release_readiness_core.mjs", "read_bounded_file.mjs", "release-readiness/core.mjs"]) {
-    copyFileSync(new URL(path, import.meta.url), join(root, path));
+  mkdirSync(join(root, "scripts"));
+  for (const path of ["load_release_readiness_core.mjs", "read_bounded_file.mjs"]) {
+    copyFileSync(new URL(path, import.meta.url), join(root, "scripts", path));
   }
-  const managed = join(root, "managed.mjs");
-  const local = join(root, "release-readiness/core.mjs");
-  copyFileSync(local, managed);
-  const loader = await import(pathToFileURL(join(root, "load_release_readiness_core.mjs")).href);
+  for (const path of ["scripts", "core.mjs", "package.json"]) {
+    cpSync(new URL(`../.release-readiness/${path}`, import.meta.url),
+      join(root, ".release-readiness", path), { recursive: true });
+  }
+  const managed = join(root, ".release-readiness/core.mjs");
+  const local = join(root, "backup.mjs");
+  copyFileSync(managed, local);
+  const loader = await import(pathToFileURL(join(root, "scripts/load_release_readiness_core.mjs")).href);
   return { ...loader, managed, local };
 }
 
@@ -29,7 +33,7 @@ test("local and identical managed cores preserve the reviewed API", async (t) =>
   const f = await fixture(t);
   for (const selected of [undefined, pathToFileURL(f.managed).href]) {
     const core = await f.loadReleaseReadinessCore(selected);
-    assert.equal(core.RELEASE_READINESS_VERSION, "0.9.18");
+    assert.equal(core.RELEASE_READINESS_VERSION, "0.9.23");
     assert.equal(typeof core.createReleaseReadinessContext, "function");
   }
 });
@@ -45,7 +49,9 @@ test("changed, oversized, missing and non-file managed cores are rejected before
     await assert.rejects(f.loadReleaseReadinessCore(url), f.ReadinessCoreError);
   }
   assert.equal(globalThis.unreviewedCoreRan, undefined);
-  writeFileSync(f.local, readFileSync(f.managed));
+  writeFileSync(f.managed, readFileSync(f.local));
+  await assert.rejects(f.loadReleaseReadinessCore(pathToFileURL(f.local).href), f.ReadinessCoreError);
+  writeFileSync(join(dirname(f.managed), "scripts/core-scrub.mjs"), "globalThis.unreviewedCoreRan = true;");
   await assert.rejects(f.loadReleaseReadinessCore(undefined), f.ReadinessCoreError);
 });
 
@@ -74,6 +80,6 @@ test("a path replacement after authentication cannot change the imported code", 
   t.after(() => { t.mock.restoreAll(); syncBuiltinESMExports(); });
   const core = await f.loadReleaseReadinessCore(selected);
   assert.ok(replaced);
-  assert.equal(core.RELEASE_READINESS_VERSION, "0.9.18");
+  assert.equal(core.RELEASE_READINESS_VERSION, "0.9.23");
   assert.equal(globalThis.unreviewedCoreRan, undefined);
 });

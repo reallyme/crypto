@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+version: v2
+plugins:
+  - protoc_builtin: java
+    protoc_path: protoc
+    out: ../../gen/java
+    opt: [lite]
+  - local: [node, ../../packages/ts/node_modules/@bufbuild/protoc-gen-es/bin/protoc-gen-es]
+    out: gen
+    opt: [target=js, import_extension=js]

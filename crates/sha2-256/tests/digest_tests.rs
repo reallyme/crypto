@@ -61,7 +61,7 @@ fn digest_owner_and_hash_state_keep_drop_cleanup() {
     requires_cleanup::<zeroize::Zeroizing<[u8; 4]>>();
     let mut output = digest(b"sensitive digest input");
     let exported = output.clone().into_bytes();
-    assert_eq!(output.as_bytes(), &exported);
+    assert_eq!(output.as_bytes(), &*exported);
     output.zeroize();
     assert_eq!(output.as_bytes(), &[0; SHA2_256_DIGEST_LENGTH]);
 }

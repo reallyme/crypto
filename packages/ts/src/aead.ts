@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import type { ReallyMeAeadAlgorithm } from "./algorithms.js";
+import type { ReallyMeAeadAlgorithm } from "./gen/algorithms.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import {
   ensureByteArrayAtMost,
@@ -12,15 +12,15 @@ import {
 } from "./validateBytes.js";
 import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "./wasmProvider.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
-
-export const AEAD_KEY_LENGTH = 32;
-export const AES_128_GCM_KEY_LENGTH = 16;
-export const AES_192_GCM_KEY_LENGTH = 24;
-export const AES_256_GCM_KEY_LENGTH = 32;
-export const CHACHA20_POLY1305_KEY_LENGTH = 32;
-export const AEAD_NONCE_LENGTH = 12;
-export const XCHACHA20_POLY1305_NONCE_LENGTH = 24;
-export const AEAD_TAG_LENGTH = 16;
+import {
+  AES_128_GCM_KEY_LENGTH,
+  AES_192_GCM_KEY_LENGTH,
+  AES_256_GCM_KEY_LENGTH,
+  CHACHA20_POLY1305_KEY_LENGTH,
+  AEAD_NONCE_LENGTH,
+  XCHACHA20_POLY1305_NONCE_LENGTH,
+  AEAD_TAG_LENGTH,
+} from "./gen/primitiveWidths.js";
 
 type AeadFunction = (
   key: Uint8Array,

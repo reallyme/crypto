@@ -30,9 +30,7 @@ pub use sign_pkcs1v15::{RsaSigningKey, RsaSigningPublicKey};
 pub use types::{RsaHash, RsaPssParams, RsaPublicKeyDerEncoding};
 pub use verify::{verify_rsa_pkcs1v15, verify_rsa_pss};
 
-pub use representative::{
-    rsa_public_representatives, RsaPublicRepresentatives, RsaRepresentativeError,
-};
+pub use representative::{rsa_public_representatives, RsaPublicRepresentatives};
 
 mod parse_pss_params;
 pub use parse_pss_params::parse_rsa_pss_sha2_params;

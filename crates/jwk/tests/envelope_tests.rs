@@ -13,7 +13,7 @@
 #[allow(dead_code)]
 pub fn assert_jcs(jcs: &str) {
     // Must be valid JSON
-    let v: serde_json::Value = serde_json::from_str(jcs).expect("JCS output must be valid JSON");
+    let _: serde_json::Value = serde_json::from_str(jcs).expect("JCS output must be valid JSON");
 
     // JCS must be minified (no spaces or newlines)
     assert!(
@@ -23,7 +23,7 @@ pub fn assert_jcs(jcs: &str) {
 
     // Re-canonicalize and compare (idempotent)
     let recanonicalized =
-        codec_jcs::canonicalize_trusted_json_value(&v).expect("re-canonicalization failed");
+        codec_jcs::canonicalize_json_text(jcs).expect("re-canonicalization failed");
 
     assert_eq!(jcs, recanonicalized, "JCS output must be deterministic");
 }

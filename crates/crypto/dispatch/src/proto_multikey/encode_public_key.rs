@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::copy_inputs::{copy_bytes, copy_into, read_algorithm};
+use super::copy_inputs::{check_length, copy_bytes, read_algorithm};
 use crate::AlgorithmError;
 use crypto_core::Algorithm;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
@@ -10,33 +10,17 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-/// Owns an exact public-key copy without adding a provider or encoding policy.
-pub struct PublicKeyToMultikeyInputs {
+include!("../gen/encode_inputs.rs");
+
+fn encode_result(
     algorithm: Algorithm,
-    public_key: Zeroizing<Vec<u8>>,
-}
-
-impl PublicKeyToMultikeyInputs {
-    /// Returns the exact native key identity.
-    pub fn algorithm(&self) -> Algorithm {
-        self.algorithm
-    }
-
-    /// Borrows caller bytes without SEC1 normalization or re-encoding.
-    pub fn public_key(&self) -> &[u8] {
-        &self.public_key
-    }
-
-    /// Uses the existing encoder, including its native key validation and gates.
-    pub fn encode(&self) -> Result<CryptoPublicKeyToMultikeyResult, AlgorithmError> {
-        let native = Zeroizing::new(crate::public_key_to_multikey(
-            self.algorithm,
-            &self.public_key,
-        )?);
-        let mut output = CryptoPublicKeyToMultikeyResult::default();
-        copy_into(&mut output.multikey, native.as_bytes())?;
-        Ok(output)
-    }
+    public_key: &[u8],
+) -> Result<CryptoPublicKeyToMultikeyResult, AlgorithmError> {
+    let mut encoded = Zeroizing::new(crate::public_key_to_multikey(algorithm, public_key)?);
+    check_length(encoded.as_bytes())?;
+    Ok(CryptoPublicKeyToMultikeyResult {
+        multikey: core::mem::take(&mut *encoded).into_bytes().into(),
+    })
 }
 
 impl TryFrom<&CryptoPublicKeyToMultikeyRequest> for PublicKeyToMultikeyInputs {
@@ -49,13 +33,3 @@ impl TryFrom<&CryptoPublicKeyToMultikeyRequest> for PublicKeyToMultikeyInputs {
         })
     }
 }
-
-impl Zeroize for PublicKeyToMultikeyInputs {
-    fn zeroize(&mut self) {
-        self.public_key.zeroize();
-    }
-}
-
-// Each byte-bearing field is independently a clearing owner, including on a
-// partially constructed request's error/unwind path.
-impl ZeroizeOnDrop for PublicKeyToMultikeyInputs {}

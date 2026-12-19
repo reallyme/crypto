@@ -106,48 +106,55 @@ fn hash_operation_matches_root_primitive_facades() {
 
     assert_eq!(
         reallyme_crypto::operations::hash::digest(HashAlgorithm::Sha2_256, input)
-            .expect("sha2-256 operation succeeds"),
-        reallyme_crypto::sha2::digest(input).into_bytes().to_vec()
+            .expect("sha2-256 operation succeeds")
+            .as_slice(),
+        reallyme_crypto::sha2::digest(input).as_bytes().as_slice()
     );
     assert_eq!(
         reallyme_crypto::operations::hash::digest(HashAlgorithm::Sha2_384, input)
-            .expect("sha2-384 operation succeeds"),
+            .expect("sha2-384 operation succeeds")
+            .as_slice(),
         reallyme_crypto::sha2::digest_sha2_384(input)
-            .into_bytes()
-            .to_vec()
+            .as_bytes()
+            .as_slice()
     );
     assert_eq!(
         reallyme_crypto::operations::hash::digest(HashAlgorithm::Sha2_512, input)
-            .expect("sha2-512 operation succeeds"),
+            .expect("sha2-512 operation succeeds")
+            .as_slice(),
         reallyme_crypto::sha2::digest_sha2_512(input)
-            .into_bytes()
-            .to_vec()
+            .as_bytes()
+            .as_slice()
     );
     assert_eq!(
         reallyme_crypto::operations::hash::digest(HashAlgorithm::Sha3_224, input)
-            .expect("sha3-224 operation succeeds"),
+            .expect("sha3-224 operation succeeds")
+            .as_slice(),
         reallyme_crypto::sha3::digest_sha3_224(input)
-            .into_bytes()
-            .to_vec()
+            .as_bytes()
+            .as_slice()
     );
     assert_eq!(
         reallyme_crypto::operations::hash::digest(HashAlgorithm::Sha3_256, input)
-            .expect("sha3-256 operation succeeds"),
-        reallyme_crypto::sha3::digest(input).into_bytes().to_vec()
+            .expect("sha3-256 operation succeeds")
+            .as_slice(),
+        reallyme_crypto::sha3::digest(input).as_bytes().as_slice()
     );
     assert_eq!(
         reallyme_crypto::operations::hash::digest(HashAlgorithm::Sha3_384, input)
-            .expect("sha3-384 operation succeeds"),
+            .expect("sha3-384 operation succeeds")
+            .as_slice(),
         reallyme_crypto::sha3::digest_sha3_384(input)
-            .into_bytes()
-            .to_vec()
+            .as_bytes()
+            .as_slice()
     );
     assert_eq!(
         reallyme_crypto::operations::hash::digest(HashAlgorithm::Sha3_512, input)
-            .expect("sha3-512 operation succeeds"),
+            .expect("sha3-512 operation succeeds")
+            .as_slice(),
         reallyme_crypto::sha3::digest_sha3_512(input)
-            .into_bytes()
-            .to_vec()
+            .as_bytes()
+            .as_slice()
     );
 }
 

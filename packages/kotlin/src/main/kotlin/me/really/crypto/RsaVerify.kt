@@ -13,15 +13,6 @@ import java.security.spec.RSAPublicKeySpec
 import java.security.spec.X509EncodedKeySpec
 import java.security.interfaces.RSAPublicKey as JcaRsaPublicKey
 
-public enum class ReallyMeRsaPublicKeyDerEncoding {
-    PKCS1,
-    SPKI,
-}
-
-private data class RsaPkcs1v15Suite(val signatureAlgorithm: String)
-
-private data class RsaPssSuite(val digestAlgorithm: String, val mgf1DigestAlgorithm: String, val saltLength: Int)
-
 /**
  * RSA signature verification through the bundled, pinned BouncyCastle provider.
  *
@@ -31,19 +22,17 @@ private data class RsaPssSuite(val digestAlgorithm: String, val mgf1DigestAlgori
  * prevents ambient JCA provider order from changing PSS or key-parsing
  * semantics across Android and JVM deployments.
  */
-public object ReallyMeRsa {
-    private const val MIN_MODULUS_BITS = 1024
-    private const val MAX_MODULUS_BITS = 8192
-    private const val MIN_EXPONENT_BITS = 2
-    private const val MAX_EXPONENT_BITS = 64
-
-    public fun verify(
+internal object RsaVerification {
+    internal fun verify(
         algorithm: ReallyMeSignatureAlgorithm,
         signature: ByteArray,
         message: ByteArray,
         publicKeyDer: ByteArray,
         publicKeyEncoding: ReallyMeRsaPublicKeyDerEncoding,
     ) {
+        if (signature.isEmpty() || signature.size > RsaLimits.SIGNATURE_MAX_LENGTH) {
+            throw ReallyMeCryptoException.InvalidInput()
+        }
         val publicKey = parsePublicKey(publicKeyDer, publicKeyEncoding)
         val pkcs1v15 = pkcs1v15Suite(algorithm)
         if (pkcs1v15 != null) {
@@ -99,7 +88,7 @@ public object ReallyMeRsa {
     }
 
     private fun parsePublicKey(publicKeyDer: ByteArray, encoding: ReallyMeRsaPublicKeyDerEncoding): PublicKey {
-        if (publicKeyDer.isEmpty()) {
+        if (publicKeyDer.isEmpty() || publicKeyDer.size > RsaLimits.PUBLIC_KEY_DER_MAX_LENGTH) {
             throw ReallyMeCryptoException.InvalidInput()
         }
         val keyFactory =
@@ -122,9 +111,9 @@ public object ReallyMeRsa {
             val rsaKey = key as? JcaRsaPublicKey ?: throw ReallyMeCryptoException.InvalidInput()
             // Match the Rust verifier's public-key policy before any signature
             // operation; e=1 makes a PKCS#1 v1.5 signature trivial to forge.
-            if (rsaKey.modulus.bitLength() !in MIN_MODULUS_BITS..MAX_MODULUS_BITS ||
+            if (rsaKey.modulus.bitLength() !in RsaLimits.MIN_MODULUS_BITS..RsaLimits.MAX_MODULUS_BITS ||
                 !rsaKey.modulus.testBit(0) ||
-                rsaKey.publicExponent.bitLength() !in MIN_EXPONENT_BITS..MAX_EXPONENT_BITS ||
+                rsaKey.publicExponent.bitLength() !in RsaLimits.MIN_EXPONENT_BITS..RsaLimits.MAX_EXPONENT_BITS ||
                 !rsaKey.publicExponent.testBit(0)
             ) {
                 throw ReallyMeCryptoException.InvalidInput()
@@ -136,26 +125,4 @@ public object ReallyMeRsa {
             throw ReallyMeCryptoException.InvalidInput()
         }
     }
-
-    private fun pkcs1v15Suite(algorithm: ReallyMeSignatureAlgorithm): RsaPkcs1v15Suite? =
-        when (algorithm) {
-            ReallyMeSignatureAlgorithm.RSA_PKCS1V15_SHA1 -> RsaPkcs1v15Suite("SHA1withRSA")
-            ReallyMeSignatureAlgorithm.RSA_PKCS1V15_SHA256 -> RsaPkcs1v15Suite("SHA256withRSA")
-            ReallyMeSignatureAlgorithm.RSA_PKCS1V15_SHA384 -> RsaPkcs1v15Suite("SHA384withRSA")
-            ReallyMeSignatureAlgorithm.RSA_PKCS1V15_SHA512 -> RsaPkcs1v15Suite("SHA512withRSA")
-            else -> null
-        }
-
-    private fun pssSuite(algorithm: ReallyMeSignatureAlgorithm): RsaPssSuite? =
-        when (algorithm) {
-            ReallyMeSignatureAlgorithm.RSA_PSS_SHA1_MGF1_SHA1 ->
-                RsaPssSuite("SHA-1", "SHA-1", 20)
-            ReallyMeSignatureAlgorithm.RSA_PSS_SHA256_MGF1_SHA256 ->
-                RsaPssSuite("SHA-256", "SHA-256", 32)
-            ReallyMeSignatureAlgorithm.RSA_PSS_SHA384_MGF1_SHA384 ->
-                RsaPssSuite("SHA-384", "SHA-384", 48)
-            ReallyMeSignatureAlgorithm.RSA_PSS_SHA512_MGF1_SHA512 ->
-                RsaPssSuite("SHA-512", "SHA-512", 64)
-            else -> null
-        }
 }

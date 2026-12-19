@@ -8,7 +8,7 @@
 //!
 //! Unwinding across an `extern "C"` boundary is undefined behavior. Every
 //! exported `extern "C"` function in this crate routes its body through
-//! [`guard::ffi_guard`], which runs the body inside `std::panic::catch_unwind`
+//! `guard::ffi_guard`, which runs the body inside `std::panic::catch_unwind`
 //! and converts any escaping panic into the [`status::CRYPTO_INTERNAL_ERROR`]
 //! status code. Shipped native artifacts use the workspace's `release-ffi`
 //! profile. Compilation fails unconditionally if the selected panic strategy
@@ -38,6 +38,8 @@ compile_error!(
     "crypto-ffi release artifacts require an unwind-capable panic strategy; use --profile release-ffi"
 );
 
+#[allow(unsafe_code)]
+mod aead_buffers;
 /// C ABI surface for AES-256-GCM authenticated encryption.
 #[allow(unsafe_code)]
 pub mod aes256_gcm;
@@ -62,11 +64,15 @@ pub mod constant_time;
 /// C ABI surface for the operating-system CSPRNG helpers.
 #[allow(unsafe_code)]
 pub mod csprng;
+#[allow(unsafe_code)]
+mod curve_buffers;
 /// C ABI surface for Ed25519 signing, verification, and key encoding.
 #[allow(unsafe_code)]
 pub mod ed25519;
 mod error_status;
-pub mod guard;
+mod guard;
+#[allow(unsafe_code)]
+mod hash_buffers;
 /// C ABI surface for HKDF key derivation (SHA-256 / SHA3-256 suites).
 #[allow(unsafe_code)]
 pub mod hkdf;
@@ -76,8 +82,12 @@ pub mod hmac;
 /// C ABI surface for HPKE Base-mode encryption.
 #[allow(unsafe_code)]
 pub mod hpke;
+#[allow(unsafe_code)]
+mod kem_buffers;
 mod kem_status;
 mod key_agreement_status;
+#[allow(unsafe_code)]
+mod key_buffers;
 /// C ABI surface for KMAC256 key derivation.
 #[allow(unsafe_code)]
 pub mod kmac;
@@ -107,33 +117,42 @@ mod kotlin_protocol_support;
 pub mod kotlin_result;
 /// C ABI surface for ML-DSA-44 (post-quantum) signing and verification.
 #[allow(unsafe_code)]
+#[path = "gen/ml_dsa_44.rs"]
 pub mod ml_dsa_44;
 /// C ABI surface for ML-DSA-65 (post-quantum) signing and verification.
 #[allow(unsafe_code)]
+#[path = "gen/ml_dsa_65.rs"]
 pub mod ml_dsa_65;
 /// C ABI surface for ML-DSA-87 (post-quantum) signing and verification.
 #[allow(unsafe_code)]
+#[path = "gen/ml_dsa_87.rs"]
 pub mod ml_dsa_87;
 /// C ABI surface for ML-KEM-1024 (post-quantum) key encapsulation.
 #[allow(unsafe_code)]
+#[path = "gen/ml_kem_1024.rs"]
 pub mod ml_kem_1024;
 /// C ABI surface for ML-KEM-512 (post-quantum) key encapsulation.
 #[allow(unsafe_code)]
+#[path = "gen/ml_kem_512.rs"]
 pub mod ml_kem_512;
 /// C ABI surface for ML-KEM-768 (post-quantum) key encapsulation.
 #[allow(unsafe_code)]
+#[path = "gen/ml_kem_768.rs"]
 pub mod ml_kem_768;
 /// Generated operation-response C ABI entrypoint.
 #[allow(unsafe_code)]
 pub mod operation_response;
 /// C ABI surface for NIST P-256 signing, verification, and key encoding.
 #[allow(unsafe_code)]
+#[path = "gen/p256.rs"]
 pub mod p256;
 /// C ABI surface for NIST P-384 signing, verification, and key encoding.
 #[allow(unsafe_code)]
+#[path = "gen/p384.rs"]
 pub mod p384;
 /// C ABI surface for NIST P-521 signing, verification, and key encoding.
 #[allow(unsafe_code)]
+#[path = "gen/p521.rs"]
 pub mod p521;
 /// C ABI surface for PBKDF2-HMAC-SHA-256/SHA-512 derivation.
 #[allow(unsafe_code)]
@@ -149,18 +168,24 @@ pub mod rsa;
 pub mod secp256k1;
 /// C ABI surface for the SHA-384 and SHA-512 digests.
 #[allow(unsafe_code)]
+#[path = "gen/sha2.rs"]
 pub mod sha2;
 /// C ABI surface for the SHA-256 digest.
 #[allow(unsafe_code)]
+#[path = "gen/sha2_256.rs"]
 pub mod sha2_256;
 /// C ABI surface for SHA3-224, SHA3-384, and SHA3-512 digests.
 #[allow(unsafe_code)]
+#[path = "gen/sha3.rs"]
 pub mod sha3;
 /// C ABI surface for the SHA3-256 digest.
 #[allow(unsafe_code)]
+#[path = "gen/sha3_256.rs"]
 pub mod sha3_256;
+#[allow(unsafe_code)]
+mod signature_buffers;
 mod signature_status;
-/// C ABI surface for SLH-DSA-SHA2-128s (FIPS 205) signing and verification.
+/// C ABI surface for SLH-DSA (FIPS 205) signing and verification.
 #[allow(unsafe_code)]
 pub mod slh_dsa;
 /// Status codes and shared result types for the C ABI surface.
@@ -170,4 +195,5 @@ pub mod status;
 pub mod x25519;
 /// C ABI surface for X-Wing hybrid KEM suites.
 #[allow(unsafe_code)]
+#[path = "gen/x_wing.rs"]
 pub mod x_wing;

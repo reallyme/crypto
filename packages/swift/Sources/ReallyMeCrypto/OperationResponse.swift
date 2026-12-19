@@ -2,37 +2,22 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-typealias ReallyMeCryptoOperationResponseFunction =
-  @convention(c) (
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<Int>?
-  ) -> Int32
-
 struct ReallyMeRustCAbiOperationResponseProcessor {
   // Mirrors MAX_CRYPTO_PROTO_MESSAGE_BYTES plus protobuf wrapper overhead.
   // Validate before allocation because the dylib path is caller-configurable.
   private static let maxProcessOutputLength = 1_048_608
 
-  private let processOperationResponseFunction: ReallyMeCryptoOperationResponseFunction
-  private let processOperationResponseJsonFunction: ReallyMeCryptoOperationResponseFunction
+  private let processOperationResponseFunction: OperationResponseCallback
+  private let processOperationResponseJsonFunction: OperationResponseCallback
 
   init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {
-    processOperationResponseFunction = try library.loadFunction(
-      "rm_crypto_process_operation_response",
-      as: ReallyMeCryptoOperationResponseFunction.self
-    )
-    processOperationResponseJsonFunction = try library.loadFunction(
-      "rm_crypto_process_operation_response_json",
-      as: ReallyMeCryptoOperationResponseFunction.self
-    )
+    processOperationResponseFunction = try library.loadProcessOperationResponse().callAsFunction
+    processOperationResponseJsonFunction = try library.loadProcessOperationResponseJson().callAsFunction
   }
 
   init(
-    processOperationResponseFunction: ReallyMeCryptoOperationResponseFunction,
-    processOperationResponseJsonFunction: ReallyMeCryptoOperationResponseFunction
+    processOperationResponseFunction: @escaping OperationResponseCallback,
+    processOperationResponseJsonFunction: @escaping OperationResponseCallback
   ) {
     self.processOperationResponseFunction = processOperationResponseFunction
     self.processOperationResponseJsonFunction = processOperationResponseJsonFunction
@@ -48,7 +33,7 @@ struct ReallyMeRustCAbiOperationResponseProcessor {
 
   private func process(
     _ request: [UInt8],
-    with function: ReallyMeCryptoOperationResponseFunction
+    with function: OperationResponseCallback
   ) throws(ReallyMeCryptoError) -> [UInt8] {
     var producedLength = 0
     var output = [UInt8](repeating: 0, count: Self.maxProcessOutputLength)

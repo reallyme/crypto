@@ -1,0 +1,15 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.crypto.sdk.v1;
+
+// SDK parsing additionally returns the human-readable registry name and the
+// fixed length, if any. The operation boundary separately defines the public
+// key bytes and algorithm identifier in CryptoPublicKeyToMultikeyRequest.
+message MultikeyMetadata {
+  string algorithm_name = 1;
+  optional uint32 expected_public_key_length = 2;
+}

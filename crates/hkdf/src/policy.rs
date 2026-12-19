@@ -5,31 +5,8 @@
 use crypto_core::CryptoError;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-/// Selects the hash function backing an HKDF operation.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum HkdfSuite {
-    /// HKDF using SHA-256.
-    Sha2_256,
-    /// HKDF using SHA-384.
-    Sha2_384,
-    /// HKDF using SHA3-256.
-    Sha3_256,
-    /// HKDF using SHA-512.
-    Sha2_512,
-}
-
-/// Named purpose that binds a derived domain key to a specific use.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum DomainKeyPurpose {
-    /// Key used to encrypt content with an AEAD.
-    AeadContentKey,
-    /// Key used to wrap (encrypt) other keys with an AEAD.
-    AeadWrapKey,
-    /// Key used to produce authentication proofs.
-    AuthProofKey,
-    /// Key used to commit to a manifest.
-    ManifestCommitmentKey,
-}
+include!("gen/hkdf_hash.rs");
+include!("gen/domain_key_purpose.rs");
 
 impl DomainKeyPurpose {
     pub(crate) const fn as_bytes(self) -> &'static [u8] {
@@ -61,6 +38,16 @@ impl DomainTag {
     /// Build a domain tag, requiring 1..=48 bytes drawn only from lowercase
     /// ASCII letters, digits, and `/`, `_`, or `-`; otherwise returns an error.
     pub fn from_slice(input: &[u8]) -> Result<Self, CryptoError> {
+        Self::validate(input)?;
+        let mut bytes = Vec::new();
+        bytes
+            .try_reserve_exact(input.len())
+            .map_err(|_| CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
+        bytes.extend_from_slice(input);
+        Ok(Self { bytes })
+    }
+
+    pub(crate) fn validate(input: &[u8]) -> Result<(), CryptoError> {
         if !(crypto_core::contract_constants::hkdf::HKDF_DOMAIN_TAG_MIN_LENGTH
             ..=crypto_core::contract_constants::hkdf::HKDF_DOMAIN_TAG_MAX_LENGTH)
             .contains(&input.len())
@@ -77,9 +64,7 @@ impl DomainTag {
             }
         }
 
-        Ok(Self {
-            bytes: input.to_vec(),
-        })
+        Ok(())
     }
 
     /// Borrow the domain tag bytes.

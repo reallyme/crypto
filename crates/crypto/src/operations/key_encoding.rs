@@ -7,141 +7,53 @@
 use super::OperationError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
-/// Validates a fixed-width public key and returns its canonical byte form.
-pub fn copy_fixed_public_key(
-    public_key: &[u8],
-    expected_len: usize,
-) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    if public_key.len() != expected_len {
-        return Err(invalid_public_key());
-    }
-    Ok(public_key.to_vec())
-}
+include!("../gen/key_encoding.rs");
 
-#[cfg(all(feature = "ed25519", any(feature = "native", feature = "wasm")))]
-/// Validates and returns canonical Ed25519 public-key bytes.
-pub fn encode_ed25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+fn with_key_policy<T>(
+    convert: impl FnOnce() -> Result<T, OperationError>,
+) -> Result<T, OperationError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_ed25519::encode_public_key(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "ed25519", any(feature = "native", feature = "wasm")))]
-/// Decodes Ed25519 public-key bytes into the canonical raw representation.
-pub fn decode_ed25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_ed25519::decode_public_key(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "p256", any(feature = "native", feature = "wasm")))]
-/// Compresses an uncompressed P-256 SEC1 public key.
-pub fn compress_p256_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_p256::compress_p256(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "p256", any(feature = "native", feature = "wasm")))]
-/// Decompresses a compressed P-256 SEC1 public key.
-pub fn decompress_p256_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_p256::decompress_p256(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "p384", any(feature = "native", feature = "wasm")))]
-/// Compresses an uncompressed P-384 SEC1 public key.
-pub fn compress_p384_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_p384::compress_p384(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "p384", any(feature = "native", feature = "wasm")))]
-/// Decompresses a compressed P-384 SEC1 public key.
-pub fn decompress_p384_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_p384::decompress_p384(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "p521", any(feature = "native", feature = "wasm")))]
-/// Compresses an uncompressed P-521 SEC1 public key.
-pub fn compress_p521_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_p521::compress_p521(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "p521", any(feature = "native", feature = "wasm")))]
-/// Decompresses a compressed P-521 SEC1 public key.
-pub fn decompress_p521_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_p521::decompress_p521(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "secp256k1", any(feature = "native", feature = "wasm")))]
-/// Validates and returns canonical compressed secp256k1 public-key bytes.
-pub fn encode_secp256k1_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_secp256k1::encode_public_key(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "secp256k1", any(feature = "native", feature = "wasm")))]
-/// Decodes secp256k1 public-key bytes into the canonical compressed representation.
-pub fn decode_secp256k1_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_secp256k1::decode_public_key(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "secp256k1", any(feature = "native", feature = "wasm")))]
-/// Decompresses a secp256k1 public key into affine coordinate bytes.
-pub fn decompress_secp256k1_public_key(
-    public_key: &[u8],
-) -> Result<(Vec<u8>, Vec<u8>), OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_secp256k1::decompress_public_key(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "secp256k1", any(feature = "native", feature = "wasm")))]
-/// Validates and returns canonical BIP-340 x-only public-key bytes.
-pub fn encode_bip340_schnorr_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_secp256k1::encode_bip340_schnorr_public_key(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "secp256k1", any(feature = "native", feature = "wasm")))]
-/// Decodes BIP-340 x-only public-key bytes into the canonical representation.
-pub fn decode_bip340_schnorr_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_secp256k1::decode_bip340_schnorr_public_key(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "x25519", any(feature = "native", feature = "wasm")))]
-/// Validates and returns canonical X25519 public-key bytes.
-pub fn encode_x25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_x25519::encode_public_key(public_key).map_err(map_public_key_error)
-}
-
-#[cfg(all(feature = "x25519", any(feature = "native", feature = "wasm")))]
-/// Decodes X25519 public-key bytes into the canonical raw representation.
-pub fn decode_x25519_public_key(public_key: &[u8]) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::PublicKeyEncoding);
-    crypto_x25519::decode_public_key(public_key).map_err(map_public_key_error)
+    convert()
 }
 
 #[cfg(any(
-    all(feature = "ed25519", any(feature = "native", feature = "wasm")),
-    all(feature = "p256", any(feature = "native", feature = "wasm")),
-    all(feature = "p384", any(feature = "native", feature = "wasm")),
-    all(feature = "p521", any(feature = "native", feature = "wasm")),
-    all(feature = "secp256k1", any(feature = "native", feature = "wasm")),
-    all(feature = "x25519", any(feature = "native", feature = "wasm"))
+    feature = "p256",
+    feature = "p384",
+    feature = "p521",
+    feature = "secp256k1",
+    feature = "ed25519",
+    feature = "x25519"
 ))]
-fn map_public_key_error(error: crypto_core::CryptoError) -> OperationError {
-    if error == crypto_core::CryptoError::PRIMITIVE_INVALID_KEY {
-        crypto_core::CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY
-    } else {
-        error
-    }
+fn convert_public_key<T>(
+    convert: impl FnOnce() -> Result<T, OperationError>,
+) -> Result<T, OperationError> {
+    with_key_policy(convert).map_err(|error| {
+        if error == OperationError::PRIMITIVE_INVALID_KEY {
+            OperationError::PRIMITIVE_INVALID_PUBLIC_KEY
+        } else {
+            error
+        }
+    })
 }
 
-fn invalid_public_key() -> OperationError {
-    crypto_core::CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY
+// X-Wing format conversion promises only a fixed-width copy. Its composite
+// key is not a standalone ML-KEM encapsulation key.
+#[cfg(feature = "x-wing")]
+fn x_wing_bytes(key: &[u8]) -> Result<&[u8], OperationError> {
+    if key.len() != crypto_x_wing::X_WING_768_PUBLIC_KEY_LEN {
+        return Err(OperationError::PRIMITIVE_INVALID_PUBLIC_KEY);
+    }
+    Ok(key)
+}
+
+// FIPS 205 encodes two fixed-width hash values with no forbidden bit patterns.
+#[cfg(feature = "slh-dsa")]
+fn slh_dsa_bytes(algorithm: crypto_core::Algorithm, key: &[u8]) -> Result<&[u8], OperationError> {
+    let sizes = algorithm
+        .slh_dsa_sizes()
+        .ok_or(OperationError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
+    if key.len() != sizes.public_key {
+        return Err(OperationError::PRIMITIVE_INVALID_KEY);
+    }
+    Ok(key)
 }

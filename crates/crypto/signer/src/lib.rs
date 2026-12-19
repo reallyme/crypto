@@ -11,12 +11,7 @@
 
 mod dispatch_signer;
 mod dispatch_verifier;
-mod error;
-mod signer;
-mod verifier;
 
-pub use dispatch_signer::DispatchSigner;
-pub use dispatch_verifier::DispatchVerifier;
-pub use error::{SignerError, VerifierError};
-pub use signer::Signer;
-pub use verifier::Verifier;
+pub use crypto_core::CryptoError;
+pub use dispatch_signer::{DispatchSigner, Signer};
+pub use dispatch_verifier::{DispatchVerifier, Verifier};

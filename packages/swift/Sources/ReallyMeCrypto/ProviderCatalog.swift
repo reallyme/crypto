@@ -2,11 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import CSecp256k1
-import CryptoKit
-import Digest
-import Foundation
-
 /// Providers compiled into the Swift package.
 ///
 /// This lists only providers an operational code path actually routes to,
@@ -31,36 +26,4 @@ public enum ReallyMeCryptoProviderCatalog {
     .digest,
     .rustCAbi,
   ]
-}
-
-/// Small Apple-native digest surface used by package tests and as the first
-/// package API slice while algorithm wrappers are added one at a time.
-public enum ReallyMeDigest {
-  public static func sha256(_ bytes: [UInt8]) -> [UInt8] {
-    Array(SHA256.hash(data: Data(bytes)))
-  }
-
-  public static func sha384(_ bytes: [UInt8]) -> [UInt8] {
-    Array(SHA384.hash(data: Data(bytes)))
-  }
-
-  public static func sha512(_ bytes: [UInt8]) -> [UInt8] {
-    Array(SHA512.hash(data: Data(bytes)))
-  }
-
-  public static func sha3_224(_ bytes: [UInt8]) -> [UInt8] {
-    MessageDigest(.SHA3_224).digest(bytes)
-  }
-
-  public static func sha3_256(_ bytes: [UInt8]) -> [UInt8] {
-    MessageDigest(.SHA3_256).digest(bytes)
-  }
-
-  public static func sha3_384(_ bytes: [UInt8]) -> [UInt8] {
-    MessageDigest(.SHA3_384).digest(bytes)
-  }
-
-  public static func sha3_512(_ bytes: [UInt8]) -> [UInt8] {
-    MessageDigest(.SHA3_512).digest(bytes)
-  }
 }

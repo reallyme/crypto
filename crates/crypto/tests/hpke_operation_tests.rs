@@ -4,7 +4,15 @@
 
 //! Semantic-owner coverage for all HPKE operations and error classes.
 
-#![cfg(feature = "hpke-api")]
+#![cfg(all(
+    feature = "hpke-api",
+    any(
+        feature = "native",
+        feature = "wasm",
+        feature = "hpke",
+        feature = "hpke-openmls"
+    )
+))]
 #![allow(clippy::expect_used)]
 
 use reallyme_crypto::hpke::{
@@ -253,34 +261,34 @@ fn semantic_owner_preserves_specific_redacted_failure_reasons() {
 }
 
 #[test]
-fn facade_exposes_explicit_raw_and_operation_error_boundaries() {
+fn provider_and_facade_preserve_ikm_rejections_and_psk_interoperability() {
     let suite = HPKE_DHKEM_P256_HKDF_SHA256_AES256GCM;
 
     assert_eq!(
-        reallyme_crypto::hpke::derive_keypair_from_ikm_raw(suite, &[]).map(|_| ()),
+        crypto_hpke::derive_keypair_from_ikm(suite, &[]).map(|_| ()),
         Err(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH)
     );
     assert_eq!(
-        reallyme_crypto::hpke::derive_keypair_from_ikm_operation(suite, &[]).map(|_| ()),
+        reallyme_crypto::hpke::derive_keypair_from_ikm(suite, &[]).map(|_| ()),
         Err(primitive(
             crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH
         ))
     );
     assert_eq!(
-        reallyme_crypto::hpke::derive_keypair_from_ikm_raw(suite, &[0x4d]).map(|_| ()),
+        crypto_hpke::derive_keypair_from_ikm(suite, &[0x4d]).map(|_| ()),
         Err(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH)
     );
-    assert!(reallyme_crypto::hpke::derive_keypair_from_ikm_raw(suite, &[0x4d; 32]).is_ok());
+    assert!(crypto_hpke::derive_keypair_from_ikm(suite, &[0x4d; 32]).is_ok());
     assert_eq!(
-        reallyme_crypto::hpke::derive_keypair_from_ikm_operation(suite, &[0x4d]).map(|_| ()),
+        reallyme_crypto::hpke::derive_keypair_from_ikm(suite, &[0x4d]).map(|_| ()),
         Err(primitive(
             crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH
         ))
     );
 
-    let key_pair = reallyme_crypto::hpke::derive_keypair_raw(suite, &[0x61; 32])
+    let key_pair = crypto_hpke::derive_keypair(suite, &[0x61; 32])
         .expect("raw deterministic key derivation succeeds");
-    let mut sender = reallyme_crypto::hpke::setup_sender_psk_raw(&HpkePskSenderSetupRequest {
+    let mut sender = crypto_hpke::setup_sender_psk(&HpkePskSenderSetupRequest {
         suite,
         recipient_public_key: &key_pair.public_key,
         info: INFO,
@@ -294,7 +302,7 @@ fn facade_exposes_explicit_raw_and_operation_error_boundaries() {
         .context
         .seal(&targeted_aad, PLAINTEXT)
         .expect("raw sender context preserves HPKE errors");
-    let opened = reallyme_crypto::hpke::open_psk_raw(&HpkePskOpenRequest {
+    let opened = crypto_hpke::open_psk(&HpkePskOpenRequest {
         suite,
         encapsulated_key: &sender.encapsulated_key,
         recipient_private_key: key_pair.private_key(),

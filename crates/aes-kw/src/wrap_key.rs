@@ -10,25 +10,29 @@ use aes_kw::{KeyInit, KwAes128, KwAes192, KwAes256};
 use crypto_core::CryptoError;
 use zeroize::Zeroizing;
 
-/// Wraps plaintext key material with AES-256-KW (RFC 3394).
-pub fn wrap_key(kek: &Aes256KwKek, key_data: &[u8]) -> Result<AesKwWrappedKey, CryptoError> {
-    wrap_key_aes256(kek, key_data)
-}
-
 /// Wraps plaintext key material with AES-128-KW (RFC 3394).
-pub fn wrap_key_aes128(kek: &Aes128KwKek, key_data: &[u8]) -> Result<AesKwWrappedKey, CryptoError> {
+pub(crate) fn wrap_key_aes128(
+    kek: &Aes128KwKek,
+    key_data: &[u8],
+) -> Result<AesKwWrappedKey, CryptoError> {
     let kw = KwAes128::new(kek.as_bytes().into());
     wrap_with(key_data, |output| kw.wrap_key(key_data, output).map(|_| ()))
 }
 
 /// Wraps plaintext key material with AES-192-KW (RFC 3394).
-pub fn wrap_key_aes192(kek: &Aes192KwKek, key_data: &[u8]) -> Result<AesKwWrappedKey, CryptoError> {
+pub(crate) fn wrap_key_aes192(
+    kek: &Aes192KwKek,
+    key_data: &[u8],
+) -> Result<AesKwWrappedKey, CryptoError> {
     let kw = KwAes192::new(kek.as_bytes().into());
     wrap_with(key_data, |output| kw.wrap_key(key_data, output).map(|_| ()))
 }
 
 /// Wraps plaintext key material with AES-256-KW (RFC 3394).
-pub fn wrap_key_aes256(kek: &Aes256KwKek, key_data: &[u8]) -> Result<AesKwWrappedKey, CryptoError> {
+pub(crate) fn wrap_key_aes256(
+    kek: &Aes256KwKek,
+    key_data: &[u8],
+) -> Result<AesKwWrappedKey, CryptoError> {
     let kw = KwAes256::new(kek.as_bytes().into());
     wrap_with(key_data, |output| kw.wrap_key(key_data, output).map(|_| ()))
 }

@@ -90,4 +90,18 @@ class ReallyMeCryptoJwaConcatKdfTest : ReallyMeCryptoTestSupport() {
             )
         }
     }
+
+    @Test
+    fun providerRejectsInvalidLengthsBeforeAllocating() {
+        val one = byteArrayOf(1)
+        val empty = ByteArray(0)
+        for (length in listOf(-1, 0, ReallyMeJwaConcatKdf.MAX_OUTPUT_LENGTH + 1)) {
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+                JwaConcatProvider.deriveSha256(one, one, empty, empty, length)
+            }
+        }
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+            JwaConcatProvider.deriveSha256(one, one, empty, ByteArray(ReallyMeJwaConcatKdf.MAX_INFO_LENGTH + 1), 32)
+        }
+    }
 }

@@ -1,0 +1,181 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+import { format, header } from "./generate_rust_views.mjs";
+import { contract } from "./generate_dispatch_proofs.mjs";
+
+// Both crates must preserve the ownership of an HPKE result. An open returns
+// guarded plaintext, an export returns a secret owner and setup returns a
+// live, non-serializable context. Check the native types at compile time.
+export function hpkeProofs(document, target) {
+  const schema = new Map(document.file.filter(file => file.package === "reallyme.crypto.v1")
+    .flatMap(file => file.messageType ?? []).map(record => [record.name, record.field ?? []]));
+  const read = contract(document);
+  const outputs = new Map();
+  const facade = target === "crypto";
+  function bind(module, fn, args, result, testOnly = false) {
+    const path = (facade ? "hpke" : module) + "_signatures.rs";
+    const lines = outputs.get(path) ?? [...header];
+    if (testOnly) lines.push('#[cfg(feature = "test-vectors")]');
+    lines.push("const _: fn(" + args + ") -> Result<" + result + ", " +
+      (facade ? "OperationError" : "HpkeError") + "> = self::" + fn + ";");
+    outputs.set(path, lines);
+  }
+  const selector = "algorithm:AlgorithmIdentifier";
+  if (!facade) {
+    const pair = read("KeyPair", selector + " public_key secret_key");
+    const keyFields = pair.slice(1).map(field => field.name === "secret_key"
+      ? "private_key: HpkePrivateKeyBytes,"
+      : "/// Encoded public key.\npub " + field.name + ": Vec<u8>,");
+    outputs.set("keypair_owner.rs", [...header, "/// HPKE KEM keypair with a clearing private-key owner.",
+      "pub struct HpkeKeyPair {", ...keyFields, "}"]);
+
+    const seal = read("HpkeP256BaseSealRequest", "recipient_public_key info plaintext");
+    const open = read("HpkeP256BaseOpenRequest", "encapsulated_key info ciphertext");
+    const sealed = read("HpkeP256BaseSealedResult", "encapsulated_key ciphertext");
+    read("HpkeP256BaseOpenResult", "plaintext");
+    outputs.set("proto_protocol/base_calls.rs", baseCalls(seal, open));
+    outputs.set("proto_protocol/content_calls.rs", contentCalls(read));
+    const slices = fields => fields.map(() => "&[u8]").join(", ");
+    outputs.set("p256_base.rs", [...header,
+      "/// RFC 9180 encapsulated key and ciphertext with authentication tag.",
+      "pub struct P256BaseSealed {",
+      ...sealed.map(field => field.name === "encapsulated_key"
+        ? "/// Uncompressed ephemeral P-256 public key.\npub enc: [u8; PUBLIC_KEY_LEN],"
+        : "/// AES-128-GCM ciphertext followed by its tag.\npub " + field.name + ": Vec<u8>,"),
+      "}",
+      "type SealResult = Result<P256BaseSealed, P256BaseError>;",
+      "type OpenResult = Result<P256BasePlaintext, P256BaseError>;",
+      "const _: fn(" + slices(seal) + ") -> SealResult = self::seal;",
+      "const _: fn(&P256RecipientKey, " + slices(open) + ") -> OpenResult = self::open;",
+    ]);
+  }
+  const resultTypes = new Map([
+    ["CryptoHpkeSealedMessage", ["HpkeSealOutput", selector + " encapsulated_key ciphertext"]],
+    ["CryptoHpkeOpenResult", ["HpkeOpenOutput", selector + " plaintext"]],
+    ["CryptoHpkeSenderExportResult", ["HpkeSenderExportOutput", selector + " encapsulated_key exporter_secret"]],
+    ["CryptoHpkeReceiverExportResult", ["HpkeExporterSecret", selector + " exporter_secret"]],
+    ["CryptoKeyPair", ["HpkeKeyPair", selector + " public_key secret_key"]],
+  ]);
+  const routes = new Map([
+    ["seal", ["seal", "seal_base", "CryptoHpkeSealedMessage"]],
+    ["open", ["seal", "open_base", "CryptoHpkeOpenResult"]],
+    ["psk_seal", ["seal", "seal_psk", "CryptoHpkeSealedMessage"]],
+    ["psk_open", ["seal", "open_psk", "CryptoHpkeOpenResult"]],
+    ["sender_export", ["sender", "sender_export", "CryptoHpkeSenderExportResult"]],
+    ["receiver_export", ["receiver", "receiver_export", "CryptoHpkeReceiverExportResult"]],
+    ["generate_key_pair", ["keypair", "keygen", "CryptoKeyPair"]],
+    ["derive_key_pair", ["keypair", "derive_keypair_from_ikm", "CryptoKeyPair"]],
+  ]);
+  function branches(name) {
+    const fields = schema.get("CryptoOperation" + name).filter(field => field.name.startsWith("hpke_"));
+    if (fields.length !== routes.size || fields.some(field => field.type !== "TYPE_MESSAGE" || field.oneofIndex === undefined)) {
+      throw new TypeError("review HPKE operations");
+    }
+    return new Map(fields.map(field => [field.name.slice(5), field]));
+  }
+  const requests = branches("Request");
+  const results = branches("Result");
+  for (const [route, [module, fn, expected]] of routes) {
+    const request = requests.get(route);
+    const result = results.get(route);
+    const name = "Hpke" + route.split("_").map(word => word[0].toUpperCase() + word.slice(1)).join("") + "Request";
+    if (request.typeName !== ".reallyme.crypto.v1.Crypto" + name || request.number !== result.number ||
+        result.typeName !== ".reallyme.crypto.v1." + expected) throw new TypeError("incompatible HPKE operation " + route);
+    const [owner, shape] = resultTypes.get(expected);
+    read(expected.slice(6), shape);
+    if (module === "keypair") {
+      const fields = read(name, fn === "keygen" ? selector : selector + " input_key_material");
+      bind(module, fn, fields.map(f => f.name === "algorithm" ? "HpkeSuite" : "&[u8]").join(", "), owner);
+    } else {
+      bind(module, fn, "&" + name + "<'_>", owner);
+    }
+  }
+  read("HpkeExactWidthDeriveKeyPairRequest", "suite:.reallyme.crypto.v1.HpkeSuiteIdentifier input_key_material");
+  bind("keypair", "derive_keypair", "HpkeSuite, &[u8]", "HpkeKeyPair");
+  const qualify = facade ? "crypto_hpke::" : "";
+  for (const [role, result] of [["Sender", "HpkePskSenderSetupOutput"], ["Receiver", "HpkeReceiverContext"]]) {
+    const module = "setup_" + role.toLowerCase();
+    const operation = "HpkePsk" + role + "Setup";
+    read(operation + "Result", role === "Sender" ? "encapsulated_key" : "");
+    bind(module, module + "_psk", "&" + qualify + operation + "Request<'_>", result);
+  }
+  for (const [operation, module, fn, result] of [
+    ["Seal", "seal", "seal_base", "HpkeSealOutput"],
+    ["SenderExport", "sender", "sender_export", "HpkeSenderExportOutput"],
+    ["PskSenderSetup", "setup_sender", "setup_sender_psk", "HpkePskSenderSetupOutput"],
+  ]) {
+    if (facade && operation === "PskSenderSetup") continue;
+    const input = "CryptoHpke" + (operation === "Seal" ? "BaseSeal" : operation) + "ConformanceRequest";
+    if (!schema.get(input)?.some(f => f.name === "encapsulation_randomness" && f.type === "TYPE_BYTES")) {
+      throw new TypeError("missing deterministic HPKE input");
+    }
+    bind(module, fn + "_derand", "&" + qualify + "HpkeDerand" + operation + "Request<'_>", result, true);
+  }
+  return new Map([...outputs].map(([file, lines]) => [file, format(lines)]));
+}
+
+// Keep shape and length validation in TryFrom. Both entropy paths must borrow
+// exactly the same plaintext and info, and neither accepts a serialized RNG.
+function baseCalls(seal, open) {
+  const args = fields => fields.map(field => "&self.0." + field.name).join(", ");
+  return [...header,
+    "/// Checked fixed-profile input with empty AAD.",
+    "pub struct P256BaseSealInputs<'a>(&'a CryptoHpkeP256BaseSealRequest);",
+    "impl P256BaseSealInputs<'_> {",
+    "/// Seal with the native entropy source.",
+    "pub fn seal(&self) -> Result<P256BaseSealed, HpkeError> { base_p256::seal(" + args(seal) + ") }",
+    "/// Borrow the caller's entropy source without serializing its state.",
+    "pub fn seal_with_rng(&self, rng: &mut impl base_p256::P256BaseRng) -> Result<P256BaseSealed, HpkeError> {",
+    "base_p256::seal_with_rng(" + args(seal) + ", rng) } }",
+    "/// Checked fixed-profile input without recipient private material.",
+    "pub struct P256BaseOpenInputs<'a>(&'a CryptoHpkeP256BaseOpenRequest);",
+    "impl P256BaseOpenInputs<'_> {",
+    "/// Keep the private key in its native owner throughout authentication.",
+    "pub fn open(&self, recipient: &P256RecipientKey) -> Result<P256BasePlaintext, HpkeError> {",
+    "base_p256::open(recipient, " + args(open) + ") } }",
+  ];
+}
+
+// A live context advances in place. Only descriptor fields may be copied back
+// into a message, never the context or its sequence counter.
+function contentCalls(read) {
+  const lines = [...header];
+  for (const [role, method, input, output, owner] of [
+    ["Sender", "seal", "plaintext", "ciphertext", "Vec<u8>"],
+    ["Receiver", "open", "ciphertext", "plaintext", "HpkeOpenOutput"],
+  ]) {
+    const name = "Hpke" + role + method[0].toUpperCase() + method.slice(1);
+    const fields = read(name + "Request", "aad " + input).map(field => field.name);
+    const [result] = read(name + "Result", output);
+    const native = name + "Request";
+    const wire = "Crypto" + native;
+    const context = "Hpke" + role + "Context";
+    const pair = "(&'a " + wire + ", &'a mut " + context + ")";
+    lines.push("impl " + native + "<'_> {",
+      "/// Advance the exclusively borrowed context through its native " + method + " operation.",
+      "pub fn " + method + "(self) -> Result<" + owner + ", HpkeError> {",
+      "self.context." + method + "(" + fields.map(f => "self." + f).join(", ") + ") } }",
+      "impl<'a> TryFrom<" + pair + "> for " + native + "<'a> { type Error = HpkeError;",
+      "fn try_from((content, context): " + pair + ") -> Result<Self, Self::Error> {",
+      ...fields.map(f => "check_length(&content." + f + ")?;"),
+      "Ok(Self { context, " + fields.map(f => f + ": &content." + f).join(", ") + " }) } }",
+      "impl TryFrom<&" + native + "<'_>> for " + wire + " { type Error = HpkeError;",
+      "fn try_from(value: &" + native + "<'_>) -> Result<Self, Self::Error> {",
+      ...fields.map(f => "check_length(value." + f + ")?;"), "let mut output = Self::default();",
+      ...fields.map(f => "copy_into(&mut output." + f + ", value." + f + ")?;"), "Ok(output) } }");
+    const message = "Crypto" + name + "Result";
+    if (role === "Sender") {
+      lines.push("/// Copy only public ciphertext, retaining the native sender state.",
+        "pub fn sender_seal_public_result(value: &[u8]) -> Result<" + message + ", HpkeError> {",
+        "let mut output = " + message + "::default();",
+        "copy_into(&mut output." + result.name + ", value)?; Ok(output) }");
+    } else {
+      lines.push("impl TryFrom<&" + owner + "> for " + message + " { type Error = HpkeError;",
+        "fn try_from(value: &" + owner + ") -> Result<Self, Self::Error> { let mut output = Self::default();",
+        "copy_into(&mut output." + result.name + ", &value." + result.name + ")?; Ok(output) } }");
+    }
+  }
+  return lines;
+}

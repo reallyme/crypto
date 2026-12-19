@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 internal enum ReallyMeX25519Identity {
-  private static let publicKeyLength = 32
+  private static let publicKeyLength = CurveWidths.x25519PublicKeyLength
   private static let fieldPrimeLowByte: UInt8 = 0xed
   private static let fieldPrimeHighByte: UInt8 = 0x7f
 

@@ -1,0 +1,103 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+import { format, header } from "./generate_rust_views.mjs";
+
+export function hkdfMaterial(document) {
+  const messages = new Map(document.file.filter(file => file.package === "reallyme.crypto.v1")
+    .flatMap(file => file.messageType ?? []).map(type => [type.name, type]));
+  const fields = name => [...messages.get("CryptoHkdf" + name).field].sort((a, b) => a.number - b.number);
+  const inputs = inputOwners(fields);
+  const lines = [...header];
+  for (const field of fields("DeriveInputs").slice(1)) {
+    const name = "Hkdf" + field.name.split("_").map(word => word[0].toUpperCase() + word.slice(1)).join("");
+    const info = field.name === "info";
+    lines.push("/// HKDF " + field.name.replaceAll("_", " ") + ", cleared on drop.",
+      "#[derive(Zeroize, ZeroizeOnDrop" + (info ? ", PartialEq, Eq" : "") + ")]",
+      "pub struct " + name + " { bytes: Vec<u8>, live: bool }",
+      "impl " + name + " {",
+      "/// Copy into a clearing owner after reserving the full allocation.",
+      "pub fn from_slice(input: &[u8]) -> Result<Self, CryptoError> {",
+      "let mut owner = Self { bytes: Vec::new(), live: true };",
+      "owner.bytes.try_reserve_exact(input.len()).map_err(|_| CryptoError::BACKEND_INTERNAL)?;",
+      "owner.bytes.extend_from_slice(input); Ok(owner) }",
+      "/// Borrow the stored bytes. Explicit cleanup empties the slice.",
+      "pub fn as_bytes(&self) -> &[u8] { &self.bytes }",
+      "pub(crate) fn validate(&self) -> Result<(), CryptoError> {",
+      "if !self.live { return Err(CryptoError::" + (field.name === "input_key_material" ? "PRIMITIVE_INVALID_KEY" : "PRIMITIVE_INVALID_PARAMETER") + "); } Ok(()) }");
+    if (info) lines.push("pub(crate) fn from_vec(bytes: Vec<u8>) -> Self { Self { bytes, live: true } }");
+    lines.push("}");
+  }
+  lines.push("/// HKDF-SHA384 pseudorandom key, cleared on drop.",
+    "#[derive(Zeroize, ZeroizeOnDrop)]",
+    "pub struct HkdfSha384Prk { bytes: [u8; HKDF_SHA384_PRK_LENGTH], live: bool }",
+    "impl HkdfSha384Prk {",
+    "/// Borrow the fixed-width extracted key.",
+    "pub fn as_bytes(&self) -> &[u8; HKDF_SHA384_PRK_LENGTH] { &self.bytes }",
+    "pub(crate) fn validate(&self) -> Result<(), CryptoError> {",
+    "if !self.live { return Err(CryptoError::PRIMITIVE_INVALID_KEY); } Ok(()) }",
+    "pub(crate) fn from_array(bytes: [u8; HKDF_SHA384_PRK_LENGTH]) -> Self { Self {bytes, live: true} }",
+    "pub(crate) fn as_mut_bytes(&mut self) -> &mut [u8; HKDF_SHA384_PRK_LENGTH] { &mut self.bytes } }");
+  return new Map([["material.rs", format(lines)], ["input_owners.rs", inputs]]);
+}
+
+// Only public selectors can opt out of wiping. Every other stored field
+// must implement Zeroize and be covered by the derived drop implementation.
+function inputOwners(fields) {
+  const output = [...header];
+  const members = new Map([
+    ["suite", ["suite", "HkdfSuite", "MESSAGE", "CryptoHkdfSuiteIdentifier"]],
+    ["purpose", ["purpose", "DomainKeyPurpose", "ENUM", "HkdfDomainKeyPurpose"]],
+    ["input_key_material", ["ikm", "HkdfInputKeyMaterial", "BYTES"]],
+    ["salt", ["salt", "Option<HkdfSalt>", "BYTES"]],
+    ["info", ["info", "HkdfInfo", "BYTES"]],
+    ["pseudorandom_key", ["prk", "HkdfSha384Prk", "BYTES"]],
+    ["domain_tag", ["domain_tag", "DomainTag", "MESSAGE", "CryptoHkdfDomainTag"]],
+    ["output_length", ["", "", "UINT32"]],
+  ]);
+  for (const [message, shape] of [
+    ["DeriveInputs", "suite input_key_material salt info"],
+    ["ExtractSha384Request", "input_key_material salt"],
+    ["ExtractSha384Result", "pseudorandom_key"],
+    ["ExpandSha384Request", "pseudorandom_key info output_length"],
+    ["DomainKey32Request", "input_key_material salt purpose domain_tag"],
+  ]) {
+    const inputs = fields(message);
+    if (inputs.map(field => field.name).join(" ") !== shape) throw new TypeError("changed HKDF " + message);
+    const name = "Hkdf" + message.replace(/Request$/u, "Inputs");
+    const generic = inputs.some(field => field.name === "output_length");
+    const parameter = generic ? "<const N: usize>" : "";
+    const declarations = [], readers = [], borrows = [];
+    for (const [index, field] of inputs.entries()) {
+      const [member, type, kind, target] = members.get(field.name);
+      const optional = field.name === "salt";
+      if (field.number !== index + 1 || field.label !== "LABEL_OPTIONAL" || field.type !== "TYPE_" + kind ||
+          field.typeName !== (target && ".reallyme.crypto.v1." + target) ||
+          Boolean(field.proto3Optional) !== optional || (field.oneofIndex !== undefined) !== optional) {
+        throw new TypeError("incompatible HKDF material " + field.name);
+      }
+      if (!member) continue; // The checked output length is represented by N.
+      const selector = member === "purpose" || member === "suite";
+      if (selector) declarations.push("#[zeroize(skip)]");
+      declarations.push(member + ": " + type + ",");
+      const borrow = optional ? "self.salt.as_ref()" : (selector ? "" : "&") + "self." + member;
+      borrows.push(member + ": " + borrow + ",");
+      const result = optional ? "Option<&HkdfSalt>" : (selector ? "" : "&") + type;
+      readers.push("/// Access the validated " + field.name.replaceAll("_", " ") + ".",
+        "pub fn " + member + "(&self) -> " + result + " { " + borrow + " }");
+    }
+    // The extract result must match the PRK input exactly. Its storage is
+    // already the fixed-width HkdfSha384Prk material owner.
+    if (message === "ExtractSha384Result") continue;
+    output.push("/// Protected inputs for `CryptoHkdf" + message + "`.",
+      "#[derive(Zeroize, ZeroizeOnDrop)]", "pub struct " + name + parameter + " {", ...declarations, "}",
+      "impl" + parameter + " " + name + (generic ? "<N>" : "") + " {");
+    if (message === "DeriveInputs") {
+      output.push("/// Borrow exact context bytes and preserve absent versus empty salt.",
+        "pub fn as_request(&self) -> DeriveRequest<'_> { DeriveRequest {", ...borrows, "} }");
+    } else output.push(...readers);
+    output.push("}");
+  }
+  return format(output);
+}

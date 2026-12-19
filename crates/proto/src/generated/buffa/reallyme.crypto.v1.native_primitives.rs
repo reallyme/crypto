@@ -9,7 +9,9 @@
 #[repr(i32)]
 pub enum EcdsaEncoding {
     ECDSA_ENCODING_UNSPECIFIED = 0i32,
+    /// Strict DER ECDSA-Sig-Value.
     ECDSA_ENCODING_DER = 100i32,
+    /// Fixed-width big-endian `r || s`, 64/96/132 bytes for P-256/384/521.
     ECDSA_ENCODING_FIXED_WIDTH = 110i32,
 }
 impl EcdsaEncoding {
@@ -110,9 +112,13 @@ impl ::buffa::Enumeration for EcdsaEncoding {
 #[repr(i32)]
 pub enum Ed448Operation {
     ED448_OPERATION_UNSPECIFIED = 0i32,
+    /// Ordinary Ed448 signature verification.
     ED448_OPERATION_VERIFY = 100i32,
+    /// Signing by an explicitly injected non-exporting key provider.
     ED448_OPERATION_OPAQUE_SIGN = 200i32,
+    /// Protected software private-key generation.
     ED448_OPERATION_SOFTWARE_KEY_GENERATION = 300i32,
+    /// Protected software private-key import.
     ED448_OPERATION_SOFTWARE_KEY_IMPORT = 310i32,
 }
 impl Ed448Operation {

@@ -107,3 +107,23 @@ fn empty_and_oversized_keys_are_rejected() {
     let oversized = vec![0x42u8; HMAC_MAX_KEY_LENGTH + 1];
     assert!(HmacKey::from_slice(&oversized).is_err());
 }
+
+#[test]
+fn cleared_keys_cannot_authenticate_or_verify() {
+    use zeroize::Zeroize;
+    for algorithm in [
+        MacAlgorithm::HmacSha256,
+        MacAlgorithm::HmacSha384,
+        MacAlgorithm::HmacSha512,
+    ] {
+        let mut key = HmacKey::from_slice(b"test key").unwrap();
+        let tag = authenticate(algorithm, &key, b"message").unwrap();
+        key.zeroize();
+        let invalid = Some(crypto_core::CryptoError::PRIMITIVE_INVALID_KEY);
+        assert_eq!(authenticate(algorithm, &key, b"message").err(), invalid);
+        assert_eq!(
+            verify(algorithm, &key, b"message", tag.as_bytes()).err(),
+            invalid
+        );
+    }
+}

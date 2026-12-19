@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ "$(uname -s)" != Darwin ]]; then
-  printf '%s\n' 'Install protoc 37.0 and protoc-gen-swift 1.43.0 locally on this platform.' >&2
+  printf '%s\n' 'Install protoc 37.0 and protoc-gen-swift 1.44.0 locally on this platform.' >&2
   exit 1
 fi
 
@@ -22,9 +22,9 @@ if [[ ! -x "$tools_root/bin/protoc" ]] || [[ "$("$tools_root/bin/protoc" --versi
   printf '%s  %s\n' '98cdf5b2aabb6f02648b21e2940faca114997da183c758411000654990d60fce' "$archive" | shasum -a 256 --check
   unzip -q -o "$archive" -d "$tools_root"
 fi
-if [[ ! -x "$tools_root/bin/protoc-gen-swift" ]] || [[ "$("$tools_root/bin/protoc-gen-swift" --version)" != 'protoc-gen-swift 1.43.0' ]]; then
+if [[ ! -x "$tools_root/bin/protoc-gen-swift" ]] || [[ "$("$tools_root/bin/protoc-gen-swift" --version)" != 'protoc-gen-swift 1.44.0' ]]; then
   swift_source="$tools_root/swift-protobuf"
-  swift_revision=0c8bd809d31c7322762454fbc2395ce25d1e661f
+  swift_revision=d872f9c7082449ce9319f7c427afc411422be4de
   git init --quiet "$swift_source"
   git -C "$swift_source" fetch --depth 1 https://github.com/apple/swift-protobuf.git "$swift_revision"
   test "$(git -C "$swift_source" rev-parse FETCH_HEAD)" = "$swift_revision"

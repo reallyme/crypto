@@ -11,19 +11,20 @@ use crate::constants::{
 };
 use crate::profile::Argon2Profile;
 
-/// Secret input (e.g. password) to the Argon2id KDF.
-///
-/// Zeroizes its bytes on drop.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct Argon2Secret {
-    bytes: Vec<u8>,
-}
+include!("gen/material.rs");
 
 impl Argon2Secret {
-    /// Constructs a secret from raw bytes, returning an error if the input is
-    /// empty or exceeds [`ARGON2ID_SECRET_MAX_LENGTH`]. The `profile` is used
-    /// only to tag any resulting error.
-    pub fn from_slice(input: &[u8], _profile: Argon2Profile) -> Result<Self, CryptoError> {
+    fn checked(input: &[u8], _profile: Argon2Profile) -> Result<Self, CryptoError> {
+        Self::validate(input)?;
+        let mut bytes = Vec::new();
+        bytes
+            .try_reserve_exact(input.len())
+            .map_err(|_| CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
+        bytes.extend_from_slice(input);
+        Ok(Self { bytes })
+    }
+
+    pub(crate) fn validate(input: &[u8]) -> Result<(), CryptoError> {
         if !(crypto_core::contract_constants::argon2id::ARGON2ID_SECRET_MIN_LENGTH
             ..=ARGON2ID_SECRET_MAX_LENGTH)
             .contains(&input.len())
@@ -31,62 +32,32 @@ impl Argon2Secret {
             return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_PASSWORD);
         }
 
-        Ok(Self {
-            bytes: input.to_vec(),
-        })
+        Ok(())
     }
-
-    /// Returns a reference to the raw secret bytes.
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-}
-
-/// Salt input to the Argon2id KDF.
-///
-/// Salts can be stable account-correlating identifiers even when they are not
-/// cryptographic secrets. This owner therefore redacts them by construction
-/// and clears its allocation on drop.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct Argon2Salt {
-    bytes: Vec<u8>,
 }
 
 impl Argon2Salt {
-    /// Constructs a salt from raw bytes, returning an error unless the length is
-    /// within [`ARGON2ID_SALT_MIN_LENGTH`]..=[`ARGON2ID_SALT_MAX_LENGTH`]. The
-    /// `profile` is used only to tag any resulting error.
-    pub fn from_slice(input: &[u8], _profile: Argon2Profile) -> Result<Self, CryptoError> {
+    fn checked(input: &[u8], _profile: Argon2Profile) -> Result<Self, CryptoError> {
+        Self::validate(input)?;
+        let mut bytes = Vec::new();
+        bytes
+            .try_reserve_exact(input.len())
+            .map_err(|_| CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
+        bytes.extend_from_slice(input);
+        Ok(Self { bytes })
+    }
+
+    pub(crate) fn validate(input: &[u8]) -> Result<(), CryptoError> {
         let length = input.len();
         if !(ARGON2ID_SALT_MIN_LENGTH..=ARGON2ID_SALT_MAX_LENGTH).contains(&length) {
             return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SALT);
         }
 
-        Ok(Self {
-            bytes: input.to_vec(),
-        })
+        Ok(())
     }
-
-    /// Returns a reference to the raw salt bytes.
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-}
-
-/// Key material derived by the Argon2id KDF.
-///
-/// Zeroizes its bytes on drop.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct Argon2idDerivedKey {
-    bytes: [u8; ARGON2ID_DERIVED_KEY_LENGTH],
 }
 
 impl Argon2idDerivedKey {
-    /// Returns a reference to the raw derived key bytes.
-    pub fn as_bytes(&self) -> &[u8; ARGON2ID_DERIVED_KEY_LENGTH] {
-        &self.bytes
-    }
-
     pub(crate) fn zeroed() -> Self {
         Self {
             bytes: [0u8; ARGON2ID_DERIVED_KEY_LENGTH],

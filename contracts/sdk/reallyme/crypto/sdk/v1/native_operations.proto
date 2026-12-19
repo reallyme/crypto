@@ -1,0 +1,62 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.crypto.sdk.v1;
+
+import "google/protobuf/descriptor.proto";
+import "reallyme/crypto/v1/crypto.proto";
+
+// Build-time native signatures only. A borrowed key stays with its provider
+// and never becomes a field in the request or a remotely invocable handle.
+extend google.protobuf.MethodOptions {
+  optional bool borrow_key = 51017;
+}
+
+service Ed448Service {
+  rpc PublicKey(reallyme.crypto.v1.CryptoNativePublicKeyRequest) returns (reallyme.crypto.v1.CryptoEd448PublicKey) {
+    option (borrow_key) = true;
+  }
+  rpc Sign(reallyme.crypto.v1.CryptoEd448OrdinarySignRequest) returns (reallyme.crypto.v1.CryptoNativeSignatureResult) {
+    option (borrow_key) = true;
+  }
+  rpc Verify(reallyme.crypto.v1.CryptoEd448OrdinaryVerifyRequest) returns (reallyme.crypto.v1.CryptoNativeVerificationResult);
+}
+
+service EcdsaService {
+  rpc PublicKey(reallyme.crypto.v1.CryptoNativePublicKeyRequest) returns (reallyme.crypto.v1.CryptoEcdsaPublicKey) {
+    option (borrow_key) = true;
+  }
+  rpc Sign(reallyme.crypto.v1.CryptoEcdsaSignRequest) returns (reallyme.crypto.v1.CryptoNativeSignatureResult) {
+    option (borrow_key) = true;
+  }
+  rpc Verify(reallyme.crypto.v1.CryptoEcdsaVerifyRequest) returns (reallyme.crypto.v1.CryptoNativeVerificationResult);
+  rpc Agree(reallyme.crypto.v1.CryptoEcdsaAgreementRequest) returns (reallyme.crypto.v1.CryptoNativeAgreementResult) {
+    option (borrow_key) = true;
+  }
+}
+
+service EcdsaFormatService {
+  rpc TranscodeSignature(reallyme.crypto.v1.CryptoEcdsaSignatureTranscodeRequest) returns (reallyme.crypto.v1.CryptoNativeSignatureResult);
+  rpc SignP256LowS(reallyme.crypto.v1.CryptoP256LowSSignRequest) returns (reallyme.crypto.v1.CryptoNativeSignatureResult) {
+    option (borrow_key) = true;
+  }
+  rpc VerifyP256LowS(reallyme.crypto.v1.CryptoP256LowSVerifyRequest) returns (reallyme.crypto.v1.CryptoNativeVerificationResult);
+  rpc ValidatePublicKey(reallyme.crypto.v1.CryptoEcdsaPublicKeyValidationRequest) returns (reallyme.crypto.v1.CryptoNativeVerificationResult);
+  rpc ImportP256Public(reallyme.crypto.v1.CryptoP256PublicKeyContainerImportRequest) returns (reallyme.crypto.v1.CryptoEcdsaPublicKey);
+  rpc CompressedP256PublicKey(reallyme.crypto.v1.CryptoP256CompressedPublicKeyRequest) returns (reallyme.crypto.v1.CryptoEcdsaPublicKey) {
+    option (borrow_key) = true;
+  }
+}
+
+service EcdsaDigestService {
+  rpc Verify(reallyme.crypto.v1.CryptoEcdsaDigestVerifyRequest) returns (reallyme.crypto.v1.CryptoNativeVerificationResult);
+}
+
+service PrimeGroupService {
+  rpc ReduceToField(reallyme.crypto.v1.CryptoPrimeGroupReduceToFieldRequest) returns (reallyme.crypto.v1.CryptoPrimeGroupFieldValue);
+  rpc Domain(reallyme.crypto.v1.CryptoPrimeGroupDomainRequest) returns (reallyme.crypto.v1.CryptoPrimeGroupDomainResult);
+  rpc ValidateDhParameters(reallyme.crypto.v1.CryptoPrimeGroupDhParametersValidationRequest) returns (reallyme.crypto.v1.CryptoPrimeGroupDhParametersValidationResult);
+}

@@ -47,11 +47,21 @@ fn native_derive_inputs_preserve_binary_info_and_optional_empty_salt() {
             salt: salt.map(Into::into),
             info: vec![0, 0xff, 0xc3, 0xa9].into(),
         };
-        let native = HkdfDeriveInputs::try_from(&wire).expect("native inputs");
+        let mut native = HkdfDeriveInputs::try_from(&wire).expect("native inputs");
         let returned = CryptoHkdfDeriveInputs::try_from(&native.as_request()).expect("wire inputs");
         assert_eq!(returned.input_key_material, wire.input_key_material);
         assert_eq!(returned.salt, wire.salt);
         assert_eq!(returned.info, wire.info);
+
+        native.zeroize();
+        let cleared = native.as_request();
+        assert!(cleared.ikm.as_bytes().is_empty());
+        assert!(cleared.salt.is_none());
+        assert!(cleared.info.as_bytes().is_empty());
+        assert_eq!(
+            crypto_hkdf::derive::<32>(&cleared).err(),
+            Some(CryptoError::PRIMITIVE_INVALID_KEY)
+        );
     }
 }
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -108,7 +118,12 @@ fn domain_tag_rejects_normalization_and_preserves_existing_profile_inputs(
     };
     let native_tag = DomainTag::try_from(&tag).expect("valid exact tag");
     assert_eq!(native_tag.as_bytes(), tag.value.as_slice());
-    assert_eq!(CryptoHkdfDomainTag::from(&native_tag).value, tag.value);
+    assert_eq!(
+        CryptoHkdfDomainTag::try_from(&native_tag)
+            .expect("valid tag")
+            .value,
+        tag.value
+    );
     for (bytes, expected) in [
         (b"Tenant".to_vec(), CryptoError::PRIMITIVE_INVALID_ENCODING),
         (Vec::new(), CryptoError::PRIMITIVE_INVALID_LENGTH),
@@ -132,7 +147,7 @@ fn domain_tag_rejects_normalization_and_preserves_existing_profile_inputs(
         returned.domain_tag.as_option().expect("tag").value,
         wire.domain_tag.as_option().expect("tag").value
     );
-    let bad = CryptoHkdfDomainTag::from(&native_tag);
+    let bad = CryptoHkdfDomainTag::try_from(&native_tag).expect("valid tag");
     assert_unknown_wire(&bad, &[0xa0, 0x06, 0x01]);
     Ok(())
 }
@@ -149,6 +164,10 @@ fn request_owners_clear_owned_material() {
     native.zeroize();
     assert!(native.prk().as_bytes().iter().all(|byte| *byte == 0));
     assert!(native.info().as_bytes().is_empty());
+    assert_eq!(
+        CryptoHkdfExpandSha384Request::try_from(&native).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_KEY)
+    );
 }
 #[cfg(not(feature = "sha3"))]
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -271,4 +290,20 @@ fn assert_unknown_wire<M: buffa::Message>(message: &M, modifier: &[u8]) {
     wire.extend_from_slice(modifier);
     assert!(matches!(crypto_proto::wire::decode_protobuf::<M>(&wire),
         Err(error) if error == crypto_proto::wire::CryptoWireError::malformed_protobuf()));
+}
+
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(target_arch = "wasm32"), test)]
+fn cleared_domain_tags_cannot_select_or_encode_an_unscoped_key() {
+    use zeroize::Zeroize;
+    let mut tag = DomainTag::from_slice(b"tenant/ab").expect("valid tag");
+    let ikm =
+        crypto_hkdf::HkdfInputKeyMaterial::from_slice(&[7; 32]).expect("HKDF input allocation");
+    tag.zeroize();
+    let invalid = Some(CryptoError::PRIMITIVE_INVALID_LENGTH);
+    assert_eq!(CryptoHkdfDomainTag::try_from(&tag).err(), invalid);
+    assert_eq!(
+        crypto_hkdf::derive_domain_key_32(&ikm, None, DomainKeyPurpose::AeadContentKey, &tag).err(),
+        invalid
+    );
 }

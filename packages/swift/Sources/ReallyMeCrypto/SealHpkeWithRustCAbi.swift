@@ -2,72 +2,18 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-private let hpkeAeadTagLength = 16
-private let hpkeEncapsulatedKeyMaxLength = 65
-
-private struct RustCAbiHpkeSuite {
-  let ffiId: UInt32
-  let publicKeyLength: Int
-  let privateKeyLength: Int
-}
-
-private typealias HpkeSealBaseFunction =
-  @convention(c) (
-    UInt32,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<Int>?,
-    UnsafeMutablePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<Int>?
-  ) -> Int32
-
-private typealias HpkeOpenBaseFunction =
-  @convention(c) (
-    UInt32,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<UInt8>?,
-    Int,
-    UnsafeMutablePointer<Int>?
-  ) -> Int32
-
 /// HPKE Base-mode operations backed by the ReallyMe Rust C ABI.
 ///
 /// CryptoKit HPKE is not available on the package's iOS 16 floor. The Rust ABI
 /// route keeps the public SDK usable on that floor while preserving an explicit
 /// provider boundary.
 public struct ReallyMeRustCAbiHpke: Sendable {
-  private let library: ReallyMeRustCAbiLibrary
   private let sealBaseFunction: HpkeSealBaseFunction
   private let openBaseFunction: HpkeOpenBaseFunction
 
   public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {
-    self.library = library
-    sealBaseFunction = try library.loadFunction(
-      "rm_crypto_hpke_seal_base",
-      as: HpkeSealBaseFunction.self
-    )
-    openBaseFunction = try library.loadFunction(
-      "rm_crypto_hpke_open_base",
-      as: HpkeOpenBaseFunction.self
-    )
+    sealBaseFunction = try library.loadHpkeSealBase()
+    openBaseFunction = try library.loadHpkeOpenBase()
   }
 
   public func sealBase(
@@ -77,16 +23,16 @@ public struct ReallyMeRustCAbiHpke: Sendable {
     aad: [UInt8],
     plaintext: [UInt8]
   ) throws(ReallyMeCryptoError) -> ReallyMeHpkeSealedMessage {
-    let suite = try rustSuite(for: suite)
+    let suite = suite.parameters
     guard recipientPublicKey.count == suite.publicKeyLength else {
       throw ReallyMeCryptoError.invalidInput
     }
-    let ciphertextLength = plaintext.count.addingReportingOverflow(hpkeAeadTagLength)
+    let ciphertextLength = plaintext.count.addingReportingOverflow(HpkeParameters.tagLength)
     guard ciphertextLength.overflow == false else {
       throw ReallyMeCryptoError.invalidInput
     }
 
-    var encapsulatedKey = [UInt8](repeating: 0, count: hpkeEncapsulatedKeyMaxLength)
+    var encapsulatedKey = [UInt8](repeating: 0, count: suite.publicKeyLength)
     var encapsulatedKeyLength = 0
     var ciphertext = [UInt8](repeating: 0, count: ciphertextLength.partialValue)
     var producedCiphertextLength = 0
@@ -124,14 +70,14 @@ public struct ReallyMeRustCAbiHpke: Sendable {
     }
 
     try ReallyMeRustCAbiStatus.throwIfError(status)
-    guard encapsulatedKeyLength <= encapsulatedKey.count,
-      producedCiphertextLength <= ciphertext.count
+    guard encapsulatedKeyLength == encapsulatedKey.count,
+      producedCiphertextLength == ciphertext.count
     else {
       throw ReallyMeCryptoError.providerFailure
     }
     return ReallyMeHpkeSealedMessage(
-      encapsulatedKey: Array(encapsulatedKey.prefix(encapsulatedKeyLength)),
-      ciphertext: Array(ciphertext.prefix(producedCiphertextLength))
+      encapsulatedKey: encapsulatedKey,
+      ciphertext: ciphertext
     )
   }
 
@@ -143,15 +89,15 @@ public struct ReallyMeRustCAbiHpke: Sendable {
     aad: [UInt8],
     ciphertext: [UInt8]
   ) throws(ReallyMeCryptoError) -> [UInt8] {
-    let suite = try rustSuite(for: suite)
+    let suite = suite.parameters
     guard recipientSecretKey.count == suite.privateKeyLength,
       encapsulatedKey.count == suite.publicKeyLength,
-      ciphertext.count >= hpkeAeadTagLength
+      ciphertext.count >= HpkeParameters.tagLength
     else {
       throw ReallyMeCryptoError.invalidInput
     }
 
-    let plaintextLengthLimit = ciphertext.count.subtractingReportingOverflow(hpkeAeadTagLength)
+    let plaintextLengthLimit = ciphertext.count.subtractingReportingOverflow(HpkeParameters.tagLength)
     guard plaintextLengthLimit.overflow == false else {
       throw ReallyMeCryptoError.invalidInput
     }
@@ -186,54 +132,5 @@ public struct ReallyMeRustCAbiHpke: Sendable {
         }
       }
     }
-  }
-
-  private func rustSuite(for suite: ReallyMeHpkeSuite) throws(ReallyMeCryptoError)
-    -> RustCAbiHpkeSuite
-  {
-    switch suite {
-    case .dhkemP256HkdfSha256HkdfSha256Aes256Gcm:
-      return RustCAbiHpkeSuite(ffiId: 1, publicKeyLength: 65, privateKeyLength: 32)
-    case .dhkemX25519HkdfSha256HkdfSha256ChaCha20Poly1305:
-      return RustCAbiHpkeSuite(ffiId: 2, publicKeyLength: 32, privateKeyLength: 32)
-    }
-  }
-}
-
-extension ReallyMeCrypto {
-  public static func sealHpke(
-    _ suite: ReallyMeHpkeSuite,
-    recipientPublicKey: [UInt8],
-    info: [UInt8],
-    aad: [UInt8],
-    plaintext: [UInt8],
-    rustCAbiLibrary: ReallyMeRustCAbiLibrary
-  ) throws(ReallyMeCryptoError) -> ReallyMeHpkeSealedMessage {
-    try ReallyMeRustCAbiHpke(library: rustCAbiLibrary).sealBase(
-      suite: suite,
-      recipientPublicKey: recipientPublicKey,
-      info: info,
-      aad: aad,
-      plaintext: plaintext
-    )
-  }
-
-  public static func openHpke(
-    _ suite: ReallyMeHpkeSuite,
-    recipientSecretKey: [UInt8],
-    encapsulatedKey: [UInt8],
-    info: [UInt8],
-    aad: [UInt8],
-    ciphertext: [UInt8],
-    rustCAbiLibrary: ReallyMeRustCAbiLibrary
-  ) throws(ReallyMeCryptoError) -> [UInt8] {
-    try ReallyMeRustCAbiHpke(library: rustCAbiLibrary).openBase(
-      suite: suite,
-      recipientSecretKey: recipientSecretKey,
-      encapsulatedKey: encapsulatedKey,
-      info: info,
-      aad: aad,
-      ciphertext: ciphertext
-    )
   }
 }

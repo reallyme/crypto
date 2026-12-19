@@ -32,44 +32,7 @@ use crate::validation::{
     validate_public_key,
 };
 
-/// Inputs required to establish an RFC 9180 PSK-mode sender context.
-pub struct HpkePskSenderSetupRequest<'a> {
-    /// Ciphersuite to use.
-    pub suite: HpkeSuite,
-    /// Encoded recipient public key.
-    pub recipient_public_key: &'a [u8],
-    /// RFC 9180 `info` value.
-    pub info: &'a [u8],
-    /// High-entropy pre-shared key.
-    pub psk: HpkePskRef<'a>,
-    /// Application identifier for the pre-shared key.
-    pub psk_id: HpkePskIdRef<'a>,
-}
-
-/// Deterministic PSK-mode sender setup request for conformance vectors.
-#[cfg(feature = "test-vectors")]
-pub struct HpkeDerandPskSenderSetupRequest<'a> {
-    /// Ciphersuite to use.
-    pub suite: HpkeSuite,
-    /// Encoded recipient public key.
-    pub recipient_public_key: &'a [u8],
-    /// Suite-specific randomness consumed by the HPKE KEM.
-    pub encapsulation_randomness: &'a [u8],
-    /// RFC 9180 `info` value.
-    pub info: &'a [u8],
-    /// High-entropy pre-shared key.
-    pub psk: HpkePskRef<'a>,
-    /// Application identifier for the pre-shared key.
-    pub psk_id: HpkePskIdRef<'a>,
-}
-
-/// Result of establishing an HPKE PSK-mode sender context.
-pub struct HpkePskSenderSetupOutput {
-    /// Encapsulated key that the caller can bind into message AAD.
-    pub encapsulated_key: Vec<u8>,
-    /// Live sender context containing traffic key, nonce, and sequence state.
-    pub context: HpkePskSenderContext,
-}
+include!("gen/setup_sender_requests.rs");
 
 trait SenderContextBackend: Send {
     fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, HpkeError>;
@@ -136,6 +99,8 @@ pub struct HpkeSenderContext {
 // exporter secret, and counter fields each zeroize on drop. This marker records
 // that destruction contract without exposing those fields through this API.
 impl ZeroizeOnDrop for HpkeSenderContext {}
+
+include!("gen/setup_sender_signatures.rs");
 
 impl HpkeSenderContext {
     /// Encrypts one message and advances the context sequence number.

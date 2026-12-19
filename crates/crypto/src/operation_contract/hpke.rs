@@ -65,12 +65,12 @@ pub(super) fn process_hpke_generate_key_pair(
     request: &CryptoHpkeGenerateKeyPairRequest,
 ) -> Result<CryptoKeyPair, CryptoWireError> {
     let suite = hpke_suite(&request.algorithm)?;
-    let key_pair = crate::operations::hpke::keygen(suite).map_err(map_operation_error)?;
-    let secret_key = key_pair.private_key().to_vec();
+    let mut key_pair = crate::operations::hpke::keygen(suite).map_err(map_operation_error)?;
+    let public_key = core::mem::take(&mut key_pair.public_key);
     let result = CryptoKeyPair {
         algorithm: request.algorithm.clone(),
-        public_key: key_pair.public_key.into(),
-        secret_key: secret_key.into(),
+        public_key: public_key.into(),
+        secret_key: zeroize::Zeroizing::<Vec<u8>>::from(key_pair.into_private_key()).into(),
     };
     Ok(result)
 }
@@ -79,14 +79,14 @@ pub(super) fn process_hpke_derive_key_pair(
     request: &CryptoHpkeDeriveKeyPairRequest,
 ) -> Result<CryptoKeyPair, CryptoWireError> {
     let suite = hpke_suite(&request.algorithm)?;
-    let key_pair =
+    let mut key_pair =
         crate::operations::hpke::derive_keypair_from_ikm(suite, &request.input_key_material)
             .map_err(map_operation_error)?;
-    let secret_key = key_pair.private_key().to_vec();
+    let public_key = core::mem::take(&mut key_pair.public_key);
     let result = CryptoKeyPair {
         algorithm: request.algorithm.clone(),
-        public_key: key_pair.public_key.into(),
-        secret_key: secret_key.into(),
+        public_key: public_key.into(),
+        secret_key: zeroize::Zeroizing::<Vec<u8>>::from(key_pair.into_private_key()).into(),
     };
     Ok(result)
 }
@@ -95,7 +95,7 @@ pub(super) fn process_hpke_sender_export(
     request: &CryptoHpkeSenderExportRequest,
 ) -> Result<CryptoHpkeSenderExportResult, CryptoWireError> {
     let suite = hpke_suite(&request.algorithm)?;
-    let output = crate::operations::hpke::sender_export(&HpkeSenderExportRequest {
+    let mut output = crate::operations::hpke::sender_export(&HpkeSenderExportRequest {
         suite,
         recipient_public_key: &request.recipient_public_key,
         info: &request.info,
@@ -103,11 +103,11 @@ pub(super) fn process_hpke_sender_export(
         output_length: output_length(request.output_length)?,
     })
     .map_err(map_operation_error)?;
-    let exporter_secret = output.exporter_secret().to_vec();
+    let encapsulated_key = core::mem::take(&mut output.encapsulated_key);
     let result = CryptoHpkeSenderExportResult {
         algorithm: request.algorithm.clone(),
-        encapsulated_key: output.encapsulated_key.into(),
-        exporter_secret: exporter_secret.into(),
+        encapsulated_key: encapsulated_key.into(),
+        exporter_secret: output.into_exporter_secret().into(),
     };
     Ok(result)
 }
@@ -127,7 +127,7 @@ pub(super) fn process_hpke_receiver_export(
     .map_err(map_operation_error)?;
     let result = CryptoHpkeReceiverExportResult {
         algorithm: request.algorithm.clone(),
-        exporter_secret: output.as_slice().to_vec().into(),
+        exporter_secret: zeroize::Zeroizing::<Vec<u8>>::from(output).into(),
     };
     Ok(result)
 }

@@ -4,22 +4,20 @@
 
 #![allow(clippy::unwrap_used, missing_docs)]
 
-use envelopes_jwk::{
-    ed25519_public_key_to_jwk, public_key_bytes_from_jwk, Jwk, JwkOptions, Jwks, JwtError,
-};
+use envelopes_jwk::{ed25519_public_key_to_jwk, Jwk, JwkOptions, Jwks, JwtError};
 
 #[test]
 fn jwks_wraps_public_keys() {
     let public_key =
         codec_base64url::base64url_to_bytes("bd_77DacquIWpfuZCAps4BN5nYvqANOYBNepDXNQLYI").unwrap();
     let ed25519 = ed25519_public_key_to_jwk(&public_key, JwkOptions::default()).unwrap();
-    let jwks = Jwks::new(vec![Jwk::Okp(ed25519.into())]);
+    let jwks = Jwks::new(vec![Jwk::Okp(ed25519.into())]).unwrap();
 
     let encoded = serde_json::to_string(&jwks).unwrap();
     let decoded: Jwks = serde_json::from_str(&encoded).unwrap();
 
-    assert_eq!(decoded.keys.len(), 1);
-    assert_eq!(decoded.keys[0].public_key_bytes().unwrap(), public_key);
+    assert_eq!(decoded.keys().len(), 1);
+    assert_eq!(decoded.keys()[0].public_key_bytes().unwrap(), public_key);
 }
 
 #[test]
@@ -33,7 +31,7 @@ fn public_key_extractor_rejects_malformed_akp_key() {
     });
 
     assert_eq!(
-        public_key_bytes_from_jwk(&jwk),
+        jwk.public_key_bytes(),
         Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
     );
 }
@@ -48,7 +46,7 @@ fn public_key_extractor_rejects_wrong_ed25519_length() {
     let jwk: Jwk = serde_json::from_value(value).unwrap();
 
     assert_eq!(
-        public_key_bytes_from_jwk(&jwk),
+        jwk.public_key_bytes(),
         Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
     );
 }
@@ -130,4 +128,29 @@ fn private_member_is_rejected_before_its_value_is_deserialized() {
     assert!(error
         .to_string()
         .starts_with(&JwtError::PRIMITIVE_INVALID_PARAMETER.to_string()));
+}
+
+#[test]
+fn jwks_rejects_the_first_excess_key_before_reading_its_data() {
+    let key = r#"{"kty":"OKP","crv":"Ed25519","x":"bd_77DacquIWpfuZCAps4BN5nYvqANOYBNepDXNQLYI"}"#;
+    let keys = vec![key; 1024].join(",");
+    let exact = format!(r#"{{"keys":[{keys}]}}"#);
+    let parsed = serde_json::from_str::<Jwks>(&exact).unwrap();
+    assert_eq!(parsed.keys().len(), 1024);
+    let bounded = Jwks::new(parsed.into_keys()).unwrap();
+    assert_eq!(serde_json::to_string(&bounded).unwrap(), exact);
+    let mut over_limit = bounded.into_keys();
+    over_limit.push(serde_json::from_str::<Jwk>(key).unwrap());
+    assert_eq!(
+        Jwks::new(over_limit).unwrap_err(),
+        JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED
+    );
+    let excess = format!(r#"{{"keys":[{keys},{key}]}}"#);
+    assert!(serde_json::from_str::<Jwks>(&excess).is_err());
+    // Even an incomplete key must hit the count limit before its contents.
+    let truncated = format!(r#"{{"keys":[{keys},{{"#);
+    let error = serde_json::from_str::<Jwks>(&truncated).unwrap_err();
+    assert!(error
+        .to_string()
+        .starts_with(&JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED.to_string()));
 }

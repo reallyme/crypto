@@ -161,10 +161,7 @@ where
 mod runtime {
     use super::assert_unknown_wire;
     use buffa::{Message, MessageField};
-    use crypto_hpke::proto_protocol::{
-        HpkePskReceiverSetupInputs, HpkePskSenderSetupInputs, HpkeReceiverOpenInputs,
-        HpkeSealInputs, HpkeSenderExportInputs, HpkeSenderSealInputs,
-    };
+
     use crypto_hpke::{
         HpkeError, HpkeReceiverContext, HpkeSenderContext, HpkeSuite,
         HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM,
@@ -176,7 +173,7 @@ mod runtime {
         CryptoHpkeReceiverOpenResult, CryptoHpkeSealRequest, CryptoHpkeSenderExportRequest,
         CryptoHpkeSenderSealRequest, HashAlgorithm, HpkeSuiteIdentifier,
     };
-    use zeroize::{Zeroize, ZeroizeOnDrop};
+    use zeroize::ZeroizeOnDrop;
     const INFO: &[u8] = b"info\0\xff";
     const AAD: &[u8] = b"aad\0\xfe";
     const PSK_ID: &[u8] = b"psk-id\0\xfd";
@@ -201,20 +198,15 @@ mod runtime {
         send::<HpkeReceiverContext>();
         cleanup::<HpkeSenderContext>();
         cleanup::<HpkeReceiverContext>();
-        cleanup::<HpkePskSenderSetupInputs>();
-        cleanup::<HpkePskReceiverSetupInputs>();
-        cleanup::<HpkeSenderSealInputs>();
-        cleanup::<HpkeReceiverOpenInputs>();
         let key = crypto_hpke::derive_keypair(suite(), &[0x42; 32]).expect("recipient");
+        let sender_wire = sender(&key.public_key);
         let inputs =
-            HpkePskSenderSetupInputs::try_from(&sender(&key.public_key)).expect("sender inputs");
-        let returned = CryptoHpkePskSenderSetupRequest::try_from(
-            &inputs.as_request().expect("native request"),
-        )
-        .expect("wire request");
+            crypto_hpke::HpkePskSenderSetupRequest::try_from(&sender_wire).expect("sender inputs");
+        let returned = CryptoHpkePskSenderSetupRequest::try_from(&inputs).expect("wire request");
         assert_eq!(returned.info, INFO);
         assert_eq!(returned.psk_id, PSK_ID);
-        let mut setup = inputs.setup().expect("sender setup");
+        assert!(core::ptr::eq(inputs.psk.as_slice(), &sender_wire.psk[..]));
+        let mut setup = crypto_hpke::setup_sender_psk(&inputs).expect("sender setup");
         let public = CryptoHpkePskSenderSetupResult::from(&setup);
         assert_eq!(public.encapsulated_key, setup.encapsulated_key);
         let receiver_request = CryptoHpkePskReceiverSetupRequest {
@@ -225,9 +217,10 @@ mod runtime {
             psk: vec![0x11; 32].into(),
             psk_id: PSK_ID.to_vec().into(),
         };
-        let receiver_inputs =
-            HpkePskReceiverSetupInputs::try_from(&receiver_request).expect("receiver inputs");
-        let mut receiver = receiver_inputs.setup().expect("receiver setup");
+        let receiver_inputs = crypto_hpke::HpkePskReceiverSetupRequest::try_from(&receiver_request)
+            .expect("receiver inputs");
+        let mut receiver =
+            crypto_hpke::setup_receiver_psk(&receiver_inputs).expect("receiver setup");
         assert!(
             crypto_hpke::proto_protocol::receiver_setup_public_result(&receiver)
                 .encode_to_vec()
@@ -238,8 +231,12 @@ mod runtime {
                 aad: AAD.to_vec().into(),
                 plaintext: plaintext.to_vec().into(),
             };
-            let content = HpkeSenderSealInputs::try_from(&wire).expect("sender content");
-            let request = content.as_request(&mut setup.context);
+            let request = crypto_hpke::proto_protocol::HpkeSenderSealRequest::try_from((
+                &wire,
+                &mut setup.context,
+            ))
+            .expect("sender content");
+            assert!(core::ptr::eq(request.plaintext, &wire.plaintext[..]));
             let returned = CryptoHpkeSenderSealRequest::try_from(&request).expect("content wire");
             assert_eq!(returned.aad, AAD);
             assert_eq!(returned.plaintext, plaintext);
@@ -254,11 +251,13 @@ mod runtime {
                 aad: AAD.to_vec().into(),
                 ciphertext: ciphertext.into(),
             };
-            let content = HpkeReceiverOpenInputs::try_from(&wire).expect("receiver content");
-            let opened = content
-                .as_request(&mut receiver)
-                .open()
-                .expect("native receiver open");
+            let content = crypto_hpke::proto_protocol::HpkeReceiverOpenRequest::try_from((
+                &wire,
+                &mut receiver,
+            ))
+            .expect("receiver content");
+            assert!(core::ptr::eq(content.ciphertext, &wire.ciphertext[..]));
+            let opened = content.open().expect("native receiver open");
             assert_eq!(opened.plaintext.as_slice(), plaintext);
             assert_eq!(
                 CryptoHpkeReceiverOpenResult::try_from(&opened)
@@ -275,34 +274,33 @@ mod runtime {
         let mut wire = sender(&key.public_key);
         wire.suite = MessageField::none();
         assert_eq!(
-            HpkePskSenderSetupInputs::try_from(&wire).err(),
+            crypto_hpke::HpkePskSenderSetupRequest::try_from(&wire).err(),
             Some(HpkeError::PRIMITIVE_INVALID_PARAMETER)
         );
         wire = sender(&key.public_key);
         wire.psk.resize(31, 0).expect("short fixture");
         assert_eq!(
-            HpkePskSenderSetupInputs::try_from(&wire).err(),
+            crypto_hpke::HpkePskSenderSetupRequest::try_from(&wire).err(),
             Some(HpkeError::PRIMITIVE_INVALID_PARAMETER)
         );
         wire = sender(&key.public_key);
         wire.psk_id.clear();
         assert_eq!(
-            HpkePskSenderSetupInputs::try_from(&wire).err(),
+            crypto_hpke::HpkePskSenderSetupRequest::try_from(&wire).err(),
             Some(HpkeError::PRIMITIVE_INVALID_PARAMETER)
         );
         wire = sender(&key.public_key);
         wire.recipient_public_key.clear();
         assert_eq!(
-            HpkePskSenderSetupInputs::try_from(&wire).err(),
+            crypto_hpke::HpkePskSenderSetupRequest::try_from(&wire).err(),
             Some(HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)
         );
         wire = sender(&key.public_key);
         assert_unknown_wire(&wire, &[0xa0, 0x06, 0x01]);
-        let mut owner =
-            HpkePskSenderSetupInputs::try_from(&sender(&key.public_key)).expect("owner");
-        owner.zeroize();
+        let mut cleared = sender(&key.public_key);
+        zeroize::Zeroize::zeroize(&mut cleared.psk);
         assert_eq!(
-            owner.as_request().err(),
+            crypto_hpke::HpkePskSenderSetupRequest::try_from(&cleared).err(),
             Some(HpkeError::PRIMITIVE_INVALID_PARAMETER)
         );
         Ok(())
@@ -325,8 +323,16 @@ mod runtime {
             aad: AAD.to_vec().into(),
             plaintext: vec![0, 0xff].into(),
         };
-        let owner = HpkeSealInputs::try_from(&wire).expect("existing base request");
-        let returned = CryptoHpkeSealRequest::try_from(&owner.as_request()).expect("wire parity");
+        let borrowed =
+            crypto_hpke::HpkeSealRequest::try_from(&wire).expect("existing base request");
+        assert!(core::ptr::eq(
+            borrowed.recipient_public_key,
+            &wire.recipient_public_key[..]
+        ));
+        assert!(core::ptr::eq(borrowed.info, &wire.info[..]));
+        assert!(core::ptr::eq(borrowed.aad, &wire.aad[..]));
+        assert!(core::ptr::eq(borrowed.plaintext, &wire.plaintext[..]));
+        let returned = CryptoHpkeSealRequest::try_from(&borrowed).expect("wire parity");
         assert_eq!(returned.encode_to_vec(), wire.encode_to_vec());
         let wire = CryptoHpkeSenderExportRequest {
             algorithm: algorithm(),
@@ -335,9 +341,18 @@ mod runtime {
             exporter_context: vec![0, 0xff, 1].into(),
             output_length: 32,
         };
-        let owner = HpkeSenderExportInputs::try_from(&wire).expect("existing export request");
-        let returned =
-            CryptoHpkeSenderExportRequest::try_from(&owner.as_request()).expect("export parity");
+        let borrowed =
+            crypto_hpke::HpkeSenderExportRequest::try_from(&wire).expect("existing export request");
+        assert!(core::ptr::eq(
+            borrowed.recipient_public_key,
+            &wire.recipient_public_key[..]
+        ));
+        assert!(core::ptr::eq(borrowed.info, &wire.info[..]));
+        assert!(core::ptr::eq(
+            borrowed.exporter_context,
+            &wire.exporter_context[..]
+        ));
+        let returned = CryptoHpkeSenderExportRequest::try_from(&borrowed).expect("export parity");
         assert_eq!(returned.encode_to_vec(), wire.encode_to_vec());
         let wrong = CryptoHpkeSealRequest {
             algorithm: MessageField::some(CryptoAlgorithmIdentifier {
@@ -351,7 +366,7 @@ mod runtime {
             plaintext: Vec::new().into(),
         };
         assert_eq!(
-            HpkeSealInputs::try_from(&wrong).err(),
+            crypto_hpke::HpkeSealRequest::try_from(&wrong).err(),
             Some(HpkeError::PRIMITIVE_INVALID_PARAMETER)
         );
     }
@@ -366,10 +381,7 @@ mod runtime {
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn mismatched_info_psk_identifier_aad_and_tampering_keep_authentication_failure() {
     use buffa::MessageField;
-    use crypto_hpke::proto_protocol::{
-        HpkePskReceiverSetupInputs, HpkePskSenderSetupInputs, HpkeReceiverOpenInputs,
-        HpkeSenderSealInputs,
-    };
+
     use crypto_proto::generated::proto::reallyme::crypto::v1::{
         CryptoHpkePskReceiverSetupRequest, CryptoHpkePskSenderSetupRequest,
         CryptoHpkeReceiverOpenRequest, CryptoHpkeSenderSealRequest,
@@ -409,10 +421,10 @@ fn mismatched_info_psk_identifier_aad_and_tampering_keep_authentication_failure(
             psk: vec![0x11; 32].into(),
             psk_id: b"psk\0\xff".to_vec().into(),
         };
-        let mut sender = HpkePskSenderSetupInputs::try_from(&sender_wire)
-            .expect("sender inputs")
-            .setup()
-            .expect("sender");
+        let mut sender = crypto_hpke::setup_sender_psk(
+            &crypto_hpke::HpkePskSenderSetupRequest::try_from(&sender_wire).expect("sender inputs"),
+        )
+        .expect("sender");
         let receiver_wire = CryptoHpkePskReceiverSetupRequest {
             suite: MessageField::some(HpkeSuiteIdentifier::try_from(suite).expect("suite")),
             encapsulated_key: sender.encapsulated_key.clone().into(),
@@ -421,30 +433,38 @@ fn mismatched_info_psk_identifier_aad_and_tampering_keep_authentication_failure(
             psk: vec![0x11; 32].into(),
             psk_id: receiver_id.to_vec().into(),
         };
-        let mut receiver = HpkePskReceiverSetupInputs::try_from(&receiver_wire)
-            .expect("receiver inputs")
-            .setup()
-            .expect("receiver");
-        let content = HpkeSenderSealInputs::try_from(&CryptoHpkeSenderSealRequest {
+        let mut receiver = crypto_hpke::setup_receiver_psk(
+            &crypto_hpke::HpkePskReceiverSetupRequest::try_from(&receiver_wire)
+                .expect("receiver inputs"),
+        )
+        .expect("receiver");
+        let content = CryptoHpkeSenderSealRequest {
             aad: b"aad\0\xfd".to_vec().into(),
             plaintext: b"secret\0\xfc".to_vec().into(),
-        })
-        .expect("sender content");
-        let mut ciphertext = content
-            .as_request(&mut sender.context)
-            .seal()
-            .expect("seal");
+        };
+        let mut ciphertext = crypto_hpke::proto_protocol::HpkeSenderSealRequest::try_from((
+            &content,
+            &mut sender.context,
+        ))
+        .expect("sender content")
+        .seal()
+        .expect("seal");
         if tamper {
             let byte = ciphertext.first_mut().expect("tag present");
             *byte ^= 1;
         }
-        let content = HpkeReceiverOpenInputs::try_from(&CryptoHpkeReceiverOpenRequest {
+        let content = CryptoHpkeReceiverOpenRequest {
             aad: receiver_aad.to_vec().into(),
             ciphertext: ciphertext.into(),
-        })
-        .expect("receiver content");
+        };
         assert_eq!(
-            content.as_request(&mut receiver).open().err(),
+            crypto_hpke::proto_protocol::HpkeReceiverOpenRequest::try_from((
+                &content,
+                &mut receiver
+            ))
+            .expect("receiver content")
+            .open()
+            .err(),
             Some(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED)
         );
     }
@@ -548,9 +568,7 @@ mod base {
 fn remaining_existing_requests_preserve_every_field_and_reject_unknown_modifiers(
 ) -> Result<(), buffa::DecodeError> {
     use buffa::{Message, MessageField};
-    use crypto_hpke::proto_protocol::{
-        HpkeOpenInputs, HpkePskOpenInputs, HpkePskSealInputs, HpkeReceiverExportInputs,
-    };
+
     use crypto_proto::generated::proto::reallyme::crypto::v1::{
         __buffa::oneof::crypto_algorithm_identifier::Algorithm, CryptoAlgorithmIdentifier,
         CryptoHpkeOpenRequest, CryptoHpkePskOpenRequest, CryptoHpkePskSealRequest,
@@ -573,9 +591,20 @@ fn remaining_existing_requests_preserve_every_field_and_reject_unknown_modifiers
         aad: vec![0, 0xfe].into(),
         ciphertext: vec![0; 16].into(),
     };
-    let owner = HpkeOpenInputs::try_from(&open).expect("open inputs");
+    let borrowed = crypto_hpke::HpkeOpenRequest::try_from(&open).expect("open inputs");
+    assert!(core::ptr::eq(
+        borrowed.recipient_private_key,
+        &open.recipient_secret_key[..]
+    ));
+    assert!(core::ptr::eq(
+        borrowed.encapsulated_key,
+        &open.encapsulated_key[..]
+    ));
+    assert!(core::ptr::eq(borrowed.info, &open.info[..]));
+    assert!(core::ptr::eq(borrowed.aad, &open.aad[..]));
+    assert!(core::ptr::eq(borrowed.ciphertext, &open.ciphertext[..]));
     assert_eq!(
-        CryptoHpkeOpenRequest::try_from(&owner.as_request())
+        CryptoHpkeOpenRequest::try_from(&borrowed)
             .expect("open wire")
             .encode_to_vec(),
         open.encode_to_vec()
@@ -589,9 +618,18 @@ fn remaining_existing_requests_preserve_every_field_and_reject_unknown_modifiers
         psk: vec![0x11; 32].into(),
         psk_id: vec![0, 0xfc].into(),
     };
-    let owner = HpkePskSealInputs::try_from(&psk_seal).expect("PSK seal inputs");
+    let borrowed = crypto_hpke::HpkePskSealRequest::try_from(&psk_seal).expect("PSK seal inputs");
+    assert!(core::ptr::eq(
+        borrowed.recipient_public_key,
+        &psk_seal.recipient_public_key[..]
+    ));
+    assert!(core::ptr::eq(borrowed.info, &psk_seal.info[..]));
+    assert!(core::ptr::eq(borrowed.aad, &psk_seal.aad[..]));
+    assert!(core::ptr::eq(borrowed.plaintext, &psk_seal.plaintext[..]));
+    assert!(core::ptr::eq(borrowed.psk, &psk_seal.psk[..]));
+    assert!(core::ptr::eq(borrowed.psk_id, &psk_seal.psk_id[..]));
     assert_eq!(
-        CryptoHpkePskSealRequest::try_from(&owner.as_request())
+        CryptoHpkePskSealRequest::try_from(&borrowed)
             .expect("PSK seal wire")
             .encode_to_vec(),
         psk_seal.encode_to_vec()
@@ -606,9 +644,22 @@ fn remaining_existing_requests_preserve_every_field_and_reject_unknown_modifiers
         psk: vec![0x11; 32].into(),
         psk_id: vec![0, 0xfc].into(),
     };
-    let owner = HpkePskOpenInputs::try_from(&psk_open).expect("PSK open inputs");
+    let borrowed = crypto_hpke::HpkePskOpenRequest::try_from(&psk_open).expect("PSK open inputs");
+    assert!(core::ptr::eq(
+        borrowed.recipient_private_key,
+        &psk_open.recipient_secret_key[..]
+    ));
+    assert!(core::ptr::eq(
+        borrowed.encapsulated_key,
+        &psk_open.encapsulated_key[..]
+    ));
+    assert!(core::ptr::eq(borrowed.info, &psk_open.info[..]));
+    assert!(core::ptr::eq(borrowed.aad, &psk_open.aad[..]));
+    assert!(core::ptr::eq(borrowed.ciphertext, &psk_open.ciphertext[..]));
+    assert!(core::ptr::eq(borrowed.psk, &psk_open.psk[..]));
+    assert!(core::ptr::eq(borrowed.psk_id, &psk_open.psk_id[..]));
     assert_eq!(
-        CryptoHpkePskOpenRequest::try_from(&owner.as_request())
+        CryptoHpkePskOpenRequest::try_from(&borrowed)
             .expect("PSK open wire")
             .encode_to_vec(),
         psk_open.encode_to_vec()
@@ -621,9 +672,23 @@ fn remaining_existing_requests_preserve_every_field_and_reject_unknown_modifiers
         exporter_context: vec![0, 0xfe].into(),
         output_length: 32,
     };
-    let owner = HpkeReceiverExportInputs::try_from(&export).expect("receiver export inputs");
+    let borrowed =
+        crypto_hpke::HpkeReceiverExportRequest::try_from(&export).expect("receiver export inputs");
+    assert!(core::ptr::eq(
+        borrowed.recipient_private_key,
+        &export.recipient_secret_key[..]
+    ));
+    assert!(core::ptr::eq(
+        borrowed.encapsulated_key,
+        &export.encapsulated_key[..]
+    ));
+    assert!(core::ptr::eq(borrowed.info, &export.info[..]));
+    assert!(core::ptr::eq(
+        borrowed.exporter_context,
+        &export.exporter_context[..]
+    ));
     assert_eq!(
-        CryptoHpkeReceiverExportRequest::try_from(&owner.as_request())
+        CryptoHpkeReceiverExportRequest::try_from(&borrowed)
             .expect("receiver export wire")
             .encode_to_vec(),
         export.encode_to_vec()
@@ -648,27 +713,20 @@ fn remaining_existing_requests_preserve_every_field_and_reject_unknown_modifiers
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn every_request_adapter_has_clearing_ownership() {
-    use crypto_hpke::proto_protocol::{
-        HpkeOpenInputs, HpkePskOpenInputs, HpkePskReceiverSetupInputs, HpkePskSealInputs,
-        HpkePskSenderSetupInputs, HpkeReceiverExportInputs, HpkeReceiverOpenInputs, HpkeSealInputs,
-        HpkeSenderExportInputs, HpkeSenderSealInputs,
-    };
-    fn cleanup<T: zeroize::ZeroizeOnDrop>() {}
-    cleanup::<HpkeSealInputs>();
-    cleanup::<HpkeOpenInputs>();
-    cleanup::<HpkePskSealInputs>();
-    cleanup::<HpkePskOpenInputs>();
-    cleanup::<HpkeSenderExportInputs>();
-    cleanup::<HpkeReceiverExportInputs>();
-    cleanup::<HpkePskSenderSetupInputs>();
-    cleanup::<HpkePskReceiverSetupInputs>();
-    cleanup::<HpkeSenderSealInputs>();
-    cleanup::<HpkeReceiverOpenInputs>();
-    #[cfg(feature = "base-p256-aes128gcm")]
-    {
-        cleanup::<crypto_hpke::proto_protocol::P256BaseSealInputs>();
-        cleanup::<crypto_hpke::proto_protocol::P256BaseOpenInputs>();
-    }
+    use crypto_proto::generated::proto::reallyme::crypto::v1 as proto;
+    fn clearing_message<T: buffa::sensitive::ZeroizeOnDrop>() {}
+    clearing_message::<proto::CryptoHpkeSealRequest>();
+    clearing_message::<proto::CryptoHpkeOpenRequest>();
+    clearing_message::<proto::CryptoHpkePskSealRequest>();
+    clearing_message::<proto::CryptoHpkePskOpenRequest>();
+    clearing_message::<proto::CryptoHpkeSenderExportRequest>();
+    clearing_message::<proto::CryptoHpkeReceiverExportRequest>();
+    clearing_message::<proto::CryptoHpkePskSenderSetupRequest>();
+    clearing_message::<proto::CryptoHpkePskReceiverSetupRequest>();
+    clearing_message::<proto::CryptoHpkeSenderSealRequest>();
+    clearing_message::<proto::CryptoHpkeReceiverOpenRequest>();
+    clearing_message::<proto::CryptoHpkeP256BaseSealRequest>();
+    clearing_message::<proto::CryptoHpkeP256BaseOpenRequest>();
 }
 
 fn assert_unknown_wire<M: buffa::Message>(message: &M, modifier: &[u8]) {

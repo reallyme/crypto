@@ -16,7 +16,6 @@ mod dh_parameters;
 mod domain;
 mod ec;
 mod element;
-mod error;
 mod field;
 #[cfg(feature = "operation-response")]
 mod identity;
@@ -33,5 +32,4 @@ use crypto_core::CryptoError;
 
 pub use domain::PrimeGroup;
 pub use element::GroupElement;
-pub use error::GroupError;
 pub use scalar::GroupScalar;

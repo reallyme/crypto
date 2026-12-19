@@ -54,14 +54,14 @@ pub(super) fn open_chacha20_poly1305(
     let key = crypto_chacha20_poly1305::ChaCha20Poly1305Key::from_slice(key)?;
     let nonce = crypto_chacha20_poly1305::ChaCha20Poly1305Nonce::from_slice(nonce)?;
     let ciphertext =
-        crypto_chacha20_poly1305::CiphertextWithTag::from_vec(ciphertext_with_tag.to_vec())?;
+        crypto_chacha20_poly1305::CiphertextWithTagRef::from_slice(ciphertext_with_tag)?;
     let request = crypto_chacha20_poly1305::DecryptRequest {
         key: &key,
         nonce,
         aad,
-        ciphertext: &ciphertext,
+        ciphertext,
     };
-    crypto_chacha20_poly1305::decrypt_zeroizing(&request)
+    crypto_chacha20_poly1305::decrypt(&request)
 }
 
 #[cfg(not(all(
@@ -125,14 +125,14 @@ pub(super) fn open_xchacha20_poly1305(
     let key = crypto_chacha20_poly1305::ChaCha20Poly1305Key::from_slice(key)?;
     let nonce = crypto_chacha20_poly1305::XChaCha20Poly1305Nonce::from_slice(nonce)?;
     let ciphertext =
-        crypto_chacha20_poly1305::CiphertextWithTag::from_vec(ciphertext_with_tag.to_vec())?;
+        crypto_chacha20_poly1305::CiphertextWithTagRef::from_slice(ciphertext_with_tag)?;
     let request = crypto_chacha20_poly1305::XChaCha20Poly1305DecryptRequest {
         key: &key,
         nonce,
         aad,
-        ciphertext: &ciphertext,
+        ciphertext,
     };
-    crypto_chacha20_poly1305::decrypt_xchacha20_poly1305_zeroizing(&request)
+    crypto_chacha20_poly1305::decrypt_xchacha20_poly1305(&request)
 }
 
 #[cfg(not(all(

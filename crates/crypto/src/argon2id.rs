@@ -4,8 +4,6 @@
 
 //! Argon2id facade routes backed by the semantic KDF operation owner.
 
-use crypto_core::CryptoError;
-
 pub use crypto_argon2id::{
     resolve_mobile_profile_for_unlock, resolve_profile_params_for_platform,
     resolve_profile_params_with_caps, Argon2Caps, Argon2KdfVersion, Argon2ParamsProfile,
@@ -16,25 +14,5 @@ pub use crypto_argon2id::{
     ARGON2ID_V2_MEMORY_COST_KIB, ARGON2ID_V2_TIME_COST,
 };
 
-/// Derives a 32-byte Argon2id key through the operation layer.
-pub fn derive_key(request: &DeriveKeyRequest<'_>) -> Result<Argon2idDerivedKey, CryptoError> {
-    crate::operations::kdf::derive_argon2id(request)
-}
-
-/// Derives a 32-byte Argon2id key for a public KDF profile version.
-pub fn derive_key_for_version(
-    kdf_version: u32,
-    secret: &[u8],
-    salt: &[u8],
-) -> Result<Argon2idDerivedKey, CryptoError> {
-    let version = Argon2KdfVersion::try_from(kdf_version)?;
-    let profile = Argon2Profile::from(version);
-    let secret = Argon2Secret::from_slice(secret, profile)?;
-    let salt = Argon2Salt::from_slice(salt, profile)?;
-
-    derive_key(&DeriveKeyRequest {
-        profile,
-        secret: &secret,
-        salt: &salt,
-    })
-}
+pub use crate::operations::kdf::derive_argon2id as derive_key;
+pub use crate::operations::kdf::derive_argon2id_for_version as derive_key_for_version;

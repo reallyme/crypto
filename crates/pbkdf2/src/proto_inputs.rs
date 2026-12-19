@@ -71,21 +71,14 @@ impl StandardsDeriveInputs {
     /// Derive directly through the existing leaf and copy into a clearing result.
     pub fn derive_result(&self) -> Result<CryptoKdfDeriveKeyResult, CryptoError> {
         let output = self.derive()?;
-        let mut result = CryptoKdfDeriveKeyResult {
+        Ok(CryptoKdfDeriveKeyResult {
             algorithm: MessageField::some(CryptoAlgorithmIdentifier {
                 algorithm: Some(Algorithm::Kdf(match self.prf {
                     Pbkdf2Prf::HmacSha256 => KdfAlgorithm::KDF_ALGORITHM_PBKDF2_HMAC_SHA256.into(),
                     Pbkdf2Prf::HmacSha512 => KdfAlgorithm::KDF_ALGORITHM_PBKDF2_HMAC_SHA512.into(),
                 })),
             }),
-            derived_key: Default::default(),
-        };
-        result
-            .derived_key
-            .try_reserve_exact(output.len())
-            .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
-        result.derived_key.resize(output.len(), 0)?;
-        result.derived_key.copy_from_slice(output.as_bytes());
-        Ok(result)
+            derived_key: output.into_zeroizing().into(),
+        })
     }
 }

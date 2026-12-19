@@ -22,43 +22,7 @@ use zeroize::Zeroizing;
 
 type ProcessOperationFunction = fn(&[u8]) -> Zeroizing<Vec<u8>>;
 
-/// Executes one binary protobuf request and returns `CryptoOperationResponse`.
-#[no_mangle]
-pub extern "system" fn Java_me_really_crypto_ReallyMeCryptoOperationResponseNative_processOperationResponseNative<
-    'local,
->(
-    env: EnvUnowned<'local>,
-    class: JClass<'local>,
-    request: JByteArray<'local>,
-) -> jbyteArray {
-    process_operation_response(
-        env,
-        class,
-        request,
-        MAX_CRYPTO_PROTO_MESSAGE_BYTES,
-        MAX_CRYPTO_OPERATION_RESPONSE_BYTES,
-        process_operation_response_request,
-    )
-}
-
-/// Executes one generated ProtoJSON request and returns `CryptoOperationResponse`.
-#[no_mangle]
-pub extern "system" fn Java_me_really_crypto_ReallyMeCryptoOperationResponseNative_processOperationResponseJsonNative<
-    'local,
->(
-    env: EnvUnowned<'local>,
-    class: JClass<'local>,
-    request: JByteArray<'local>,
-) -> jbyteArray {
-    process_operation_response(
-        env,
-        class,
-        request,
-        MAX_CRYPTO_PROTO_JSON_BYTES,
-        MAX_CRYPTO_OPERATION_RESPONSE_BYTES,
-        process_operation_response_json_request,
-    )
-}
+include!("gen/kotlin_proto.rs");
 
 fn process_operation_response<'local>(
     mut env: EnvUnowned<'local>,

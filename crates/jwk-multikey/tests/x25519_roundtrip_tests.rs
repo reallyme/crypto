@@ -21,7 +21,8 @@ fn x25519_multikey_jwk_roundtrip() {
         JwkOptions {
             alg: true,
             use_enc: true, // Required for X25519 key agreement JWKs.
-            ..Default::default()
+            use_sig: false,
+            kid: None,
         },
     )
     .expect("multikey → jwk");

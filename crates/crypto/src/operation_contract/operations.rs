@@ -258,7 +258,7 @@ pub(super) fn process_aead_open(
     .map_err(map_operation_error)?;
     let result = CryptoAeadOpenResult {
         algorithm: MessageField::some(aead_identifier(ProtoAead::from(algorithm))),
-        plaintext: plaintext.to_vec().into(),
+        plaintext: plaintext.into(),
     };
     Ok(result)
 }
@@ -324,7 +324,7 @@ pub(super) fn process_key_agreement_derive_shared_secret(
         key_agreement_algorithm_to_proto(algorithm).ok_or_else(invalid_parameter)?;
     let result = CryptoKeyAgreementDeriveSharedSecretResult {
         algorithm: MessageField::some(key_agreement_identifier(proto_algorithm)),
-        shared_secret: shared_secret.to_vec().into(),
+        shared_secret: shared_secret.into(),
     };
     Ok(result)
 }
@@ -350,7 +350,7 @@ pub(super) fn process_key_agreement_derive_key_pair(
     let result = CryptoKeyPair {
         algorithm: MessageField::some(key_agreement_identifier(proto_algorithm)),
         public_key: key_pair.public_key.into(),
-        secret_key: key_pair.secret_key.to_vec().into(),
+        secret_key: key_pair.secret_key.into(),
     };
     Ok(result)
 }
@@ -374,7 +374,7 @@ pub(super) fn process_kem_generate_key_pair(
     let result = CryptoKeyPair {
         algorithm: MessageField::some(kem_identifier(proto_algorithm)),
         public_key: key_pair.public_key.into(),
-        secret_key: key_pair.secret_key.to_vec().into(),
+        secret_key: key_pair.secret_key.into(),
     };
     Ok(result)
 }
@@ -398,7 +398,7 @@ pub(super) fn process_kem_derive_key_pair(
     let result = CryptoKeyPair {
         algorithm: MessageField::some(kem_identifier(proto_algorithm)),
         public_key: key_pair.public_key.into(),
-        secret_key: key_pair.secret_key.to_vec().into(),
+        secret_key: key_pair.secret_key.into(),
     };
     Ok(result)
 }
@@ -419,12 +419,7 @@ pub(super) fn process_kem_encapsulate(
     let encapsulation = crate::operations::kem::encapsulate(algorithm, &request.public_key)
         .map_err(map_operation_error)?;
     let proto_algorithm = kem_algorithm_to_proto(algorithm).ok_or_else(invalid_parameter)?;
-    let result = CryptoKemEncapsulation {
-        algorithm: MessageField::some(kem_identifier(proto_algorithm)),
-        ciphertext: encapsulation.ciphertext.into(),
-        shared_secret: encapsulation.shared_secret.to_vec().into(),
-    };
-    Ok(result)
+    Ok(encapsulation.into_proto(proto_algorithm))
 }
 
 #[cfg(all(
@@ -446,7 +441,7 @@ pub(super) fn process_kem_decapsulate(
     let proto_algorithm = kem_algorithm_to_proto(algorithm).ok_or_else(invalid_parameter)?;
     let result = CryptoKemDecapsulateResult {
         algorithm: MessageField::some(kem_identifier(proto_algorithm)),
-        shared_secret: shared_secret.to_vec().into(),
+        shared_secret: shared_secret.into(),
     };
     Ok(result)
 }
@@ -464,7 +459,7 @@ pub(super) fn process_key_wrap(
     .map_err(map_operation_error)?;
     let result = CryptoKeyWrapResult {
         algorithm: MessageField::some(key_wrap_identifier(algorithm)?),
-        wrapped_key: wrapped_key.as_bytes().to_vec().into(),
+        wrapped_key: wrapped_key.into_vec().into(),
     };
     Ok(result)
 }
@@ -482,7 +477,7 @@ pub(super) fn process_key_unwrap(
     .map_err(map_operation_error)?;
     let result = CryptoKeyUnwrapResult {
         algorithm: MessageField::some(key_wrap_identifier(algorithm)?),
-        key: key.as_bytes().to_vec().into(),
+        key: key.into_zeroizing().into(),
     };
     Ok(result)
 }

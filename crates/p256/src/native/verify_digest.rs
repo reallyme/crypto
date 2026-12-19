@@ -44,18 +44,3 @@ fn parse_low_s(fixed: &[u8]) -> Result<Signature, CryptoError> {
 #[cfg(kani)]
 #[path = "verify_digest/proof_tests.rs"]
 mod proof_tests;
-
-/// Compatibility boundary for verifying against an untyped digest byte slice.
-#[deprecated(
-    since = "0.3.16",
-    note = "construct P256Sha256Digest and use verify_p256_sha256_digest_low_s_der"
-)]
-pub fn verify_p256_digest_der(
-    signature_der: &[u8],
-    digest: &[u8],
-    public_key_sec1: &[u8],
-) -> Result<(), CryptoError> {
-    let digest = P256Sha256Digest::try_from_slice(digest)
-        .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_PARAMETER)?;
-    verify_p256_sha256_digest_low_s_der(signature_der, &digest, public_key_sec1)
-}

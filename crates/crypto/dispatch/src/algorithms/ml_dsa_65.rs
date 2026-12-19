@@ -5,21 +5,17 @@
 #![allow(clippy::needless_return)]
 use crate::traits::SignatureAlgorithm;
 use crate::AlgorithmError;
-use crypto_core::Algorithm;
 use zeroize::Zeroizing;
 
 /// ML-DSA-65 signature adapter.
-pub struct MlDsa65Algo;
+pub(crate) struct MlDsa65Algo;
 
 impl SignatureAlgorithm for MlDsa65Algo {
-    const ALG: Algorithm = Algorithm::MlDsa65;
-
     fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             return crate::algorithms::KeypairResultExt::into_algorithm_keypair(
                 crypto_ml_dsa_65::generate_ml_dsa_65_keypair(),
-                Self::ALG,
             );
         }
 
@@ -36,7 +32,6 @@ impl SignatureAlgorithm for MlDsa65Algo {
                 <&[u8; 32]>::try_from(secret).map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
             return crate::algorithms::KeypairResultExt::into_algorithm_keypair(
                 crypto_ml_dsa_65::generate_ml_dsa_65_keypair_from_seed(seed),
-                Self::ALG,
             );
         }
 

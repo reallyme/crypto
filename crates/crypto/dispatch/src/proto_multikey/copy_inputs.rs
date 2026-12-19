@@ -50,17 +50,3 @@ pub(super) fn copy_text(bytes: &[u8]) -> Result<Zeroizing<String>, AlgorithmErro
     output.push_str(text);
     Ok(output)
 }
-
-// The destination is already a clearing native owner or hardened output DTO.
-pub(super) fn copy_into(
-    output: &mut crypto_proto::SecretBytes,
-    bytes: &[u8],
-) -> Result<(), AlgorithmError> {
-    check_length(bytes)?;
-    if !output.is_empty() {
-        return Err(AlgorithmError::BACKEND_INVALID_STATE);
-    }
-    output
-        .extend_from_slice(bytes)
-        .map_err(|_| AlgorithmError::BACKEND_INTERNAL)
-}

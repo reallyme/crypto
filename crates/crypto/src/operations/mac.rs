@@ -7,21 +7,20 @@
 use crypto_core::MacAlgorithm;
 
 use super::OperationError;
+#[cfg(all(feature = "hmac", any(feature = "native", feature = "wasm")))]
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
+
+include!("../gen/mac_signatures.rs");
 
 /// Computes a MAC tag for the selected algorithm.
 ///
 /// The operation layer owns MAC algorithm selection so adapter boundaries route
 /// through one typed error contract instead of duplicating HMAC semantics.
-pub fn authenticate(
-    algorithm: MacAlgorithm,
-    key: &[u8],
-    message: &[u8],
-) -> Result<Vec<u8>, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::MacAuthenticate);
+pub fn authenticate(algorithm: MacAlgorithm, key: &[u8], message: &[u8]) -> AuthenticateResult {
     #[cfg(all(feature = "hmac", any(feature = "native", feature = "wasm")))]
     {
-        authenticate_tag(algorithm, key, message).map(crypto_hmac::HmacTag::into_vec)
+        let key = crypto_hmac::HmacKey::from_slice(key)?;
+        authenticate_tag(algorithm, &key, message).map(crypto_hmac::HmacTag::into_vec)
     }
 
     #[cfg(not(all(feature = "hmac", any(feature = "native", feature = "wasm"))))]
@@ -32,17 +31,11 @@ pub fn authenticate(
 }
 
 /// Verifies a MAC tag for the selected algorithm.
-pub fn verify(
-    algorithm: MacAlgorithm,
-    key: &[u8],
-    message: &[u8],
-    tag: &[u8],
-) -> Result<(), OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::MacVerify);
+pub fn verify(algorithm: MacAlgorithm, key: &[u8], message: &[u8], tag: &[u8]) -> VerifyResult {
     #[cfg(all(feature = "hmac", any(feature = "native", feature = "wasm")))]
     {
-        let key = hmac_key_from_slice(key)?;
-        crypto_hmac::verify(algorithm, &key, message, tag)
+        let key = crypto_hmac::HmacKey::from_slice(key)?;
+        verify_tag(algorithm, &key, message, tag)
     }
 
     #[cfg(not(all(feature = "hmac", any(feature = "native", feature = "wasm"))))]
@@ -53,20 +46,28 @@ pub fn verify(
 }
 
 #[cfg(all(feature = "hmac", any(feature = "native", feature = "wasm")))]
-/// Computes a MAC tag while preserving the historical HMAC tag wrapper.
-pub fn authenticate_tag(
+pub(crate) fn authenticate_tag(
     algorithm: MacAlgorithm,
-    key: &[u8],
+    key: &crypto_hmac::HmacKey,
     message: &[u8],
 ) -> Result<crypto_hmac::HmacTag, OperationError> {
     let _policy = bind_operation_policy(SecretMaterialOperation::MacAuthenticate);
-    let key = hmac_key_from_slice(key)?;
-    crypto_hmac::authenticate(algorithm, &key, message)
+    crypto_hmac::authenticate(algorithm, key, message)
 }
 
 #[cfg(all(feature = "hmac", any(feature = "native", feature = "wasm")))]
-fn hmac_key_from_slice(key: &[u8]) -> Result<crypto_hmac::HmacKey, OperationError> {
-    crypto_hmac::HmacKey::from_slice(key)
+pub(crate) fn verify_tag(
+    algorithm: MacAlgorithm,
+    key: &crypto_hmac::HmacKey,
+    message: &[u8],
+    tag: &[u8],
+) -> Result<(), OperationError> {
+    let _policy = bind_operation_policy(SecretMaterialOperation::MacVerify);
+    // A cleared key must fail before tag parsing, even for malformed tags.
+    if key.as_bytes().is_empty() {
+        return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_KEY);
+    }
+    crypto_hmac::verify(algorithm, key, message, tag)
 }
 
 #[cfg(not(all(feature = "hmac", any(feature = "native", feature = "wasm"))))]

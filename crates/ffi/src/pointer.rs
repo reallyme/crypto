@@ -55,6 +55,21 @@ fn validate_output_ptr<T>(ptr: *mut T) -> Result<(), CryptoStatus> {
     Ok(())
 }
 
+/// Reject overlapping input/output and invalid address ranges before an
+/// expensive derivation. Do not construct references during this preflight.
+/// The final write still checks all inputs registered by the pointer scope.
+pub(crate) fn validate_derivation_buffers(
+    inputs: &[(*const u8, usize)],
+    output: *mut u8,
+    output_len: usize,
+) -> Result<(), CryptoStatus> {
+    validate_write_pair(output, output_len)?;
+    for &(pointer, length) in inputs {
+        validate_disjoint_ranges(pointer, length, output, output_len)?;
+    }
+    Ok(())
+}
+
 fn validate_disjoint_ranges(
     read_ptr: *const u8,
     read_len: usize,

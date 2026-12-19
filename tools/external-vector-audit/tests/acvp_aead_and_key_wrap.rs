@@ -8,7 +8,7 @@ use crypto_aes256_gcm::{
     decrypt, decrypt_aes128_gcm, decrypt_aes192_gcm, encrypt, encrypt_aes128_gcm,
     encrypt_aes192_gcm, Aes128GcmDecryptRequest, Aes128GcmEncryptRequest, Aes128GcmKey,
     Aes128GcmNonce, Aes192GcmDecryptRequest, Aes192GcmEncryptRequest, Aes192GcmKey, Aes192GcmNonce,
-    Aes256GcmKey, Aes256GcmNonce, CiphertextWithTag, DecryptRequest, EncryptRequest,
+    Aes256GcmKey, Aes256GcmNonce, CiphertextWithTagRef, DecryptRequest, EncryptRequest,
 };
 use crypto_aes_kw::{
     unwrap_key_aes128, unwrap_key_aes192, unwrap_key_aes256, wrap_key_aes128, wrap_key_aes192,
@@ -212,12 +212,12 @@ fn execute_aes_gcm_case(group: &AesGcmGroup, case: &AesGcmCase) -> Result<(), Au
             let key = Aes128GcmKey::from_slice(&key).map_err(|_| AuditError::Shape)?;
             let nonce = Aes128GcmNonce::from_slice(&nonce).map_err(|_| AuditError::Shape)?;
             let ciphertext =
-                CiphertextWithTag::from_vec(ciphertext).map_err(|_| AuditError::Shape)?;
+                CiphertextWithTagRef::from_slice(&ciphertext).map_err(|_| AuditError::Shape)?;
             let actual = decrypt_aes128_gcm(&Aes128GcmDecryptRequest {
                 key: &key,
                 nonce,
                 aad: &aad,
-                ciphertext: &ciphertext,
+                ciphertext,
             });
             assert_aes_gcm_decrypt_result(case, actual)
         }
@@ -225,12 +225,12 @@ fn execute_aes_gcm_case(group: &AesGcmGroup, case: &AesGcmCase) -> Result<(), Au
             let key = Aes192GcmKey::from_slice(&key).map_err(|_| AuditError::Shape)?;
             let nonce = Aes192GcmNonce::from_slice(&nonce).map_err(|_| AuditError::Shape)?;
             let ciphertext =
-                CiphertextWithTag::from_vec(ciphertext).map_err(|_| AuditError::Shape)?;
+                CiphertextWithTagRef::from_slice(&ciphertext).map_err(|_| AuditError::Shape)?;
             let actual = decrypt_aes192_gcm(&Aes192GcmDecryptRequest {
                 key: &key,
                 nonce,
                 aad: &aad,
-                ciphertext: &ciphertext,
+                ciphertext,
             });
             assert_aes_gcm_decrypt_result(case, actual)
         }
@@ -238,12 +238,12 @@ fn execute_aes_gcm_case(group: &AesGcmGroup, case: &AesGcmCase) -> Result<(), Au
             let key = Aes256GcmKey::from_slice(&key).map_err(|_| AuditError::Shape)?;
             let nonce = Aes256GcmNonce::from_slice(&nonce).map_err(|_| AuditError::Shape)?;
             let ciphertext =
-                CiphertextWithTag::from_vec(ciphertext).map_err(|_| AuditError::Shape)?;
+                CiphertextWithTagRef::from_slice(&ciphertext).map_err(|_| AuditError::Shape)?;
             let actual = decrypt(&DecryptRequest {
                 key: &key,
                 nonce,
                 aad: &aad,
-                ciphertext: &ciphertext,
+                ciphertext,
             });
             assert_aes_gcm_decrypt_result(case, actual)
         }
@@ -253,7 +253,7 @@ fn execute_aes_gcm_case(group: &AesGcmGroup, case: &AesGcmCase) -> Result<(), Au
 
 fn assert_aes_gcm_decrypt_result(
     case: &AesGcmCase,
-    actual: Result<Vec<u8>, crypto_core::CryptoError>,
+    actual: Result<zeroize::Zeroizing<Vec<u8>>, crypto_core::CryptoError>,
 ) -> Result<(), AuditError> {
     if case.test_passed {
         let plaintext = hex_bytes(case.pt.as_ref().ok_or(AuditError::Shape)?)?;

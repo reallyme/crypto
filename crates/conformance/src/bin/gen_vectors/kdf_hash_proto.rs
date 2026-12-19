@@ -37,17 +37,17 @@ fn chacha20_poly1305_vector() -> Result<ChaCha20Poly1305Vector, VectorGenError> 
     })
     .map_err(|_| VectorGenError::ChaChaEncrypt)?;
     let ciphertext_bytes = ciphertext.as_bytes().to_vec();
-    let ciphertext_for_decrypt = ChaChaCiphertextWithTag::from_vec(ciphertext_bytes.clone())
+    let ciphertext_for_decrypt = ChaChaCiphertextWithTagRef::from_slice(&ciphertext_bytes)
         .map_err(|_| VectorGenError::ChaChaCiphertext)?;
     let decrypted = chacha_decrypt(&ChaChaDecryptRequest {
         key: &key,
         nonce,
         aad: CHACHA_AAD,
-        ciphertext: &ciphertext_for_decrypt,
+        ciphertext: ciphertext_for_decrypt,
     })
     .map_err(|_| VectorGenError::ChaChaDecrypt)?;
 
-    if decrypted != CHACHA_PLAINTEXT {
+    if decrypted.as_slice() != CHACHA_PLAINTEXT {
         return Err(VectorGenError::ChaChaDecrypt);
     }
 
@@ -74,17 +74,17 @@ fn xchacha20_poly1305_vector() -> Result<ChaCha20Poly1305Vector, VectorGenError>
     })
     .map_err(|_| VectorGenError::ChaChaEncrypt)?;
     let ciphertext_bytes = ciphertext.as_bytes().to_vec();
-    let ciphertext_for_decrypt = ChaChaCiphertextWithTag::from_vec(ciphertext_bytes.clone())
+    let ciphertext_for_decrypt = ChaChaCiphertextWithTagRef::from_slice(&ciphertext_bytes)
         .map_err(|_| VectorGenError::ChaChaCiphertext)?;
     let decrypted = decrypt_xchacha20_poly1305(&XChaCha20Poly1305DecryptRequest {
         key: &key,
         nonce,
         aad: CHACHA_AAD,
-        ciphertext: &ciphertext_for_decrypt,
+        ciphertext: ciphertext_for_decrypt,
     })
     .map_err(|_| VectorGenError::ChaChaDecrypt)?;
 
-    if decrypted != CHACHA_PLAINTEXT {
+    if decrypted.as_slice() != CHACHA_PLAINTEXT {
         return Err(VectorGenError::ChaChaDecrypt);
     }
 
@@ -161,9 +161,9 @@ const HKDF_SHA512_OKM: [u8; 42] = [
 ];
 
 fn write_hkdf_vector(dir: &Path) -> Result<(), VectorGenError> {
-    let ikm = HkdfInputKeyMaterial::from_slice(HKDF_IKM);
-    let salt = HkdfSalt::from_slice(HKDF_SALT);
-    let info = HkdfInfo::from_slice(HKDF_INFO);
+    let ikm = HkdfInputKeyMaterial::from_slice(HKDF_IKM).map_err(|_| VectorGenError::Hkdf)?;
+    let salt = HkdfSalt::from_slice(HKDF_SALT).map_err(|_| VectorGenError::Hkdf)?;
+    let info = HkdfInfo::from_slice(HKDF_INFO).map_err(|_| VectorGenError::Hkdf)?;
     let output = hkdf_derive::<42>(&DeriveRequest {
         suite: HkdfSuite::Sha2_256,
         ikm: &ikm,
@@ -302,11 +302,15 @@ fn write_operation_response_vector(dir: &Path) -> Result<(), VectorGenError> {
         }))),
     };
     let request_protobuf = request.encode_to_vec();
-    let request_json =
-        serde_json::to_string(&request).map_err(|_| VectorGenError::SerializeJson)?;
+    let request_json = hash_request_text(&request)?;
     let malformed_protobuf = [0xff_u8, 0xff, 0xff];
-    let malformed_json =
-        r#"{"hash":{"algorithm":{"hash":"HASH_ALGORITHM_SHA2_256"},"input":"***"}}"#;
+    // Corrupt only the payload of the generated hash request. A changed
+    // serializer must not silently convert the negative case into a valid one.
+    let encoded = b64u(b"abc");
+    if request_json.matches(&encoded).count() != 1 {
+        return Err(VectorGenError::FixtureMismatch);
+    }
+    let malformed_json = request_json.replacen(&encoded, "***", 1);
 
     write_json(
         &dir.join("operation_response.json"),

@@ -1,13 +1,13 @@
 {
-  "originHash" : "d8e09a2720c22a2cc8874a41b3b90feb39bd7cbb6443eef92b4edd0e70863680",
+  "originHash" : "d7b9522472d2b9560f984513e5efb0d2dae3789e439fd6f3a508aeaa8d9fe69c",
   "pins" : [
     {
       "identity" : "codec",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/reallyme/codec",
       "state" : {
-        "revision" : "0cd895ea08d6400108daea01f45ccf8d5356fe01",
-        "version" : "0.4.9"
+        "revision" : "a06dbdeb099884ed4f381ae09607ba188cd2518e",
+        "version" : "0.5.0"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-protobuf.git",
       "state" : {
-        "revision" : "0c8bd809d31c7322762454fbc2395ce25d1e661f",
-        "version" : "1.43.0"
+        "revision" : "d872f9c7082449ce9319f7c427afc411422be4de",
+        "version" : "1.44.0"
       }
     }
   ],

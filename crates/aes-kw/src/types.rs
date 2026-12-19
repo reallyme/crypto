@@ -11,82 +11,7 @@ use crate::{
 use crypto_core::CryptoError;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-/// AES-128 key-encryption key used by RFC 3394 AES-KW.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct Aes128KwKek {
-    bytes: [u8; AES_128_KW_KEK_LENGTH],
-}
-
-impl Aes128KwKek {
-    /// Constructs an AES-128-KW key-encryption key from raw bytes.
-    pub fn from_slice(input: &[u8]) -> Result<Self, CryptoError> {
-        if input.len() != AES_128_KW_KEK_LENGTH {
-            return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH);
-        }
-
-        let mut bytes = [0u8; AES_128_KW_KEK_LENGTH];
-        bytes.copy_from_slice(input);
-        Ok(Self { bytes })
-    }
-
-    /// Borrows the raw key-encryption key bytes.
-    pub fn as_bytes(&self) -> &[u8; AES_128_KW_KEK_LENGTH] {
-        &self.bytes
-    }
-}
-
-/// AES-192 key-encryption key used by RFC 3394 AES-KW.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct Aes192KwKek {
-    bytes: [u8; AES_192_KW_KEK_LENGTH],
-}
-
-impl Aes192KwKek {
-    /// Constructs an AES-192-KW key-encryption key from raw bytes.
-    pub fn from_slice(input: &[u8]) -> Result<Self, CryptoError> {
-        if input.len() != AES_192_KW_KEK_LENGTH {
-            return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH);
-        }
-
-        let mut bytes = [0u8; AES_192_KW_KEK_LENGTH];
-        bytes.copy_from_slice(input);
-        Ok(Self { bytes })
-    }
-
-    /// Borrows the raw key-encryption key bytes.
-    pub fn as_bytes(&self) -> &[u8; AES_192_KW_KEK_LENGTH] {
-        &self.bytes
-    }
-}
-
-/// AES-256 key-encryption key used by RFC 3394 AES-KW.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct Aes256KwKek {
-    bytes: [u8; AES_256_KW_KEK_LENGTH],
-}
-
-impl Aes256KwKek {
-    /// Constructs an AES-256-KW key-encryption key from raw bytes.
-    pub fn from_slice(input: &[u8]) -> Result<Self, CryptoError> {
-        if input.len() != AES_256_KW_KEK_LENGTH {
-            return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH);
-        }
-
-        let mut bytes = [0u8; AES_256_KW_KEK_LENGTH];
-        bytes.copy_from_slice(input);
-        Ok(Self { bytes })
-    }
-
-    /// Borrows the raw key-encryption key bytes.
-    pub fn as_bytes(&self) -> &[u8; AES_256_KW_KEK_LENGTH] {
-        &self.bytes
-    }
-}
-
-/// Plaintext key material accepted by RFC 3394 AES-KW.
-pub struct AesKwKeyData {
-    bytes: Zeroizing<Vec<u8>>,
-}
+include!("gen/key_wrap.rs");
 
 impl Zeroize for AesKwKeyData {
     fn zeroize(&mut self) {
@@ -105,26 +30,6 @@ impl AesKwKeyData {
         validate_plaintext_len(bytes.len())?;
         Ok(Self { bytes })
     }
-
-    /// Borrows the plaintext key material.
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-
-    /// Returns the plaintext key-material length in bytes.
-    pub fn len(&self) -> usize {
-        self.bytes.len()
-    }
-
-    /// Returns whether this value is empty.
-    pub fn is_empty(&self) -> bool {
-        self.bytes.is_empty()
-    }
-
-    /// Consumes the key material and returns an owned zeroizing buffer.
-    pub fn into_zeroizing(self) -> Zeroizing<Vec<u8>> {
-        self.bytes
-    }
 }
 
 impl core::fmt::Debug for AesKwKeyData {
@@ -133,40 +38,11 @@ impl core::fmt::Debug for AesKwKeyData {
     }
 }
 
-/// Wrapped key material emitted by RFC 3394 AES-KW.
-#[derive(Clone, PartialEq, Eq, Zeroize, ZeroizeOnDrop)]
-pub struct AesKwWrappedKey {
-    bytes: Zeroizing<Vec<u8>>,
-}
-
 impl AesKwWrappedKey {
     #[cfg(any(feature = "native", feature = "wasm"))]
     pub(crate) fn from_zeroizing(bytes: Zeroizing<Vec<u8>>) -> Result<Self, CryptoError> {
         validate_wrapped_len(bytes.len())?;
         Ok(Self { bytes })
-    }
-
-    /// Borrows the wrapped key material.
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-
-    /// Returns the wrapped key-material length in bytes.
-    pub fn len(&self) -> usize {
-        self.bytes.len()
-    }
-
-    /// Returns whether this value is empty.
-    pub fn is_empty(&self) -> bool {
-        self.bytes.is_empty()
-    }
-
-    /// Consumes the wrapped key and returns owned bytes.
-    ///
-    /// Wrapped bytes are ciphertext, but callers should still wipe them when
-    /// policy treats wrapped key blobs as sensitive storage material.
-    pub fn into_vec(self) -> Vec<u8> {
-        self.as_bytes().to_vec()
     }
 }
 

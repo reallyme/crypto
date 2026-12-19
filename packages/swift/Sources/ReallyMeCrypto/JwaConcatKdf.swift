@@ -5,33 +5,22 @@
 import CryptoKit
 import Foundation
 
-/// JWA ECDH-ES Concat KDF over SHA-256.
-///
-/// This helper owns only the cryptographic derivation. Compact JWE parsing,
-/// header policy, `alg`/`enc` validation, and payload decoding belong in the
-/// JOSE layer that calls it.
-public enum ReallyMeJwaConcatKdf {
-  public static let sha256DigestLength = 32
-  public static let maxSharedSecretLength = 4096
-  public static let maxInfoLength = 4096
-  public static let minOutputLength = 1
-  public static let maxOutputLength = 4096
-
-  public static func deriveSha256(
+enum JwaConcatProvider {
+  static func deriveSha256(
     sharedSecret: [UInt8],
     algorithmId: [UInt8],
     partyUInfo: [UInt8],
     partyVInfo: [UInt8],
     outputLength: Int
   ) throws(ReallyMeCryptoError) -> [UInt8] {
-    try validate(
+    try ReallyMeJwaConcatKdf.validate(
       sharedSecret: sharedSecret,
       algorithmId: algorithmId,
       partyUInfo: partyUInfo,
       partyVInfo: partyVInfo,
       outputLength: outputLength
     )
-
+    let sha256DigestLength = PrimitiveWidths.jwaConcatKdfSha256DigestLength
     let outputBits = outputLength * 8
     var otherInfo = try buildOtherInfo(
       algorithmId: algorithmId,
@@ -40,40 +29,19 @@ public enum ReallyMeJwaConcatKdf {
       outputBits: UInt32(outputBits)
     )
     let reps = (outputLength + sha256DigestLength - 1) / sha256DigestLength
+    defer { ReallyMeCryptoMemory.bestEffortClear(&otherInfo) }
     var derived = [UInt8]()
-    derived.reserveCapacity(reps * sha256DigestLength)
+    derived.reserveCapacity(outputLength)
 
     for counter in 1...reps {
       var hasher = SHA256()
-      hasher.update(data: Data(uint32be(UInt32(counter))))
-      hasher.update(data: Data(sharedSecret))
-      hasher.update(data: Data(otherInfo))
-      derived.append(contentsOf: hasher.finalize())
+      hasher.update(data: uint32be(UInt32(counter)))
+      hasher.update(data: sharedSecret)
+      hasher.update(data: otherInfo)
+      let count = min(sha256DigestLength, outputLength - derived.count)
+      derived.append(contentsOf: hasher.finalize().prefix(count))
     }
-
-    let output = Array(derived.prefix(outputLength))
-    ReallyMeCryptoMemory.bestEffortClear(&derived)
-    ReallyMeCryptoMemory.bestEffortClear(&otherInfo)
-    return output
-  }
-
-  private static func validate(
-    sharedSecret: [UInt8],
-    algorithmId: [UInt8],
-    partyUInfo: [UInt8],
-    partyVInfo: [UInt8],
-    outputLength: Int
-  ) throws(ReallyMeCryptoError) {
-    guard sharedSecret.isEmpty == false,
-      sharedSecret.count <= maxSharedSecretLength,
-      algorithmId.isEmpty == false,
-      algorithmId.count <= maxInfoLength,
-      partyUInfo.count <= maxInfoLength,
-      partyVInfo.count <= maxInfoLength,
-      (minOutputLength...maxOutputLength).contains(outputLength)
-    else {
-      throw ReallyMeCryptoError.invalidInput
-    }
+    return derived
   }
 
   private static func buildOtherInfo(

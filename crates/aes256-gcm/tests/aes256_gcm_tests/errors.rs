@@ -109,7 +109,7 @@ fn decryption_fails_with_wrong_key() {
         key: &wrong_key,
         nonce,
         aad: b"aad",
-        ciphertext: &encrypted,
+        ciphertext: encrypted.as_view(),
     })
     .expect_err("decryption with wrong key must fail");
 
@@ -138,7 +138,7 @@ fn decryption_fails_with_tampered_ciphertext() {
         key: &key,
         nonce,
         aad: b"aad",
-        ciphertext: &tampered,
+        ciphertext: tampered.as_view(),
     })
     .expect_err("tampered ciphertext must fail authentication");
 
@@ -162,7 +162,7 @@ fn decryption_fails_when_aad_does_not_match() {
         key: &key,
         nonce,
         aad: b"aad-two",
-        ciphertext: &encrypted,
+        ciphertext: encrypted.as_view(),
     })
     .expect_err("AAD mismatch must fail authentication");
 
@@ -191,7 +191,7 @@ fn aes128_decryption_fails_with_tampered_ciphertext() {
         key: &key,
         nonce,
         aad: b"aad",
-        ciphertext: &tampered,
+        ciphertext: tampered.as_view(),
     })
     .expect_err("tampered ciphertext must fail authentication");
 
@@ -220,7 +220,7 @@ fn aes192_decryption_fails_with_tampered_ciphertext() {
         key: &key,
         nonce,
         aad: b"aad",
-        ciphertext: &tampered,
+        ciphertext: tampered.as_view(),
     })
     .expect_err("tampered ciphertext must fail authentication");
 

@@ -37,7 +37,7 @@ struct KeypairCase {
     seed_len: usize,
 }
 
-fn keypairs() -> [KeypairCase; 14] {
+fn keypairs() -> [KeypairCase; 13] {
     [
         KeypairCase {
             name: "p256",
@@ -110,15 +110,6 @@ fn keypairs() -> [KeypairCase; 14] {
             public_len: ml_dsa_87::ML_DSA_87_PUBLIC_KEY_LEN,
             secret_len: ml_dsa_87::ML_DSA_87_SECRET_SEED_LEN,
             seed_len: ml_dsa_87::ML_DSA_87_SECRET_SEED_LEN,
-        },
-        KeypairCase {
-            name: "slh_dsa",
-            generate: slh_dsa::rm_crypto_slh_dsa_sha2_128s_generate_keypair,
-            // SLH-DSA has three separate seed inputs, tested below.
-            derive: None,
-            public_len: slh_dsa::SLH_DSA_SHA2_128S_PUBLIC_KEY_LEN,
-            secret_len: slh_dsa::SLH_DSA_SHA2_128S_SECRET_KEY_LEN,
-            seed_len: slh_dsa::SLH_DSA_SHA2_128S_KEYGEN_SEED_LEN,
         },
         KeypairCase {
             name: "ml_kem_512",
@@ -206,7 +197,7 @@ fn every_keypair_export_preserves_both_outputs_when_either_is_short() {
 }
 
 #[test]
-fn slh_dsa_supplied_keypair_rejects_short_outputs_atomically() {
+fn slh_dsa_generated_and_supplied_keypairs_reject_short_outputs_atomically() {
     let sk_seed = Zeroizing::new([0x11; slh_dsa::SLH_DSA_SHA2_128S_KEYGEN_SEED_LEN]);
     let sk_prf = Zeroizing::new([0x22; slh_dsa::SLH_DSA_SHA2_128S_KEYGEN_SEED_LEN]);
     let pk_seed = Zeroizing::new([0x33; slh_dsa::SLH_DSA_SHA2_128S_KEYGEN_SEED_LEN]);
@@ -226,10 +217,27 @@ fn slh_dsa_supplied_keypair_rejects_short_outputs_atomically() {
     ] {
         let mut public = [SENTINEL; slh_dsa::SLH_DSA_SHA2_128S_PUBLIC_KEY_LEN];
         let mut secret = Zeroizing::new([SENTINEL; slh_dsa::SLH_DSA_SHA2_128S_SECRET_KEY_LEN]);
+        let suite = crypto_proto::generated::proto::reallyme::crypto::v1::SignatureAlgorithm::SIGNATURE_ALGORITHM_SLH_DSA_SHA2_128S as i32;
+        // SAFETY: Both independent output arrays remain writable throughout the call.
+        let generated = unsafe {
+            slh_dsa::rm_crypto_slh_dsa_generate_keypair(
+                suite,
+                public.as_mut_ptr(),
+                public_len,
+                secret.as_mut_ptr(),
+                secret_len,
+            )
+        };
+        assert_eq!(generated, CRYPTO_BUFFER_TOO_SMALL);
+        assert!(public
+            .iter()
+            .chain(secret.iter())
+            .all(|byte| *byte == SENTINEL));
         // SAFETY: The initialized seeds are live and immutable; both outputs
         // are separate writable allocations covering their declared lengths.
         let status = unsafe {
-            slh_dsa::rm_crypto_slh_dsa_sha2_128s_derive_keypair(
+            slh_dsa::rm_crypto_slh_dsa_derive_keypair(
+                suite,
                 sk_seed.as_ptr(),
                 sk_seed.len(),
                 sk_prf.as_ptr(),

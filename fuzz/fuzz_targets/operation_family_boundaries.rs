@@ -74,9 +74,15 @@ fn split3(input: &[u8]) -> (&[u8], &[u8], &[u8]) {
 fn exercise_kdf_boundaries(data: &[u8]) {
     let (left, middle, right) = split3(bounded(data));
 
-    let ikm = HkdfInputKeyMaterial::from_slice(left);
-    let salt = HkdfSalt::from_slice(middle);
-    let info = HkdfInfo::from_slice(right);
+    let Ok(ikm) = HkdfInputKeyMaterial::from_slice(left) else {
+        return;
+    };
+    let Ok(salt) = HkdfSalt::from_slice(middle) else {
+        return;
+    };
+    let Ok(info) = HkdfInfo::from_slice(right) else {
+        return;
+    };
     for suite in [
         HkdfSuite::Sha2_256,
         HkdfSuite::Sha2_384,

@@ -38,3 +38,5 @@ pub fn verify(
         status: CryptoVerificationStatus::CRYPTO_VERIFICATION_STATUS_VALID.into(),
     })
 }
+
+include!("gen/ecdsa_digest_contract.rs");

@@ -646,7 +646,59 @@ option (reallyme.crypto.contract.v1.constant_registry) = {
       native_name: "SE_HANDLE_PREFIX"
       native_type: NATIVE_TYPE_BYTES
       unit: UNIT_BYTES
-      bytes_value: "U0U6"
+      bytes_value: "SE:"
+    }
+    constants: {
+      native_name: "SE_SIGNING_HANDLE_PREFIX"
+      native_type: NATIVE_TYPE_BYTES
+      unit: UNIT_BYTES
+      bytes_value: "SES:"
+    }
+    // Existing Keychain records use this reserved namespace followed by a
+    // purpose-specific suffix and the digest of the caller's handle tag.
+    constants: {
+      native_name: "SE_STORAGE_NAMESPACE"
+      native_type: NATIVE_TYPE_BYTES
+      unit: UNIT_BYTES
+      bytes_value: "me.really.crypto.secure-enclave."
+    }
+    constants: {
+      native_name: "SE_AGREEMENT_STORAGE_SUFFIX"
+      native_type: NATIVE_TYPE_BYTES
+      unit: UNIT_BYTES
+      bytes_value: "ecdh.v1:"
+    }
+    constants: {
+      native_name: "SE_SIGNING_STORAGE_SUFFIX"
+      native_type: NATIVE_TYPE_BYTES
+      unit: UNIT_BYTES
+      bytes_value: "signing.v1:"
+    }
+    // Direct references address caller-managed Keychain records. They accept
+    // longer tags than handles but cannot enter the reserved namespace.
+    constants: {
+      native_name: "SE_REFERENCE_TAG_MAX_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 512
+    }
+    // Keychain operations require a nonempty application tag. Raw handle
+    // parsing preserves presence even when the tag is empty.
+    constants: {
+      native_name: "SE_APPLICATION_TAG_MIN_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 1
+    }
+    constants: {
+      native_name: "SE_APPLICATION_TAG_MAX_LEN"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 256
+    }
+    ranges: {
+      minimum_name: "SE_APPLICATION_TAG_MIN_LEN"
+      maximum_name: "SE_APPLICATION_TAG_MAX_LEN"
     }
     constants: {
       native_name: "DER_PAIR_DEPTH"

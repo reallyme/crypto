@@ -73,16 +73,22 @@ internal object ReallyMeRustProtocols {
         algorithm: ReallyMeKemAlgorithm,
         publicKey: ByteArray,
         ciphertextLength: Int,
+        sharedLength: Int,
     ): ReallyMeKemEncapsulation {
         val encoded = invoke { encapsulateNative(ReallyMeCryptoProtoAdapters.toProto(algorithm).number, publicKey) }
-        val (ciphertext, secret) = decodePair(encoded, ciphertextLength, SHARED_SECRET_LENGTH)
+        val (ciphertext, secret) = decodePair(encoded, ciphertextLength, sharedLength)
         return ReallyMeKemEncapsulation(sharedSecret = secret, ciphertext = ciphertext)
     }
 
-    internal fun decapsulate(algorithm: ReallyMeKemAlgorithm, ciphertext: ByteArray, secret: ByteArray): ByteArray =
+    internal fun decapsulate(
+        algorithm: ReallyMeKemAlgorithm,
+        ciphertext: ByteArray,
+        secret: ByteArray,
+        sharedLength: Int,
+    ): ByteArray =
         requireOutputLength(
             invoke { decapsulateNative(ReallyMeCryptoProtoAdapters.toProto(algorithm).number, ciphertext, secret) },
-            SHARED_SECRET_LENGTH,
+            sharedLength,
         )
 
     internal fun seal(
@@ -91,13 +97,14 @@ internal object ReallyMeRustProtocols {
         info: ByteArray,
         aad: ByteArray,
         plaintext: ByteArray,
-        encapsulatedLength: Int,
     ): ReallyMeHpkeSealedMessage {
+        val parameters = suite.parameters()
+        if (publicKey.size != parameters.publicKeyLength) throw ReallyMeCryptoException.InvalidInput()
         val ids = ReallyMeCryptoProtoAdapters.toProto(suite)
         val ciphertextLength = checkedLength(plaintext.size, HPKE_TAG_LENGTH)
         val encoded =
             invoke { hpkeSealNative(ids.kemValue, ids.kdfValue, ids.aeadValue, publicKey, info, aad, plaintext) }
-        val (encapsulated, ciphertext) = decodePair(encoded, encapsulatedLength, ciphertextLength)
+        val (encapsulated, ciphertext) = decodePair(encoded, parameters.publicKeyLength, ciphertextLength)
         return ReallyMeHpkeSealedMessage(encapsulatedKey = encapsulated, ciphertext = ciphertext)
     }
 
@@ -109,6 +116,13 @@ internal object ReallyMeRustProtocols {
         aad: ByteArray,
         ciphertext: ByteArray,
     ): ByteArray {
+        val parameters = suite.parameters()
+        if (secret.size != parameters.privateKeyLength ||
+            encapsulated.size != parameters.publicKeyLength ||
+            ciphertext.size < HPKE_TAG_LENGTH
+        ) {
+            throw ReallyMeCryptoException.InvalidInput()
+        }
         val ids = ReallyMeCryptoProtoAdapters.toProto(suite)
         val output =
             invoke {
@@ -150,9 +164,6 @@ internal object ReallyMeRustProtocols {
         } catch (_: ArithmeticException) {
             throw ReallyMeCryptoException.ProviderFailure()
         }
-
-    private const val SHARED_SECRET_LENGTH: Int = 32
-    private const val HPKE_TAG_LENGTH: Int = 16
 
     @JvmStatic
     private external fun signatureKeyPairNative(algorithm: Int, secret: ByteArray?): ByteArray?

@@ -2,14 +2,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-// sign.rs
-
 use crypto_core::CryptoError;
 use ecdsa::signature::hazmat::PrehashSigner;
 use p256::ecdsa::{Signature, SigningKey};
 use sha2::{Digest, Sha256};
 
-use crate::{sign_p256_sha256_digest_low_s_der, P256Sha256Digest};
+use crate::{sign_p256_sha256_digest_low_s_der, P256Sha256Digest, P256_SECRET_KEY_LEN};
 
 /// Hash `message` once with SHA-256 and produce deterministic low-S DER.
 ///
@@ -25,21 +23,15 @@ pub fn sign_p256_sha256_message_low_s_der(
     sign_p256_sha256_digest_low_s_der(secret_key, &digest)
 }
 
-/// Sign with P-256 ECDSA.
-///
-/// - SHA-256 prehash
-/// - DER-encoded signature
-///
-/// This message-signing API preserves the ECDSA signature produced by the
-/// backend, including a possible high-S value. Callers requiring canonical
-/// low-S signatures should use [`crate::sign_p256_sha256_message_low_s_der`].
-#[deprecated(
-    since = "0.3.16",
-    note = "use sign_p256_sha256_message_low_s_der; this legacy name accepts message bytes and preserves backend S"
-)]
-pub fn sign_p256_der_prehash(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, CryptoError> {
+/// Hash the original message once with SHA-256 and preserve the backend's DER
+/// signature, including a possible high S. Use the low-S signer when a protocol
+/// requires a canonical signature.
+pub fn sign_p256_sha256_message_der(
+    secret_key: &[u8],
+    message: &[u8],
+) -> Result<Vec<u8>, CryptoError> {
     crypto_core::with_sensitive_stack(|| {
-        if secret_key.len() != 32 {
+        if secret_key.len() != P256_SECRET_KEY_LEN {
             return Err(CryptoError::PRIMITIVE_INVALID_KEY);
         }
 

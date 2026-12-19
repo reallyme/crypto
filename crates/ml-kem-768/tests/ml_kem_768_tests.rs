@@ -11,9 +11,11 @@
 )]
 #![cfg(any(feature = "native", feature = "wasm"))]
 
+#[cfg(feature = "test-vectors")]
+use crypto_ml_kem_768::ml_kem_768_encapsulate_derand;
 use crypto_ml_kem_768::{
     generate_ml_kem_768_keypair, generate_ml_kem_768_keypair_from_seed, ml_kem_768_decapsulate,
-    ml_kem_768_encapsulate, ml_kem_768_encapsulate_derand,
+    ml_kem_768_encapsulate,
 };
 use zeroize::Zeroizing;
 
@@ -147,6 +149,7 @@ fn seeded_keypair_wrong_seed_length_fails() {
 }
 
 #[test]
+#[cfg(feature = "test-vectors")]
 fn derandomized_encapsulation_is_deterministic() {
     let (pk, sk) = generate_ml_kem_768_keypair_from_seed(&[5u8; 64]).unwrap();
     let randomness = [9u8; 32];
@@ -170,6 +173,7 @@ fn derandomized_encapsulation_is_deterministic() {
 }
 
 #[test]
+#[cfg(feature = "test-vectors")]
 fn derandomized_encapsulation_rejects_bad_lengths() {
     let (pk, _sk) = generate_ml_kem_768_keypair_from_seed(&[6u8; 64]).unwrap();
     // Wrong randomness length.

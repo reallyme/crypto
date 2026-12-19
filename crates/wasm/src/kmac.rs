@@ -14,9 +14,7 @@ use zeroize::Zeroizing;
 
 use crate::map_error::map_crypto_error;
 
-#[wasm_bindgen(js_name = kmac256Derive)]
-/// Derive key material with KMAC256.
-pub fn kmac_256_derive(
+fn derive(
     key: &Uint8Array,
     context: &Uint8Array,
     customization: &Uint8Array,
@@ -51,3 +49,5 @@ pub fn kmac_256_derive(
     // under Kmac256Output's zeroizing owner until this function returns.
     Ok(Uint8Array::from(derived.as_bytes()))
 }
+
+include!("gen/kmac.rs");

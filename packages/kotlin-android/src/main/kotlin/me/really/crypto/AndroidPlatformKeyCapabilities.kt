@@ -85,6 +85,25 @@ private fun platformKeyCapability(
                 PLATFORM_KEY_AVAILABILITY_AVAILABLE
             else -> PLATFORM_KEY_AVAILABILITY_UNAVAILABLE
         }
+    val additional =
+        hardwareProfiles.values.map { profile ->
+            val version =
+                if (securityLevel == PLATFORM_KEY_SECURITY_LEVEL_STRONGBOX) {
+                    profile.strongBoxVersion
+                } else {
+                    profile.teeVersion
+                }
+            val availability =
+                when {
+                    sdkVersion < profile.minimumApi -> PLATFORM_KEY_AVAILABILITY_UNAVAILABLE
+                    hardware != PLATFORM_KEY_AVAILABILITY_AVAILABLE -> hardware
+                    // KeyMint versions for the TEE never authorize a StrongBox operation.
+                    version == null || feature == null -> PLATFORM_KEY_AVAILABILITY_UNKNOWN
+                    hasFeature(feature, version) -> PLATFORM_KEY_AVAILABILITY_AVAILABLE
+                    else -> PLATFORM_KEY_AVAILABILITY_UNKNOWN
+                }
+            capability(profile.operation, availability)
+        }
     return PlatformKeyProviderCapability
         .newBuilder()
         .setProvider(PLATFORM_KEY_PROVIDER_ANDROID_KEYSTORE)
@@ -93,6 +112,7 @@ private fun platformKeyCapability(
         .addOperations(capability(PLATFORM_KEY_CAPABILITY_OPERATION_P256_SIGNING, signingAndAttestation))
         .addOperations(capability(PLATFORM_KEY_CAPABILITY_OPERATION_P256_KEY_AGREEMENT, keyAgreement))
         .addOperations(capability(PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION, signingAndAttestation))
+        .addAllOperations(additional)
         .build()
 }
 

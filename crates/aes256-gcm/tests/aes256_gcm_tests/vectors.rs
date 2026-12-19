@@ -29,11 +29,11 @@ fn nist_vector_encrypt_and_decrypt_matches() {
             key: &key,
             nonce,
             aad: &vector.aad,
-            ciphertext: &encrypted,
+            ciphertext: encrypted.as_view(),
         })
         .expect("vector decryption should succeed");
 
-        assert_eq!(decrypted, vector.plaintext);
+        assert_eq!(decrypted.as_slice(), vector.plaintext);
     }
 }
 
@@ -57,11 +57,11 @@ fn aes128_vector_encrypt_and_decrypt_matches() {
             key: &key,
             nonce,
             aad: &vector.aad,
-            ciphertext: &encrypted,
+            ciphertext: encrypted.as_view(),
         })
         .expect("vector decryption should succeed");
 
-        assert_eq!(decrypted, vector.plaintext);
+        assert_eq!(decrypted.as_slice(), vector.plaintext);
     }
 }
 
@@ -85,10 +85,10 @@ fn aes192_vector_encrypt_and_decrypt_matches() {
             key: &key,
             nonce,
             aad: &vector.aad,
-            ciphertext: &encrypted,
+            ciphertext: encrypted.as_view(),
         })
         .expect("vector decryption should succeed");
 
-        assert_eq!(decrypted, vector.plaintext);
+        assert_eq!(decrypted.as_slice(), vector.plaintext);
     }
 }

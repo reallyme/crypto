@@ -13,7 +13,7 @@ use buffa::{DecodeOptions, Enumeration};
 use crate::generated::proto::reallyme::crypto::v1::{
     __buffa::oneof::crypto_operation_response::Outcome as CryptoOperationOutcome,
     __buffa::oneof::crypto_operation_result::Result as CryptoOperationResultBranch,
-    CryptoErrorReason, CryptoOperationResponse, CryptoVerificationResult, CryptoVerificationStatus,
+    CryptoOperationResponse, CryptoVerificationResult, CryptoVerificationStatus,
 };
 use crate::wire::{encode_protobuf_with_limit, CryptoWireError, MAX_CRYPTO_PROTO_MESSAGE_BYTES};
 use zeroize::Zeroizing;
@@ -83,9 +83,9 @@ fn validate_operation_response(response: &CryptoOperationResponse) -> Result<(),
             Some(_) => Ok(()),
             None => Err(CryptoWireError::malformed_protobuf()),
         },
-        Some(CryptoOperationOutcome::Error(error)) => CryptoWireError::try_from_proto(error)
-            .map(|_| ())
-            .map_err(|_| CryptoWireError::malformed_protobuf()),
+        Some(CryptoOperationOutcome::Error(error)) => {
+            CryptoWireError::try_from(error.as_ref()).map(|_| ())
+        }
         None => Err(CryptoWireError::malformed_protobuf()),
     }
 }
@@ -107,11 +107,8 @@ fn validate_verification_result(
             .error
             .as_option()
             .ok_or_else(CryptoWireError::malformed_protobuf)
-            .and_then(|error| {
-                CryptoWireError::try_from_proto(error)
-                    .map(|_| ())
-                    .map_err(|_| CryptoWireError::malformed_protobuf())
-            }),
+            .and_then(CryptoWireError::try_from)
+            .map(|_| ()),
         _ => Err(CryptoWireError::malformed_protobuf()),
     }
 }
@@ -130,7 +127,5 @@ fn error_response(error: CryptoWireError) -> CryptoOperationResponse {
 }
 
 fn resource_limit_error() -> CryptoWireError {
-    CryptoWireError::primitive_internal(
-        CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
-    )
+    CryptoWireError::from_native(crate::error_types::CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)
 }

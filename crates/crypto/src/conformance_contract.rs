@@ -47,20 +47,7 @@ pub fn encapsulate(
             &request.public_key,
             &request.encapsulation_randomness,
         )?;
-        let ciphertext = zeroize::Zeroizing::new(result.ciphertext);
-        let mut output = CryptoKemEncapsulation {
-            algorithm: buffa::MessageField::some(CryptoAlgorithmIdentifier {
-                algorithm: Some(Identity::Kem(wire.into())),
-            }),
-            ciphertext: Vec::new().into(),
-            shared_secret: Vec::new().into(),
-        };
-        crate::native_contract_support::copy_bytes(&mut output.ciphertext, &ciphertext)?;
-        crate::native_contract_support::copy_bytes(
-            &mut output.shared_secret,
-            &result.shared_secret,
-        )?;
-        Ok(output)
+        Ok(result.into_proto(wire))
     }
     #[cfg(not(all(
         feature = "dispatch",

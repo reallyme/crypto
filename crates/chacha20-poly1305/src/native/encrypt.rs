@@ -24,7 +24,7 @@ fn xchacha20_cipher(key: &ChaCha20Poly1305Key) -> Result<XChaCha20Poly1305, Cryp
 }
 
 /// Encrypts a plaintext with ChaCha20-Poly1305, returning `ciphertext || tag`.
-pub fn encrypt(request: &EncryptRequest<'_>) -> Result<CiphertextWithTag, CryptoError> {
+pub(crate) fn encrypt(request: &EncryptRequest<'_>) -> Result<CiphertextWithTag, CryptoError> {
     let cipher = chacha20_cipher(request.key)?;
     let nonce: Nonce = (*request.nonce.as_bytes()).into();
     let payload = Payload {
@@ -40,7 +40,7 @@ pub fn encrypt(request: &EncryptRequest<'_>) -> Result<CiphertextWithTag, Crypto
 }
 
 /// Encrypts a plaintext with XChaCha20-Poly1305, returning `ciphertext || tag`.
-pub fn encrypt_xchacha20_poly1305(
+pub(crate) fn encrypt_xchacha20_poly1305(
     request: &XChaCha20Poly1305EncryptRequest<'_>,
 ) -> Result<CiphertextWithTag, CryptoError> {
     let cipher = xchacha20_cipher(request.key)?;

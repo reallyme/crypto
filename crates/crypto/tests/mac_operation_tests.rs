@@ -119,3 +119,23 @@ fn root_facades_preserve_historical_mac_error_shapes() {
         Err(CryptoError::PRIMITIVE_INVALID_TAG)
     ));
 }
+
+#[test]
+fn typed_mac_rejects_a_cleared_key_before_processing_tags() {
+    use reallyme_crypto::hmac::{authenticate, verify, HmacKey};
+    use zeroize::Zeroize;
+
+    let mut key = HmacKey::from_slice(&[0x42; 32]).expect("valid key");
+    key.zeroize();
+    let algorithm = MacAlgorithm::HmacSha256;
+    assert!(matches!(
+        authenticate(algorithm, &key, b"message"),
+        Err(CryptoError::PRIMITIVE_INVALID_KEY)
+    ));
+    for tag in [&[][..], &[0; 32][..]] {
+        assert_eq!(
+            verify(algorithm, &key, b"message", tag),
+            Err(CryptoError::PRIMITIVE_INVALID_KEY)
+        );
+    }
+}

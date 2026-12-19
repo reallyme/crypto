@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync,
+  cpSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync,
   unlinkSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,14 +17,60 @@ import test from "node:test";
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
 const runnerPath = "scripts/run_pinned_release_readiness.mjs";
 const checkerPath = "scripts/check_release_readiness.mjs";
-const corePath = "scripts/release-readiness/core.mjs";
+const corePath = ".release-readiness/core.mjs";
 const pinnedInputs = [
   { path: "scripts/generate_protobuf.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_facade_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_jwk_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_request_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_key_wrap_views.mjs", maximumBytes: 524_288 },
+  { path: "packages/ts/scripts/protoc-gen-crypto-views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_aead_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_rust_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_error_contract.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_contract_constants.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_hpke_constants.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_argon_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_concat_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_sdk_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_vector_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/redact_sdk_proto_debug.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_compare_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_algorithm_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_dispatch_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_kotlin_jwk.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_dispatch_proofs.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_hpke_proofs.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_jwk_profiles.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_sdk_algorithms.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_wasm_declarations.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_value_adapters.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_native_adapters.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_policy_enums.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_jni_bindings.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_kotlin_facade.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_swift_facade.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_typescript_facade.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_transport_bindings.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_sdk_operations.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_random_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_sdk_errors.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_prime_agreement.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_kdf_operations.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_hkdf_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_lattice_widths.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_json_admission.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_curve_widths.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_sdk_widths.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_wire_limits.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_jwk_identifiers.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_aead_bindings.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_buffer_bindings.mjs", maximumBytes: 524_288 },
   { path: "scripts/check_local_proto_tools.mjs", maximumBytes: 524_288 },
   { path: "scripts/install_local_proto_tools.sh", maximumBytes: 524_288 },
   { path: "scripts/proto_scalar_policy.mjs", maximumBytes: 524_288 },
   { path: "scripts/check_release_readiness.mjs", maximumBytes: 524_288 },
-  { path: "scripts/release-readiness/core.mjs", maximumBytes: 262_144 },
+  { path: ".release-readiness/core.mjs", maximumBytes: 262_144 },
   { path: "scripts/crypto_operation_route_readiness.mjs", maximumBytes: 524_288 },
   { path: "scripts/workflow_gate_policy.mjs", maximumBytes: 524_288 },
   { path: "scripts/release-readiness/tooling-compatibility.mjs", maximumBytes: 524_288 },
@@ -57,6 +103,9 @@ const fixture = (context) => {
   for (const path of [runnerPath, ...pinnedInputs.map((input) => input.path)]) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     copyFileSync(join(repositoryRoot, path), join(root, path));
+  }
+  for (const path of [".release-readiness/scripts", ".release-readiness/package.json"]) {
+    cpSync(join(repositoryRoot, path), join(root, path), { recursive: true });
   }
   return root;
 };
@@ -95,15 +144,33 @@ test("pin-only verification never starts the checker", (context) => {
   assert.equal(result.status, 0, result.stderr);
 });
 
+test("a changed package module fails pin verification", (context) => {
+  const root = fixture(context);
+  writeFileSync(join(root, ".release-readiness/scripts/core-protobuf.mjs"), "process.exit(95);");
+  assertRejected(verifyPins(root));
+});
+
+// Capture the process boundary without running repository policy on a partial fixture.
+const captureRunner = `data:text/javascript,${encodeURIComponent(`
+  import child from "node:child_process";
+  import { syncBuiltinESMExports } from "node:module";
+  child.spawnSync = (command, [path, ...args], options) => {
+    if (command !== process.execPath || path !== ".release-readiness/scripts/run-consumer-check.mjs") process.exit(96);
+    process.stdout.write(JSON.stringify({ args, cwd: options.cwd }));
+    return { status: 73 };
+  };
+  syncBuiltinESMExports();
+`)}`;
+
 test("full invocations use verified local inputs and preserve checker modes and status", (context) => {
   const root = fixture(context);
   replaceChecker(root, 'process.stdout.write(JSON.stringify(process.argv.slice(2))); process.exit(73);\n');
   for (const args of [[], ["--generated-freshness"], ["--release-packages"],
     ["--ci-policy"], ["--typescript-source"], ["--swift-source"], ["--kotlin-source"]]) {
-    const result = verifyPins(root, args);
+    const result = verifyPins(root, args, { preload: captureRunner });
     assert.equal(result.error, undefined);
     assert.equal(result.status, 73, result.stderr);
-    assert.equal(result.stdout, JSON.stringify(args));
+    assert.deepEqual(JSON.parse(result.stdout).args, args);
     assert.equal(result.stderr, "");
   }
 });
@@ -127,9 +194,9 @@ test("checker modes cannot be combined or disguised as pin-only verification", (
 test("runner resolves policy and checker working directory from its own repository", (context) => {
   const root = fixture(context);
   replaceChecker(root, "process.stdout.write(process.cwd());\n");
-  const result = verifyPins(root, [], { cwd: tmpdir() });
-  assert.equal(result.status, 0, result.stderr);
-  assert.equal(result.stdout, realpathSync(root));
+  const result = verifyPins(root, [], { cwd: tmpdir(), preload: captureRunner });
+  assert.equal(result.status, 73, result.stderr);
+  assert.equal(realpathSync(JSON.parse(result.stdout).cwd), realpathSync(root));
   writeFileSync(join(root, corePath), "modified core\n");
   assertRejected(verifyPins(root, ["--check-pins"], { cwd: repositoryRoot }));
 });
@@ -139,7 +206,7 @@ test("explicit upstream verification authenticates downloaded bytes and request 
   const source = `
     import { readFileSync } from "node:fs";
     globalThis.fetch = async (url, options) => {
-      if (url !== "https://raw.githubusercontent.com/reallyme/release-readiness/edded9c6625f9fca72dd523fa900989e261f8a5d/core.mjs" ||
+      if (url !== "https://raw.githubusercontent.com/reallyme/release-readiness/4221096d62e0a92cfb517045be9f2d0b31949a18/core.mjs" ||
           options.redirect !== "error" || options.cache !== "no-store" ||
           !(options.signal instanceof AbortSignal)) {
         process.exit(96);

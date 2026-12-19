@@ -102,7 +102,7 @@ pub(super) fn process_kmac256_derive(
     .map_err(map_operation_error)?;
     Ok(CryptoKmac256DeriveResult {
         algorithm: MessageField::some(kdf_identifier(ProtoKdf::KDF_ALGORITHM_KMAC_256)),
-        derived_key: derived.as_bytes().to_vec().into(),
+        derived_key: zeroize::Zeroizing::<Vec<u8>>::from(derived).into(),
     })
 }
 
@@ -111,23 +111,24 @@ pub(super) fn process_hkdf_derive(
     request: &CryptoHkdfDeriveRequest,
 ) -> Result<CryptoHkdfDeriveResult, CryptoWireError> {
     let (suite, proto_suite) = hkdf_suite(&request.algorithm)?;
-    let ikm = crate::hkdf::HkdfInputKeyMaterial::from_slice(&request.input_key_material);
+    let ikm = crate::hkdf::HkdfInputKeyMaterial::from_slice(&request.input_key_material)
+        .map_err(CryptoWireError::from)?;
     let salt = if request.salt.is_empty() {
         None
     } else {
-        Some(crate::hkdf::HkdfSalt::from_slice(&request.salt))
+        Some(crate::hkdf::HkdfSalt::from_slice(&request.salt).map_err(CryptoWireError::from)?)
     };
-    let info = crate::hkdf::HkdfInfo::from_slice(&request.info);
+    let info = crate::hkdf::HkdfInfo::from_slice(&request.info).map_err(CryptoWireError::from)?;
     let derive_request = crate::hkdf::DeriveRequest {
         suite,
         ikm: &ikm,
         salt: salt.as_ref(),
         info: &info,
     };
-    let output = derive_hkdf_to_vec(&derive_request, request.output_length)?;
+    let output = derive_hkdf_bytes(&derive_request, request.output_length)?;
     Ok(CryptoHkdfDeriveResult {
         algorithm: MessageField::some(kdf_identifier(proto_suite)),
-        output_key_material: output.into(),
+        output_key_material: output,
     })
 }
 
@@ -151,7 +152,7 @@ pub(super) fn process_argon2id_derive(
     .map_err(map_operation_error)?;
     Ok(CryptoKdfDeriveKeyResult {
         algorithm: MessageField::some(kdf_identifier(ProtoKdf::KDF_ALGORITHM_ARGON2ID)),
-        derived_key: derived.as_bytes().to_vec().into(),
+        derived_key: crypto_proto::SecretBytes::try_from_slice(derived.as_bytes())?,
     })
 }
 
@@ -174,7 +175,7 @@ pub(super) fn process_kdf_derive_key(
             crypto_pbkdf2::Pbkdf2Prf::HmacSha256 => ProtoKdf::KDF_ALGORITHM_PBKDF2_HMAC_SHA256,
             crypto_pbkdf2::Pbkdf2Prf::HmacSha512 => ProtoKdf::KDF_ALGORITHM_PBKDF2_HMAC_SHA512,
         })),
-        derived_key: derived.as_bytes().to_vec().into(),
+        derived_key: derived.into_zeroizing().into(),
     })
 }
 
@@ -197,52 +198,52 @@ pub(super) fn process_jwa_concat_kdf_sha256_derive(
         party_u_info: &party_u_info,
         party_v_info: &party_v_info,
     };
-    let derived = derive_jwa_concat_kdf_to_vec(&derive_request, request.output_length)?;
+    let derived = derive_jwa_concat_kdf_bytes(&derive_request, request.output_length)?;
     Ok(CryptoJwaConcatKdfSha256DeriveResult {
         algorithm: MessageField::some(kdf_identifier(
             ProtoKdf::KDF_ALGORITHM_JWA_CONCAT_KDF_SHA256,
         )),
-        derived_key: derived.into(),
+        derived_key: derived,
     })
 }
 
 #[cfg(all(feature = "hkdf", any(feature = "native", feature = "wasm")))]
-fn derive_hkdf_to_vec(
+fn derive_hkdf_bytes(
     request: &crate::hkdf::DeriveRequest<'_>,
     output_length: u32,
-) -> Result<Vec<u8>, CryptoWireError> {
+) -> Result<crypto_proto::SecretBytes, CryptoWireError> {
     match output_length {
         16 => crate::operations::kdf::derive_hkdf::<16>(request)
-            .map(|output| output.as_bytes().to_vec()),
+            .and_then(|output| crypto_proto::SecretBytes::try_from_slice(output.as_bytes())),
         24 => crate::operations::kdf::derive_hkdf::<24>(request)
-            .map(|output| output.as_bytes().to_vec()),
+            .and_then(|output| crypto_proto::SecretBytes::try_from_slice(output.as_bytes())),
         32 => crate::operations::kdf::derive_hkdf::<32>(request)
-            .map(|output| output.as_bytes().to_vec()),
+            .and_then(|output| crypto_proto::SecretBytes::try_from_slice(output.as_bytes())),
         48 => crate::operations::kdf::derive_hkdf::<48>(request)
-            .map(|output| output.as_bytes().to_vec()),
+            .and_then(|output| crypto_proto::SecretBytes::try_from_slice(output.as_bytes())),
         64 => crate::operations::kdf::derive_hkdf::<64>(request)
-            .map(|output| output.as_bytes().to_vec()),
+            .and_then(|output| crypto_proto::SecretBytes::try_from_slice(output.as_bytes())),
         _ => return Err(invalid_parameter()),
     }
     .map_err(map_operation_error)
 }
 
 #[cfg(all(feature = "concat-kdf", any(feature = "native", feature = "wasm")))]
-fn derive_jwa_concat_kdf_to_vec(
+fn derive_jwa_concat_kdf_bytes(
     request: &crate::concat_kdf::JwaConcatKdfRequest<'_>,
     output_length: u32,
-) -> Result<Vec<u8>, CryptoWireError> {
+) -> Result<crypto_proto::SecretBytes, CryptoWireError> {
     match output_length {
         16 => crate::operations::kdf::derive_jwa_concat_kdf_sha256::<16>(request)
-            .map(|output| output.as_bytes().to_vec()),
+            .and_then(|output| crypto_proto::SecretBytes::try_from_slice(output.as_bytes())),
         24 => crate::operations::kdf::derive_jwa_concat_kdf_sha256::<24>(request)
-            .map(|output| output.as_bytes().to_vec()),
+            .and_then(|output| crypto_proto::SecretBytes::try_from_slice(output.as_bytes())),
         32 => crate::operations::kdf::derive_jwa_concat_kdf_sha256::<32>(request)
-            .map(|output| output.as_bytes().to_vec()),
+            .and_then(|output| crypto_proto::SecretBytes::try_from_slice(output.as_bytes())),
         48 => crate::operations::kdf::derive_jwa_concat_kdf_sha256::<48>(request)
-            .map(|output| output.as_bytes().to_vec()),
+            .and_then(|output| crypto_proto::SecretBytes::try_from_slice(output.as_bytes())),
         64 => crate::operations::kdf::derive_jwa_concat_kdf_sha256::<64>(request)
-            .map(|output| output.as_bytes().to_vec()),
+            .and_then(|output| crypto_proto::SecretBytes::try_from_slice(output.as_bytes())),
         _ => return Err(invalid_parameter()),
     }
     .map_err(map_operation_error)

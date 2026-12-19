@@ -101,8 +101,10 @@ fn hkdf_present_binary_context_keeps_trailing_zero_and_non_utf8_bytes() {
     let request = hkdf_request(info.to_vec());
     let response =
         process_operation_response_output(&hkdf_operation_wire(&request.encode_to_vec()));
-    let ikm = reallyme_crypto::hkdf::HkdfInputKeyMaterial::from_slice(&[0x0b; 22]);
-    let context = reallyme_crypto::hkdf::HkdfInfo::from_slice(&info);
+    let ikm = reallyme_crypto::hkdf::HkdfInputKeyMaterial::from_slice(&[0x0b; 22])
+        .expect("HKDF input allocation");
+    let context =
+        reallyme_crypto::hkdf::HkdfInfo::from_slice(&info).expect("HKDF input allocation");
     let expected = reallyme_crypto::hkdf::derive::<32>(&reallyme_crypto::hkdf::DeriveRequest {
         suite: reallyme_crypto::hkdf::HkdfSuite::Sha2_256,
         ikm: &ikm,

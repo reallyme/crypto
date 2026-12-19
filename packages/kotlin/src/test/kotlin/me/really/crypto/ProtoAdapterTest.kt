@@ -4,22 +4,27 @@
 
 package me.really.crypto
 
+import com.google.protobuf.ByteString
+import me.really.crypto.proto.MAX_CRYPTO_PROTO_MESSAGE_BYTES
 import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
 import me.really.crypto.proto.ReallyMeCryptoWireError
 import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
+import me.really.crypto.proto.ReallyMeCryptoWireErrorValidationError
 import me.really.crypto.proto.ReallyMeCryptoWireErrorValidationResult
-import me.really.crypto.proto.ReallyMeProviderCapabilityProtoValue
 import me.really.crypto.v1.CryptoAlgorithmFamily
 import me.really.crypto.v1.CryptoAlgorithmIdentifier
 import me.really.crypto.v1.CryptoError
 import me.really.crypto.v1.CryptoErrorReason
 import me.really.crypto.v1.CryptoPrimitiveError
+import me.really.crypto.v1.CryptoProviderCapability
+import me.really.crypto.v1.CryptoProviderCapabilitySet
 import me.really.crypto.v1.CryptoProviderError
 import me.really.crypto.v1.CryptoProviderSupportStatus
 import me.really.crypto.v1.CryptoSignatureDeriveKeyPairRequest
 import me.really.crypto.v1.CryptoVerificationResult
 import me.really.crypto.v1.CryptoVerificationStatus
 import me.really.crypto.v1.HashAlgorithm
+import me.really.crypto.v1.JsonWebKeySet
 import me.really.crypto.v1.MulticodecKeyAlgorithm
 import me.really.crypto.v1.SignatureAlgorithm
 import kotlin.test.Test
@@ -39,6 +44,31 @@ class ProtoAdapterTest {
         assertTrue(
             ReallyMeCryptoProtoAdapters.fromProtoErrorBytes(oversized) is ReallyMeCryptoException.InvalidInput,
         )
+    }
+
+    @Test
+    fun keyPairSizeIncludesEnvelopeAndBothFields() {
+        val adapters = ReallyMeCryptoProtoAdapters
+        val algorithm = ReallyMeSignatureAlgorithm.ED25519
+        val publicKey = byteArrayOf(1)
+        // Both payload lengths use the same varint width at this boundary.
+        val probe = ByteArray(MAX_CRYPTO_PROTO_MESSAGE_BYTES / 2)
+        val message = adapters.signatureKeyPairToProto(algorithm, ReallyMeSignatureKeyPair(publicKey, probe))
+        val overhead = message.serializedSize - probe.size
+        val exact = ByteArray(MAX_CRYPTO_PROTO_MESSAGE_BYTES - overhead)
+        val encoded = adapters.signatureKeyPairToProtoBytes(algorithm, ReallyMeSignatureKeyPair(publicKey, exact))
+        assertEquals(MAX_CRYPTO_PROTO_MESSAGE_BYTES, encoded.size)
+        assertContentEquals(exact, adapters.signatureKeyPairFromProtoBytes(encoded).keyPair.secretKey)
+        val oversized = ByteArray(exact.size + 1)
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+            adapters.signatureKeyPairToProto(algorithm, ReallyMeSignatureKeyPair(publicKey, oversized))
+        }
+        val direct = message.toBuilder().setSecretKey(ByteString.copyFrom(oversized)).build()
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> { adapters.signatureKeyPairFromProto(direct) }
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> { adapters.kemKeyPairFromProto(message) }
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+            adapters.signatureKeyPairFromProtoBytes(byteArrayOf(0))
+        }
     }
 
     @Test
@@ -175,6 +205,25 @@ class ProtoAdapterTest {
     }
 
     @Test
+    fun standaloneErrorEnvelopeLimitsAndUnknownFields() {
+        // Repeated scalar fields yield a small decoded message despite the wire size.
+        val padding = ByteArray(509 * 2) { if (it % 2 == 0) 8 else 100 }
+        val exact = byteArrayOf(10, 253.toByte(), 7) + padding + byteArrayOf(8, 199.toByte(), 1)
+        assertEquals(1024, exact.size)
+        assertEquals(199, ReallyMeCryptoProtoAdapters.wireErrorFromProtoBytes(exact).reasonCode)
+        val rejected =
+            listOf(
+                byteArrayOf(10, 254.toByte(), 7) + padding + byteArrayOf(8, 100, 8, 100),
+                byteArrayOf(10, 2, 8, 100, 32, 1),
+                byteArrayOf(10, 4, 8, 100, 16, 1),
+            )
+        for (bytes in rejected) {
+            val wire = ReallyMeCryptoProtoAdapters.wireErrorFromProtoBytes(bytes)
+            assertEquals(CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_PROTOBUF, wire.reason)
+        }
+    }
+
+    @Test
     fun protoWireErrorsPreserveFutureBranchReasonCodes() {
         val encoded =
             CryptoError
@@ -217,18 +266,25 @@ class ProtoAdapterTest {
 
     @Test
     fun protoWireErrorConstructorRejectsInvalidPairs() {
-        assertTrue(
-            ReallyMeCryptoWireError.tryNew(
-                ReallyMeCryptoWireErrorBranch.PRIMITIVE,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_UNSPECIFIED,
-            ) is ReallyMeCryptoWireErrorValidationResult.Failure,
-        )
-        assertTrue(
-            ReallyMeCryptoWireError.tryNew(
-                ReallyMeCryptoWireErrorBranch.PROVIDER,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_KEY,
-            ) is ReallyMeCryptoWireErrorValidationResult.Failure,
-        )
+        val branch = ReallyMeCryptoWireErrorBranch.PROVIDER
+        val invalid =
+            listOf(
+                CryptoErrorReason.CRYPTO_ERROR_REASON_UNSPECIFIED to
+                    ReallyMeCryptoWireErrorValidationError.UNSPECIFIED_REASON,
+                CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_KEY to
+                    ReallyMeCryptoWireErrorValidationError.BRANCH_REASON_MISMATCH,
+            )
+        for ((reason, error) in invalid) {
+            val failure = ReallyMeCryptoWireErrorValidationResult.Failure(error)
+            assertEquals(failure, ReallyMeCryptoWireError.tryNew(branch, reason))
+            assertEquals(failure, ReallyMeCryptoWireError.tryFromReasonCode(branch, reason.number))
+        }
+        val outside =
+            ReallyMeCryptoWireErrorValidationResult.Failure(
+                ReallyMeCryptoWireErrorValidationError.REASON_CODE_OUT_OF_RANGE,
+            )
+        assertEquals(outside, ReallyMeCryptoWireError.tryNew(branch, CryptoErrorReason.UNRECOGNIZED))
+        assertEquals(outside, ReallyMeCryptoWireError.tryFromReasonCode(branch, Int.MAX_VALUE))
     }
 
     @Test
@@ -335,6 +391,19 @@ class ProtoAdapterTest {
         val jwk = ReallyMeJwk.toJwk(ReallyMeJwkAlgorithm.ED25519, publicKey)
         val key = ReallyMeJwkKey(ReallyMeJwkAlgorithm.ED25519, publicKey, jwk)
 
+        val other = ReallyMeEd25519.derivePublicKey(ByteArray(32) { 7 })
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+            ReallyMeCryptoProtoAdapters.toProto(ReallyMeJwkKey(key.algorithm, other, jwk))
+        }
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+            ReallyMeCryptoProtoAdapters.toProtoJsonWebKeySet(List(1025) { key })
+        }
+        val proto = ReallyMeCryptoProtoAdapters.toProto(key)
+        val oversized = JsonWebKeySet.newBuilder().addAllKeys(List(1025) { proto }).build()
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+            ReallyMeCryptoProtoAdapters.fromProto(oversized)
+        }
+
         val decoded =
             ReallyMeCryptoProtoAdapters.fromProtoJsonWebKeyBytes(
                 ReallyMeCryptoProtoAdapters.toProtoBytes(key),
@@ -349,6 +418,21 @@ class ProtoAdapterTest {
             )
         assertEquals(1, decodedSet.size)
         assertContentEquals(key.publicKey, decodedSet[0].publicKey)
+    }
+
+    @Test
+    fun jwksWireBudgetIncludesNestedKeyAndCanonicalBytes() {
+        val algorithm = ReallyMeJwkAlgorithm.ML_DSA_87
+        val bytes = ByteArray(algorithm.spec.publicKeyLength)
+        val key = ReallyMeJwkKey(algorithm, bytes, ReallyMeJwk.toJwk(algorithm, bytes))
+        val single = ReallyMeCryptoProtoAdapters.toProtoJsonWebKeySetBytes(listOf(key))
+        val count = MAX_CRYPTO_PROTO_MESSAGE_BYTES / single.size
+        assertTrue(count in 1 until JwkLimits.MAX_KEYS)
+        val encoded = ReallyMeCryptoProtoAdapters.toProtoJsonWebKeySetBytes(List(count) { key })
+        assertEquals(count, ReallyMeCryptoProtoAdapters.fromProtoJsonWebKeySetBytes(encoded).size)
+        assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+            ReallyMeCryptoProtoAdapters.toProtoJsonWebKeySetBytes(List(count + 1) { key })
+        }
     }
 
     @Test
@@ -454,31 +538,47 @@ class ProtoAdapterTest {
             verificationError.status,
         )
 
-        val decodedCapabilities =
-            ReallyMeCryptoProtoAdapters.providerCapabilitySetFromProtoBytes(
-                ReallyMeCryptoProtoAdapters.providerCapabilitySetToProtoBytes(
-                    listOf(
-                        ReallyMeProviderCapabilityProtoValue(
-                            algorithm = algorithm,
-                            family = CryptoAlgorithmFamily.CRYPTO_ALGORITHM_FAMILY_SIGNATURE,
-                            providerNames = listOf("rust"),
-                            status = CryptoProviderSupportStatus.CRYPTO_PROVIDER_SUPPORT_STATUS_SUPPORTED,
-                            usesRust = true,
-                        ),
-                    ),
-                ),
-            )
+        val validCapability =
+            CryptoProviderCapability
+                .newBuilder()
+                .setAlgorithm(algorithm)
+                .setFamily(CryptoAlgorithmFamily.CRYPTO_ALGORITHM_FAMILY_SIGNATURE)
+                .addProviderNames("rust")
+                .setStatus(CryptoProviderSupportStatus.CRYPTO_PROVIDER_SUPPORT_STATUS_SUPPORTED)
+                .setUsesRust(true)
+                .build()
+        val set = CryptoProviderCapabilitySet.newBuilder().addCapabilities(validCapability).build()
+        // Preserve an unknown field on the outer message across a checked round trip.
+        val wire = set.toByteArray() + byteArrayOf(0x78, 1)
+        val decoded = ReallyMeCryptoProtoAdapters.providerCapabilitySetFromProtoBytes(wire)
+        assertContentEquals(wire, ReallyMeCryptoProtoAdapters.providerCapabilitySetToProtoBytes(decoded))
+        val decodedCapabilities = decoded.capabilitiesList
         assertEquals(1, decodedCapabilities.size)
         assertEquals(
             CryptoAlgorithmFamily.CRYPTO_ALGORITHM_FAMILY_SIGNATURE,
             decodedCapabilities[0].family,
         )
-        assertEquals(listOf("rust"), decodedCapabilities[0].providerNames)
+        assertEquals(listOf("rust"), decodedCapabilities[0].providerNamesList)
         assertEquals(
             CryptoProviderSupportStatus.CRYPTO_PROVIDER_SUPPORT_STATUS_SUPPORTED,
             decodedCapabilities[0].status,
         )
         assertTrue(decodedCapabilities[0].usesRust)
+
+        for (invalid in listOf(
+            validCapability.toBuilder().setFamilyValue(999).build(),
+            validCapability.toBuilder().setFamily(CryptoAlgorithmFamily.CRYPTO_ALGORITHM_FAMILY_KEM).build(),
+            validCapability.toBuilder().setStatusValue(999).build(),
+            validCapability.toBuilder().setAlgorithm(CryptoAlgorithmIdentifier.getDefaultInstance()).build(),
+        )) {
+            val mixed = set.toBuilder().addCapabilities(invalid).build()
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeCryptoProtoAdapters.providerCapabilitySetFromProtoBytes(mixed.toByteArray())
+            }
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeCryptoProtoAdapters.providerCapabilitySetToProtoBytes(mixed)
+            }
+        }
     }
 
     @Test
@@ -489,13 +589,46 @@ class ProtoAdapterTest {
                 .setSignature(SignatureAlgorithm.SIGNATURE_ALGORITHM_ED25519)
                 .build()
         val valid = ReallyMeCryptoProtoAdapters.verificationResultToProto(algorithm, true)
+        for (bad in listOf(
+            algorithm.toBuilder().setSignatureValue(0).build(),
+            algorithm.toBuilder().setSignatureValue(999999).build(),
+            algorithm
+                .toBuilder()
+                .setHpkeSuite(
+                    me.really.crypto.v1.HpkeSuiteIdentifier
+                        .getDefaultInstance(),
+                ).build(),
+        )) {
+            val forged = valid.toBuilder().setAlgorithm(bad).build()
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeCryptoProtoAdapters.verificationResultToProto(bad, true)
+            }
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeCryptoProtoAdapters.verificationResultToProtoBytes(forged)
+            }
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeCryptoProtoAdapters.verificationResultFromProtoBytes(forged.toByteArray())
+            }
+        }
         val error =
             ReallyMeCryptoProtoAdapters.verificationErrorToProto(
                 algorithm,
                 ReallyMeCryptoException.InvalidSignature(),
             )
+
+        fun report(reason: CryptoErrorReason): ByteArray =
+            error
+                .toBuilder()
+                .setError(CryptoError.newBuilder().setPrimitive(CryptoPrimitiveError.newBuilder().setReason(reason)))
+                .build()
+                .toByteArray()
+
+        val reported = CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_PROTOBUF
+        val decoded = ReallyMeCryptoProtoAdapters.verificationResultFromProtoBytes(report(reported))
+        assertEquals(reported, decoded.error.primitive.reason)
         val malformed =
             listOf(
+                report(CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNAVAILABLE),
                 byteArrayOf(),
                 valid
                     .toBuilder()

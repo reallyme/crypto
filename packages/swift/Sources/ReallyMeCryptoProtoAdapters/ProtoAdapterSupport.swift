@@ -8,8 +8,6 @@ import ReallyMeCryptoProto
 import SwiftProtobuf
 
 extension ReallyMeCryptoProtoAdapters {
-  private static let maxProtoMessageBytes = 1_048_576
-
   static func checkedProtoBytes(_ bytes: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
     guard bytes.count <= maxProtoMessageBytes else {
       throw ReallyMeCryptoError.invalidInput
@@ -17,14 +15,29 @@ extension ReallyMeCryptoProtoAdapters {
     return bytes
   }
 
+  static func decoded<T: SwiftProtobuf.Message>(_ bytes: [UInt8]) throws(ReallyMeCryptoError) -> T {
+    let checked = try checkedProtoBytes(bytes)
+    do {
+      return try T(serializedBytes: checked)
+    } catch {
+      throw ReallyMeCryptoError.invalidInput
+    }
+  }
+
   static func serialized<T: SwiftProtobuf.Message>(_ value: T) throws(ReallyMeCryptoError)
     -> [UInt8]
   {
+    var bytes: [UInt8]
     do {
-      return try value.serializedBytes()
+      bytes = try value.serializedBytes()
     } catch {
       throw ReallyMeCryptoError.providerFailure
     }
+    guard bytes.count <= maxProtoMessageBytes else {
+      ReallyMeCryptoMemory.bestEffortClear(&bytes)
+      throw ReallyMeCryptoError.invalidInput
+    }
+    return bytes
   }
 
   static func keyPairToProto(
@@ -121,86 +134,5 @@ extension ReallyMeCryptoProtoAdapters {
       throw ReallyMeCryptoError.invalidInput
     }
     return try fromProto(hpke)
-  }
-
-  static func jwkAlgorithmToProto(
-    _ value: ReallyMeJwkAlgorithm
-  ) throws(ReallyMeCryptoError) -> ReallyMeCryptoProto.ReallyMeProtoCryptoAlgorithmIdentifier {
-    var algorithm = ReallyMeCryptoProto.ReallyMeProtoCryptoAlgorithmIdentifier()
-    switch value {
-    case .ed25519:
-      algorithm.signature = .ed25519
-    case .x25519:
-      algorithm.keyAgreement = .x25519
-    case .p256:
-      algorithm.signature = .ecdsaP256Sha256
-    case .secp256k1:
-      algorithm.signature = .ecdsaSecp256K1Sha256
-    case .mlDsa44:
-      algorithm.signature = .mlDsa44
-    case .mlDsa65:
-      algorithm.signature = .mlDsa65
-    case .mlDsa87:
-      algorithm.signature = .mlDsa87
-    case .mlKem512:
-      algorithm.kem = .mlKem512
-    case .mlKem768:
-      algorithm.kem = .mlKem768
-    case .mlKem1024:
-      algorithm.kem = .mlKem1024
-    case .slhDsaSha2_128s:
-      algorithm.signature = .slhDsaSha2128S
-    case .xWing768:
-      algorithm.kem = .xWing768
-    }
-    return algorithm
-  }
-
-  static func jwkAlgorithm(
-    fromProto value: ReallyMeCryptoProto.ReallyMeProtoCryptoAlgorithmIdentifier
-  ) throws(ReallyMeCryptoError) -> ReallyMeJwkAlgorithm {
-    switch value.algorithm {
-    case .signature(let signature):
-      switch signature {
-      case .ed25519:
-        return .ed25519
-      case .ecdsaP256Sha256:
-        return .p256
-      case .ecdsaSecp256K1Sha256:
-        return .secp256k1
-      case .mlDsa44:
-        return .mlDsa44
-      case .mlDsa65:
-        return .mlDsa65
-      case .mlDsa87:
-        return .mlDsa87
-      case .slhDsaSha2128S:
-        return .slhDsaSha2_128s
-      default:
-        throw ReallyMeCryptoError.unsupportedAlgorithm
-      }
-    case .keyAgreement(let keyAgreement):
-      guard keyAgreement == .x25519 else {
-        throw ReallyMeCryptoError.unsupportedAlgorithm
-      }
-      return .x25519
-    case .kem(let kem):
-      switch kem {
-      case .mlKem512:
-        return .mlKem512
-      case .mlKem768:
-        return .mlKem768
-      case .mlKem1024:
-        return .mlKem1024
-      case .xWing768:
-        return .xWing768
-      default:
-        throw ReallyMeCryptoError.unsupportedAlgorithm
-      }
-    case nil:
-      throw ReallyMeCryptoError.invalidInput
-    default:
-      throw ReallyMeCryptoError.unsupportedAlgorithm
-    }
   }
 }

@@ -57,10 +57,17 @@ fn primary_kotlin_operation_bridge_calls_the_rust_operation_boundary_once() {
 
 #[test]
 fn variable_length_csprng_commits_output_only_after_successful_fill() {
-    let source = include_str!("../src/csprng.rs");
-    let start = source
+    let generated = include_str!("../src/gen/csprng.rs");
+    let entry = generated
         .find("pub unsafe extern \"C\" fn rm_crypto_csprng_generate_bytes")
         .expect("variable-length CSPRNG export should exist");
+    let export = exported_function_body(generated, entry).expect("balanced CSPRNG entry point");
+    assert!(export.contains("crate::guard::ffi_guard"));
+    assert!(export.contains("crate::csprng::generate_bytes((output_out, output_out_len))"));
+    let source = include_str!("../src/csprng.rs");
+    let start = source
+        .find("unsafe fn generate_bytes(")
+        .expect("variable-length CSPRNG implementation should exist");
     let body = exported_function_body(source, start)
         .expect("variable-length CSPRNG export should have balanced braces");
     let fill = body
@@ -161,7 +168,11 @@ fn raw_null_pointer_checks_stay_in_pointer_module() {
         // JNI's safe array handles have a null state independent of C
         // pointer/length validation. Permit only these typed handle checks.
         let managed_handle = match source_path.file_name().and_then(|name| name.to_str()) {
-            Some("kotlin_post_quantum.rs") => Some(("secret", "secret: JByteArray<'local>")),
+            Some("kotlin_post_quantum.rs")
+                if source_path.ends_with("gen/kotlin_post_quantum.rs") =>
+            {
+                Some(("secret_key", "secret_key: JByteArray<'local>"))
+            }
             Some("kotlin_protocol_support.rs") => Some(("value", "value: &JByteArray<'_>")),
             _ => None,
         };
@@ -212,7 +223,9 @@ fn exported_jni_symbols_have_a_panic_boundary() {
     let mut inspected = 0_usize;
 
     for source_path in ffi_source_files() {
-        let source = fs::read_to_string(&source_path).expect("source file should be readable");
+        let Some(source) = jni_module_source(&source_path) else {
+            continue;
+        };
         let mut search_from = 0_usize;
         while let Some(relative_start) = source[search_from..].find(JNI_EXPORT_PREFIX) {
             let start = search_from
@@ -232,7 +245,7 @@ fn exported_jni_symbols_have_a_panic_boundary() {
 
             let guarded = if name.ends_with("_probeNative") {
                 // A constant symbol probe has no fallible work or unwind path.
-                body.trim() == "{\n    1\n}"
+                body.trim() == PROBE_BODY
             } else if routes_through_protocol_guard(&source, body) {
                 true
             } else if name.ends_with("_processOperationResponseNative")
@@ -279,7 +292,9 @@ fn exported_jni_symbols_have_a_panic_boundary() {
 #[test]
 fn exported_jni_symbols_route_through_the_jni_panic_boundary() {
     for source_path in ffi_source_files() {
-        let source = fs::read_to_string(&source_path).expect("source file should be readable");
+        let Some(source) = jni_module_source(&source_path) else {
+            continue;
+        };
         let mut search_from = 0_usize;
         while let Some(relative_start) = source[search_from..].find(JNI_EXPORT_PREFIX) {
             let start = search_from
@@ -302,7 +317,7 @@ fn exported_jni_symbols_route_through_the_jni_panic_boundary() {
                     });
             let is_infallible_probe = source[start..].starts_with(
                 "pub extern \"system\" fn Java_me_really_crypto_ReallyMeRustNativeProvider_probeNative",
-            ) && body.trim() == "{\n    1\n}";
+            ) && body.trim() == PROBE_BODY;
             assert!(
                 routes_through_guard || is_infallible_probe,
                 "{} JNI export at byte {} must use the JNI panic boundary",
@@ -415,6 +430,8 @@ fn header_declares_every_exported_ffi_symbol() {
 }
 
 const EXTERN_EXPORT_PREFIX: &str = "pub unsafe extern \"C\" fn";
+const PROBE_BODY: &str =
+    "{\n    crypto_core::contract_constants::kotlin_transport::KOTLIN_RESULT_ABI_VERSION\n}";
 const JNI_EXPORT_PREFIX: &str = "pub extern \"system\" fn Java_";
 
 fn routes_through_protocol_guard(source: &str, body: &str) -> bool {
@@ -431,6 +448,39 @@ fn routes_through_protocol_guard(source: &str, body: &str) -> bool {
             .is_some_and(|operation| operation.trim_start().starts_with("run(env,"))
         && guard.contains("env.with_env(")
         && guard.contains("Outcome::Panic(_)")
+}
+
+// A generated JNI export uses its including module's imports and helpers.
+// Resolve only the matching direct include, so an unrelated guarded function
+// in another file cannot satisfy the export's panic-boundary obligation.
+fn jni_module_source(path: &Path) -> Option<String> {
+    let source = fs::read_to_string(path).expect("read JNI source");
+    let generated = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/gen");
+    if path.parent() != Some(generated.as_path()) {
+        // Inspect a split module exactly once at its generated source.
+        let peer = generated.join(path.file_name().expect("source name"));
+        if path.parent() == generated.parent()
+            && peer.is_file()
+            && fs::read_to_string(peer)
+                .expect("read bindings")
+                .contains(JNI_EXPORT_PREFIX)
+        {
+            return None;
+        }
+        return Some(source);
+    }
+    if !source.contains(JNI_EXPORT_PREFIX) {
+        return Some(source);
+    }
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .expect("JNI filename");
+    let owner = generated.parent().expect("FFI source").join(name);
+    let module = fs::read_to_string(owner).expect("read JNI module");
+    let include = format!("include!(\"gen/{name}\");");
+    assert_eq!(module.matches(&include).count(), 1, "{name}");
+    Some(module.replace(&include, &source))
 }
 
 fn ffi_source_files() -> Vec<PathBuf> {

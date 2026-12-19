@@ -115,7 +115,8 @@ final class ReallyMeCryptoRustCAbiTests: XCTestCase {
     XCTAssertEqual(publicKey.count, vector.publicKeyLength)
     XCTAssertEqual(expectedSignature.count, vector.signatureLength)
 
-    let derivedKeyPair = try ReallyMeCrypto.deriveSlhDsaSha2_128sKeyPair(
+    let derivedKeyPair = try ReallyMeCrypto.deriveSlhDsaKeyPair(
+      .slhDsaSha2_128s,
       skSeed: skSeed,
       skPrf: skPrf,
       pkSeed: pkSeed,
@@ -166,7 +167,8 @@ final class ReallyMeCryptoRustCAbiTests: XCTestCase {
       XCTAssertEqual(error as? ReallyMeCryptoError, .invalidSignature)
     }
     XCTAssertThrowsError(
-      try ReallyMeCrypto.deriveSlhDsaSha2_128sKeyPair(
+      try ReallyMeCrypto.deriveSlhDsaKeyPair(
+      .slhDsaSha2_128s,
         skSeed: Array(skSeed.dropLast()),
         skPrf: skPrf,
         pkSeed: pkSeed,
@@ -323,6 +325,10 @@ final class ReallyMeCryptoRustCAbiTests: XCTestCase {
     let tamperedCiphertext = try base64UrlBytes(vector.tamperedCiphertext)
     let tamperedSharedSecret = try base64UrlBytes(vector.tamperedSharedSecret)
 
+    let pair = try ReallyMeCrypto.deriveKemKeyPair(
+      algorithm, secretKey: secretKey, rustCAbiLibrary: library)
+    XCTAssertEqual(pair.publicKey, publicKey)
+    XCTAssertEqual(pair.secretKey, secretKey)
     XCTAssertEqual(publicKey.count, vector.publicKeyLength)
     XCTAssertEqual(
       try ReallyMeCrypto.decapsulate(
@@ -395,7 +401,7 @@ final class ReallyMeCryptoRustCAbiTests: XCTestCase {
 
     XCTAssertEqual(publicKey.count, vector.publicKeyLength)
     XCTAssertEqual(ciphertext.count, vector.ciphertextLength)
-    let derivedKeyPair = try ReallyMeCrypto.deriveXWingKeyPair(
+    let derivedKeyPair = try ReallyMeCrypto.deriveKemKeyPair(
       algorithm,
       secretKey: secretKey,
       rustCAbiLibrary: library

@@ -10,6 +10,8 @@ pub(crate) enum VectorGenError {
     CreateVectorsDirectory,
     #[error("failed to serialize vector json")]
     SerializeJson,
+    #[error("conformance fixture differs from the checked-in bytes")]
+    FixtureMismatch,
     #[error("failed to write vector json")]
     WriteJson,
     #[error("invalid canonical ECDSA vector encoding")]

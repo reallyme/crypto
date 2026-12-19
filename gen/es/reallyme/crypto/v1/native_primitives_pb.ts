@@ -28,11 +28,15 @@ export enum EcdsaEncoding {
   UNSPECIFIED = 0,
 
   /**
+   * Strict DER ECDSA-Sig-Value.
+   *
    * @generated from enum value: ECDSA_ENCODING_DER = 100;
    */
   DER = 100,
 
   /**
+   * Fixed-width big-endian `r || s`, 64/96/132 bytes for P-256/384/521.
+   *
    * @generated from enum value: ECDSA_ENCODING_FIXED_WIDTH = 110;
    */
   FIXED_WIDTH = 110,
@@ -58,21 +62,29 @@ export enum Ed448Operation {
   UNSPECIFIED = 0,
 
   /**
+   * Ordinary Ed448 signature verification.
+   *
    * @generated from enum value: ED448_OPERATION_VERIFY = 100;
    */
   VERIFY = 100,
 
   /**
+   * Signing by an explicitly injected non-exporting key provider.
+   *
    * @generated from enum value: ED448_OPERATION_OPAQUE_SIGN = 200;
    */
   OPAQUE_SIGN = 200,
 
   /**
+   * Protected software private-key generation.
+   *
    * @generated from enum value: ED448_OPERATION_SOFTWARE_KEY_GENERATION = 300;
    */
   SOFTWARE_KEY_GENERATION = 300,
 
   /**
+   * Protected software private-key import.
+   *
    * @generated from enum value: ED448_OPERATION_SOFTWARE_KEY_IMPORT = 310;
    */
   SOFTWARE_KEY_IMPORT = 310,

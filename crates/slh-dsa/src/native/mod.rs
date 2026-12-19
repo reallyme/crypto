@@ -4,7 +4,6 @@
 
 mod encode;
 mod generate;
-mod parameter_set;
 mod sign;
 mod verify;
 

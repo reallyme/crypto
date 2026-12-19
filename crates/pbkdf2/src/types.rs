@@ -13,62 +13,9 @@ use crate::constants::{
 #[cfg(any(feature = "native", feature = "wasm"))]
 use crate::constants::{PBKDF2_MAX_OUTPUT_LENGTH, PBKDF2_MIN_OUTPUT_LENGTH};
 
-/// PRF used by PBKDF2.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Pbkdf2Prf {
-    /// PBKDF2 with HMAC-SHA-256.
-    HmacSha256,
-    /// PBKDF2 with HMAC-SHA-512.
-    HmacSha512,
-}
+include!("gen/pbkdf2_prf.rs");
 
-/// Password/secret input to PBKDF2.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct Pbkdf2Password {
-    bytes: Zeroizing<Vec<u8>>,
-}
-
-impl Pbkdf2Password {
-    /// Constructs a PBKDF2 password input from raw bytes.
-    pub fn from_slice(input: &[u8], _prf: Pbkdf2Prf) -> Result<Self, CryptoError> {
-        if !(PBKDF2_MIN_PASSWORD_LENGTH..=PBKDF2_MAX_PASSWORD_LENGTH).contains(&input.len()) {
-            return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_PASSWORD);
-        }
-
-        Ok(Self {
-            bytes: Zeroizing::new(input.to_vec()),
-        })
-    }
-
-    /// Borrows the password bytes.
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-}
-
-/// Salt input to PBKDF2.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct Pbkdf2Salt {
-    bytes: Zeroizing<Vec<u8>>,
-}
-
-impl Pbkdf2Salt {
-    /// Constructs a PBKDF2 salt from raw bytes.
-    pub fn from_slice(input: &[u8], _prf: Pbkdf2Prf) -> Result<Self, CryptoError> {
-        if !(PBKDF2_MIN_SALT_LENGTH..=PBKDF2_MAX_SALT_LENGTH).contains(&input.len()) {
-            return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SALT);
-        }
-
-        Ok(Self {
-            bytes: Zeroizing::new(input.to_vec()),
-        })
-    }
-
-    /// Borrows the salt bytes.
-    pub fn as_bytes(&self) -> &[u8] {
-        &self.bytes
-    }
-}
+include!("gen/inputs.rs");
 
 /// PBKDF2 iteration count.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,15 +24,6 @@ pub struct Pbkdf2Iterations {
 }
 
 impl Pbkdf2Iterations {
-    /// Constructs an iteration count using the standards-level minimum.
-    ///
-    /// Use [`Self::from_u32_modern`] for new protocol profiles. This legacy
-    /// constructor remains for source compatibility with conformance callers.
-    #[deprecated(note = "use from_u32_modern, or from_u32_conformance_only for fixed vectors")]
-    pub fn from_u32(value: u32, prf: Pbkdf2Prf) -> Result<Self, CryptoError> {
-        Self::from_u32_conformance_only(value, prf)
-    }
-
     /// Constructs the standards-level count for fixed interoperability vectors.
     pub fn from_u32_conformance_only(value: u32, _prf: Pbkdf2Prf) -> Result<Self, CryptoError> {
         if !(PBKDF2_STANDARD_MIN_ITERATIONS..=PBKDF2_MAX_ITERATIONS).contains(&value) {

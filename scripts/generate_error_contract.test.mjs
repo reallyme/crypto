@@ -7,6 +7,8 @@ import { closeSync, fstatSync, mkdtempSync, openSync, readFileSync, rmSync, syml
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
+import { errorGroups } from "./generate_sdk_errors.mjs";
 import { ErrorContractGenerationError, parseErrorDescriptor, renderErrorContract, writeErrorContractOutput } from "./generate_error_contract.mjs";
 
 const fixture = () => ({ file: [{
@@ -115,4 +117,31 @@ test("generation preserves timestamps and does not follow output symlinks", (con
   assert.throws(() => writeErrorContractOutput(substituted, source),
     (error) => error instanceof ErrorContractGenerationError && error.code === "input-file");
   assert.equal(readFileSync(target, "utf8"), "untouched\n");
+});
+
+test("SDK projections cover every reason once and keep loader details local", () => {
+  const descriptor = sdkDescriptor();
+  const groups = errorGroups(descriptor, descriptor);
+  const platform = groups.get("SDK_ERROR_CATEGORY_UNSUPPORTED_PLATFORM");
+  const hardware = groups.get("SDK_ERROR_CATEGORY_HARDWARE_UNAVAILABLE");
+  assert.equal(platform.reasons[0].suffix, "PROVIDER_UNSUPPORTED_BACKEND");
+  assert.equal(platform.swift, "SDK_ERROR_CATEGORY_UNSUPPORTED_ALGORITHM");
+  assert.equal(hardware.swift, platform.kotlin);
+  assert.equal(hardware.typescript, "SDK_ERROR_CATEGORY_PROVIDER_FAILURE");
+  for (const mutate of [
+    rows => rows.pop(),
+    rows => rows.push(rows[0]),
+    rows => rows[0].additionalReasons.pop(),
+    rows => rows[0].additionalReasons.push(rows[1].canonicalReason),
+    rows => { rows[0].swiftProjection = "SDK_ERROR_CATEGORY_UNSPECIFIED"; },
+    rows => { rows[0].typescriptProjection = "UNKNOWN"; },
+    rows => { rows[0].description = "*/"; },
+    rows => { rows[0].swiftLoaderErrors = rows.find(row => row.swiftLoaderErrors).swiftLoaderErrors.splice(0); },
+    rows => rows.find(row => row.swiftLoaderErrors).swiftLoaderErrors.pop(),
+  ]) {
+    const changed = structuredClone(descriptor);
+    const file = changed.file.find(item => item.name === "reallyme/crypto/sdk/v1/errors.proto");
+    mutate(file.options["[reallyme.crypto.sdk.v1.sdk_error]"]);
+    assert.throws(() => errorGroups(descriptor, changed), TypeError);
+  }
 });

@@ -44,12 +44,12 @@ internal const val P256_CURVE: String = "secp256r1"
 internal const val ECDH_ALGORITHM: String = "ECDH"
 internal const val ECDSA_SHA256_ALGORITHM: String = "SHA256withECDSA"
 internal const val HANDLE_VERSION: Byte = 1
-internal const val HANDLE_LENGTH: Int = 39
-internal const val HANDLE_SECURITY_LEVEL_OFFSET: Int = 6
-internal const val HANDLE_DIGEST_OFFSET: Int = 7
+private const val HANDLE_VERSION_OFFSET: Int = 4
+private const val HANDLE_PURPOSE_OFFSET: Int = HANDLE_VERSION_OFFSET + 1
+private const val HANDLE_SECURITY_LEVEL_OFFSET: Int = HANDLE_PURPOSE_OFFSET + 1
+private const val HANDLE_DIGEST_OFFSET: Int = HANDLE_SECURITY_LEVEL_OFFSET + 1
 internal const val DIGEST_LENGTH: Int = 32
-internal const val SIGNING_PURPOSE_CODE: Byte = 1
-internal const val KEY_AGREEMENT_PURPOSE_CODE: Byte = 2
+internal const val HANDLE_LENGTH: Int = HANDLE_DIGEST_OFFSET + DIGEST_LENGTH
 internal const val STRONGBOX_UNAVAILABLE_EXCEPTION: String =
     "android.security.keystore.StrongBoxUnavailableException"
 internal const val ALIAS_PREFIX: String = "me.really.crypto.platform-key.v1"
@@ -156,6 +156,14 @@ internal fun generationSpec(
     if (purpose == ReallyMeAndroidPlatformKeyPurpose.SIGNING) {
         builder.setDigests(KeyProperties.DIGEST_SHA256)
     }
+    return applyHardwarePolicy(builder, policy)
+}
+
+@TargetApi(31)
+internal fun applyHardwarePolicy(
+    builder: KeyGenParameterSpec.Builder,
+    policy: ReallyMeAndroidPlatformKeyPolicy,
+): KeyGenParameterSpec {
     if (policy.requestedSecurityLevel == ReallyMeAndroidPlatformKeySecurityLevel.STRONGBOX) {
         builder.setIsStrongBoxBacked(true)
     }
@@ -183,9 +191,13 @@ internal fun generationSpec(
 }
 
 internal fun validatePolicy(policy: ReallyMeAndroidPlatformKeyPolicy, purpose: ReallyMeAndroidPlatformKeyPurpose) {
+    validateHardwarePolicy(policy, purpose == ReallyMeAndroidPlatformKeyPurpose.SIGNING)
+}
+
+internal fun validateHardwarePolicy(policy: ReallyMeAndroidPlatformKeyPolicy, signing: Boolean) {
     if (
         policy.userAuthenticationTimeoutSeconds !in
-        0..ReallyMeAndroidPlatformKeys.MAX_AUTHENTICATION_TIMEOUT_SECONDS
+        0..ReallyMeAndroidKeyLimits.MAX_AUTHENTICATION_TIMEOUT_SECONDS
     ) {
         throw ReallyMeCryptoException.InvalidInput()
     }
@@ -211,9 +223,7 @@ internal fun validatePolicy(policy: ReallyMeAndroidPlatformKeyPolicy, purpose: R
         // security property the platform would silently ignore.
         throw ReallyMeCryptoException.InvalidInput()
     }
-    if (policy.userConfirmationRequired &&
-        purpose != ReallyMeAndroidPlatformKeyPurpose.SIGNING
-    ) {
+    if (policy.userConfirmationRequired && !signing) {
         // Protected Confirmation authenticates data that is subsequently
         // signed; it does not define a confirmation flow for ECDH.
         throw ReallyMeCryptoException.InvalidInput()
@@ -222,8 +232,8 @@ internal fun validatePolicy(policy: ReallyMeAndroidPlatformKeyPolicy, purpose: R
     // Attestation challenges are public nonces embedded in the certificate
     // chain. The policy getter returns a defensive copy, so wiping that
     // temporary would neither protect nor modify the policy-owned value.
-    val minimumChallengeLength = ReallyMeAndroidPlatformKeys.MIN_ATTESTATION_CHALLENGE_LENGTH
-    val maximumChallengeLength = ReallyMeAndroidPlatformKeys.MAX_ATTESTATION_CHALLENGE_LENGTH
+    val minimumChallengeLength = ReallyMeAndroidKeyLimits.MIN_ATTESTATION_CHALLENGE_LENGTH
+    val maximumChallengeLength = ReallyMeAndroidKeyLimits.MAX_ATTESTATION_CHALLENGE_LENGTH
     if (challenge != null && challenge.size !in minimumChallengeLength..maximumChallengeLength) {
         throw ReallyMeCryptoException.InvalidInput()
     }
@@ -232,7 +242,7 @@ internal fun validatePolicy(policy: ReallyMeAndroidPlatformKeyPolicy, purpose: R
 internal fun validateApplicationTag(applicationTag: ByteArray) {
     if (
         applicationTag.size !in
-        ReallyMeAndroidPlatformKeys.MIN_APPLICATION_TAG_LENGTH..ReallyMeAndroidPlatformKeys.MAX_APPLICATION_TAG_LENGTH
+        ReallyMeAndroidKeyLimits.MIN_APPLICATION_TAG_LENGTH..ReallyMeAndroidKeyLimits.MAX_APPLICATION_TAG_LENGTH
     ) {
         throw ReallyMeCryptoException.InvalidInput()
     }
@@ -341,14 +351,14 @@ internal fun compressedPublicKey(publicKey: java.security.PublicKey): ByteArray 
     val x =
         unsignedFixed(
             ecPublicKey.w.affineX,
-            ReallyMeAndroidPlatformKeys.SHARED_SECRET_LENGTH,
+            ReallyMeAndroidKeyLimits.SHARED_SECRET_LENGTH,
         )
     val prefix: Byte = if (ecPublicKey.w.affineY.testBit(0)) 0x03.toByte() else 0x02.toByte()
     return byteArrayOf(prefix) + x
 }
 
 internal fun decodeCompressedPublicKey(publicKey: ByteArray): java.security.PublicKey {
-    if (publicKey.size != ReallyMeAndroidPlatformKeys.COMPRESSED_PUBLIC_KEY_LENGTH) {
+    if (publicKey.size != ReallyMeAndroidKeyLimits.COMPRESSED_PUBLIC_KEY_LENGTH) {
         throw ReallyMeCryptoException.InvalidInput()
     }
     val parameters = SECNamedCurves.getByName(P256_CURVE)
@@ -405,7 +415,7 @@ internal fun applicationTagDigest(applicationTag: ByteArray, purpose: ReallyMeAn
     java.security.MessageDigest.getInstance("SHA-256").run {
         update(aliasDomain)
         update(0.toByte())
-        update(purposeCode(purpose))
+        update(purpose.handleCode)
         digest(applicationTag)
     }
 
@@ -419,9 +429,9 @@ internal fun encodeHandle(
     }
     val handle = ByteArray(HANDLE_LENGTH)
     System.arraycopy(handleMagic, 0, handle, 0, handleMagic.size)
-    handle[4] = HANDLE_VERSION
-    handle[5] = purposeCode(purpose)
-    handle[HANDLE_SECURITY_LEVEL_OFFSET] = securityLevelCode(actualSecurityLevel)
+    handle[HANDLE_VERSION_OFFSET] = HANDLE_VERSION
+    handle[HANDLE_PURPOSE_OFFSET] = purpose.handleCode
+    handle[HANDLE_SECURITY_LEVEL_OFFSET] = actualSecurityLevel.handleCode
     System.arraycopy(digest, 0, handle, HANDLE_DIGEST_OFFSET, digest.size)
     return handle
 }
@@ -432,11 +442,11 @@ internal fun resolveHandle(
 ): ResolvedHandle {
     if (privateKeyHandle.size != HANDLE_LENGTH ||
         !privateKeyHandle.copyOfRange(0, handleMagic.size).contentEquals(handleMagic) ||
-        privateKeyHandle[4] != HANDLE_VERSION
+        privateKeyHandle[HANDLE_VERSION_OFFSET] != HANDLE_VERSION
     ) {
         throw ReallyMeCryptoException.InvalidInput()
     }
-    val purpose = purposeFromCode(privateKeyHandle[5])
+    val purpose = purposeFromCode(privateKeyHandle[HANDLE_PURPOSE_OFFSET])
     val actualSecurityLevel =
         securityLevelFromCode(
             privateKeyHandle[HANDLE_SECURITY_LEVEL_OFFSET],
@@ -452,7 +462,7 @@ internal fun resolveHandle(
     }
 }
 
-internal fun aliasFor(digest: ByteArray, purpose: ReallyMeAndroidPlatformKeyPurpose): String {
+internal fun aliasSuffix(digest: ByteArray): String {
     if (digest.size != DIGEST_LENGTH) {
         throw ReallyMeCryptoException.InvalidInput()
     }
@@ -463,36 +473,14 @@ internal fun aliasFor(digest: ByteArray, purpose: ReallyMeAndroidPlatformKeyPurp
         encoded[index * 2] = alphabet[value ushr 4]
         encoded[index * 2 + 1] = alphabet[value and 0x0f]
     }
+    return String(encoded)
+}
+
+internal fun aliasFor(digest: ByteArray, purpose: ReallyMeAndroidPlatformKeyPurpose): String {
     val purposeLabel =
         when (purpose) {
             ReallyMeAndroidPlatformKeyPurpose.SIGNING -> "signing"
             ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT -> "agreement"
         }
-    return "$ALIAS_PREFIX.$purposeLabel.${String(encoded)}"
+    return "$ALIAS_PREFIX.$purposeLabel.${aliasSuffix(digest)}"
 }
-
-internal fun purposeCode(purpose: ReallyMeAndroidPlatformKeyPurpose): Byte =
-    when (purpose) {
-        ReallyMeAndroidPlatformKeyPurpose.SIGNING -> SIGNING_PURPOSE_CODE
-        ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT -> KEY_AGREEMENT_PURPOSE_CODE
-    }
-
-internal fun purposeFromCode(code: Byte): ReallyMeAndroidPlatformKeyPurpose =
-    when (code) {
-        SIGNING_PURPOSE_CODE -> ReallyMeAndroidPlatformKeyPurpose.SIGNING
-        KEY_AGREEMENT_PURPOSE_CODE -> ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT
-        else -> throw ReallyMeCryptoException.InvalidInput()
-    }
-
-internal fun securityLevelCode(level: ReallyMeAndroidPlatformKeySecurityLevel): Byte =
-    when (level) {
-        ReallyMeAndroidPlatformKeySecurityLevel.TRUSTED_ENVIRONMENT -> 1
-        ReallyMeAndroidPlatformKeySecurityLevel.STRONGBOX -> 2
-    }
-
-internal fun securityLevelFromCode(code: Byte): ReallyMeAndroidPlatformKeySecurityLevel =
-    when (code) {
-        1.toByte() -> ReallyMeAndroidPlatformKeySecurityLevel.TRUSTED_ENVIRONMENT
-        2.toByte() -> ReallyMeAndroidPlatformKeySecurityLevel.STRONGBOX
-        else -> throw ReallyMeCryptoException.InvalidInput()
-    }

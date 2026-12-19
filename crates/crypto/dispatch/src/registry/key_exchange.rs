@@ -14,7 +14,7 @@ pub fn derive_shared_secret(
     alg: Algorithm,
     secret_key: &[u8],
     public_key: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, AlgorithmError> {
+) -> SharedSecretResult {
     let _decision = crate::provider::require_provider(ProviderOperation::DeriveSharedSecret, alg)?;
     #[cfg(not(any(
         feature = "p256",
@@ -75,10 +75,7 @@ pub fn derive_shared_secret(
 // -----------------------------------------------------------------------------
 
 /// Returns (shared_secret, ciphertext); the shared secret zeroizes on drop.
-pub fn kem_encapsulate(
-    alg: Algorithm,
-    public_key: &[u8],
-) -> Result<(Zeroizing<Vec<u8>>, Vec<u8>), AlgorithmError> {
+pub fn kem_encapsulate(alg: Algorithm, public_key: &[u8]) -> EncapsulationResult {
     let _decision = crate::provider::require_provider(ProviderOperation::KemEncapsulate, alg)?;
     #[cfg(not(any(
         feature = "ml-kem-512",
@@ -134,11 +131,7 @@ pub fn kem_encapsulate(
 }
 
 /// Decapsulate a KEM ciphertext. The returned shared secret zeroizes on drop.
-pub fn kem_decapsulate(
-    alg: Algorithm,
-    ciphertext: &[u8],
-    secret_key: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, AlgorithmError> {
+pub fn kem_decapsulate(alg: Algorithm, ciphertext: &[u8], secret_key: &[u8]) -> SharedSecretResult {
     let _decision = crate::provider::require_provider(ProviderOperation::KemDecapsulate, alg)?;
     #[cfg(not(any(
         feature = "ml-kem-512",
@@ -192,3 +185,5 @@ pub fn kem_decapsulate(
         _ => Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
+
+include!("../gen/key_exchange.rs");

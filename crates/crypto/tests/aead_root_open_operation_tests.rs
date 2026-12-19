@@ -77,7 +77,7 @@ fn root_primitive_open_matches_aead_operation_owner() {
         .expect("AEAD operation open succeeds");
 
         assert_eq!(
-            root_open(case.algorithm, &key, &nonce, aad, &ciphertext_with_tag),
+            root_open(case.algorithm, &key, &nonce, aad, &ciphertext_with_tag).as_slice(),
             operation_plaintext.as_slice()
         );
     }
@@ -95,7 +95,7 @@ fn root_open(
     nonce: &[u8],
     aad: &[u8],
     ciphertext_with_tag: &[u8],
-) -> Vec<u8> {
+) -> zeroize::Zeroizing<Vec<u8>> {
     match algorithm {
         AeadAlgorithm::Aes128Gcm => {
             let key = reallyme_crypto::aes::Aes128GcmKey::from_slice(key)
@@ -110,7 +110,7 @@ fn root_open(
                     key: &key,
                     nonce,
                     aad,
-                    ciphertext: &ciphertext,
+                    ciphertext: ciphertext.as_view(),
                 },
             )
             .expect("AES-128-GCM root open succeeds")
@@ -128,7 +128,7 @@ fn root_open(
                     key: &key,
                     nonce,
                     aad,
-                    ciphertext: &ciphertext,
+                    ciphertext: ciphertext.as_view(),
                 },
             )
             .expect("AES-192-GCM root open succeeds")
@@ -145,7 +145,7 @@ fn root_open(
                 key: &key,
                 nonce,
                 aad,
-                ciphertext: &ciphertext,
+                ciphertext: ciphertext.as_view(),
             })
             .expect("AES-256-GCM root open succeeds")
         }
@@ -162,7 +162,7 @@ fn root_open(
                 key: &key,
                 nonce,
                 aad,
-                ciphertext: &ciphertext,
+                ciphertext: ciphertext.as_view(),
             })
             .expect("AES-256-GCM-SIV root open succeeds")
         }
@@ -181,7 +181,7 @@ fn root_open(
                     key: &key,
                     nonce,
                     aad,
-                    ciphertext: &ciphertext,
+                    ciphertext: ciphertext.as_view(),
                 },
             )
             .expect("ChaCha20-Poly1305 root open succeeds")
@@ -201,7 +201,7 @@ fn root_open(
                     key: &key,
                     nonce,
                     aad,
-                    ciphertext: &ciphertext,
+                    ciphertext: ciphertext.as_view(),
                 },
             )
             .expect("XChaCha20-Poly1305 root open succeeds")

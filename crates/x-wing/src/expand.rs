@@ -50,5 +50,5 @@ pub(crate) fn ml_kem_768_public_key(
         Seed::try_from(&seed_bytes[..]).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?,
     );
     let decapsulation_key = MlKem768DecapsulationKey::from_seed(*seed);
-    Ok(decapsulation_key.encapsulation_key().to_bytes().to_vec())
+    crate::buffer::copy_public(decapsulation_key.encapsulation_key().to_bytes().as_slice())
 }

@@ -2,7 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use buffa::{DecodeOptions, EnumValue, Message};
+use crate::error_types::CryptoError;
+use buffa::EnumValue;
 
 use crate::generated::proto::reallyme::crypto::v1::{
     __buffa::oneof::crypto_error::Error as CryptoErrorBranch, CryptoBackendError,
@@ -11,8 +12,7 @@ use crate::generated::proto::reallyme::crypto::v1::{
 
 use super::limits::{
     BACKEND_REASON_CODE_RANGE, CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT,
-    CRYPTO_PROTO_RECURSION_LIMIT, CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT, PRIMITIVE_REASON_CODE_RANGE,
-    PROVIDER_REASON_CODE_RANGE,
+    PRIMITIVE_REASON_CODE_RANGE, PROVIDER_REASON_CODE_RANGE,
 };
 
 /// Schema-defined owning branch of a protobuf crypto failure.
@@ -23,8 +23,6 @@ pub use crate::error_types::CryptoErrorBranch as CryptoWireErrorBranch;
 pub struct CryptoWireError {
     /// Owning branch of the protobuf error.
     branch: CryptoWireErrorBranch,
-    /// Known public protobuf reason, when this version recognizes the code.
-    reason: Option<CryptoErrorReason>,
     /// Exact numeric protobuf reason code received or emitted on the wire.
     reason_code: i32,
 }
@@ -38,13 +36,7 @@ impl CryptoWireError {
         branch: CryptoWireErrorBranch,
         reason: CryptoErrorReason,
     ) -> Result<Self, CryptoWireErrorValidationError> {
-        if reason == CryptoErrorReason::CRYPTO_ERROR_REASON_UNSPECIFIED {
-            return Err(CryptoWireErrorValidationError::PRIMITIVE_MALFORMED_PROTOBUF);
-        }
-        if !reason_matches_branch(branch, reason) {
-            return Err(CryptoWireErrorValidationError::PRIMITIVE_MALFORMED_PROTOBUF);
-        }
-        Ok(Self::known_good(branch, reason))
+        Self::try_from_reason_code(branch, reason.code())
     }
 
     /// Constructs a wire error from its exact protobuf numeric reason code.
@@ -56,22 +48,14 @@ impl CryptoWireError {
         branch: CryptoWireErrorBranch,
         reason_code: i32,
     ) -> Result<Self, CryptoWireErrorValidationError> {
-        if reason_code == CryptoErrorReason::CRYPTO_ERROR_REASON_UNSPECIFIED as i32 {
+        if !reason_code_matches_branch(branch, reason_code)
+            || CryptoErrorReason::from_code(reason_code)
+                .is_some_and(|reason| reason.branch() != Some(branch))
+        {
             return Err(CryptoWireErrorValidationError::PRIMITIVE_MALFORMED_PROTOBUF);
-        }
-        if !reason_code_matches_branch(branch, reason_code) {
-            return Err(CryptoWireErrorValidationError::PRIMITIVE_MALFORMED_PROTOBUF);
-        }
-
-        let reason = EnumValue::<CryptoErrorReason>::from(reason_code).as_known();
-        if let Some(known) = reason {
-            if !reason_matches_branch(branch, known) {
-                return Err(CryptoWireErrorValidationError::PRIMITIVE_MALFORMED_PROTOBUF);
-            }
         }
         Ok(Self {
             branch,
-            reason,
             reason_code,
         })
     }
@@ -83,7 +67,7 @@ impl CryptoWireError {
 
     /// Known public protobuf reason code.
     pub fn reason(self) -> CryptoErrorReason {
-        match self.reason {
+        match self.known_reason() {
             Some(reason) => reason,
             None => CryptoErrorReason::CRYPTO_ERROR_REASON_UNSPECIFIED,
         }
@@ -91,7 +75,7 @@ impl CryptoWireError {
 
     /// Returns the known reason, or `None` for a forward-compatible code.
     pub const fn known_reason(self) -> Option<CryptoErrorReason> {
-        self.reason
+        CryptoErrorReason::from_code(self.reason_code)
     }
 
     /// Exact numeric protobuf reason code carried on the wire.
@@ -101,46 +85,20 @@ impl CryptoWireError {
 
     /// Deterministic primitive boundary error used when an error envelope is malformed.
     pub const fn malformed_protobuf() -> Self {
-        Self::primitive_internal(
-            CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_PROTOBUF,
-        )
+        Self::from_native(CryptoError::PRIMITIVE_MALFORMED_PROTOBUF)
     }
 
-    pub(super) const fn known_good(
-        branch: CryptoWireErrorBranch,
-        reason: CryptoErrorReason,
-    ) -> Self {
-        Self {
-            branch,
-            reason: Some(reason),
-            reason_code: reason as i32,
-        }
-    }
-
-    /// Constructs a primitive-owned wire error from internal known-good mappings.
-    pub(crate) const fn primitive_internal(reason: CryptoErrorReason) -> Self {
-        Self {
-            branch: CryptoWireErrorBranch::Primitive,
-            reason: Some(reason),
-            reason_code: reason as i32,
-        }
-    }
-
-    /// Constructs a provider-owned wire error from internal known-good mappings.
-    pub(crate) const fn provider_internal(reason: CryptoErrorReason) -> Self {
-        Self {
-            branch: CryptoWireErrorBranch::Provider,
-            reason: Some(reason),
-            reason_code: reason as i32,
-        }
-    }
-
-    /// Constructs a backend-owned wire error from internal known-good mappings.
-    pub(crate) const fn backend_internal(reason: CryptoErrorReason) -> Self {
-        Self {
-            branch: CryptoWireErrorBranch::Backend,
-            reason: Some(reason),
-            reason_code: reason as i32,
+    // Only validated schema errors enter here. No caller supplies the branch.
+    pub(crate) const fn from_native(error: CryptoError) -> Self {
+        match error.reason().branch() {
+            Some(branch) => Self {
+                branch,
+                reason_code: error.code(),
+            },
+            None => Self {
+                branch: CryptoWireErrorBranch::Backend,
+                reason_code: CryptoError::BACKEND_INTERNAL.code(),
+            },
         }
     }
 
@@ -167,61 +125,34 @@ impl CryptoWireError {
         }
     }
 
-    /// Encodes this error as structured protobuf bytes.
-    pub fn encode_to_vec(self) -> Vec<u8> {
-        self.to_proto().encode_to_vec()
+    /// Decodes a bounded, known-field envelope and validates its owning branch.
+    pub fn decode(bytes: &[u8]) -> Result<Self, Self> {
+        let error = super::codec::decode_protobuf_with_limit::<ProtoCryptoError>(
+            bytes,
+            CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT,
+        )
+        .map_err(|_| Self::malformed_protobuf())?;
+        Self::try_from(&error)
     }
+}
 
-    /// Parses generated protobuf into the lossless wrapper.
-    ///
-    /// Error envelopes are intentionally strict: a crypto-error status must
-    /// carry a concrete branch and a branch-appropriate, non-unspecified reason
-    /// code. Unknown codes within the branch's reserved range are retained.
-    /// Malformed error envelopes are represented as backend failures so
-    /// callers do not accidentally pass ambiguous or downgradeable error bytes
-    /// across a service boundary.
-    pub fn from_proto(value: &ProtoCryptoError) -> Self {
-        match Self::try_from_proto(value) {
-            Ok(error) | Err(error) => error,
-        }
-    }
+impl TryFrom<&ProtoCryptoError> for CryptoWireError {
+    type Error = Self;
 
-    /// Strictly parses generated protobuf into the lossless wrapper.
-    pub fn try_from_proto(value: &ProtoCryptoError) -> Result<Self, Self> {
-        match &value.error {
+    fn try_from(value: &ProtoCryptoError) -> Result<Self, Self::Error> {
+        let (branch, reason) = match &value.error {
             Some(CryptoErrorBranch::Primitive(error)) => {
-                Self::from_wire_reason(CryptoWireErrorBranch::Primitive, error.reason)
+                (CryptoWireErrorBranch::Primitive, error.reason)
             }
             Some(CryptoErrorBranch::Provider(error)) => {
-                Self::from_wire_reason(CryptoWireErrorBranch::Provider, error.reason)
+                (CryptoWireErrorBranch::Provider, error.reason)
             }
             Some(CryptoErrorBranch::Backend(error)) => {
-                Self::from_wire_reason(CryptoWireErrorBranch::Backend, error.reason)
+                (CryptoWireErrorBranch::Backend, error.reason)
             }
-            None => Err(malformed_error_envelope()),
-        }
-    }
-
-    fn from_wire_reason(
-        branch: CryptoWireErrorBranch,
-        reason: EnumValue<CryptoErrorReason>,
-    ) -> Result<Self, Self> {
-        Self::try_from_reason_code(branch, reason.to_i32()).map_err(|_| malformed_error_envelope())
-    }
-
-    /// Decodes structured protobuf error bytes.
-    pub fn decode(bytes: &[u8]) -> Result<Self, Self> {
-        let error = DecodeOptions::new()
-            .with_recursion_limit(CRYPTO_PROTO_RECURSION_LIMIT)
-            .with_unknown_field_limit(CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT)
-            .reject_unknown_fields()
-            .with_max_message_size(CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT)
-            .decode_from_slice::<ProtoCryptoError>(bytes)
-            .map_err(|_| malformed_error_envelope())?;
-        if error.encode_to_vec().len() > CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT {
-            return Err(malformed_error_envelope());
-        }
-        Self::try_from_proto(&error)
+            None => return Err(Self::malformed_protobuf()),
+        };
+        Self::try_from_reason_code(branch, reason.to_i32()).map_err(|_| Self::malformed_protobuf())
     }
 }
 
@@ -231,22 +162,4 @@ fn reason_code_matches_branch(branch: CryptoWireErrorBranch, reason_code: i32) -
         CryptoWireErrorBranch::Provider => PROVIDER_REASON_CODE_RANGE.contains(&reason_code),
         CryptoWireErrorBranch::Backend => BACKEND_REASON_CODE_RANGE.contains(&reason_code),
     }
-}
-
-fn malformed_error_envelope() -> CryptoWireError {
-    CryptoWireError::malformed_protobuf()
-}
-
-fn reason_matches_branch(branch: CryptoWireErrorBranch, reason: CryptoErrorReason) -> bool {
-    use crate::error_types::CryptoErrorBranch as SchemaBranch;
-    matches!(
-        (branch, reason.branch()),
-        (
-            CryptoWireErrorBranch::Primitive,
-            Some(SchemaBranch::Primitive)
-        ) | (
-            CryptoWireErrorBranch::Provider,
-            Some(SchemaBranch::Provider)
-        ) | (CryptoWireErrorBranch::Backend, Some(SchemaBranch::Backend))
-    )
 }

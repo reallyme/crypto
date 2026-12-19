@@ -10,37 +10,12 @@ use zeroize::Zeroizing;
 use crate::operations::OperationError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
-/// Raw public/secret keypair returned by a signature key-management operation.
-pub struct SignatureKeyPair {
-    /// Public verification key bytes in the algorithm's canonical encoding.
-    pub public_key: Vec<u8>,
-    /// Secret signing key bytes. The buffer is wiped when dropped.
-    pub secret_key: Zeroizing<Vec<u8>>,
-}
+include!("../gen/signature_keypair.rs");
 
-/// Generates a raw keypair for a supported raw-key signature algorithm.
-pub fn generate_key_pair(algorithm: Algorithm) -> Result<SignatureKeyPair, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::SignatureKeyGeneration);
-    ensure_supported_signature_algorithm(algorithm)?;
-    crypto_dispatch::generate_keypair(algorithm).map(signature_key_pair)
-}
-
-/// Reconstructs a raw keypair from seed or scalar material.
-pub fn derive_key_pair(
-    algorithm: Algorithm,
-    secret_key: &[u8],
-) -> Result<SignatureKeyPair, OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::SignatureKeyDerivation);
-    ensure_supported_signature_algorithm(algorithm)?;
-    crypto_dispatch::derive_keypair(algorithm, secret_key).map(signature_key_pair)
-}
+include!("../gen/signature_signatures.rs");
 
 /// Signs `message` with raw secret material.
-pub fn sign(
-    algorithm: Algorithm,
-    secret_key: &[u8],
-    message: &[u8],
-) -> Result<Vec<u8>, OperationError> {
+pub fn sign(algorithm: Algorithm, secret_key: &[u8], message: &[u8]) -> SignResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureSign);
     ensure_supported_signature_algorithm(algorithm)?;
     crypto_dispatch::sign(algorithm, secret_key, message)
@@ -52,7 +27,7 @@ pub fn verify(
     public_key: &[u8],
     message: &[u8],
     signature: &[u8],
-) -> Result<(), OperationError> {
+) -> VerifyResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureVerify);
     ensure_supported_signature_algorithm(algorithm)?;
     crypto_dispatch::verify(algorithm, public_key, message, signature)
@@ -60,22 +35,20 @@ pub fn verify(
 
 /// Normalizes a canonical DER-encoded P-256 signature to low-S form.
 #[cfg(feature = "p256")]
-pub fn normalize_p256_ecdsa_der_low_s(signature: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn normalize_p256_ecdsa_der_low_s(signature: &[u8]) -> NormalizeP256EcdsaDerLowSResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureEncoding);
     crypto_p256::normalize_p256_ecdsa_der_low_s(signature)
 }
 
 /// Normalizes an exact 64-byte P-256 JOSE `r || s` signature to low-S form.
 #[cfg(feature = "p256")]
-pub fn normalize_p256_ecdsa_jose_low_s(
-    signature: &[u8],
-) -> Result<[u8; crypto_p256::P256_ECDSA_JOSE_SIGNATURE_LEN], OperationError> {
+pub fn normalize_p256_ecdsa_jose_low_s(signature: &[u8]) -> NormalizeP256EcdsaJoseLowSResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureEncoding);
     crypto_p256::normalize_p256_ecdsa_jose_signature_low_s(signature)
 }
 
 /// Generates a BIP-340 keypair with an x-only public key.
-pub fn generate_bip340_key_pair() -> Result<SignatureKeyPair, OperationError> {
+pub fn generate_bip340_key_pair() -> GenerateBip340KeyPairResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureKeyGeneration);
     #[cfg(all(feature = "secp256k1", any(feature = "native", feature = "wasm")))]
     {
@@ -94,7 +67,7 @@ pub fn generate_bip340_key_pair() -> Result<SignatureKeyPair, OperationError> {
 }
 
 /// Reconstructs a BIP-340 keypair from a validated secp256k1 secret scalar.
-pub fn derive_bip340_key_pair(secret_key: &[u8]) -> Result<SignatureKeyPair, OperationError> {
+pub fn derive_bip340_key_pair(secret_key: &[u8]) -> DeriveBip340KeyPairResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureKeyDerivation);
     let public_key = derive_bip340_public_key(secret_key)?;
     Ok(SignatureKeyPair {
@@ -104,7 +77,7 @@ pub fn derive_bip340_key_pair(secret_key: &[u8]) -> Result<SignatureKeyPair, Ope
 }
 
 /// Derives a BIP-340 x-only public key from a secp256k1 secret scalar.
-pub fn derive_bip340_public_key(secret_key: &[u8]) -> Result<Vec<u8>, OperationError> {
+pub fn derive_bip340_public_key(secret_key: &[u8]) -> DeriveBip340PublicKeyResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureKeyDerivation);
     #[cfg(all(feature = "secp256k1", any(feature = "native", feature = "wasm")))]
     {
@@ -119,11 +92,7 @@ pub fn derive_bip340_public_key(secret_key: &[u8]) -> Result<Vec<u8>, OperationE
 }
 
 /// Signs a 32-byte BIP-340 message with explicit 32-byte auxiliary randomness.
-pub fn sign_bip340(
-    secret_key: &[u8],
-    message32: &[u8],
-    aux_rand32: &[u8],
-) -> Result<Vec<u8>, OperationError> {
+pub fn sign_bip340(secret_key: &[u8], message32: &[u8], aux_rand32: &[u8]) -> SignBip340Result {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureSign);
     #[cfg(all(feature = "secp256k1", any(feature = "native", feature = "wasm")))]
     {
@@ -142,7 +111,7 @@ pub fn verify_bip340(
     signature: &[u8],
     message32: &[u8],
     public_key_xonly: &[u8],
-) -> Result<(), OperationError> {
+) -> VerifyBip340Result {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureVerify);
     #[cfg(all(feature = "secp256k1", any(feature = "native", feature = "wasm")))]
     {
@@ -156,44 +125,13 @@ pub fn verify_bip340(
     }
 }
 
-/// Verifies an RSASSA-PKCS1-v1_5 signature.
-#[cfg(feature = "rsa")]
-pub fn verify_rsa_pkcs1v15(
-    public_key_der: &[u8],
-    encoding: crypto_rsa::RsaPublicKeyDerEncoding,
-    hash: crypto_rsa::RsaHash,
-    message: &[u8],
-    signature: &[u8],
-) -> Result<(), OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::SignatureVerify);
-    crypto_rsa::verify_rsa_pkcs1v15(public_key_der, encoding, hash, message, signature)
-}
-
-/// Verifies an RSASSA-PSS signature with explicit message and MGF1 hashes.
-#[cfg(feature = "rsa")]
-pub fn verify_rsa_pss(
-    public_key_der: &[u8],
-    encoding: crypto_rsa::RsaPublicKeyDerEncoding,
-    params: crypto_rsa::RsaPssParams,
-    message: &[u8],
-    signature: &[u8],
-) -> Result<(), OperationError> {
-    let _policy = bind_operation_policy(SecretMaterialOperation::SignatureVerify);
-    crypto_rsa::verify_rsa_pss(public_key_der, encoding, params, message, signature)
-}
+include!("../gen/rsa_verification.rs");
 
 fn ensure_supported_signature_algorithm(algorithm: Algorithm) -> Result<(), OperationError> {
     if algorithm.is_signature() {
         Ok(())
     } else {
         Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
-    }
-}
-
-fn signature_key_pair((public_key, secret_key): (Vec<u8>, Zeroizing<Vec<u8>>)) -> SignatureKeyPair {
-    SignatureKeyPair {
-        public_key,
-        secret_key,
     }
 }
 
@@ -204,7 +142,7 @@ pub fn verify_ecdsa_digest_der(
     public_key: &[u8],
     digest: &[u8],
     signature: &[u8],
-) -> Result<(), OperationError> {
+) -> VerifyEcdsaDigestDerResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::SignatureVerify);
     match algorithm {
         #[cfg(all(feature = "p256", any(feature = "native", feature = "wasm")))]

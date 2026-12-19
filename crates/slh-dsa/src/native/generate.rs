@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::parameter_set::with_parameter_set;
 use crypto_core::{contract_constants::slh_dsa as widths, Algorithm, CryptoError, RngOutputKind};
 use crypto_csprng::{generate_bytes, OsSecureRandom, SecureRandom};
 use hybrid_array::typenum::Unsigned;
@@ -13,12 +12,7 @@ use zeroize::Zeroizing;
 // FIPS 205 serializes the public key as PK.seed || PK.root.
 const PUBLIC_KEY_COMPONENT_COUNT: usize = 2;
 
-/// Generate a fresh keypair for an SLH-DSA parameter set.
-pub fn generate_keypair(
-    algorithm: Algorithm,
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    generate_with_rng(algorithm, &mut OsSecureRandom)
-}
+include!("../gen/generate.rs");
 
 fn generate_with_rng(
     algorithm: Algorithm,
@@ -68,16 +62,6 @@ fn generate<const N: usize>(
     )
 }
 
-/// Derive an SLH-DSA keypair from three exact-width FIPS 205 seed components.
-pub fn derive_keypair(
-    algorithm: Algorithm,
-    sk_seed: &[u8],
-    sk_prf: &[u8],
-    pk_seed: &[u8],
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    with_parameter_set!(algorithm, derive, sk_seed, sk_prf, pk_seed)
-}
-
 fn derive<P: ParameterSet>(
     sk_seed: &[u8],
     sk_prf: &[u8],
@@ -93,20 +77,6 @@ fn derive<P: ParameterSet>(
     let public_key = signing_key.verifying_key().to_vec();
     let secret_key = Zeroizing::new(signing_key.to_vec());
     Ok((public_key, secret_key))
-}
-
-/// Generate an SLH-DSA-SHA2-128s keypair.
-pub fn generate_slh_dsa_sha2_128s_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    generate_keypair(Algorithm::SlhDsaSha2_128s)
-}
-
-/// Derive an SLH-DSA-SHA2-128s keypair from the three FIPS 205 keygen seeds.
-pub fn derive_slh_dsa_sha2_128s_keypair(
-    sk_seed: &[u8],
-    sk_prf: &[u8],
-    pk_seed: &[u8],
-) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    derive_keypair(Algorithm::SlhDsaSha2_128s, sk_seed, sk_prf, pk_seed)
 }
 
 #[cfg(test)]

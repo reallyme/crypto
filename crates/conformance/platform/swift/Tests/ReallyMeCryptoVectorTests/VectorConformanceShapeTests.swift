@@ -4,9 +4,9 @@
 
 import CryptoKit
 import Foundation
-import Secp256k1ABI
+@testable import Secp256k1ABI
 import Security
-import SwiftProviderProbes
+@testable import SwiftProviderProbes
 import XCTest
 
 extension VectorConformanceTests {

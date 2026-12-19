@@ -37,24 +37,18 @@ pub use sha256_digest::{P256Sha256Digest, P256Sha256DigestError};
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod native;
 
-#[cfg(any(feature = "native", feature = "wasm"))]
-pub use native::{
-    compress_p256, compress_public_key, decompress_p256, decompress_public_key,
-    derive_p256_shared_secret, generate_p256_keypair, sign_p256_sha256_digest_low_s_der,
-    sign_p256_sha256_message_low_s_der, verify_p256_sha256_digest_low_s_der,
-    verify_p256_sha256_message_der_interoperable,
-};
-#[cfg(any(feature = "native", feature = "wasm"))]
-#[allow(deprecated)]
-pub use native::{
-    sign_p256_der_prehash, sign_p256_digest_der, verify_p256_der_prehash, verify_p256_digest_der,
-};
-
 #[cfg(feature = "native")]
 pub use import_pem::{
     compressed_public_key_from_private_key, private_key_from_pem, private_key_from_pkcs8_der,
     private_key_from_pkcs8_pem, private_key_from_sec1_der, private_key_from_sec1_pem,
     public_key_from_spki_der, public_key_from_spki_pem,
+};
+#[cfg(any(feature = "native", feature = "wasm"))]
+pub use native::{
+    compress_public_key, decompress_public_key, derive_p256_shared_secret, generate_p256_keypair,
+    sign_p256_sha256_digest_low_s_der, sign_p256_sha256_message_der,
+    sign_p256_sha256_message_low_s_der, verify_p256_sha256_digest_low_s_der,
+    verify_p256_sha256_message_der_interoperable,
 };
 
 #[cfg(any(feature = "native", feature = "wasm"))]

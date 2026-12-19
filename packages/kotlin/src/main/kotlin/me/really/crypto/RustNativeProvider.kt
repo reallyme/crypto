@@ -4,6 +4,7 @@
 
 package me.really.crypto
 
+import me.really.crypto.packaging.v1.NativeLibrary
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -28,17 +29,8 @@ import java.util.Locale
  */
 public object ReallyMeRustNativeProvider {
     private const val RESOURCE_ROOT: String = "/me/really/crypto/native"
-    private const val RESOURCE_MANIFEST_PATH: String = "$RESOURCE_ROOT/native-manifest.json"
+    private const val RESOURCE_MANIFEST_PATH: String = "$RESOURCE_ROOT/native-manifest.pb"
     private const val BUNDLED_LIBRARY_NAME: String = "crypto_ffi"
-
-    // Escape both JSON object delimiters explicitly. Android's ICU regex engine
-    // rejects an unmatched literal closing brace even though the desktop JVM accepts it.
-    private val nativeManifestEntryRegex =
-        Regex(
-            "\\{\\s*\"path\"\\s*:\\s*\"([^\"]+)\"\\s*,\\s*" +
-                "\"sha256\"\\s*:\\s*\"([0-9a-f]{64})\"\\s*,\\s*" +
-                "\"size\"\\s*:\\s*([0-9]+)\\s*\\}",
-        )
 
     @Volatile
     private var loaded: Boolean = false
@@ -93,12 +85,15 @@ public object ReallyMeRustNativeProvider {
 
     private fun loadClasspathResourceStatus(): ReallyMeNativeStatus {
         val resource = platformNativeResource() ?: return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
-        val stream =
-            ReallyMeRustNativeProvider::class.java.getResourceAsStream(resource.path)
+        val entry =
+            nativeManifestEntries().singleOrNull { it.path == resource.manifestPath }
                 ?: return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
         val bytes =
             try {
-                stream.use { source -> source.readBytes() }
+                ReallyMeRustNativeProvider::class.java
+                    .getResourceAsStream(resource.path)
+                    ?.use { readBoundedResource(it, entry.size) }
+                    ?: return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
             } catch (_: IOException) {
                 return ReallyMeNativeStatus.PROVIDER_UNAVAILABLE
             } catch (_: SecurityException) {
@@ -182,29 +177,17 @@ public object ReallyMeRustNativeProvider {
         }
     }
 
-    private fun nativeManifestEntries(): List<NativeManifestEntry> {
-        val stream =
-            ReallyMeRustNativeProvider::class.java.getResourceAsStream(RESOURCE_MANIFEST_PATH)
-                ?: return emptyList()
-        val text =
-            try {
-                stream.use { source -> source.reader(Charsets.UTF_8).readText() }
-            } catch (_: IOException) {
-                return emptyList()
-            } catch (_: SecurityException) {
-                return emptyList()
-            }
-        return nativeManifestEntryRegex
-            .findAll(text)
-            .mapNotNull { match ->
-                val size = match.groupValues[3].toIntOrNull() ?: return@mapNotNull null
-                NativeManifestEntry(
-                    path = match.groupValues[1],
-                    sha256 = match.groupValues[2],
-                    size = size,
-                )
-            }.toList()
-    }
+    private fun nativeManifestEntries(): List<NativeLibrary> =
+        try {
+            ReallyMeRustNativeProvider::class.java
+                .getResourceAsStream(RESOURCE_MANIFEST_PATH)
+                ?.use { readNativeManifest(it) }
+                .orEmpty()
+        } catch (_: IOException) {
+            emptyList()
+        } catch (_: SecurityException) {
+            emptyList()
+        }
 
     private fun sha256Hex(bytes: ByteArray): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
@@ -387,7 +370,7 @@ public object ReallyMeRustNativeProvider {
     }
 
     private fun markLoadedAfterProbe(loadedPath: String?): ReallyMeNativeStatus =
-        if (probeNative() == 1) {
+        if (probeNative() == KOTLIN_RESULT_ABI_VERSION) {
             loaded = true
             loadedLibraryPath = loadedPath
             ReallyMeNativeStatus.OK
@@ -454,8 +437,6 @@ public object ReallyMeRustNativeProvider {
         }
 
     internal data class NativeResource(val fileName: String, val path: String, val manifestPath: String)
-
-    private data class NativeManifestEntry(val path: String, val sha256: String, val size: Int)
 
     @JvmStatic
     private external fun probeNative(): Int

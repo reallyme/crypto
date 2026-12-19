@@ -19,6 +19,11 @@ use zeroize::{ZeroizeOnDrop, Zeroizing};
 fn every_supported_key_flags_and_kid_match_existing_native_jwk_and_jcs() {
     for algorithm in KeyAlgorithm::values() {
         let Some(public_key) = public_key(*algorithm) else {
+            let wire = request(*algorithm, &[], JwkOptions::default());
+            assert_eq!(
+                PublicKeyToJwkInputs::try_from(&wire).err(),
+                Some(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            );
             continue;
         };
         for alg in [false, true] {

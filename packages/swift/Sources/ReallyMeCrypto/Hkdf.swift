@@ -5,93 +5,40 @@
 import CryptoKit
 import Foundation
 
-public enum ReallyMeHkdf {
-  public static let minInputKeyMaterialLength = 1
-  public static let maxInputLength = 4096
-  public static let minOutputLength = 1
-  public static let maxOutputLength = 4096
-
-  public static func deriveSha256(
+enum ReallyMeHkdf {
+  static func deriveHkdf(
+    _ algorithm: ReallyMeKdfAlgorithm,
     inputKeyMaterial: [UInt8],
     salt: [UInt8],
     info: [UInt8],
     outputLength: Int
   ) throws(ReallyMeCryptoError) -> [UInt8] {
-    try validate(
-      inputKeyMaterial: inputKeyMaterial,
-      salt: salt,
-      info: info,
-      outputLength: outputLength
-    )
-    let key = HKDF<SHA256>.deriveKey(
-      inputKeyMaterial: SymmetricKey(data: Data(inputKeyMaterial)),
-      salt: Data(salt),
-      info: Data(info),
-      outputByteCount: outputLength
-    )
-    return key.withUnsafeBytes { bytes in
-      Array(bytes)
+    func derive<Hash: HashFunction>(_: Hash.Type) throws(ReallyMeCryptoError) -> [UInt8] {
+      guard
+        inputKeyMaterial.count >= PrimitiveWidths.hkdfMinInputKeyMaterialLength,
+        inputKeyMaterial.count <= PrimitiveWidths.hkdfMaxInputLength,
+        salt.count <= PrimitiveWidths.hkdfMaxInputLength,
+        info.count <= PrimitiveWidths.hkdfMaxInputLength,
+        (PrimitiveWidths.hkdfMinOutputLength...PrimitiveWidths.hkdfMaxOutputLength)
+          .contains(outputLength)
+      else {
+        throw ReallyMeCryptoError.invalidInput
+      }
+      let key = HKDF<Hash>.deriveKey(
+        inputKeyMaterial: SymmetricKey(data: inputKeyMaterial),
+        salt: salt,
+        info: info,
+        outputByteCount: outputLength
+      )
+      return key.withUnsafeBytes { Array($0) }
     }
-  }
 
-  public static func deriveSha384(
-    inputKeyMaterial: [UInt8],
-    salt: [UInt8],
-    info: [UInt8],
-    outputLength: Int
-  ) throws(ReallyMeCryptoError) -> [UInt8] {
-    try validate(
-      inputKeyMaterial: inputKeyMaterial,
-      salt: salt,
-      info: info,
-      outputLength: outputLength
-    )
-    let key = HKDF<SHA384>.deriveKey(
-      inputKeyMaterial: SymmetricKey(data: Data(inputKeyMaterial)),
-      salt: Data(salt),
-      info: Data(info),
-      outputByteCount: outputLength
-    )
-    return key.withUnsafeBytes { bytes in
-      Array(bytes)
-    }
-  }
-
-  public static func deriveSha512(
-    inputKeyMaterial: [UInt8],
-    salt: [UInt8],
-    info: [UInt8],
-    outputLength: Int
-  ) throws(ReallyMeCryptoError) -> [UInt8] {
-    try validate(
-      inputKeyMaterial: inputKeyMaterial,
-      salt: salt,
-      info: info,
-      outputLength: outputLength
-    )
-    let key = HKDF<SHA512>.deriveKey(
-      inputKeyMaterial: SymmetricKey(data: inputKeyMaterial),
-      salt: salt,
-      info: info,
-      outputByteCount: outputLength
-    )
-    return key.withUnsafeBytes { bytes in
-      Array(bytes)
-    }
-  }
-
-  private static func validate(
-    inputKeyMaterial: [UInt8],
-    salt: [UInt8],
-    info: [UInt8],
-    outputLength: Int
-  ) throws(ReallyMeCryptoError) {
-    guard (minInputKeyMaterialLength...maxInputLength).contains(inputKeyMaterial.count),
-      salt.count <= maxInputLength,
-      info.count <= maxInputLength,
-      (minOutputLength...maxOutputLength).contains(outputLength)
-    else {
-      throw ReallyMeCryptoError.invalidInput
+    switch algorithm {
+    case .hkdfSha256: return try derive(SHA256.self)
+    case .hkdfSha384: return try derive(SHA384.self)
+    case .hkdfSha512: return try derive(SHA512.self)
+    case .argon2id, .kmac256, .pbkdf2HmacSha256, .pbkdf2HmacSha512, .jwaConcatKdfSha256:
+      throw ReallyMeCryptoError.unsupportedAlgorithm
     }
   }
 }

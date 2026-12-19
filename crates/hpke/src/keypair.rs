@@ -13,6 +13,8 @@ use crate::validation::{kem_parameters, require_executable_suite};
 const MIN_INPUT_KEY_MATERIAL_LEN: usize =
     crypto_core::contract_constants::hpke_internal::MIN_INPUT_KEY_MATERIAL_LEN;
 
+include!("gen/keypair_signatures.rs");
+
 /// Generates a fresh HPKE KEM keypair using operating-system randomness.
 pub fn keygen(suite: HpkeSuite) -> Result<HpkeKeyPair, HpkeError> {
     require_executable_suite(suite)?;
@@ -68,19 +70,28 @@ where
     Kem: HpkeKem,
 {
     crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
-        let (private_key, public_key) = Kem::derive_keypair(input_key_material);
-        let public_key = public_key.to_bytes().as_slice().to_vec();
-        let mut serialized_private_key = private_key.to_bytes();
-        let private_key = HpkePrivateKeyBytes::new(serialized_private_key.as_slice().to_vec());
-        serialized_private_key.as_mut_slice().zeroize();
-
         let parameters = kem_parameters(suite.kem)?;
-        if public_key.len() != parameters.public_key_len
-            || private_key.as_slice().len() != parameters.private_key_len
-        {
+        let (private_key, public_key) = Kem::derive_keypair(input_key_material);
+        let encoded_public = public_key.to_bytes();
+        if encoded_public.as_slice().len() != parameters.public_key_len {
             return Err(HpkeError::BACKEND_INTERNAL);
         }
+        let mut public_key = Vec::new();
+        public_key
+            .try_reserve_exact(parameters.public_key_len)
+            .map_err(|_| HpkeError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
+        public_key.extend_from_slice(encoded_public.as_slice());
 
+        let mut serialized_private_key = private_key.to_bytes();
+        // Delay propagation until the provider buffer is cleared on every path,
+        // including allocation failure and unexpected provider widths.
+        let copied = if serialized_private_key.as_slice().len() == parameters.private_key_len {
+            HpkePrivateKeyBytes::copy_from(serialized_private_key.as_slice())
+        } else {
+            Err(HpkeError::BACKEND_INTERNAL)
+        };
+        serialized_private_key.as_mut_slice().zeroize();
+        let private_key = copied?;
         Ok(HpkeKeyPair::new(public_key, private_key))
     })
 }

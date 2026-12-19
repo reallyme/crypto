@@ -20,24 +20,7 @@ use js_sys::Uint8Array;
 use wasm_bindgen::prelude::wasm_bindgen;
 use zeroize::Zeroizing;
 
-#[wasm_bindgen(js_name = processOperationResponse)]
-/// Execute one generated binary protobuf request and return a binary `CryptoOperationResponse`.
-#[must_use]
-pub fn process_operation_response(request: &Uint8Array) -> Uint8Array {
-    let request = bounded_request(request, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
-    let output: Zeroizing<Vec<u8>> = process_operation_response_request(request.as_slice());
-    Uint8Array::from(output.as_slice())
-}
-
-#[wasm_bindgen(js_name = processOperationResponseJson)]
-/// Execute one generated ProtoJSON request and return a binary `CryptoOperationResponse`.
-#[must_use]
-pub fn process_operation_response_json(request_json: &Uint8Array) -> Uint8Array {
-    let request_json = bounded_request(request_json, MAX_CRYPTO_PROTO_JSON_BYTES);
-    let output: Zeroizing<Vec<u8>> =
-        process_operation_response_json_request(request_json.as_slice());
-    Uint8Array::from(output.as_slice())
-}
+include!("gen/operation_response.rs");
 
 fn bounded_request(request: &Uint8Array, maximum: usize) -> Zeroizing<Vec<u8>> {
     let request_len = match usize::try_from(request.length()) {

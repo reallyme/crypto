@@ -298,10 +298,10 @@ const withSourceMutation = (targetPath, mutate) => (path) => {
 assert.throws(
   () => assertHashSemanticOwnership({
     readText: withSourceMutation(
-      "crates/ffi/src/sha2_256.rs",
+      "crates/ffi/src/gen/sha2_256.rs",
       (source) => source.replace(
-        "reallyme_crypto::operations::hash::sha2_256(message)",
-        "crypto_sha2_256::digest(message)",
+        "reallyme_crypto::operations::hash::sha2_256",
+        "crypto_sha2_256::digest",
       ),
     ),
     fail,
@@ -368,11 +368,19 @@ assert.throws(
 assert.throws(
   () => assertAeadSemanticOwnership({
     readText: withSourceMutation(
+      "crates/ffi/src/gen/aes256_gcm.rs",
+      source => source.replace("aead_buffers::Direction::Open", "aead_buffers::Direction::Seal"),
+    ),
+    fail,
+  }),
+  /must route each decrypt through the shared AEAD bridge/,
+);
+
+assert.throws(
+  () => assertAeadSemanticOwnership({
+    readText: withSourceMutation(
       "crates/ffi/src/chacha20_poly1305.rs",
-      (source) => source.replace(
-        "reallyme_crypto::chacha20_poly1305",
-        "crypto_chacha20_poly1305",
-      ),
+      (source) => source + "\nuse crypto_chacha20_poly1305::seal;\n",
     ),
     fail,
   }),
@@ -402,7 +410,7 @@ assert.throws(
 assert.throws(
   () => assertAeadSemanticOwnership({
     readText: withSourceMutation(
-      "crates/ffi/src/aes256_gcm/decrypt.rs",
+      "crates/ffi/src/aead_buffers.rs",
       (source) => source.replace(
         "reallyme_crypto::operations::aead::open",
         "reallyme_crypto::aes::decrypt",
@@ -410,7 +418,7 @@ assert.throws(
     ),
     fail,
   }),
-  /must obtain every FFI plaintext from the zeroizing AEAD operation owner/,
+  /must route AEAD behavior through reallyme_crypto::operations::aead::open/,
 );
 
 assert.throws(
@@ -516,7 +524,7 @@ assert.throws(
 assert.throws(
   () => assertSignatureSemanticOwnership({
     readText: withSourceMutation(
-      "crates/ffi/src/ed25519.rs",
+      "crates/ffi/src/signature_buffers.rs",
       (source) => source.replace(
         "reallyme_crypto::operations::signature::sign",
         "crypto_ed25519::sign_ed25519",
@@ -537,6 +545,20 @@ assert.throws(
   }),
   /must not expose expanded Ed25519 signing keys/,
 );
+
+for (const [path, original, replacement] of [
+  ["packages/ts/src/gen/curveWidths.ts", "ED25519_SECRET_KEY_LENGTH = 32;", "ED25519_SECRET_KEY_LENGTH = 64;"],
+  ["packages/ts/src/ed25519.ts", "./gen/curveWidths.js", "./other.js"],
+  ["packages/ts/src/ed25519.ts", "secretKey.length !== ED25519_SECRET_KEY_LENGTH", "secretKey.length !== 64"],
+]) {
+  assert.throws(
+    () => assertSignatureSemanticOwnership({
+      readText: withSourceMutation(path, source => source.replace(original, replacement)),
+      fail,
+    }),
+    /must retain the signature Ed25519 32-byte seed contract/,
+  );
+}
 
 assert.throws(
   () => assertSignatureSemanticOwnership({
@@ -675,19 +697,19 @@ assert.throws(
   /must regression-test package-owned WASM BIP-340 behavior/,
 );
 
-assert.throws(
-  () => assertRsaSemanticOwnership({
-    readText: withSourceMutation(
-      "crates/ffi/src/rsa.rs",
-      (source) => source.replace(
-        "reallyme_crypto::operations::signature::verify_rsa_pss",
-        "crypto_rsa::verify_rsa_pss",
-      ),
-    ),
+const rsaBindings = "crates/crypto/src/gen/rsa_verification.rs";
+for (const [path, token] of [
+  ["crates/ffi/src/rsa.rs", "reallyme_crypto::operations::signature::verify_rsa_pss"],
+  ["crates/crypto/src/operations/signature.rs", '../gen/rsa_verification.rs'],
+  [rsaBindings, "SecretMaterialOperation::SignatureVerify"],
+  [rsaBindings, "params, message, signature"],
+  [rsaBindings, '#[cfg(feature = "rsa")]'],
+]) {
+  assert.throws(() => assertRsaSemanticOwnership({
+    readText: withSourceMutation(path, (source) => source.replace(token, "unrouted")),
     fail,
-  }),
-  /must route RSA verify behavior/,
-);
+  }), /must route RSA verify behavior/);
+}
 
 assert.throws(
   () => assertRsaSemanticOwnership({
@@ -706,7 +728,7 @@ assert.throws(
 assert.throws(
   () => assertKeyAgreementSemanticOwnership({
     readText: withSourceMutation(
-      "crates/ffi/src/x25519.rs",
+      "crates/ffi/src/curve_buffers.rs",
       (source) => source.replace(
         "reallyme_crypto::operations::key_agreement::derive_shared_secret",
         "crypto_x25519::derive_x25519_shared_secret",
@@ -836,7 +858,7 @@ const wasmLedger = {
 assert.throws(
   () => assertWasmExportsMatchLedger({
     ledger: wasmLedger,
-    readText: (path) => path === "packages/ts/src/wasmModuleTypes.ts"
+    readText: (path) => path === "packages/ts/src/gen/wasmModuleTypes.ts"
       ? "export declare function allowedExport(): Uint8Array;"
       : "#[wasm_bindgen(js_name = unmappedExport)]",
     fail,
@@ -844,6 +866,20 @@ assert.throws(
   }),
   /wasm-bindgen public export ledger mismatch/,
 );
+
+const checkWasmGate = source => assertWasmExportsMatchLedger({
+  ledger: wasmLedger,
+  readText: path => path === "packages/ts/src/gen/wasmModuleTypes.ts"
+    ? "export declare function allowedExport(): Uint8Array;"
+    : "#[wasm_bindgen(js_name = allowedExport)]\npub fn allowed() {}\n" + source,
+  fail,
+  sourcePaths: ["bindings.rs"],
+});
+const gate = '#[cfg(feature = "test-vectors")]\n';
+const vector = "#[wasm_bindgen(js_name = deterministic)]\npub fn vector() {}";
+checkWasmGate(gate + vector);
+assert.throws(() => checkWasmGate(gate + "fn other() {}\n" + vector), /export ledger mismatch/);
+assert.throws(() => checkWasmGate(vector), /export ledger mismatch/);
 
 const rootStructuredLedger = {
   route_groups: [
@@ -876,4 +912,23 @@ assert.throws(
     ],
   }),
   /root Rust structured operation route ledger mismatch/,
+);
+
+for (const [path, original, replacement, reason] of [
+  ["packages/ts/src/gen/pbkdf2Limits.ts", "MIN_ITERATIONS = 100000;", "MIN_ITERATIONS = 1;", /modern policy floor/u],
+  ["packages/ts/src/pbkdf2.ts", "iterations < PBKDF2_MIN_ITERATIONS", "iterations < 1", /iteration validation/u],
+]) {
+  assert.throws(() => assertKdfSemanticOwnership({
+    readText: withSourceMutation(path, source => source.replace(original, replacement)),
+    fail,
+  }), reason);
+}
+
+assert.throws(
+  () => assertKdfSemanticOwnership({
+    readText: withSourceMutation("crates/ffi/src/pbkdf2.rs", source =>
+      source.replace("(salt, salt_len)]", "(password, password_len)]")),
+    fail,
+  }),
+  /must prevalidate output pointers/u,
 );

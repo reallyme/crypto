@@ -7,12 +7,12 @@
 use serde_json::Value;
 
 pub fn assert_jcs(jcs: &str) {
-    let Ok(v): Result<Value, _> = serde_json::from_str(jcs) else {
+    let Ok(_): Result<Value, _> = serde_json::from_str(jcs) else {
         panic!("JCS must be valid JSON");
     };
 
-    let Ok(again) = codec_jcs::canonicalize_trusted_json_value(&v) else {
-        panic!("canonicalize_trusted_json_value must succeed");
+    let Ok(again) = codec_jcs::canonicalize_json_text(jcs) else {
+        panic!("canonicalize_json_text must succeed");
     };
 
     assert_eq!(

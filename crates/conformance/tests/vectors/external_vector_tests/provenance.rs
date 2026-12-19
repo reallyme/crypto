@@ -213,9 +213,9 @@ fn coverage_by_algorithm<'a>(
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
-    let digest = crypto_sha2_256::digest(bytes).into_bytes();
-    let mut output = String::with_capacity(digest.len() * 2);
-    for byte in digest {
+    let digest = crypto_sha2_256::digest(bytes);
+    let mut output = String::new();
+    for &byte in digest.as_bytes() {
         output.push(nibble_to_hex(byte >> 4));
         output.push(nibble_to_hex(byte & 0x0f));
     }

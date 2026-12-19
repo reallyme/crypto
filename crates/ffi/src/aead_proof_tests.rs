@@ -32,7 +32,7 @@ const _: () = {
     assert!(TAG_LEN == aes256_gcm::AES256_GCM_TAG_LEN);
     assert!(TAG_LEN == aes256_gcm_siv::AES256_GCM_SIV_TAG_LEN);
     assert!(TAG_LEN == chacha20_poly1305::CHACHA20_POLY1305_TAG_LEN);
-    assert!(TAG_LEN == hpke::HPKE_FFI_AEAD_TAG_LEN);
+    assert!(TAG_LEN == reallyme_crypto::hpke::HPKE_AEAD_TAG_LEN);
 };
 
 type Decrypt = unsafe extern "C" fn(
@@ -277,8 +277,8 @@ prove_authentication_failure!(
 #[kani::stub(reallyme_crypto::operations::hpke::open_base, model_hpke_open)]
 fn hpke_p256_aes256_gcm_preserves_outputs_on_failure() {
     check_hpke_authentication_failure::<
-        { hpke::HPKE_FFI_P256_PUBLIC_KEY_LEN },
-        { hpke::HPKE_FFI_P256_PRIVATE_KEY_LEN },
+        { reallyme_crypto::hpke::HPKE_P256_PUBLIC_KEY_LEN },
+        { reallyme_crypto::hpke::HPKE_P256_PRIVATE_KEY_LEN },
     >(hpke::HPKE_SUITE_P256_SHA256_AES256GCM);
 }
 
@@ -288,7 +288,7 @@ fn hpke_p256_aes256_gcm_preserves_outputs_on_failure() {
 #[kani::stub(reallyme_crypto::operations::hpke::open_base, model_hpke_open)]
 fn hpke_x25519_chacha20_poly1305_preserves_outputs_on_failure() {
     check_hpke_authentication_failure::<
-        { hpke::HPKE_FFI_X25519_PUBLIC_KEY_LEN },
-        { hpke::HPKE_FFI_X25519_PRIVATE_KEY_LEN },
+        { reallyme_crypto::hpke::HPKE_X25519_PUBLIC_KEY_LEN },
+        { reallyme_crypto::hpke::HPKE_X25519_PRIVATE_KEY_LEN },
     >(hpke::HPKE_SUITE_X25519_SHA256_CHACHA20_POLY1305);
 }

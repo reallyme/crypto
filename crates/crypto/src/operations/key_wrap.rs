@@ -9,16 +9,14 @@ use crypto_core::KeyWrapAlgorithm;
 use super::OperationError;
 use crate::secret_material::{bind_operation_policy, SecretMaterialOperation};
 
+include!("../gen/key_wrap_signatures.rs");
+
 /// Wraps plaintext key material with the selected RFC 3394 AES-KW suite.
 ///
 /// The operation layer owns AES-KW algorithm selection so protobuf, FFI, SDK,
 /// and root-facade routes cannot diverge on KEK validation, length policy, or
 /// integrity-check error mapping.
-pub fn wrap_key(
-    algorithm: KeyWrapAlgorithm,
-    kek: &[u8],
-    key_data: &[u8],
-) -> Result<crypto_aes_kw::AesKwWrappedKey, OperationError> {
+pub fn wrap_key(algorithm: KeyWrapAlgorithm, kek: &[u8], key_data: &[u8]) -> WrapKeyResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyWrap);
     #[cfg(any(feature = "native", feature = "wasm"))]
     match algorithm {
@@ -48,11 +46,7 @@ pub fn wrap_key(
 ///
 /// Returned plaintext remains in the primitive zeroizing owner so adapter
 /// boundaries can copy only at their final ABI or wire-format edge.
-pub fn unwrap_key(
-    algorithm: KeyWrapAlgorithm,
-    kek: &[u8],
-    wrapped_key: &[u8],
-) -> Result<crypto_aes_kw::AesKwKeyData, OperationError> {
+pub fn unwrap_key(algorithm: KeyWrapAlgorithm, kek: &[u8], wrapped_key: &[u8]) -> UnwrapKeyResult {
     let _policy = bind_operation_policy(SecretMaterialOperation::KeyUnwrap);
     #[cfg(any(feature = "native", feature = "wasm"))]
     match algorithm {

@@ -203,3 +203,5 @@ pub fn validate_verification_method_multikey(
 
     Ok(())
 }
+
+include!("gen/validation.rs");

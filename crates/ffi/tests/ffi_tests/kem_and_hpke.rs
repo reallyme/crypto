@@ -251,7 +251,6 @@ fn x_wing_ffi_covers_supplied_key_encaps_decaps_and_encoding() {
     };
     assert_eq!(encode_status, status::CRYPTO_OK);
     assert_eq!(encoded, public);
-
 }
 
 #[test]
@@ -278,7 +277,7 @@ fn hpke_ffi_seals_opens_and_preserves_outputs_on_authentication_failure() {
         let aad = b"reallyme-hpke-ffi-aad";
         let plaintext = b"reallyme hpke ffi plaintext";
 
-        let mut enc = [0u8; hpke::HPKE_FFI_ENCAPSULATED_KEY_MAX_LEN];
+        let mut enc = [0u8; reallyme_crypto::hpke::HPKE_ENCAPSULATED_KEY_MAX_LEN];
         let mut enc_len = 0usize;
         let mut ciphertext = [0u8; 128];
         let mut ciphertext_len = 0usize;
@@ -307,7 +306,9 @@ fn hpke_ffi_seals_opens_and_preserves_outputs_on_authentication_failure() {
         assert_eq!(enc_len, public_key.len());
         assert_eq!(
             Some(ciphertext_len),
-            plaintext.len().checked_add(hpke::HPKE_FFI_AEAD_TAG_LEN)
+            plaintext
+                .len()
+                .checked_add(reallyme_crypto::hpke::HPKE_AEAD_TAG_LEN)
         );
 
         let original_output = [0xa5; 128];
@@ -364,5 +365,47 @@ fn hpke_ffi_seals_opens_and_preserves_outputs_on_authentication_failure() {
         assert_eq!(tampered_status, status::CRYPTO_AUTHENTICATION_FAILED);
         assert_eq!(opened, original_output);
         assert_eq!(opened_len, usize::MAX);
+    }
+}
+
+#[test]
+fn noncanonical_ml_kem_keys_never_reach_the_output_buffer() {
+    type Convert = unsafe extern "C" fn(*const u8, usize, *mut u8, usize) -> status::CryptoStatus;
+    let suites: [(usize, [Convert; 2]); 3] = [
+        (
+            ml_kem_512::ML_KEM_512_PUBLIC_KEY_LEN,
+            [
+                ml_kem_512::rm_crypto_ml_kem_512_encode_public_key,
+                ml_kem_512::rm_crypto_ml_kem_512_decode_public_key,
+            ],
+        ),
+        (
+            ml_kem_768::ML_KEM_768_PUBLIC_KEY_LEN,
+            [
+                ml_kem_768::rm_crypto_ml_kem_768_encode_public_key,
+                ml_kem_768::rm_crypto_ml_kem_768_decode_public_key,
+            ],
+        ),
+        (
+            ml_kem_1024::ML_KEM_1024_PUBLIC_KEY_LEN,
+            [
+                ml_kem_1024::rm_crypto_ml_kem_1024_encode_public_key,
+                ml_kem_1024::rm_crypto_ml_kem_1024_decode_public_key,
+            ],
+        ),
+    ];
+    for (width, converters) in suites {
+        // The first 12-bit coefficient is exactly q = 3329, the first
+        // noncanonical value. Every other coefficient remains zero.
+        let mut key = vec![0; width];
+        key[..2].copy_from_slice(&3329_u16.to_le_bytes());
+        for convert in converters {
+            let mut output = vec![0xa5; width];
+            // SAFETY: Both buffers are live, disjoint and exactly the suite width.
+            let result =
+                unsafe { convert(key.as_ptr(), key.len(), output.as_mut_ptr(), output.len()) };
+            assert_eq!(result, status::CRYPTO_INVALID_KEY);
+            assert_eq!(output, vec![0xa5; width]);
+        }
     }
 }

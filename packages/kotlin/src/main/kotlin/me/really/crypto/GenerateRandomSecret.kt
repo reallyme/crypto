@@ -43,3 +43,22 @@ internal fun <Result> withRandomSecretCandidate(
         candidate.fill(0)
     }
 }
+
+// Derive from the exact snapshot returned to the caller, even if the input
+// changes concurrently. Only a complete pair transfers ownership of the copy.
+internal fun deriveOwnedKeyPair(
+    secretKey: ByteArray,
+    expectedLength: Int,
+    derivePublicKey: (ByteArray) -> ByteArray,
+): Pair<ByteArray, ByteArray> {
+    if (secretKey.size != expectedLength) throw ReallyMeCryptoException.InvalidInput()
+    val owned = secretKey.copyOf()
+    var transferred = false
+    try {
+        val pair = Pair(derivePublicKey(owned), owned)
+        transferred = true
+        return pair
+    } finally {
+        if (!transferred) owned.fill(0)
+    }
+}

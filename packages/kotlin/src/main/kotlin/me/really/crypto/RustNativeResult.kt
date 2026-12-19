@@ -4,29 +4,11 @@
 
 package me.really.crypto
 
-/**
- * Compact status values returned by Rust JNI provider calls.
- *
- * The JNI byte envelope keeps native failures typed without exposing backend
- * exception text or user-controlled buffers. Kotlin maps these statuses into
- * facade exceptions for normal SDK use and into protobuf wire errors when the
- * caller needs lossless pass-through.
- */
-public enum class ReallyMeNativeStatus(public val code: Int) {
-    OK(0),
-    INVALID_INPUT(1),
-    AUTHENTICATION_FAILED(2),
-    UNSUPPORTED_ALGORITHM(3),
-    PROVIDER_UNAVAILABLE(4),
-    BACKEND_INTERNAL(5),
-    INVALID_SIGNATURE(6),
-}
-
 internal class ReallyMeNativeResult(val status: ReallyMeNativeStatus, val bytes: ByteArray) {
     override fun toString(): String = "ReallyMeNativeResult(status=$status, bytes=<redacted>)"
 }
 
-private const val NATIVE_STATUS_BYTES: Int = 4
+private const val NATIVE_STATUS_BYTES: Int = Int.SIZE_BYTES
 
 internal fun decodeRustNativeResult(encoded: ByteArray?): ReallyMeNativeResult {
     if (encoded == null) {

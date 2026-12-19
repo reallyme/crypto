@@ -38,14 +38,14 @@ class ReallyMeAndroidPlatformKeyCapabilitiesTest {
         val (tee, strongBox) = result.providersList
         assertEquals(PLATFORM_KEY_AVAILABILITY_AVAILABLE, tee.hardwareAvailability)
         assertEquals(PLATFORM_KEY_AVAILABILITY_AVAILABLE, strongBox.hardwareAvailability)
-        assertTrue(tee.operationsList.all { it.availability == PLATFORM_KEY_AVAILABILITY_AVAILABLE })
+        assertTrue(tee.operationsList.take(3).all { it.availability == PLATFORM_KEY_AVAILABILITY_AVAILABLE })
         assertEquals(
             listOf(
                 PLATFORM_KEY_AVAILABILITY_AVAILABLE,
                 PLATFORM_KEY_AVAILABILITY_UNAVAILABLE,
                 PLATFORM_KEY_AVAILABILITY_AVAILABLE,
             ),
-            strongBox.operationsList.map { it.availability },
+            strongBox.operationsList.take(3).map { it.availability },
         )
     }
 
@@ -59,7 +59,47 @@ class ReallyMeAndroidPlatformKeyCapabilitiesTest {
         assertEquals(PLATFORM_KEY_AVAILABILITY_UNKNOWN, tee.hardwareAvailability)
         assertEquals(PLATFORM_KEY_AVAILABILITY_AVAILABLE, strongBox.hardwareAvailability)
         val operations = result.providersList.flatMap { it.operationsList }
-        assertTrue(operations.all { it.availability == PLATFORM_KEY_AVAILABILITY_UNKNOWN })
+        assertTrue(
+            operations.all {
+                val api = hardwareProfiles[it.operation]?.minimumApi ?: Build.VERSION_CODES.S
+                it.availability ==
+                    if (api >
+                        Build.VERSION_CODES.S
+                    ) {
+                        PLATFORM_KEY_AVAILABILITY_UNAVAILABLE
+                    } else {
+                        PLATFORM_KEY_AVAILABILITY_UNKNOWN
+                    }
+            },
+        )
+    }
+
+    @Test
+    fun teePqFeaturesNeverAuthorizeStrongBox() {
+        for (version in listOf(400, 500, 600)) {
+            val (tee, strongBox) =
+                androidPlatformKeyCapabilities(37) { feature, minimum ->
+                    feature == PackageManager.FEATURE_STRONGBOX_KEYSTORE || minimum <= version
+                }.providersList
+            val available = PLATFORM_KEY_AVAILABILITY_AVAILABLE
+            val unknown = PLATFORM_KEY_AVAILABILITY_UNKNOWN
+            val large = if (version >= 500) available else unknown
+            assertEquals(
+                listOf(if (version >= 600) available else unknown, large, large),
+                tee.operationsList
+                    .drop(3)
+                    .take(3)
+                    .map { it.availability },
+            )
+            assertEquals(
+                List(3) { unknown },
+                strongBox.operationsList
+                    .drop(3)
+                    .take(3)
+                    .map { it.availability },
+            )
+            assertTrue(strongBox.operationsList.takeLast(5).all { it.availability == available })
+        }
     }
 
     @Test
@@ -116,7 +156,7 @@ class ReallyMeAndroidPlatformKeyCapabilitiesTest {
             val operations = result.providersList.flatMap { it.operationsList }
             assertTrue(operations.all { it.availability == PLATFORM_KEY_AVAILABILITY_UNAVAILABLE })
         } else if (packageManager.hasSystemFeature(PackageManager.FEATURE_HARDWARE_KEYSTORE, 100)) {
-            assertTrue(tee.operationsList.all { it.availability == PLATFORM_KEY_AVAILABILITY_AVAILABLE })
+            assertTrue(tee.operationsList.take(3).all { it.availability == PLATFORM_KEY_AVAILABILITY_AVAILABLE })
         }
         for (provider in result.providersList) {
             assertEquals(PLATFORM_KEY_PROVIDER_ANDROID_KEYSTORE, provider.provider)
@@ -125,7 +165,7 @@ class ReallyMeAndroidPlatformKeyCapabilitiesTest {
                     PLATFORM_KEY_CAPABILITY_OPERATION_P256_SIGNING,
                     PLATFORM_KEY_CAPABILITY_OPERATION_P256_KEY_AGREEMENT,
                     PLATFORM_KEY_CAPABILITY_OPERATION_P256_ATTESTATION,
-                ),
+                ) + hardwareProfiles.keys,
                 provider.operationsList.map { it.operation },
             )
             assertTrue(provider.operationsList.all { it.compiled })

@@ -29,13 +29,9 @@ final class AeadPlaintextReleaseTests: XCTestCase {
 
   func testSuccessfulStatusRequiresAValidLengthBeforeCopyingPlaintext() throws {
     let plaintext: [UInt8] = [0x12, 0x34, 0x56, 0x78]
-    for length in 0...plaintext.count {
-      XCTAssertEqual(
-        try openSuccessfully(plaintext, producedLength: length),
-        Array(plaintext.prefix(length))
-      )
-    }
-    for length in [Int.min, -1, plaintext.count + 1, Int.max] {
+    XCTAssertEqual(try openSuccessfully([], producedLength: 0), [])
+    XCTAssertEqual(try openSuccessfully(plaintext, producedLength: plaintext.count), plaintext)
+    for length in [Int.min, -1, 0, 1, 2, 3, plaintext.count + 1, Int.max] {
       XCTAssertThrowsError(
         try openSuccessfully(plaintext, producedLength: length)
       ) { error in

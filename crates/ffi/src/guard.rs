@@ -47,7 +47,7 @@ use crate::status::{CryptoStatus, CRYPTO_INTERNAL_ERROR};
 ///
 /// [`AssertUnwindSafe`]: std::panic::AssertUnwindSafe
 #[inline]
-pub fn ffi_guard<F>(operation: F) -> CryptoStatus
+pub(crate) fn ffi_guard<F>(operation: F) -> CryptoStatus
 where
     F: FnOnce() -> CryptoStatus,
 {

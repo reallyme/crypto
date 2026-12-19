@@ -103,11 +103,11 @@ fn acvp_hkdf_kda_vectors_execute_against_public_raw_hkdf_api() -> Result<(), Aud
 fn execute_hkdf_case(hash: HkdfHash, case: &HkdfCase) -> Result<(), AuditError> {
     let mut ikm = hex_bytes(&case.kdf_parameter.z)?;
     ikm.extend_from_slice(&hex_bytes(&case.kdf_parameter.t)?);
-    let ikm = HkdfInputKeyMaterial::from_slice(&ikm);
+    let ikm = HkdfInputKeyMaterial::from_slice(&ikm).map_err(|_| AuditError::Mismatch)?;
     let salt_bytes = hex_bytes(&case.kdf_parameter.salt)?;
-    let salt = HkdfSalt::from_slice(&salt_bytes);
+    let salt = HkdfSalt::from_slice(&salt_bytes).map_err(|_| AuditError::Mismatch)?;
     let fixed_info = fixed_info(case)?;
-    let info = HkdfInfo::from_slice(&fixed_info);
+    let info = HkdfInfo::from_slice(&fixed_info).map_err(|_| AuditError::Mismatch)?;
     let expected = hex_bytes(&case.dkm)?;
     let suite = match hash {
         HkdfHash::Sha2_256 => HkdfSuite::Sha2_256,

@@ -2,33 +2,17 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import type {
-  ReallyMeHpkeSuite,
-  ReallyMeKemAlgorithm,
-  ReallyMeKeyAgreementAlgorithm,
-  ReallyMeSignatureAlgorithm,
-} from "./algorithms.js";
+import type { AsymmetricOperations } from "./gen/operations.js";
+import type { ReallyMeSignatureAlgorithm } from "./gen/algorithms.js";
 import { ReallyMeBip340Schnorr } from "./bip340Schnorr.js";
-import type {
-  ReallyMeHpkeSealedMessage,
-  ReallyMeKemEncapsulation,
-  ReallyMeKemKeyPair,
-  ReallyMeKeyAgreementKeyPair,
-  ReallyMeSignatureKeyPair,
-} from "./cryptoFacade.js";
 import { ReallyMeEd25519 } from "./ed25519.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { ReallyMeHpke } from "./hpke.js";
-import { ReallyMeMlDsa } from "./mlDsa.js";
-import { ReallyMeMlKem } from "./mlKem.js";
-import { ReallyMeP256Ecdh } from "./p256Ecdh.js";
-import { ReallyMeP256Ecdsa } from "./p256Ecdsa.js";
-import { ReallyMeP384Ecdh } from "./p384Ecdh.js";
-import { ReallyMeP384Ecdsa } from "./p384Ecdsa.js";
-import { ReallyMeP521Ecdh } from "./p521Ecdh.js";
-import { ReallyMeP521Ecdsa } from "./p521Ecdsa.js";
+import { ReallyMeMlDsa } from "./gen/latticeApi.js";
+import { ReallyMeMlKem } from "./gen/latticeApi.js";
+import { ReallyMeP256Ecdh, ReallyMeP384Ecdh, ReallyMeP521Ecdh } from "./gen/primeAgreement.js";
+import { ReallyMeP256Ecdsa, ReallyMeP384Ecdsa, ReallyMeP521Ecdsa } from "./gen/primeSignature.js";
 import { ReallyMeRsa } from "./rsa.js";
-import type { ReallyMeRsaPublicKeyDerEncoding } from "./rsa.js";
 import { ReallyMeSecp256k1 } from "./secp256k1.js";
 import { ReallyMeSlhDsa } from "./slhDsa.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
@@ -46,8 +30,8 @@ const ED25519: ReallyMeSignatureAlgorithm = "Ed25519";
 
 export const createReallyMeAsymmetricFacade = (
   resolveWasmProvider: () => ReallyMeWasmProvider,
-) => ({
-  generateKeyPair(algorithm: ReallyMeSignatureAlgorithm): ReallyMeSignatureKeyPair {
+): AsymmetricOperations => ({
+  generateKeyPair(algorithm) {
     if (algorithm === ED25519) {
       return ReallyMeEd25519.generateKeyPair();
     }
@@ -90,10 +74,7 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  deriveKeyPair(
-    algorithm: ReallyMeSignatureAlgorithm,
-    secretKey: Uint8Array,
-  ): ReallyMeSignatureKeyPair {
+  deriveKeyPair(algorithm, secretKey) {
     // Import an existing secret and reconstruct its public key. Do not use
     // this as key generation from passwords or other low-entropy input; use
     // generateKeyPair for new keys, or a protocol-approved KDF before import.
@@ -139,11 +120,7 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  sign(
-    algorithm: ReallyMeSignatureAlgorithm,
-    message: Uint8Array,
-    secretKey: Uint8Array,
-  ): Uint8Array {
+  sign(algorithm, message, secretKey) {
     if (algorithm === ED25519) {
       return ReallyMeEd25519.sign(message, secretKey);
     }
@@ -188,20 +165,11 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  signBip340Schnorr(
-    message32: Uint8Array,
-    secretKey: Uint8Array,
-    auxRand32: Uint8Array,
-  ): Uint8Array {
+  signBip340Schnorr(message32, secretKey, auxRand32) {
     return ReallyMeBip340Schnorr.sign(message32, secretKey, auxRand32);
   },
 
-  verify(
-    algorithm: ReallyMeSignatureAlgorithm,
-    signature: Uint8Array,
-    message: Uint8Array,
-    publicKey: Uint8Array,
-  ): void {
+  verify(algorithm, signature, message, publicKey) {
     if (algorithm === ED25519) {
       ReallyMeEd25519.verify(signature, message, publicKey);
       return;
@@ -258,13 +226,7 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  verifyRsa(
-    algorithm: ReallyMeSignatureAlgorithm,
-    signature: Uint8Array,
-    message: Uint8Array,
-    publicKeyDer: Uint8Array,
-    publicKeyEncoding: ReallyMeRsaPublicKeyDerEncoding,
-  ): void {
+  verifyRsa(algorithm, signature, message, publicKeyDer, publicKeyEncoding) {
     switch (algorithm) {
       case "RSA-PKCS1v15-SHA1":
       case "RSA-PKCS1v15-SHA256":
@@ -288,11 +250,7 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  deriveSharedSecret(
-    algorithm: ReallyMeKeyAgreementAlgorithm,
-    publicKey: Uint8Array,
-    secretKey: Uint8Array,
-  ): Uint8Array {
+  deriveSharedSecret(algorithm, publicKey, secretKey) {
     switch (algorithm) {
       case "X25519":
         return ReallyMeX25519.deriveSharedSecret(publicKey, secretKey);
@@ -307,10 +265,7 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  deriveKeyAgreementKeyPair(
-    algorithm: ReallyMeKeyAgreementAlgorithm,
-    secretKey: Uint8Array,
-  ): ReallyMeKeyAgreementKeyPair {
+  deriveKeyAgreementKeyPair(algorithm, secretKey) {
     switch (algorithm) {
       case "X25519":
         return ReallyMeX25519.deriveKeyPair(secretKey);
@@ -325,7 +280,7 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  generateKemKeyPair(algorithm: ReallyMeKemAlgorithm): ReallyMeKemKeyPair {
+  generateKemKeyPair(algorithm) {
     switch (algorithm) {
       case "X-Wing-768":
         return ReallyMeXWing.generateKeyPairWithProvider(
@@ -344,10 +299,7 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  deriveKemKeyPair(
-    algorithm: ReallyMeKemAlgorithm,
-    secretKey: Uint8Array,
-  ): ReallyMeKemKeyPair {
+  deriveKemKeyPair(algorithm, secretKey) {
     switch (algorithm) {
       case "X-Wing-768":
         return ReallyMeXWing.deriveKeyPairWithProvider(
@@ -368,10 +320,7 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  encapsulate(
-    algorithm: ReallyMeKemAlgorithm,
-    publicKey: Uint8Array,
-  ): ReallyMeKemEncapsulation {
+  encapsulate(algorithm, publicKey) {
     switch (algorithm) {
       case "X-Wing-768":
         return ReallyMeXWing.encapsulateWithProvider(
@@ -392,11 +341,7 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  decapsulate(
-    algorithm: ReallyMeKemAlgorithm,
-    ciphertext: Uint8Array,
-    secretKey: Uint8Array,
-  ): Uint8Array {
+  decapsulate(algorithm, ciphertext, secretKey) {
     switch (algorithm) {
       case "X-Wing-768":
         return ReallyMeXWing.decapsulateWithProvider(
@@ -419,13 +364,7 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  sealHpke(
-    suite: ReallyMeHpkeSuite,
-    recipientPublicKey: Uint8Array,
-    info: Uint8Array,
-    aad: Uint8Array,
-    plaintext: Uint8Array,
-  ): ReallyMeHpkeSealedMessage {
+  sealHpke(suite, recipientPublicKey, info, aad, plaintext) {
     switch (suite) {
       case "DHKEM-P256-HKDF-SHA256-HKDF-SHA256-AES-256-GCM":
       case "DHKEM-X25519-HKDF-SHA256-HKDF-SHA256-CHACHA20-POLY1305":
@@ -442,14 +381,7 @@ export const createReallyMeAsymmetricFacade = (
     }
   },
 
-  openHpke(
-    suite: ReallyMeHpkeSuite,
-    recipientSecretKey: Uint8Array,
-    encapsulatedKey: Uint8Array,
-    info: Uint8Array,
-    aad: Uint8Array,
-    ciphertext: Uint8Array,
-  ): Uint8Array {
+  openHpke(suite, recipientSecretKey, encapsulatedKey, info, aad, ciphertext) {
     switch (suite) {
       case "DHKEM-P256-HKDF-SHA256-HKDF-SHA256-AES-256-GCM":
       case "DHKEM-X25519-HKDF-SHA256-HKDF-SHA256-CHACHA20-POLY1305":

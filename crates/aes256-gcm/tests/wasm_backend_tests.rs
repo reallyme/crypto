@@ -42,10 +42,10 @@ fn package_owned_wasm_matches_nist_vector() {
             key: &key,
             nonce,
             aad: &vector.aad,
-            ciphertext: &encrypted,
+            ciphertext: encrypted.as_view(),
         })
         .expect("package-owned WASM decryption should succeed");
-        assert_eq!(decrypted, vector.plaintext);
+        assert_eq!(decrypted.as_slice(), vector.plaintext);
     }
 }
 
@@ -67,10 +67,10 @@ fn package_owned_wasm_matches_aes128_vectors() {
             key: &key,
             nonce,
             aad: &vector.aad,
-            ciphertext: &encrypted,
+            ciphertext: encrypted.as_view(),
         })
         .expect("package-owned WASM decryption should succeed");
-        assert_eq!(decrypted, vector.plaintext);
+        assert_eq!(decrypted.as_slice(), vector.plaintext);
     }
 }
 
@@ -92,10 +92,10 @@ fn package_owned_wasm_matches_aes192_vectors() {
             key: &key,
             nonce,
             aad: &vector.aad,
-            ciphertext: &encrypted,
+            ciphertext: encrypted.as_view(),
         })
         .expect("package-owned WASM decryption should succeed");
-        assert_eq!(decrypted, vector.plaintext);
+        assert_eq!(decrypted.as_slice(), vector.plaintext);
     }
 }
 
@@ -118,7 +118,7 @@ fn package_owned_wasm_rejects_tampering() {
         key: &key,
         nonce,
         aad: &vector.aad,
-        ciphertext: &ciphertext,
+        ciphertext: ciphertext.as_view(),
     });
     assert!(result.is_err());
 }

@@ -11,35 +11,28 @@ use crypto_p256::decompress_public_key as decompress_p256_public_key;
 use crypto_secp256k1::decompress_public_key as decompress_secp256k1_public_key;
 use zeroize::Zeroizing;
 
-use super::{EcJwk, Jwk, OkpJwk};
+use super::{AkpJwk, EcJwk, OkpJwk};
 use crate::pq::slh_dsa_algorithm;
 use crate::JwtError;
 
+include!("../gen/key_profiles.rs");
+
 const BASE64URL_LEN_32_BYTES: usize = 43;
 
-/// Extract the canonical ReallyMe public-key bytes from a supported JWK.
-pub fn public_key_bytes_from_jwk(jwk: &Jwk) -> Result<Vec<u8>, JwtError> {
-    match jwk {
-        Jwk::Okp(okp) => okp_public_key_bytes(okp),
-        Jwk::Ec(ec) => ec_public_key_bytes(ec),
-        Jwk::Akp(akp) => {
-            if akp.kty != "AKP" {
-                return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
-            }
-            decode_akp_public_key(&akp.alg, akp.use_.as_deref(), &akp.public_key)
-        }
+pub(super) fn akp_public_key_bytes(akp: &AkpJwk) -> Result<Vec<u8>, JwtError> {
+    if akp.kty != "AKP" {
+        return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
     }
+    decode_akp_public_key(&akp.alg, akp.use_.as_deref(), &akp.public_key)
 }
 
-fn okp_public_key_bytes(okp: &OkpJwk) -> Result<Vec<u8>, JwtError> {
+pub(super) fn okp_public_key_bytes(okp: &OkpJwk) -> Result<Vec<u8>, JwtError> {
     if okp.kty != "OKP" {
         return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
     }
-    let (invalid_error, expected_alg, expected_use) = match okp.crv.as_str() {
-        "Ed25519" => (JwtError::PRIMITIVE_INVALID_PUBLIC_KEY, "EdDSA", "sig"),
-        "X25519" => (JwtError::PRIMITIVE_INVALID_PUBLIC_KEY, "ECDH-ES", "enc"),
-        _ => return Err(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM),
-    };
+    let invalid_error = JwtError::PRIMITIVE_INVALID_PUBLIC_KEY;
+    let (expected_alg, expected_use) =
+        okp_profile(&okp.crv).ok_or(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     if okp
         .alg
         .as_deref()
@@ -70,19 +63,21 @@ fn okp_public_key_bytes(okp: &OkpJwk) -> Result<Vec<u8>, JwtError> {
     Ok(core::mem::take(&mut *public_key))
 }
 
-fn ec_public_key_bytes(ec: &EcJwk) -> Result<Vec<u8>, JwtError> {
+pub(super) fn ec_public_key_bytes(ec: &EcJwk) -> Result<Vec<u8>, JwtError> {
     if ec.kty != "EC" {
         return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
     }
-    let (invalid_error, alg) = match ec.crv.as_str() {
-        "P-256" => (JwtError::PRIMITIVE_INVALID_PUBLIC_KEY, "ES256"),
-        "secp256k1" => (JwtError::PRIMITIVE_INVALID_PUBLIC_KEY, "ES256K"),
-        _ => return Err(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM),
-    };
+    let invalid_error = JwtError::PRIMITIVE_INVALID_PUBLIC_KEY;
+    let (alg, expected_use) =
+        ec_profile(&ec.crv).ok_or(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     if ec.alg.as_deref().is_some_and(|value| value != alg) {
         return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
     }
-    if ec.use_.as_deref().is_some_and(|value| value != "sig") {
+    if ec
+        .use_
+        .as_deref()
+        .is_some_and(|value| value != expected_use)
+    {
         return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
     }
     let x = Zeroizing::new(decode_fixed_public_key(
@@ -146,21 +141,13 @@ pub(crate) fn decode_akp_public_key(
     usage: Option<&str>,
     encoded: &str,
 ) -> Result<Vec<u8>, JwtError> {
-    let (expected_len, expected_use) = match alg {
-        "ML-DSA-44" => (1312, "sig"),
-        "ML-DSA-65" => (1952, "sig"),
-        "ML-DSA-87" => (2592, "sig"),
-        "ML-KEM-512" => (800, "enc"),
-        "ML-KEM-768" => (1184, "enc"),
-        "ML-KEM-1024" => (1568, "enc"),
-        "X-Wing-768" => (1216, "enc"),
-        label => {
-            let sizes = slh_dsa_algorithm(label)
+    let (expected_len, expected_use) = akp_profile(alg)
+        .or_else(|| {
+            slh_dsa_algorithm(alg)
                 .and_then(crypto_core::Algorithm::slh_dsa_sizes)
-                .ok_or(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
-            (sizes.public_key, "sig")
-        }
-    };
+                .map(|sizes| (sizes.public_key, "sig"))
+        })
+        .ok_or(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     if usage.is_some_and(|value| value != expected_use) {
         return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
     }

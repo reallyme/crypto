@@ -310,7 +310,7 @@ extension ReallyMeCryptoTests {
     }
   }
 
-  func testGenericFacadeRemainingFamiliesReturnTypedUnsupportedAlgorithm() {
+  func testGenericFacadeDistinguishesUnavailableProviderFromUnsupportedAlgorithm() {
     let empty = [UInt8]()
 
     XCTAssertThrowsError(
@@ -318,16 +318,17 @@ extension ReallyMeCryptoTests {
     ) { error in
       XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
     }
+    let crypto = ReallyMeCrypto(providers: ReallyMeCryptoProviders())
     XCTAssertThrowsError(
-      try ReallyMeCrypto.wrapKey(.aes256Kw, wrappingKey: empty, keyToWrap: empty)
+      try crypto.wrapKey(.aes256Kw, wrappingKey: empty, keyToWrap: empty)
     ) { error in
-      XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
+      XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
     }
-    XCTAssertThrowsError(try ReallyMeCrypto.generateKemKeyPair(.mlKem768)) { error in
-      XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
+    XCTAssertThrowsError(try crypto.generateKemKeyPair(.mlKem768)) { error in
+      XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
     }
     XCTAssertThrowsError(
-      try ReallyMeCrypto.sealHpke(
+      try crypto.sealHpke(
         .dhkemP256HkdfSha256HkdfSha256Aes256Gcm,
         recipientPublicKey: empty,
         info: empty,
@@ -335,7 +336,7 @@ extension ReallyMeCryptoTests {
         plaintext: empty
       )
     ) { error in
-      XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
+      XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
     }
   }
 
@@ -378,7 +379,7 @@ extension ReallyMeCryptoTests {
     }
   }
 
-  func testGenericFacadeUnsupportedReservedFamiliesAreExhaustive() {
+  func testStaticAeadRejectsAlgorithmsRequiringRust() {
     let empty = [UInt8]()
     let unsupportedAeadAlgorithms: Set<ReallyMeAeadAlgorithm> = [
       .aes256GcmSiv,
@@ -401,43 +402,47 @@ extension ReallyMeCryptoTests {
         XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
       }
     }
+  }
 
+  func testMissingProviderRejectsEveryKemKeyWrapAndHpkeSuite() {
+    let crypto = ReallyMeCrypto(providers: ReallyMeCryptoProviders())
+    let empty = [UInt8]()
     for algorithm in ReallyMeKemAlgorithm.allCases {
-      XCTAssertThrowsError(try ReallyMeCrypto.generateKemKeyPair(algorithm), algorithm.rawValue) {
+      XCTAssertThrowsError(try crypto.generateKemKeyPair(algorithm), algorithm.rawValue) {
         error in
-        XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
+        XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
       }
       XCTAssertThrowsError(
-        try ReallyMeCrypto.encapsulate(algorithm, publicKey: empty), algorithm.rawValue
+        try crypto.encapsulate(algorithm, publicKey: empty), algorithm.rawValue
       ) { error in
-        XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
+        XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
       }
       XCTAssertThrowsError(
-        try ReallyMeCrypto.decapsulate(algorithm, ciphertext: empty, secretKey: empty),
+        try crypto.decapsulate(algorithm, ciphertext: empty, secretKey: empty),
         algorithm.rawValue
       ) { error in
-        XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
+        XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
       }
     }
 
     for algorithm in ReallyMeKeyWrapAlgorithm.allCases {
       XCTAssertThrowsError(
-        try ReallyMeCrypto.wrapKey(algorithm, wrappingKey: empty, keyToWrap: empty),
+        try crypto.wrapKey(algorithm, wrappingKey: empty, keyToWrap: empty),
         algorithm.rawValue
       ) { error in
-        XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
+        XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
       }
       XCTAssertThrowsError(
-        try ReallyMeCrypto.unwrapKey(algorithm, wrappingKey: empty, wrappedKey: empty),
+        try crypto.unwrapKey(algorithm, wrappingKey: empty, wrappedKey: empty),
         algorithm.rawValue
       ) { error in
-        XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
+        XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
       }
     }
 
     for suite in ReallyMeHpkeSuite.allCases {
       XCTAssertThrowsError(
-        try ReallyMeCrypto.sealHpke(
+        try crypto.sealHpke(
           suite,
           recipientPublicKey: empty,
           info: empty,
@@ -446,10 +451,10 @@ extension ReallyMeCryptoTests {
         ),
         suite.rawValue
       ) { error in
-        XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
+        XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
       }
       XCTAssertThrowsError(
-        try ReallyMeCrypto.openHpke(
+        try crypto.openHpke(
           suite,
           recipientSecretKey: empty,
           encapsulatedKey: empty,
@@ -459,7 +464,7 @@ extension ReallyMeCryptoTests {
         ),
         suite.rawValue
       ) { error in
-        XCTAssertEqual(error as? ReallyMeCryptoError, .unsupportedAlgorithm)
+        XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
       }
     }
   }

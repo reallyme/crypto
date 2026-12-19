@@ -2,35 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-/// Purpose of the random output being generated.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum RngOutputKind {
-    /// Generic random bytes with no fixed length.
-    Generic,
-    /// A 12-byte AEAD nonce.
-    AeadNonce12,
-    /// A 16-byte Argon2 salt.
-    Argon2Salt16,
-    /// A 32-byte Argon2 salt.
-    Argon2Salt32,
-    /// A 32-byte AES-256-GCM key.
-    Aes256GcmKey,
-    /// A 64-byte ML-KEM-1024 seed.
-    MlKem1024Seed,
-    /// A 32-byte ML-DSA-87 seed.
-    MlDsa87Seed,
-    /// A 32-byte Ed25519 private seed.
-    Ed25519Seed,
-    /// One 16-byte SLH-DSA-SHA2-128s key-generation seed component.
-    SlhDsaSha2_128sSeed,
-    /// One 32-byte SLH-DSA key-generation seed component.
-    SlhDsaSeed32,
-    /// One 24-byte SLH-DSA key-generation seed component.
-    SlhDsaSeed24,
-    /// One 16-byte SLH-DSA key-generation seed component.
-    SlhDsaSeed16,
-}
+include!("gen/random.rs");
+include!("gen/random_widths.rs");
 
 impl core::fmt::Display for RngOutputKind {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
