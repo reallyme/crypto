@@ -260,8 +260,9 @@ internal object RustNativeLoader {
         }
     }
 
-    private fun applyOwnerOnlyPermissions(path: Path, expected: Set<PosixFilePermission>): Boolean {
-        val posixView = Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
+    internal fun applyOwnerOnlyPermissions(path: Path, expected: Set<PosixFilePermission>): Boolean {
+        val posixView =
+            Files.getFileAttributeView(path, PosixFileAttributeView::class.java, LinkOption.NOFOLLOW_LINKS)
         if (posixView != null) {
             return try {
                 posixView.setPermissions(expected)
@@ -274,7 +275,9 @@ internal object RustNativeLoader {
                 false
             }
         }
-        val aclView = Files.getFileAttributeView(path, AclFileAttributeView::class.java) ?: return true
+        val aclView =
+            Files.getFileAttributeView(path, AclFileAttributeView::class.java, LinkOption.NOFOLLOW_LINKS)
+                ?: return false
         return try {
             val owner = aclView.owner
             val ownerEntry =
@@ -295,8 +298,9 @@ internal object RustNativeLoader {
         }
     }
 
-    private fun hasExpectedOwnerOnlyPermissions(path: Path, expected: Set<PosixFilePermission>): Boolean {
-        val posixView = Files.getFileAttributeView(path, PosixFileAttributeView::class.java)
+    internal fun hasExpectedOwnerOnlyPermissions(path: Path, expected: Set<PosixFilePermission>): Boolean {
+        val posixView =
+            Files.getFileAttributeView(path, PosixFileAttributeView::class.java, LinkOption.NOFOLLOW_LINKS)
         if (posixView != null) {
             return try {
                 posixView.readAttributes().permissions() == expected
@@ -308,7 +312,9 @@ internal object RustNativeLoader {
                 false
             }
         }
-        val aclView = Files.getFileAttributeView(path, AclFileAttributeView::class.java) ?: return true
+        val aclView =
+            Files.getFileAttributeView(path, AclFileAttributeView::class.java, LinkOption.NOFOLLOW_LINKS)
+                ?: return false
         return try {
             hasExpectedOwnerOnlyAcl(aclView)
         } catch (_: UnsupportedOperationException) {
