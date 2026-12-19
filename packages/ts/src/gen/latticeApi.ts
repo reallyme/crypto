@@ -7,10 +7,10 @@
 
 import type { ReallyMeKemAlgorithm, ReallyMeSignatureAlgorithm } from "./algorithms.js";
 import type { ReallyMeKemEncapsulation, ReallyMeKemKeyPair, ReallyMeSignatureKeyPair } from "./sdk-models.js";
-import { mlDsaSuiteWithProvider, mlKemSuiteWithProvider, slhDsaSuiteWithProvider } from "./latticeSuites.js";
+import { mlDsaSuiteWithProvider, mlKemSuiteWithProvider, xWingSuiteWithProvider, slhDsaSuiteWithProvider } from "./latticeSuites.js";
 import { requireReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";
 import { signatureOperations } from "../signatureOperations.js";
-import { mlKemOperations } from "../mlKem.js";
+import { kemOperations } from "../kemOperations.js";
 
 export const ReallyMeMlDsa = Object.freeze({
   generateKeyPair(
@@ -159,14 +159,14 @@ export const ReallyMeMlKem = Object.freeze({
     algorithm: ReallyMeKemAlgorithm,
   ): ReallyMeKemKeyPair {
     const suite = mlKemSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
-    return mlKemOperations.generateKeyPair(suite);
+    return kemOperations.generateKeyPair(suite);
   },
   generateKeyPairWithProvider(
     provider: ReallyMeWasmProvider,
     algorithm: ReallyMeKemAlgorithm,
   ): ReallyMeKemKeyPair {
     const suite = mlKemSuiteWithProvider(algorithm, provider);
-    return mlKemOperations.generateKeyPair(suite);
+    return kemOperations.generateKeyPair(suite);
   },
   /** Reconstruct from a high-entropy secret seed. Never use a password. */
   deriveKeyPair(
@@ -174,7 +174,7 @@ export const ReallyMeMlKem = Object.freeze({
     secretKey: Uint8Array,
   ): ReallyMeKemKeyPair {
     const suite = mlKemSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
-    return mlKemOperations.deriveKeyPair(suite, secretKey);
+    return kemOperations.deriveKeyPair(suite, secretKey);
   },
   /** Reconstruct from a high-entropy secret seed. Never use a password. */
   deriveKeyPairWithProvider(
@@ -183,14 +183,14 @@ export const ReallyMeMlKem = Object.freeze({
     secretKey: Uint8Array,
   ): ReallyMeKemKeyPair {
     const suite = mlKemSuiteWithProvider(algorithm, provider);
-    return mlKemOperations.deriveKeyPair(suite, secretKey);
+    return kemOperations.deriveKeyPair(suite, secretKey);
   },
   encapsulate(
     algorithm: ReallyMeKemAlgorithm,
     publicKey: Uint8Array,
   ): ReallyMeKemEncapsulation {
     const suite = mlKemSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
-    return mlKemOperations.encapsulate(suite, publicKey);
+    return kemOperations.encapsulate(suite, publicKey);
   },
   encapsulateWithProvider(
     provider: ReallyMeWasmProvider,
@@ -198,7 +198,7 @@ export const ReallyMeMlKem = Object.freeze({
     publicKey: Uint8Array,
   ): ReallyMeKemEncapsulation {
     const suite = mlKemSuiteWithProvider(algorithm, provider);
-    return mlKemOperations.encapsulate(suite, publicKey);
+    return kemOperations.encapsulate(suite, publicKey);
   },
   decapsulate(
     algorithm: ReallyMeKemAlgorithm,
@@ -206,7 +206,7 @@ export const ReallyMeMlKem = Object.freeze({
     secretKey: Uint8Array,
   ): Uint8Array {
     const suite = mlKemSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
-    return mlKemOperations.decapsulate(suite, ciphertext, secretKey);
+    return kemOperations.decapsulate(suite, ciphertext, secretKey);
   },
   decapsulateWithProvider(
     provider: ReallyMeWasmProvider,
@@ -215,6 +215,71 @@ export const ReallyMeMlKem = Object.freeze({
     secretKey: Uint8Array,
   ): Uint8Array {
     const suite = mlKemSuiteWithProvider(algorithm, provider);
-    return mlKemOperations.decapsulate(suite, ciphertext, secretKey);
+    return kemOperations.decapsulate(suite, ciphertext, secretKey);
+  },
+});
+
+export const ReallyMeXWing = Object.freeze({
+  generateKeyPair(
+    algorithm: ReallyMeKemAlgorithm,
+  ): ReallyMeKemKeyPair {
+    const suite = xWingSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
+    return kemOperations.generateKeyPair(suite);
+  },
+  generateKeyPairWithProvider(
+    provider: ReallyMeWasmProvider,
+    algorithm: ReallyMeKemAlgorithm,
+  ): ReallyMeKemKeyPair {
+    const suite = xWingSuiteWithProvider(algorithm, provider);
+    return kemOperations.generateKeyPair(suite);
+  },
+  /** Reconstruct from a high-entropy secret seed. Never use a password. */
+  deriveKeyPair(
+    algorithm: ReallyMeKemAlgorithm,
+    secretKey: Uint8Array,
+  ): ReallyMeKemKeyPair {
+    const suite = xWingSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
+    return kemOperations.deriveKeyPair(suite, secretKey);
+  },
+  /** Reconstruct from a high-entropy secret seed. Never use a password. */
+  deriveKeyPairWithProvider(
+    provider: ReallyMeWasmProvider,
+    algorithm: ReallyMeKemAlgorithm,
+    secretKey: Uint8Array,
+  ): ReallyMeKemKeyPair {
+    const suite = xWingSuiteWithProvider(algorithm, provider);
+    return kemOperations.deriveKeyPair(suite, secretKey);
+  },
+  encapsulate(
+    algorithm: ReallyMeKemAlgorithm,
+    publicKey: Uint8Array,
+  ): ReallyMeKemEncapsulation {
+    const suite = xWingSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
+    return kemOperations.encapsulate(suite, publicKey);
+  },
+  encapsulateWithProvider(
+    provider: ReallyMeWasmProvider,
+    algorithm: ReallyMeKemAlgorithm,
+    publicKey: Uint8Array,
+  ): ReallyMeKemEncapsulation {
+    const suite = xWingSuiteWithProvider(algorithm, provider);
+    return kemOperations.encapsulate(suite, publicKey);
+  },
+  decapsulate(
+    algorithm: ReallyMeKemAlgorithm,
+    ciphertext: Uint8Array,
+    secretKey: Uint8Array,
+  ): Uint8Array {
+    const suite = xWingSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
+    return kemOperations.decapsulate(suite, ciphertext, secretKey);
+  },
+  decapsulateWithProvider(
+    provider: ReallyMeWasmProvider,
+    algorithm: ReallyMeKemAlgorithm,
+    ciphertext: Uint8Array,
+    secretKey: Uint8Array,
+  ): Uint8Array {
+    const suite = xWingSuiteWithProvider(algorithm, provider);
+    return kemOperations.decapsulate(suite, ciphertext, secretKey);
   },
 });

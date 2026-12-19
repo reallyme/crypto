@@ -128,4 +128,4 @@ export type { ReallyMeCryptoFacade, ReallyMeRsaPublicKeyDerEncoding } from "./ge
 export { ReallyMeX25519 } from "./x25519.js";
 export { createReallyMeWasmProvider, installReallyMeWasmProvider } from "./wasmProvider.js";
 export type { ReallyMeWasmProvider } from "./wasmProvider.js";
-export { ReallyMeXWing } from "./xWing.js";
+export { ReallyMeXWing } from "./gen/latticeApi.js";

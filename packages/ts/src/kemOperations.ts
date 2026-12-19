@@ -8,16 +8,13 @@ import {
   readIndependentByteArrayProperty,
   readIndependentProviderBytes,
 } from "./validateBytes.js";
-import {
-  ML_KEM_SECRET_KEY_LENGTH,
-  ML_KEM_SHARED_SECRET_LENGTH,
-} from "./gen/latticeWidths.js";
+import type { MlKemSuite, XWingSuite } from "./gen/latticeSuites.js";
 
-import type { MlKemSuite } from "./gen/latticeSuites.js";
+type KemSuite = MlKemSuite | XWingSuite;
 
 const readKeyPair = (
   value: unknown,
-  suite: MlKemSuite,
+  suite: KemSuite,
   inputs: ReadonlyArray<Uint8Array> = [],
 ): ReallyMeKemKeyPair => {
   const publicKey = readIndependentByteArrayProperty(
@@ -29,7 +26,7 @@ const readKeyPair = (
   const secretKey = readIndependentByteArrayProperty(
     value,
     "secretKey",
-    ML_KEM_SECRET_KEY_LENGTH,
+    suite.secretKeyLength,
     [...inputs, publicKey],
   );
   return { publicKey, secretKey };
@@ -37,7 +34,7 @@ const readKeyPair = (
 
 const readEncapsulation = (
   value: unknown,
-  suite: MlKemSuite,
+  suite: KemSuite,
   inputs: ReadonlyArray<Uint8Array>,
 ): ReallyMeKemEncapsulation => {
   const ciphertext = readIndependentByteArrayProperty(
@@ -49,31 +46,24 @@ const readEncapsulation = (
   const sharedSecret = readIndependentByteArrayProperty(
     value,
     "sharedSecret",
-    ML_KEM_SHARED_SECRET_LENGTH,
+    suite.sharedSecretLength,
     [...inputs, ciphertext],
   );
   return { ciphertext, sharedSecret };
 };
 
-const readSharedSecret = (
-  value: unknown,
-  inputs: ReadonlyArray<Uint8Array>,
-): Uint8Array => {
-  return readIndependentProviderBytes(value, ML_KEM_SHARED_SECRET_LENGTH, inputs);
-};
-
-export const mlKemOperations = Object.freeze({
-  generateKeyPair(suite: MlKemSuite): ReallyMeKemKeyPair {
+export const kemOperations = Object.freeze({
+  generateKeyPair(suite: KemSuite): ReallyMeKemKeyPair {
     return readKeyPair(suite.generateKeyPair(), suite);
   },
 
-  deriveKeyPair(suite: MlKemSuite, secretKey: Uint8Array): ReallyMeKemKeyPair {
-    ensureBytes(secretKey, ML_KEM_SECRET_KEY_LENGTH);
+  deriveKeyPair(suite: KemSuite, secretKey: Uint8Array): ReallyMeKemKeyPair {
+    ensureBytes(secretKey, suite.secretKeyLength);
     return readKeyPair(suite.deriveKeyPair(secretKey), suite, [secretKey]);
   },
 
   encapsulate(
-    suite: MlKemSuite,
+    suite: KemSuite,
     publicKey: Uint8Array,
   ): ReallyMeKemEncapsulation {
     ensureBytes(publicKey, suite.publicKeyLength);
@@ -81,14 +71,15 @@ export const mlKemOperations = Object.freeze({
   },
 
   decapsulate(
-    suite: MlKemSuite,
+    suite: KemSuite,
     ciphertext: Uint8Array,
     secretKey: Uint8Array,
   ): Uint8Array {
     ensureBytes(ciphertext, suite.ciphertextLength);
-    ensureBytes(secretKey, ML_KEM_SECRET_KEY_LENGTH);
-    return readSharedSecret(
+    ensureBytes(secretKey, suite.secretKeyLength);
+    return readIndependentProviderBytes(
       suite.decapsulate(ciphertext, secretKey),
+      suite.sharedSecretLength,
       [ciphertext, secretKey],
     );
   },

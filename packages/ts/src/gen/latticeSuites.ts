@@ -6,7 +6,15 @@
 // source: reallyme/crypto/v1/crypto.proto
 
 import {
+  X_WING_SECRET_KEY_LENGTH,
+  X_WING_SHARED_SECRET_LENGTH,
+  X_WING_768_PUBLIC_KEY_LENGTH,
+  X_WING_768_CIPHERTEXT_LENGTH,
+} from "./primitiveWidths.js";
+import {
   ML_DSA_SECRET_KEY_LENGTH,
+  ML_KEM_SECRET_KEY_LENGTH,
+  ML_KEM_SHARED_SECRET_LENGTH,
   ML_DSA_44_PUBLIC_KEY_LENGTH,
   ML_DSA_44_SIGNATURE_LENGTH,
   ML_DSA_65_PUBLIC_KEY_LENGTH,
@@ -80,6 +88,8 @@ type MlKemProvider = "mlKem512" | "mlKem768" | "mlKem1024";
 export type MlKemSuite = Readonly<{
   publicKeyLength: number;
   ciphertextLength: number;
+  secretKeyLength: number;
+  sharedSecretLength: number;
   generateKeyPair: ReallyMeWasmProvider[`${MlKemProvider}GenerateKeypair`];
   deriveKeyPair: ReallyMeWasmProvider[`${MlKemProvider}DeriveKeypair`];
   encapsulate: ReallyMeWasmProvider[`${MlKemProvider}Encapsulate`];
@@ -93,6 +103,8 @@ export function mlKemSuiteWithProvider(algorithm: ReallyMeKemAlgorithm, provider
       return {
         publicKeyLength: ML_KEM_512_PUBLIC_KEY_LENGTH,
         ciphertextLength: ML_KEM_512_CIPHERTEXT_LENGTH,
+        secretKeyLength: ML_KEM_SECRET_KEY_LENGTH,
+        sharedSecretLength: ML_KEM_SHARED_SECRET_LENGTH,
         generateKeyPair: provider.mlKem512GenerateKeypair,
         deriveKeyPair: provider.mlKem512DeriveKeypair,
         encapsulate: provider.mlKem512Encapsulate,
@@ -102,6 +114,8 @@ export function mlKemSuiteWithProvider(algorithm: ReallyMeKemAlgorithm, provider
       return {
         publicKeyLength: ML_KEM_768_PUBLIC_KEY_LENGTH,
         ciphertextLength: ML_KEM_768_CIPHERTEXT_LENGTH,
+        secretKeyLength: ML_KEM_SECRET_KEY_LENGTH,
+        sharedSecretLength: ML_KEM_SHARED_SECRET_LENGTH,
         generateKeyPair: provider.mlKem768GenerateKeypair,
         deriveKeyPair: provider.mlKem768DeriveKeypair,
         encapsulate: provider.mlKem768Encapsulate,
@@ -111,10 +125,43 @@ export function mlKemSuiteWithProvider(algorithm: ReallyMeKemAlgorithm, provider
       return {
         publicKeyLength: ML_KEM_1024_PUBLIC_KEY_LENGTH,
         ciphertextLength: ML_KEM_1024_CIPHERTEXT_LENGTH,
+        secretKeyLength: ML_KEM_SECRET_KEY_LENGTH,
+        sharedSecretLength: ML_KEM_SHARED_SECRET_LENGTH,
         generateKeyPair: provider.mlKem1024GenerateKeypair,
         deriveKeyPair: provider.mlKem1024DeriveKeypair,
         encapsulate: provider.mlKem1024Encapsulate,
         decapsulate: provider.mlKem1024Decapsulate,
+      };
+    default:
+      throw new ReallyMeCryptoError("unsupported-algorithm");
+  }
+}
+
+type XWingProvider = "xWing768";
+export type XWingSuite = Readonly<{
+  publicKeyLength: number;
+  ciphertextLength: number;
+  secretKeyLength: number;
+  sharedSecretLength: number;
+  generateKeyPair: ReallyMeWasmProvider[`${XWingProvider}GenerateKeypair`];
+  deriveKeyPair: ReallyMeWasmProvider[`${XWingProvider}DeriveKeypair`];
+  encapsulate: ReallyMeWasmProvider[`${XWingProvider}Encapsulate`];
+  decapsulate: ReallyMeWasmProvider[`${XWingProvider}Decapsulate`];
+}>;
+
+export function xWingSuiteWithProvider(algorithm: ReallyMeKemAlgorithm, provider: ReallyMeWasmProvider): XWingSuite {
+  requireTrustedReallyMeWasmProvider(provider);
+  switch (algorithm) {
+    case "X-Wing-768":
+      return {
+        publicKeyLength: X_WING_768_PUBLIC_KEY_LENGTH,
+        ciphertextLength: X_WING_768_CIPHERTEXT_LENGTH,
+        secretKeyLength: X_WING_SECRET_KEY_LENGTH,
+        sharedSecretLength: X_WING_SHARED_SECRET_LENGTH,
+        generateKeyPair: provider.xWing768GenerateKeypair,
+        deriveKeyPair: provider.xWing768DeriveKeypair,
+        encapsulate: provider.xWing768Encapsulate,
+        decapsulate: provider.xWing768Decapsulate,
       };
     default:
       throw new ReallyMeCryptoError("unsupported-algorithm");

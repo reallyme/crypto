@@ -11,6 +11,8 @@ import {
   ReallyMeSlhDsa, ReallyMeXWing, createReallyMeWasmProvider,
 } from "../dist/index.js";
 import { createWasmProviderFromModule } from "../dist/wasmProvider.js";
+import { kemOperations } from "../dist/kemOperations.js";
+import { mlKemSuiteWithProvider, xWingSuiteWithProvider } from "../dist/gen/latticeSuites.js";
 import { signatureOperations } from "../dist/signatureOperations.js";
 import { bindOperationResponses } from "../dist/gen/operationResponse.js";
 import { ensureByteArrayAtMost, ensureBytes, readIndependentByteArrayProperty, readIndependentProviderBytes } from "../dist/validateBytes.js";
@@ -195,5 +197,29 @@ test("SLH-DSA rejects output storage shared with any seed component without clea
     };
     assertError(() => signatureOperations.deriveSlhKeyPair(suite, ...seeds));
     assert.deepEqual(storage, bytes(64).fill(7));
+  }
+});
+
+test("KEM bindings reject cross-family selectors and aliased decapsulation outputs", () => {
+  for (const [bind, algorithm, other] of [
+    [mlKemSuiteWithProvider, "ML-KEM-512", "X-Wing-768"],
+    [mlKemSuiteWithProvider, "ML-KEM-768", "X-Wing-768"],
+    [mlKemSuiteWithProvider, "ML-KEM-1024", "X-Wing-768"],
+    [xWingSuiteWithProvider, "X-Wing-768", "ML-KEM-768"],
+  ]) {
+    assertError(() => bind(other, trustedProvider), "unsupported-algorithm");
+    assertError(() => bind("unknown", trustedProvider), "unsupported-algorithm");
+    const suite = bind(algorithm, trustedProvider);
+    const ciphertext = bytes(suite.ciphertextLength).fill(3);
+    const secretKey = bytes(suite.secretKeyLength).fill(7);
+    for (const input of [ciphertext, secretKey]) {
+      const before = input.slice();
+      const decapsulate = () => input.subarray(0, suite.sharedSecretLength);
+      assertError(() => kemOperations.decapsulate({ ...suite, decapsulate }, ciphertext, secretKey));
+      assert.deepEqual(input, before);
+    }
+    const malformed = bytes(suite.sharedSecretLength + 1).fill(9);
+    assertError(() => kemOperations.decapsulate({ ...suite, decapsulate: () => malformed }, ciphertext, secretKey));
+    assert.deepEqual(malformed, bytes(malformed.length));
   }
 });

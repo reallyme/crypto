@@ -932,22 +932,15 @@ assertContains(
   "packages/ts/src/validateBytes.ts",
   "Uint8Array.prototype.fill.call(value, 0)",
 );
+for (const family of ["ML_KEM", "X_WING"]) {
+  assertContains("packages/ts/src/gen/latticeSuites.ts", `sharedSecretLength: ${family}_SHARED_SECRET_LENGTH`);
+  assertContains("packages/ts/src/gen/latticeSuites.ts", `secretKeyLength: ${family}_SECRET_KEY_LENGTH`);
+}
 assertContains(
-  "packages/ts/src/mlKem.ts",
-  "readIndependentProviderBytes(value, ML_KEM_SHARED_SECRET_LENGTH, inputs)",
+  "packages/ts/src/kemOperations.ts",
+  "readIndependentProviderBytes(\n      suite.decapsulate(ciphertext, secretKey),\n      suite.sharedSecretLength,\n      [ciphertext, secretKey]",
 );
-assertNotContains(
-  "packages/ts/src/mlKem.ts",
-  "ensureBytes(value, ML_KEM_SHARED_SECRET_LENGTH)",
-);
-assertContains(
-  "packages/ts/src/xWing.ts",
-  "readIndependentProviderBytes(value, X_WING_SHARED_SECRET_LENGTH, inputs)",
-);
-assertNotContains(
-  "packages/ts/src/xWing.ts",
-  "ensureBytes(value, X_WING_SHARED_SECRET_LENGTH)",
-);
+assertNotContains("packages/ts/src/kemOperations.ts", "ensureBytes(value, suite.sharedSecretLength)");
 assertContains(
   "packages/ts/test/reallyme-crypto.test.mjs",
   "generic operation response readers reject aliases and clear malformed outputs",

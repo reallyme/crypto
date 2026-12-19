@@ -101,16 +101,20 @@ export function slhWidths(document, metadata, lane) {
   return ["SlhDsaParameters.swift", lines.join("\n")];
 }
 
-// Bind each concrete Rust facade to the same request/result pair as the C
-// adapter. Only the calling convention changes, never the operation owner.
-// Emit the same operation shape at the leaf and at the dispatch boundary.
-// Only the conformance request carries explicit encapsulation randomness.
-export function xWingBindings(document) {
-  const { kem, kemConformanceInputs } = bufferProjections(document);
+function xWingSelector(document) {
   const key = "X_WING_768";
   for (const type of ["KemAlgorithm", "KeyAlgorithm"]) {
-    if (!values(document, type).has(key)) throw new TypeError("missing X-Wing selector");
+    const ids = [...values(document, type).keys()].filter(id => id.startsWith("X_WING_"));
+    if (ids.length !== 1 || ids[0] !== key) throw new TypeError("review X-Wing provider bindings");
   }
+  return key;
+}
+
+// Bind the leaf and facade to the C adapter's contract. Only conformance
+// requests may supply explicit encapsulation randomness.
+export function xWingBindings(document) {
+  const { kem, kemConformanceInputs } = bufferProjections(document);
+  const key = xWingSelector(document);
   const suite = label(key);
   const id = key.toLowerCase();
   const selector = "Algorithm::" + nativeName(key);
@@ -272,7 +276,8 @@ export function latticeSuites(document, lane) {
   const lines = [...header, ""];
   const swift = lane === "swift";
   const kotlin = lane === "kotlin";
-  const widthImports = ["  ML_DSA_SECRET_KEY_LENGTH,"];
+  const widthImports = ["  ML_DSA_SECRET_KEY_LENGTH,", "  ML_KEM_SECRET_KEY_LENGTH,", "  ML_KEM_SHARED_SECRET_LENGTH,"];
+  const hybridWidths = ["  X_WING_SECRET_KEY_LENGTH,", "  X_WING_SHARED_SECRET_LENGTH,"];
   if (kotlin) lines.push("package me.really.crypto", "");
   if (lane === "typescript") lines.push(
     'import { sizes } from "./slhDsaParameters.js";',
@@ -285,9 +290,11 @@ export function latticeSuites(document, lane) {
   for (const [family, type, prefix, result] of [
     ["signature", "SignatureAlgorithm", "ML_DSA", "SIGNATURE"],
     ["kem", "KemAlgorithm", "ML_KEM", "CIPHERTEXT"],
+    ...(lane === "typescript" ? [["kem", "KemAlgorithm", "X_WING", "CIPHERTEXT"]] : []),
   ]) {
-    const ids = [...values(document, type).keys()].filter(id => id.startsWith(prefix + "_"));
-    const name = prefix === "ML_DSA" ? "MlDsa" : "MlKem";
+    const ids = prefix === "X_WING" ? [xWingSelector(document)] :
+      [...values(document, type).keys()].filter(id => id.startsWith(prefix + "_"));
+    const name = nativeName(prefix);
     const output = result.toLowerCase() + "Length";
     const algorithm = "ReallyMe" + type;
     const methods = Object.keys(buffers[family]).map(key => {
@@ -331,17 +338,18 @@ export function latticeSuites(document, lane) {
       const idsType = ids.map(id => '"' + swiftCase(id) + '"').join(" | ");
       lines.push("type " + name + "Provider = " + idsType + ";",
         "export type " + suite + " = Readonly<{", "  publicKeyLength: number;", "  " + output + ": number;",
-        ...(name === "MlDsa" ? ["  secretKeyLength: number;"] : []),
+        "  secretKeyLength: number;", ...(family === "kem" ? ["  sharedSecretLength: number;"] : []),
         ...methods.map(({method, field}) => "  " + field + ": ReallyMeWasmProvider[`\${" + name + "Provider}" +
           method.replace("KeyPair", "Keypair") + "`];"), "}>;", "",
         "export function " + stem + "SuiteWithProvider(algorithm: " + algorithm + ", provider: ReallyMeWasmProvider): " + suite + " {",
         "  requireTrustedReallyMeWasmProvider(provider);", "  switch (algorithm) {");
       for (const id of ids) {
-        widthImports.push("  " + id + "_PUBLIC_KEY_LENGTH,", "  " + id + "_" + result + "_LENGTH,");
+        (prefix === "X_WING" ? hybridWidths : widthImports).push("  " + id + "_PUBLIC_KEY_LENGTH,", "  " + id + "_" + result + "_LENGTH,");
         lines.push('    case "' + label(id) + '":', "      return {",
           "        publicKeyLength: " + id + "_PUBLIC_KEY_LENGTH,",
           "        " + output + ": " + id + "_" + result + "_LENGTH,",
-          ...(name === "MlDsa" ? ["        secretKeyLength: ML_DSA_SECRET_KEY_LENGTH,"] : []),
+          "        secretKeyLength: " + prefix + "_SECRET_KEY_LENGTH,",
+          ...(family === "kem" ? ["        sharedSecretLength: " + prefix + "_SHARED_SECRET_LENGTH,"] : []),
           ...methods.map(({method, field}) => "        " + field + ": provider." + swiftCase(id) + method.replace("KeyPair", "Keypair") + ","),
           "      };");
       }
@@ -364,7 +372,8 @@ export function latticeSuites(document, lane) {
       lines.push("    " + name + ": (" + params + ") => provider.slhDsa" + wasm + "(" + ["id", ...args].join(", ") + "),");
     }
     lines.push("  };", "}", "", "export type SlhDsaSuite = Readonly<ReturnType<typeof slhDsaSuiteWithProvider>>;", "");
-    lines.splice(header.length + 1, 0, "import {", ...widthImports, '} from "./latticeWidths.js";');
+    lines.splice(header.length + 1, 0, "import {", ...hybridWidths, '} from "./primitiveWidths.js";',
+      "import {", ...widthImports, '} from "./latticeWidths.js";');
   }
   return [swift ? "LatticeSuites.swift" : kotlin ? "LatticeSuites.kt" : "latticeSuites.ts", lines.join("\n")];
 }
@@ -378,13 +387,13 @@ export function latticeApi(document) {
   const lines = [...header, "",
     'import type { ReallyMeKemAlgorithm, ReallyMeSignatureAlgorithm } from "./algorithms.js";',
     'import type { ReallyMeKemEncapsulation, ReallyMeKemKeyPair, ReallyMeSignatureKeyPair } from "./sdk-models.js";',
-    'import { mlDsaSuiteWithProvider, mlKemSuiteWithProvider, slhDsaSuiteWithProvider } from "./latticeSuites.js";',
+    'import { mlDsaSuiteWithProvider, mlKemSuiteWithProvider, xWingSuiteWithProvider, slhDsaSuiteWithProvider } from "./latticeSuites.js";',
     'import { requireReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";',
     'import { signatureOperations } from "../signatureOperations.js";',
-    'import { mlKemOperations } from "../mlKem.js";'];
-  for (const [family, name, algorithm] of [["signature", "MlDsa", "Signature"], ["signature", "SlhDsa", "Signature"], ["kem", "MlKem", "Kem"]]) {
+    'import { kemOperations } from "../kemOperations.js";'];
+  for (const [family, name, algorithm] of [["signature", "MlDsa", "Signature"], ["signature", "SlhDsa", "Signature"], ["kem", "MlKem", "Kem"], ["kem", "XWing", "Kem"]]) {
     const owner = name[0].toLowerCase() + name.slice(1);
-    const operations = family === "signature" ? "signatureOperations" : "mlKemOperations";
+    const operations = family === "signature" ? "signatureOperations" : "kemOperations";
     const slh = name === "SlhDsa";
     const results = new Map([
       ["public_key secret_key", "ReallyMe" + algorithm + "KeyPair"],
