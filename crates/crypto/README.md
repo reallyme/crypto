@@ -311,6 +311,12 @@ binary protobuf. Secret-bearing operations must use binary protobuf.
 See [the protobuf contract](https://github.com/reallyme/crypto/blob/main/docs/protobuf.md)
 for schemas, generated SDK adapters, limits, and JSON restrictions.
 
+The public `core` module exposes schema types. Provider stack management stays internal.
+
+```compile_fail
+use reallyme_crypto::core::with_sensitive_stack;
+```
+
 ## Documentation
 
 See the [repository overview](https://github.com/reallyme/crypto) for the complete

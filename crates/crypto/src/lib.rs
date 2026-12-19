@@ -53,10 +53,6 @@ mod native_contract_support;
 
 /// Shared schema types. Provider callbacks and stack management stay internal
 /// to the primitive crates.
-///
-/// ```compile_fail
-/// use reallyme_crypto::core::with_sensitive_stack;
-/// ```
 pub mod core {
     #[cfg(feature = "operation-response")]
     pub use crypto_core::convert;
