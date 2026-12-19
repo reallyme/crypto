@@ -10,8 +10,8 @@ use envelopes_jwk_multikey::{jwk_to_multikey, multikey_to_jwk};
 
 #[test]
 fn mlkem1024_multikey_jwk_roundtrip() {
-    // Deterministic 1568-byte ML-KEM-1024 public key
-    let public_key = vec![0xCD; 1568];
+    // Deterministic 1568-byte ML-KEM-1024 public key with FIPS 203 reduced 12-bit coefficients (< 3329)
+    let public_key = vec![0x09; 1568];
 
     // OK MUST use correct multicodec name
     let multikey = encode_multikey("mlkem-1024-pub", &public_key).expect("encode multikey");

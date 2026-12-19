@@ -14,6 +14,13 @@ pub(super) fn unsupported_algorithm() -> CryptoWireError {
     )
 }
 
+pub(super) fn resource_limit_exceeded() -> CryptoWireError {
+    wire_error(
+        CryptoWireErrorBranch::Primitive,
+        CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
+    )
+}
+
 #[cfg(all(
     any(feature = "native", feature = "wasm"),
     any(

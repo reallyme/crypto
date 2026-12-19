@@ -5,9 +5,9 @@
 //! Validation and extraction of canonical public-key bytes from JWK values.
 
 use codec_base64url::base64url_to_bytes;
-#[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
+#[cfg(any(feature = "native", feature = "wasm"))]
 use crypto_p256::decompress_public_key as decompress_p256_public_key;
-#[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
+#[cfg(any(feature = "native", feature = "wasm"))]
 use crypto_secp256k1::decompress_secp256k1_public_key;
 use zeroize::Zeroizing;
 
@@ -98,13 +98,13 @@ pub(super) fn ec_public_key_bytes(ec: &EcJwk) -> Result<Vec<u8>, CryptoError> {
     compressed.push(prefix);
     compressed.extend_from_slice(&x);
 
-    #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
+    #[cfg(not(any(feature = "native", feature = "wasm")))]
     {
         let _ = compressed;
         return Err(CryptoError::PROVIDER_UNSUPPORTED_BACKEND);
     }
 
-    #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
+    #[cfg(any(feature = "native", feature = "wasm"))]
     {
         match ec.crv.as_str() {
             "P-256" => {
@@ -157,12 +157,54 @@ pub(crate) fn decode_akp_public_key(
         .and_then(|len| len.checked_add(2))
         .ok_or(CryptoError::PRIMITIVE_INVALID_LENGTH)?
         / 3;
-    decode_fixed_public_key(
+    let bytes = decode_fixed_public_key(
         encoded,
         expected_encoded_len,
         expected_len,
         CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY,
-    )
+    )?;
+    validate_akp_public_key(alg, &bytes)?;
+    Ok(bytes)
+}
+
+const ML_KEM_MODULUS: u16 = 3329;
+const ML_KEM_POLYNOMIAL_BYTES: usize = 384;
+
+fn is_valid_ml_kem_encapsulation_key(bytes: &[u8], rank: usize) -> bool {
+    let Some(t_bytes_len) = rank.checked_mul(ML_KEM_POLYNOMIAL_BYTES) else {
+        return false;
+    };
+    let Some(t_bytes) = bytes.get(..t_bytes_len) else {
+        return false;
+    };
+    // FIPS 203 §7.2 encapsulation key modulus check: every 12-bit coefficient
+    // in ByteDecode_12(ek[..384*k]) must be strictly less than q = 3329.
+    let (chunks, remainder) = t_bytes.as_chunks::<3>();
+    remainder.is_empty()
+        && chunks.iter().all(|&[b0, b1, b2]| {
+            let low = u16::from(b0) | ((u16::from(b1) & 0x0f) << 8);
+            let high = (u16::from(b1) >> 4) | (u16::from(b2) << 4);
+            low < ML_KEM_MODULUS && high < ML_KEM_MODULUS
+        })
+}
+
+pub(crate) fn validate_akp_public_key(alg: &str, bytes: &[u8]) -> Result<(), CryptoError> {
+    let valid = match alg {
+        "ML-KEM-512" => is_valid_ml_kem_encapsulation_key(bytes, 2),
+        "ML-KEM-768" => is_valid_ml_kem_encapsulation_key(bytes, 3),
+        "ML-KEM-1024" => is_valid_ml_kem_encapsulation_key(bytes, 4),
+        "X-Wing-768" => {
+            bytes.len() == 1216
+                && is_valid_ml_kem_encapsulation_key(&bytes[..1184], 3)
+                && crate::x25519::is_canonical_identity(&bytes[1184..1216])
+        }
+        _ => true,
+    };
+    if valid {
+        Ok(())
+    } else {
+        Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
+    }
 }
 
 fn decode_fixed_public_key(

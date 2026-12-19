@@ -161,10 +161,11 @@ fn x25519_jwk_rejects_masked_high_bit_alias() {
 fn x25519_jwk_rejects_noncanonical_field_aliases() {
     let mut public_key = [0xff_u8; 32];
     public_key[31] = 0x7f;
-    public_key[0] = 0xec;
+    // p - 2 is canonical and contributory; p - 1 (0xec) is a low-order point.
+    public_key[0] = 0xeb;
     assert!(x25519_public_key_to_jwk(&public_key, JwkOptions::default()).is_ok());
 
-    for low_byte in 0xed..=0xff {
+    for low_byte in 0xec..=0xff {
         public_key[0] = low_byte;
         assert_eq!(
             x25519_public_key_to_jwk(&public_key, JwkOptions::default()).err(),

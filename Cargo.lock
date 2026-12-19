@@ -2088,7 +2088,6 @@ name = "reallyme-crypto-jwk"
 version = "0.6.0"
 dependencies = [
  "reallyme-buffa",
- "reallyme-buffa-types",
  "reallyme-codec-base64url",
  "reallyme-codec-jcs",
  "reallyme-crypto-core",

@@ -6,8 +6,8 @@
 
 use crate::kmac::rm_crypto_kmac256_derive;
 use crate::kotlin_result::{
-    error_result, ok_result, status_from_crypto_status, KOTLIN_NATIVE_BACKEND_INTERNAL,
-    KOTLIN_NATIVE_INVALID_INPUT,
+    allocate_zeroed, error_result, ok_result, status_from_crypto_status,
+    KOTLIN_NATIVE_BACKEND_INTERNAL, KOTLIN_NATIVE_INVALID_INPUT,
 };
 use crate::status::CRYPTO_OK;
 use jni::objects::{JByteArray, JClass};
@@ -62,7 +62,7 @@ fn derive<'local>(
     {
         return error_result(env, KOTLIN_NATIVE_BACKEND_INTERNAL);
     }
-    let mut output = Zeroizing::new(vec![0_u8; output_len]);
+    let mut output = allocate_zeroed(output_len)?;
     // SAFETY: All inputs and the output are distinct Rust-owned
     // allocations that remain live for the call. The output is uniquely
     // borrowed and writable for its complete declared length.

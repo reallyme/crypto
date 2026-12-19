@@ -14,6 +14,7 @@ use jni::objects::{JByteArray, JClass};
 use jni::sys::jbyteArray;
 use jni::{EnvUnowned, Outcome};
 use reallyme_crypto::operation_contract::{
+    oversized_request_error_response,
     process_operation_response as process_operation_response_request,
     process_operation_response_json as process_operation_response_json_request,
 };
@@ -37,20 +38,20 @@ fn process_operation_response<'local>(
             Ok(value) => value,
             Err(_) => return throw_provider_failure(env),
         };
-        let request = if request_len > max_request_len {
-            // Avoid copying an attacker-sized managed array into native memory.
-            // A one-byte-over-limit sentinel drives the canonical Rust decoder
-            // into its typed resource-limit response without retaining input.
-            let sentinel_len = match max_request_len.checked_add(1) {
-                Some(value) => value,
-                None => return throw_provider_failure(env),
-            };
-            Zeroizing::new(vec![0_u8; sentinel_len])
-        } else {
-            match env.convert_byte_array(&request) {
-                Ok(value) => Zeroizing::new(value),
-                Err(_) => return throw_provider_failure(env),
+        if request_len > max_request_len {
+            // Avoid copying an attacker-sized managed array or allocating a
+            // sentinel request buffer in native memory.
+            let output = oversized_request_error_response();
+            if output.is_empty() || output.len() > max_output_len {
+                return throw_provider_failure(env);
             }
+            return env
+                .byte_array_from_slice(output.as_slice())
+                .map(|value| value.into_raw());
+        }
+        let request = match env.convert_byte_array(&request) {
+            Ok(value) => Zeroizing::new(value),
+            Err(_) => return throw_provider_failure(env),
         };
         // The primary JNI route calls the canonical Rust operation boundary
         // directly. This avoids C ABI probe/fill semantics and executes future
@@ -73,9 +74,11 @@ fn process_operation_response<'local>(
 }
 
 fn throw_provider_failure<T>(env: &mut jni::Env<'_>) -> jni::errors::Result<T> {
-    env.throw_new_void(jni::jni_str!(
-        "me/really/crypto/ReallyMeCryptoException$ProviderFailure"
-    ))?;
+    if !env.exception_check() {
+        env.throw_new_void(jni::jni_str!(
+            "me/really/crypto/ReallyMeCryptoException$ProviderFailure"
+        ))?;
+    }
     Err(jni::errors::Error::JavaException)
 }
 

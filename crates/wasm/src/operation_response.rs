@@ -10,10 +10,9 @@
 //! dispatch contract.
 
 use crypto_runtime::operation_contract::{
-    process_operation_response as process_operation_response_request,
-    process_operation_response_json as process_operation_response_json_request,
-};
-use crypto_runtime::operation_contract::{
+    oversized_request_error_response,
+    process_operation_response as process_operation_response_inner,
+    process_operation_response_json as process_operation_response_json_inner,
     MAX_CRYPTO_PROTO_JSON_BYTES, MAX_CRYPTO_PROTO_MESSAGE_BYTES,
 };
 use js_sys::Uint8Array;
@@ -22,20 +21,44 @@ use zeroize::Zeroizing;
 
 include!("gen/operation_response.rs");
 
-fn bounded_request(request: &Uint8Array, maximum: usize) -> Zeroizing<Vec<u8>> {
+enum BoundedRequest {
+    Bytes(Zeroizing<Vec<u8>>),
+    Oversized,
+}
+
+impl BoundedRequest {
+    fn as_slice(&self) -> Option<&[u8]> {
+        match self {
+            Self::Bytes(bytes) => Some(bytes.as_slice()),
+            Self::Oversized => None,
+        }
+    }
+}
+
+fn bounded_request(request: &Uint8Array, maximum: usize) -> BoundedRequest {
     let request_len = match usize::try_from(request.length()) {
         Ok(value) => value,
         Err(_) => usize::MAX,
     };
     if request_len <= maximum {
-        return Zeroizing::new(request.to_vec());
+        BoundedRequest::Bytes(Zeroizing::new(request.to_vec()))
+    } else {
+        // Reject oversized JS buffers without copying them or allocating a
+        // sentinel request buffer in WASM linear memory.
+        BoundedRequest::Oversized
     }
+}
 
-    // Pass a bounded sentinel through the shared Rust decoder so oversized
-    // input receives the same structured resource-limit envelope as native
-    // callers without first copying an attacker-sized JS buffer into WASM.
-    let Some(sentinel_len) = maximum.checked_add(1) else {
-        return Zeroizing::new(Vec::new());
-    };
-    Zeroizing::new(vec![0_u8; sentinel_len])
+fn process_operation_response_request(request: Option<&[u8]>) -> Zeroizing<Vec<u8>> {
+    match request {
+        Some(bytes) => process_operation_response_inner(bytes),
+        None => oversized_request_error_response(),
+    }
+}
+
+fn process_operation_response_json_request(request_json: Option<&[u8]>) -> Zeroizing<Vec<u8>> {
+    match request_json {
+        Some(bytes) => process_operation_response_json_inner(bytes),
+        None => oversized_request_error_response(),
+    }
 }

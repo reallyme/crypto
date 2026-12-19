@@ -226,7 +226,7 @@ mod signature_algorithms;
 mod wire_error;
 
 pub use self::boundary::{
-    process_operation_response, process_operation_response_json,
+    oversized_request_error_response, process_operation_response, process_operation_response_json,
     process_operation_response_json_output, process_operation_response_output,
 };
 pub use crypto_proto::operation_response_wire::MAX_CRYPTO_OPERATION_RESPONSE_BYTES;

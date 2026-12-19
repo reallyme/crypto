@@ -64,6 +64,15 @@ pub fn process_operation_response_json_output(request_json: &[u8]) -> CryptoOper
     process_decoded_request(decode_operation_request_json(request_json))
 }
 
+/// Encode the canonical resource-limit error response for an oversized request
+/// without allocating a sentinel request buffer at foreign boundaries.
+#[must_use]
+pub fn oversized_request_error_response() -> Zeroizing<Vec<u8>> {
+    encode_operation_response_or_error(
+        &error_response(super::wire_error::resource_limit_exceeded()),
+    )
+}
+
 // Both wire decoders return the same generated request. Keeping this boundary
 // shared makes their typed decoding failures map to one response contract.
 fn process_decoded_request(

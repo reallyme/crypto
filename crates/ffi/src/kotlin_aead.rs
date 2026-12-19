@@ -19,8 +19,9 @@ use crate::chacha20_poly1305::{
     XCHACHA20_POLY1305_NONCE_LEN,
 };
 use crate::kotlin_result::{
-    backend_internal_result, encode_result, error_result, ok_result, status_from_crypto_status,
-    KOTLIN_NATIVE_BACKEND_INTERNAL, KOTLIN_NATIVE_INVALID_INPUT, KOTLIN_NATIVE_OK,
+    allocate_zeroed, backend_internal_result, encode_result, error_result, ok_result,
+    status_from_crypto_status, KOTLIN_NATIVE_BACKEND_INTERNAL, KOTLIN_NATIVE_INVALID_INPUT,
+    KOTLIN_NATIVE_OK,
 };
 use crate::status::CRYPTO_OK;
 use jni::objects::{JByteArray, JClass};
@@ -126,7 +127,7 @@ fn seal_native<'local>(
         // The output buffer can hold ciphertext or authenticated plaintext.
         // Drop-time cleanup covers JNI errors and unwind paths in addition to
         // the explicit wipe after the Java byte array has been constructed.
-        let mut output = Zeroizing::new(vec![0_u8; output_len]);
+        let mut output = allocate_zeroed(output_len)?;
         let mut produced_len = 0_usize;
         // SAFETY: Every pointer is borrowed from a live Rust allocation for
         // the duration of the call. The output and produced-length storage are
@@ -252,7 +253,7 @@ fn open_native<'local>(
         }
         // Authenticated plaintext must be protected before native code writes
         // into the allocation so every subsequent exit path wipes it.
-        let mut output = Zeroizing::new(vec![0_u8; output_len]);
+        let mut output = allocate_zeroed(output_len)?;
         let mut produced_len = 0_usize;
         // SAFETY: Every pointer is borrowed from a live Rust allocation for
         // the duration of the call. The plaintext output and produced-length

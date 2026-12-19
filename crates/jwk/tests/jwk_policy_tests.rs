@@ -126,3 +126,60 @@ fn raw_public_key_readers_reject_invalid_bytes_and_trailing_documents() {
         assert_eq!(Jwks::from_json_bytes(input).err(), malformed);
     }
 }
+
+#[test]
+fn jwk_rejects_low_order_x25519_and_non_reduced_ml_kem_akp_keys() {
+    use envelopes_jwk::{x25519_public_key_to_jwk, CryptoError, JwkOptions};
+
+    // Low-order Curve25519 points (0, 1, p-1) must be rejected at identity admission.
+    let zero_x25519 = [0u8; 32];
+    assert_eq!(
+        x25519_public_key_to_jwk(&zero_x25519, JwkOptions::default()).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
+    );
+    let mut one_x25519 = [0u8; 32];
+    one_x25519[0] = 1;
+    assert_eq!(
+        x25519_public_key_to_jwk(&one_x25519, JwkOptions::default()).err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
+    );
+
+    // Non-reduced 12-bit coefficients (>= 3329) must be rejected for ML-KEM & X-Wing.
+    let invalid_mlkem768 = codec_base64url::bytes_to_base64url(&[0xffu8; 1184]);
+    let invalid_mlkem768_json =
+        format!(r#"{{"kty":"AKP","alg":"ML-KEM-768","pub":"{invalid_mlkem768}"}}"#);
+    assert_eq!(
+        Jwk::from_json_bytes(invalid_mlkem768_json.as_bytes())
+            .and_then(|jwk| jwk.public_key_bytes())
+            .err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
+    );
+
+    let mut invalid_xwing = vec![0x11u8; 1216];
+    invalid_xwing[1184..].fill(0);
+    let invalid_xwing_b64 = codec_base64url::bytes_to_base64url(&invalid_xwing);
+    let invalid_xwing_json =
+        format!(r#"{{"kty":"AKP","alg":"X-Wing-768","pub":"{invalid_xwing_b64}"}}"#);
+    assert_eq!(
+        Jwk::from_json_bytes(invalid_xwing_json.as_bytes())
+            .and_then(|jwk| jwk.public_key_bytes())
+            .err(),
+        Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
+    );
+}
+
+#[test]
+fn jwks_rejects_deep_extension_nesting_and_jwk_rejects_disallowed_unknown_members() {
+    let deep = format!(
+        r#"{{"keys":[],"ext":{}{}}}"#,
+        "[".repeat(40),
+        "]".repeat(40)
+    );
+    assert!(Jwks::from_json_bytes(deep.as_bytes()).is_err());
+    let disallowed = format!(
+        r#"{{"kty":"OKP","crv":"Ed25519","x":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","bogus":{}{}}}"#,
+        "[".repeat(10),
+        "]".repeat(10)
+    );
+    assert!(Jwk::from_json_bytes(disallowed.as_bytes()).is_err());
+}

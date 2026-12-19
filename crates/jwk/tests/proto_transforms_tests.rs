@@ -201,7 +201,7 @@ fn public_key(algorithm: KeyAlgorithm) -> Option<Vec<u8>> {
         KeyAlgorithm::KEY_ALGORITHM_ML_KEM_768 => Some(vec![0; 1184]),
         KeyAlgorithm::KEY_ALGORITHM_ML_KEM_1024 => Some(vec![0; 1568]),
         KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_128S => Some(vec![0; 32]),
-        KeyAlgorithm::KEY_ALGORITHM_X_WING_768 => Some(vec![0; 1216]),
+        KeyAlgorithm::KEY_ALGORITHM_X_WING_768 => Some(vec![9; 1216]),
         KeyAlgorithm::KEY_ALGORITHM_UNSPECIFIED
         | KeyAlgorithm::KEY_ALGORITHM_P384
         | KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHA2_128F

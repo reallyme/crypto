@@ -15,21 +15,21 @@
 use crate::{CryptoError, EcJwk, JwkOptions};
 
 use crate::canonicalize_jwk::canonicalize_jwk;
-#[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
+#[cfg(any(feature = "native", feature = "wasm"))]
 use codec_base64url::bytes_to_base64url;
-#[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
+#[cfg(any(feature = "native", feature = "wasm"))]
 use crypto_p256::compress_public_key;
-#[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
+#[cfg(any(feature = "native", feature = "wasm"))]
 use crypto_p256::decompress_public_key;
 
 fn coordinates(public_key_sec1: &[u8]) -> Result<(String, String), CryptoError> {
-    #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
+    #[cfg(not(any(feature = "native", feature = "wasm")))]
     return {
         let _ = public_key_sec1;
         Err(CryptoError::PROVIDER_UNSUPPORTED_BACKEND)
     };
 
-    #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
+    #[cfg(any(feature = "native", feature = "wasm"))]
     {
         use crypto_core::contract_constants::p256::{
             P256_PUBLIC_KEY_COMPRESSED_LEN, P256_PUBLIC_KEY_UNCOMPRESSED_LEN,

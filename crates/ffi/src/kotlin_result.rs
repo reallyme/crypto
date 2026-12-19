@@ -58,10 +58,23 @@ pub(crate) fn ok_result<'local>(
     encode_result(env, KOTLIN_NATIVE_OK, payload)
 }
 
+pub(crate) fn allocate_zeroed(len: usize) -> jni::errors::Result<Zeroizing<Vec<u8>>> {
+    let mut buffer = Vec::new();
+    buffer
+        .try_reserve_exact(len)
+        .map_err(|_| jni::errors::Error::JniCall(jni::errors::JniError::NoMemory))?;
+    buffer.resize(len, 0);
+    Ok(Zeroizing::new(buffer))
+}
+
 pub(crate) fn error_result<'local>(
     env: &mut Env<'local>,
     status: i32,
 ) -> jni::errors::Result<jbyteArray> {
+    // Never invoke JNI allocation while a JVM exception is pending.
+    if env.exception_check() {
+        return Err(jni::errors::Error::JavaException);
+    }
     encode_result(env, status, &[])
 }
 
@@ -88,7 +101,11 @@ pub(crate) fn encode_result<'local>(
         .ok_or(jni::errors::Error::JniCall(jni::errors::JniError::Unknown))?;
     // Native result payloads may contain plaintext or derived key material.
     // Drop-time wiping covers JNI allocation errors and unwind paths.
-    let mut encoded = Zeroizing::new(Vec::with_capacity(capacity));
+    let mut encoded = Vec::new();
+    encoded
+        .try_reserve_exact(capacity)
+        .map_err(|_| jni::errors::Error::JniCall(jni::errors::JniError::NoMemory))?;
+    let mut encoded = Zeroizing::new(encoded);
     encoded.extend_from_slice(&status.to_be_bytes());
     encoded.extend_from_slice(payload);
     let output: JByteArray<'local> = env.byte_array_from_slice(&encoded)?;

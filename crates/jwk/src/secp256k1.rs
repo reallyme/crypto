@@ -14,10 +14,10 @@ const SECP256K1_PUBLIC_KEY_COMPRESSED_LEN: usize =
     crypto_core::contract_constants::secp256k1::SECP256K1_PUBLIC_KEY_COMPRESSED_LEN;
 
 use crate::canonicalize_jwk::canonicalize_jwk;
-#[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
+#[cfg(any(feature = "native", feature = "wasm"))]
 use codec_base64url::bytes_to_base64url;
 
-#[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
+#[cfg(any(feature = "native", feature = "wasm"))]
 use crypto_secp256k1::decompress_secp256k1_public_key;
 
 fn coordinates(compressed_sec1: &[u8]) -> Result<(String, String), CryptoError> {
@@ -29,12 +29,12 @@ fn coordinates(compressed_sec1: &[u8]) -> Result<(String, String), CryptoError> 
         return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
     }
 
-    #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
+    #[cfg(not(any(feature = "native", feature = "wasm")))]
     {
         return Err(CryptoError::PROVIDER_UNSUPPORTED_BACKEND);
     }
 
-    #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
+    #[cfg(any(feature = "native", feature = "wasm"))]
     {
         let (x, y) = decompress_secp256k1_public_key(compressed_sec1)
             .map_err(crate::error::public_key_error)?;

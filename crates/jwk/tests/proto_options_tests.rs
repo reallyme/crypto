@@ -297,7 +297,7 @@ fn native_key(identity: KeyAlgorithm) -> Option<Jwk> {
         Jwk::Akp(AkpJwk {
             kty: "AKP".to_owned(),
             alg: alg.to_owned(),
-            public_key: bytes_to_base64url(&vec![0; length]),
+            public_key: bytes_to_base64url(&vec![9; length]),
             use_: Some(usage.to_owned()),
             kid: kid.clone(),
         })

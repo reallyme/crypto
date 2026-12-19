@@ -130,7 +130,7 @@ fn existing_multikey_support_does_not_expand_to_slh_or_xwing() {
     ] {
         let raw = CryptoPublicKeyToJwkRequest {
             algorithm: algorithm.into(),
-            public_key: vec![0; length].into(),
+            public_key: vec![9; length].into(),
             options: MessageField::some(CryptoJwkOptions::default()),
         };
         let jwk = envelopes_jwk::proto_transforms::PublicKeyToJwkInputs::try_from(&raw)
