@@ -30,22 +30,58 @@ option (sdk_error) = {
   additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_JSON
   additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_RESOURCE_LIMIT_EXCEEDED
   additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_MISSING_OPERATION
+  native_status: {
+    native_name: "CRYPTO_INVALID_ARGUMENT"
+    reason: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PARAMETER
+  }
+  native_status: {
+    native_name: "CRYPTO_INVALID_KEY"
+    reason: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_KEY
+  }
+  native_status: {
+    native_name: "CRYPTO_INVALID_CIPHERTEXT"
+    reason: CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_CIPHERTEXT
+  }
+  native_status: {
+    native_name: "KOTLIN_NATIVE_INVALID_INPUT"
+    reason: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PARAMETER
+  }
 };
 option (sdk_error) = {
   category: SDK_ERROR_CATEGORY_INVALID_SIGNATURE
   description: "A well-formed signature did not verify."
   canonical_reason: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SIGNATURE
   additional_reasons: CRYPTO_ERROR_REASON_PRIMITIVE_VERIFICATION_FAILED
+  native_status: {
+    native_name: "CRYPTO_INVALID_SIGNATURE"
+    reason: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SIGNATURE
+  }
+  native_status: {
+    native_name: "KOTLIN_NATIVE_INVALID_SIGNATURE"
+    reason: CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SIGNATURE
+  }
 };
 option (sdk_error) = {
   category: SDK_ERROR_CATEGORY_AUTHENTICATION_FAILED
   description: "Authentication or key-wrap integrity verification failed."
   canonical_reason: CRYPTO_ERROR_REASON_PRIMITIVE_AUTHENTICATION_FAILED
+  native_status: {
+    native_name: "CRYPTO_AUTHENTICATION_FAILED"
+    reason: CRYPTO_ERROR_REASON_PRIMITIVE_AUTHENTICATION_FAILED
+  }
+  native_status: {
+    native_name: "KOTLIN_NATIVE_AUTHENTICATION_FAILED"
+    reason: CRYPTO_ERROR_REASON_PRIMITIVE_AUTHENTICATION_FAILED
+  }
 };
 option (sdk_error) = {
   category: SDK_ERROR_CATEGORY_UNSUPPORTED_ALGORITHM
   description: "The package facade does not expose the requested algorithm yet."
   canonical_reason: CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_ALGORITHM
+  native_status: {
+    native_name: "KOTLIN_NATIVE_UNSUPPORTED_ALGORITHM"
+    reason: CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_ALGORITHM
+  }
 };
 option (sdk_error) = {
   category: SDK_ERROR_CATEGORY_UNSUPPORTED_PLATFORM
@@ -101,6 +137,22 @@ option (sdk_error) = {
   additional_reasons: CRYPTO_ERROR_REASON_PROVIDER_ACCESS_DENIED
   additional_reasons: CRYPTO_ERROR_REASON_PROVIDER_USER_CANCELED
   additional_reasons: CRYPTO_ERROR_REASON_BACKEND_INVALID_STATE
+  native_status: {
+    native_name: "CRYPTO_BUFFER_TOO_SMALL"
+    reason: CRYPTO_ERROR_REASON_BACKEND_INVALID_STATE
+  }
+  native_status: {
+    native_name: "CRYPTO_INTERNAL_ERROR"
+    reason: CRYPTO_ERROR_REASON_BACKEND_INTERNAL
+  }
+  native_status: {
+    native_name: "KOTLIN_NATIVE_PROVIDER_UNAVAILABLE"
+    reason: CRYPTO_ERROR_REASON_PROVIDER_UNAVAILABLE
+  }
+  native_status: {
+    native_name: "KOTLIN_NATIVE_BACKEND_INTERNAL"
+    reason: CRYPTO_ERROR_REASON_BACKEND_INTERNAL
+  }
 };
 
 enum SdkErrorCategory {
@@ -126,6 +178,13 @@ enum SwiftLoaderError {
   SWIFT_LOADER_ERROR_SYMBOL_NOT_FOUND = 3;
 }
 
+// Build-time reference to an exact C or JNI failure symbol in adapter_constants.
+// Success has no error projection. An undersized SDK output is a provider fault.
+message NativeStatusProjection {
+  string native_name = 1;
+  reallyme.crypto.v1.CryptoErrorReason reason = 2;
+}
+
 message SdkErrorProjection {
   SdkErrorCategory category = 1;
   reallyme.crypto.v1.CryptoErrorReason canonical_reason = 2;
@@ -134,6 +193,7 @@ message SdkErrorProjection {
   optional SdkErrorCategory typescript_projection = 5;
   string description = 6;
   repeated SwiftLoaderError swift_loader_errors = 7;
+  repeated NativeStatusProjection native_status = 8;
 }
 
 extend google.protobuf.FileOptions {

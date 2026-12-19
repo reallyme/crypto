@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { parseErrorDescriptorDocument } from "./generate_error_contract.mjs";
-import { kotlinWireOwner, swiftWireOwner } from "./generate_wire_error_owners.mjs";
+import { kotlinNativeErrors, kotlinWireOwner, nativeErrors, swiftNativeErrors, swiftWireOwner } from "./generate_wire_error_owners.mjs";
 import { header } from "./generate_rust_views.mjs";
 
 const camel = value => value[0].toLowerCase() + value.slice(1);
@@ -91,7 +91,7 @@ function project(groups, lane) {
   }));
 }
 
-function kotlin(rows) {
+function kotlin(rows, statuses) {
   return [
     ["Errors.kt", source([
       "package me.really.crypto", "",
@@ -101,7 +101,7 @@ function kotlin(rows) {
         ...(index ? [""] : []),
         "    /** " + description + " */",
         '    public class ' + name + ' : ReallyMeCryptoException("' + code.toLowerCase().replaceAll("_", " ") + '")',
-      ]), "}",
+      ]), "}", ...kotlinNativeErrors(statuses),
     ])],
     ["proto/ErrorProjections.kt", source([
       "package me.really.crypto.proto", "",
@@ -124,7 +124,7 @@ function kotlin(rows) {
   ];
 }
 
-function swift(rows, lane) {
+function swift(rows, lane, metadata) {
   if (lane === "swift") return [["Errors.swift", source([
     "/// Errors carry no user-provided data or key material.",
     "public enum ReallyMeCryptoError: Error, Equatable, Sendable {",
@@ -132,7 +132,7 @@ function swift(rows, lane) {
       "  /// " + description,
       "  case " + camel(name),
       ...loaders.map(item => "  case " + item),
-    ]), "}",
+    ]), "}", ...swiftNativeErrors(nativeErrors(metadata, rows, true)),
   ])]];
   return [["ErrorProjections.swift", source([
     "import ReallyMeCrypto", "import ReallyMeCryptoProto", "",
@@ -180,12 +180,15 @@ export function sdkErrorViews(document, metadata, lane) {
   const malformed = reasons.find(reason => reason.suffix === "PRIMITIVE_MALFORMED_PROTOBUF");
   if (!malformed?.branch) throw new TypeError("missing malformed envelope reason");
   const canonical = [...rows.map(row => row.canonical), malformed];
-  if (lane === "kotlin") return [...kotlin(rows),
-    ["proto/WireError.kt", kotlinWireOwner(canonical, reasons, metadata)], ["proto/WireErrorAdapters.kt", kotlinWire(branches, malformed)]];
+  if (lane === "kotlin") {
+    const statuses = nativeErrors(metadata, rows, false);
+    return [...kotlin(rows, statuses),
+      ["proto/WireError.kt", kotlinWireOwner(canonical, statuses)], ["proto/WireErrorAdapters.kt", kotlinWire(branches, malformed)]];
+  }
   if (lane === "typescript") return [...typescript(rows), ["wireErrors.ts", typescriptWire(branches, malformed)]];
   if (lane === "swift-adapters") return [...swift(rows, lane), ["WireError.swift", swiftWireOwner(canonical)],
     ["WireErrorAdapters.swift", swiftWire(branches, malformed)]];
-  return swift(rows, lane);
+  return swift(rows, lane, metadata);
 }
 
 function typescriptWire(branches, malformed) {

@@ -90,9 +90,19 @@ class UnconfiguredRustProviderTest {
     }
 
     @Test
-    fun nativeUnsupportedAlgorithmStatusRetainsItsTypedError() {
-        assertIs<ReallyMeCryptoException.UnsupportedAlgorithm>(
-            ReallyMeNativeStatus.UNSUPPORTED_ALGORITHM.toFacadeError(),
-        )
+    fun nativeStatusesRetainTypedFailures() {
+        for (status in ReallyMeNativeStatus.entries) {
+            val error = status.toFacadeError()
+            when (status) {
+                ReallyMeNativeStatus.INVALID_INPUT -> assertIs<ReallyMeCryptoException.InvalidInput>(error)
+                ReallyMeNativeStatus.INVALID_SIGNATURE -> assertIs<ReallyMeCryptoException.InvalidSignature>(error)
+                ReallyMeNativeStatus.AUTHENTICATION_FAILED -> assertIs<ReallyMeCryptoException.AuthenticationFailed>(error)
+                ReallyMeNativeStatus.UNSUPPORTED_ALGORITHM -> assertIs<ReallyMeCryptoException.UnsupportedAlgorithm>(error)
+                ReallyMeNativeStatus.OK,
+                ReallyMeNativeStatus.BACKEND_INTERNAL,
+                ReallyMeNativeStatus.PROVIDER_UNAVAILABLE,
+                -> assertIs<ReallyMeCryptoException.ProviderFailure>(error)
+            }
+        }
     }
 }

@@ -46,15 +46,3 @@ internal fun requireRustNativeBytes(encoded: ByteArray?): ByteArray {
     }
     return result.bytes
 }
-
-public fun ReallyMeNativeStatus.toFacadeError(): ReallyMeCryptoException =
-    when (this) {
-        ReallyMeNativeStatus.OK -> ReallyMeCryptoException.ProviderFailure()
-        ReallyMeNativeStatus.INVALID_INPUT -> ReallyMeCryptoException.InvalidInput()
-        ReallyMeNativeStatus.AUTHENTICATION_FAILED -> ReallyMeCryptoException.AuthenticationFailed()
-        ReallyMeNativeStatus.UNSUPPORTED_ALGORITHM -> ReallyMeCryptoException.UnsupportedAlgorithm()
-        ReallyMeNativeStatus.PROVIDER_UNAVAILABLE,
-        ReallyMeNativeStatus.BACKEND_INTERNAL,
-        -> ReallyMeCryptoException.ProviderFailure()
-        ReallyMeNativeStatus.INVALID_SIGNATURE -> ReallyMeCryptoException.InvalidSignature()
-    }

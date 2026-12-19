@@ -3,28 +3,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 extension ReallyMeRustCAbiStatus {
-  public static func throwIfError(_ status: Int32) throws(ReallyMeCryptoError) {
-    switch status {
-    case ok:
-      return
-    case invalidArgument, invalidKey, invalidCiphertext:
-      throw ReallyMeCryptoError.invalidInput
-    case invalidSignature:
-      throw ReallyMeCryptoError.invalidSignature
-    case bufferTooSmall:
-      // A too-small output buffer is a wrapper-side sizing fault, not
-      // caller-malformed input; surface it as a provider failure so it
-      // is not mistaken for bad user input.
-      throw ReallyMeCryptoError.providerFailure
-    case authenticationFailed:
-      throw ReallyMeCryptoError.authenticationFailed
-    case internalError:
-      throw ReallyMeCryptoError.providerFailure
-    default:
-      throw ReallyMeCryptoError.providerFailure
-    }
-  }
-
   static func withAuthenticatedPlaintext(
     capacity: Int,
     open: (UnsafeMutableBufferPointer<UInt8>, inout Int) -> Int32

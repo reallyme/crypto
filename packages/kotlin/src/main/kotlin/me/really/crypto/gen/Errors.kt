@@ -43,3 +43,15 @@ public sealed class ReallyMeCryptoException(message: String) : Exception(message
     /** The backing provider failed internally. */
     public class ProviderFailure : ReallyMeCryptoException("provider failure")
 }
+
+/** Translating success to an exception indicates invalid provider state. */
+public fun ReallyMeNativeStatus.toFacadeError(): ReallyMeCryptoException =
+    when (this) {
+        ReallyMeNativeStatus.AUTHENTICATION_FAILED -> ReallyMeCryptoException.AuthenticationFailed()
+        ReallyMeNativeStatus.BACKEND_INTERNAL -> ReallyMeCryptoException.ProviderFailure()
+        ReallyMeNativeStatus.INVALID_INPUT -> ReallyMeCryptoException.InvalidInput()
+        ReallyMeNativeStatus.INVALID_SIGNATURE -> ReallyMeCryptoException.InvalidSignature()
+        ReallyMeNativeStatus.OK -> ReallyMeCryptoException.ProviderFailure()
+        ReallyMeNativeStatus.PROVIDER_UNAVAILABLE -> ReallyMeCryptoException.ProviderFailure()
+        ReallyMeNativeStatus.UNSUPPORTED_ALGORITHM -> ReallyMeCryptoException.UnsupportedAlgorithm()
+    }

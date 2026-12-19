@@ -24,3 +24,29 @@ public enum ReallyMeCryptoError: Error, Equatable, Sendable {
   /// The requested operation is unavailable on this runtime or API level.
   case unsupportedPlatform
 }
+
+extension ReallyMeRustCAbiStatus {
+  /// Translate a native failure without exposing provider diagnostics.
+  public static func throwIfError(_ status: Int32) throws(ReallyMeCryptoError) {
+    switch status {
+    case ok:
+      return
+    case authenticationFailed:
+      throw ReallyMeCryptoError.authenticationFailed
+    case bufferTooSmall:
+      throw ReallyMeCryptoError.providerFailure
+    case internalError:
+      throw ReallyMeCryptoError.providerFailure
+    case invalidArgument:
+      throw ReallyMeCryptoError.invalidInput
+    case invalidCiphertext:
+      throw ReallyMeCryptoError.invalidInput
+    case invalidKey:
+      throw ReallyMeCryptoError.invalidInput
+    case invalidSignature:
+      throw ReallyMeCryptoError.invalidSignature
+    default:
+      throw ReallyMeCryptoError.providerFailure
+    }
+  }
+}

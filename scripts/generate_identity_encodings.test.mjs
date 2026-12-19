@@ -23,6 +23,7 @@ import { swiftAsymmetricProviders } from "./generate_swift_facade.mjs";
 import { nativeSignatures, transportBindings } from "./generate_transport_bindings.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { kdfOperations, kmacProvider } from "./generate_kdf_operations.mjs";
+import { sdkErrorViews } from "./generate_sdk_errors.mjs";
 import { sha2Providers } from "./generate_typescript_facade.mjs";
 import { rustStatus, swiftStatus } from "./generate_sdk_widths.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
@@ -456,4 +457,21 @@ test("TypeScript SHA-2 providers require matching MAC and HKDF selectors and wid
     assert.throws(() => sha2Providers(changed, width), /missing SHA-2 provider selector/u);
   }
   assert.throws(() => sha2Providers(descriptor, name => width(name) + 1), /inconsistent SHA-2 provider width/u);
+});
+
+test("native error adapters require one exact failure mapping per transport status", () => {
+  for (const change of [
+    list => list.pop(),
+    list => list.push({...list[0]}),
+    list => { list[0].nativeName = "CRYPTO_OK"; },
+    list => { list[0].reason = "CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SIGNATURE"; },
+    list => { list[0].nativeName = "KOTLIN_NATIVE_UNKNOWN"; },
+  ]) {
+    const metadata = structuredClone(descriptor);
+    const errors = metadata.file.find(file => file.name === "reallyme/crypto/sdk/v1/errors.proto");
+    change(errors.options["[reallyme.crypto.sdk.v1.sdk_error]"][0].nativeStatus);
+    for (const lane of ["kotlin", "swift"]) {
+      assert.throws(() => sdkErrorViews(descriptor, metadata, lane), /native error mapping/u);
+    }
+  }
 });

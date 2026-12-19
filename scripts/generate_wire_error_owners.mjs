@@ -59,23 +59,61 @@ public enum ReallyMeCryptoProtoAdapters {}
 `;
 }
 
-export function kotlinWireOwner(canonical, reasons, metadata) {
-  const statuses = nativeStatuses(metadata, "kotlin_native_status", "KOTLIN_NATIVE_", 1);
-  // A successful native status cannot be represented by an error envelope.
-  const mappings = {
-    OK: "BACKEND_INVALID_STATE",
-    INVALID_INPUT: "PRIMITIVE_INVALID_PARAMETER",
-    AUTHENTICATION_FAILED: "PRIMITIVE_AUTHENTICATION_FAILED",
-    UNSUPPORTED_ALGORITHM: "PROVIDER_UNSUPPORTED_ALGORITHM",
-    PROVIDER_UNAVAILABLE: "PROVIDER_UNAVAILABLE",
-    BACKEND_INTERNAL: "BACKEND_INTERNAL",
-    INVALID_SIGNATURE: "PRIMITIVE_INVALID_SIGNATURE",
-  };
-  if (statuses.size !== Object.keys(mappings).length) throw new TypeError("review Kotlin native statuses");
+// Check both registries together. A removed symbol, a success mapped to
+// failure, or a reason outside its declared category must fail generation.
+export function nativeErrors(metadata, rows, swift) {
+  const file = metadata.file.find(item => item.name === "reallyme/crypto/sdk/v1/errors.proto");
+  const ffi = nativeStatuses(metadata, "ffi_status", "CRYPTO_", -1);
+  const jni = nativeStatuses(metadata, "kotlin_native_status", "KOTLIN_NATIVE_", 1);
+  const pending = new Set();
+  for (const [prefix, entries] of [["CRYPTO_", ffi], ["KOTLIN_NATIVE_", jni]]) {
+    for (const [key, code] of entries) if (code !== 0) pending.add(prefix + key);
+  }
+  const mappings = new Map();
+  for (const group of file.options["[reallyme.crypto.sdk.v1.sdk_error]"]) {
+    const allowed = new Set([group.canonicalReason, ...(group.additionalReasons ?? [])]);
+    for (const {nativeName, reason} of group.nativeStatus ?? []) {
+      if (!pending.delete(nativeName) || !allowed.has(reason)) throw new TypeError("invalid native error mapping");
+      mappings.set(nativeName, reason);
+    }
+  }
+  if (pending.size) throw new TypeError("incomplete native error mapping");
+  const selected = new Map();
+  for (const status of (swift ? ffi : jni).keys()) {
+    if (swift && status === "OK") continue;
+    // Translating success into a Kotlin exception is a caller state error.
+    const wire = status === "OK" ? "CRYPTO_ERROR_REASON_BACKEND_INVALID_STATE" :
+      mappings.get((swift ? "CRYPTO_" : "KOTLIN_NATIVE_") + status);
+    const row = rows.find(entry => entry.reasons.some(reason => reason.name === wire));
+    const reason = row?.reasons.find(item => item.name === wire);
+    if (!reason?.branch) throw new TypeError("missing native status reason");
+    selected.set(status, {name: row.name, reason});
+  }
+  return selected;
+}
+
+export function swiftNativeErrors(statuses) {
+  const lines = ["", "extension ReallyMeRustCAbiStatus {",
+    "  /// Translate a native failure without exposing provider diagnostics.",
+    "  public static func throwIfError(_ status: Int32) throws(ReallyMeCryptoError) {",
+    "    switch status {", "    case ok:", "      return"];
+  for (const [status, {name}] of statuses) {
+    const key = status.toLowerCase().replace(/_([a-z])/gu, (_, c) => c.toUpperCase());
+    lines.push("    case " + key + ":", "      throw ReallyMeCryptoError." + name[0].toLowerCase() + name.slice(1));
+  }
+  return [...lines, "    default:", "      throw ReallyMeCryptoError.providerFailure", "    }", "  }", "}"];
+}
+
+export function kotlinNativeErrors(statuses) {
+  return ["", "/** Translating success to an exception indicates invalid provider state. */",
+    "public fun ReallyMeNativeStatus.toFacadeError(): ReallyMeCryptoException =", "    when (this) {",
+    ...Array.from(statuses, ([status, {name}]) =>
+      "        ReallyMeNativeStatus." + status + " -> ReallyMeCryptoException." + name + "()"), "    }"];
+}
+
+export function kotlinWireOwner(canonical, statuses) {
   const native = [], cases = [];
-  for (const status of statuses.keys()) {
-    const reason = reasons.find(item => item.suffix === mappings[status]);
-    if (!reason?.branch) throw new TypeError("missing status error reason " + status);
+  for (const [status, {reason}] of statuses) {
     native.push(reason);
     cases.push("        ReallyMeNativeStatus." + status + " -> ReallyMeCryptoWireError." + reason.suffix);
   }

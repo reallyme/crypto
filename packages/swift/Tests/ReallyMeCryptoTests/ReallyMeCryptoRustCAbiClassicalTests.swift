@@ -24,6 +24,21 @@ extension ReallyMeCryptoRustCAbiTests {
     ) { error in
       XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
     }
+    for status in [ReallyMeRustCAbiStatus.bufferTooSmall, Int32.max, Int32.min] {
+      XCTAssertThrowsError(try ReallyMeRustCAbiStatus.throwIfError(status)) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
+      }
+    }
+    for status in [ReallyMeRustCAbiStatus.invalidKey, ReallyMeRustCAbiStatus.invalidCiphertext] {
+      XCTAssertThrowsError(try ReallyMeRustCAbiStatus.throwIfError(status)) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+      }
+    }
+    XCTAssertThrowsError(
+      try ReallyMeRustCAbiStatus.throwIfError(ReallyMeRustCAbiStatus.invalidSignature)
+    ) { error in
+      XCTAssertEqual(error as? ReallyMeCryptoError, .invalidSignature)
+    }
   }
 
   func testRustCAbiAesKwKnownAnswerWhenLibraryConfigured() throws {
@@ -180,7 +195,8 @@ extension ReallyMeCryptoRustCAbiTests {
       (secret, [UInt8](repeating: 0, count: 15)),
       (secret, [UInt8](repeating: 0, count: 33)),
     ] {
-      XCTAssertThrowsError(try provider.deriveKey(kdfVersion: .v1, secret: input, salt: inputSalt)) { error in
+      XCTAssertThrowsError(try provider.deriveKey(kdfVersion: .v1, secret: input, salt: inputSalt))
+      { error in
         XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
       }
     }
