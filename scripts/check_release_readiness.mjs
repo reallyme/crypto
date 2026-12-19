@@ -1602,7 +1602,7 @@ const kotlinNativeLoader = readText(
   "packages/kotlin/src/main/kotlin/me/really/crypto/RustNativeProvider.kt",
 );
 const extractedLoadStart = kotlinNativeLoader.indexOf("private fun loadExtractedLibraryStatus(");
-const explicitLoadStart = kotlinNativeLoader.indexOf("public fun loadLibraryStatus(");
+const explicitLoadStart = kotlinNativeLoader.indexOf("internal fun loadLibraryStatus(");
 if (extractedLoadStart < 0 || explicitLoadStart < extractedLoadStart) {
   fail("Kotlin classpath native loader must remain a focused adapter");
 }

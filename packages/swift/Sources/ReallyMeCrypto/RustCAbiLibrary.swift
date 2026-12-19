@@ -26,7 +26,7 @@ public final class ReallyMeRustCAbiLibrary: Sendable {
   private let handleAddress: UInt?
   private let usesLinkedSymbols: Bool
 
-  public static var isBundledProviderAvailable: Bool {
+  static var linkedProviderAvailable: Bool {
     #if REALLYME_CRYPTO_LINKED_FFI
       return true
     #else
@@ -34,7 +34,7 @@ public final class ReallyMeRustCAbiLibrary: Sendable {
     #endif
   }
 
-  public static func bundledProvider() throws(ReallyMeCryptoError) -> ReallyMeRustCAbiLibrary {
+  static func linkedProvider() throws(ReallyMeCryptoError) -> ReallyMeRustCAbiLibrary {
     #if REALLYME_CRYPTO_LINKED_FFI
       return ReallyMeRustCAbiLibrary(linkedSymbols: ())
     #else
@@ -49,9 +49,9 @@ public final class ReallyMeRustCAbiLibrary: Sendable {
     }
   #endif
 
-  public init(path: String) throws(ReallyMeCryptoError) {
+  init(absolutePath path: String) throws(ReallyMeCryptoError) {
     #if canImport(Darwin)
-      guard (path as NSString).isAbsolutePath else {
+      guard Self.isAbsolutePath(path) else {
         throw ReallyMeCryptoError.invalidInput
       }
       guard FileManager.default.fileExists(atPath: path) else {

@@ -544,8 +544,10 @@ extension ReallyMeCryptoTests {
   }
 
   func testRustAbiLibraryRejectsRelativePath() {
-    XCTAssertThrowsError(try ReallyMeRustCAbiLibrary(path: "libcrypto_ffi.dylib")) { error in
-      XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+    for path in ["", "libcrypto_ffi.dylib", "~/libcrypto_ffi.dylib", "/tmp/library\0ignored"] {
+      XCTAssertThrowsError(try ReallyMeRustCAbiLibrary(path: path)) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+      }
     }
   }
 }

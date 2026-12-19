@@ -328,6 +328,58 @@ function swiftProviderContext(file, values, key) {
   ];
 }
 
+// Library discovery, handle lifetime and ABI verification belong to the host.
+// Generate both throwing and status bindings from the same source selection.
+function nativeLoaders(values, key, lane) {
+  const hosts = values.filter(entry => entry.options?.[key]?.nativeSources?.length);
+  const host = hosts[0]?.options[key];
+  const sources = host?.nativeSources;
+  if (hosts.length !== 1 || hosts[0].name !== "SDK_PROVIDER_RUST_C_ABI" ||
+      !host.swift || !host.kotlin || sources.length !== 2 ||
+      !sources.includes("NATIVE_LIBRARY_SOURCE_BUNDLED") ||
+      !sources.includes("NATIVE_LIBRARY_SOURCE_ABSOLUTE_PATH")) {
+    throw new TypeError("invalid native library sources");
+  }
+  const swift = lane === "swift";
+  const lines = swift ? ["extension ReallyMeRustCAbiLibrary {"] : [
+    "/** Loads the Rust provider explicitly. A successful ABI probe is required before use. */",
+    "public object ReallyMeRustNativeProvider {",
+    "    @JvmStatic",
+    "    private external fun probeNative(): Int", "",
+    "    internal fun probeAbi(): Int = probeNative()", "",
+    "    internal fun requireLoaded() = RustNativeLoader.requireLoaded()", "",
+  ];
+  for (const source of sources) {
+    const bundled = source === "NATIVE_LIBRARY_SOURCE_BUNDLED";
+    if (swift) {
+      if (bundled) lines.push(
+        "  public static var isBundledProviderAvailable: Bool { linkedProviderAvailable }", "",
+        "  public static func bundledProvider() throws(ReallyMeCryptoError) -> ReallyMeRustCAbiLibrary {",
+        "    try linkedProvider()", "  }", "");
+      else lines.push(
+        "  /// Load only a trusted absolute path. The library executes in this process.",
+        "  public convenience init(path: String) throws(ReallyMeCryptoError) {",
+        "    try self.init(absolutePath: path)", "  }", "",
+        "  static func isAbsolutePath(_ path: String) -> Bool {",
+        '    path.utf8.starts(with: "/".utf8) && !path.utf8.contains(0)', "  }", "");
+      continue;
+    }
+    const name = bundled ? "loadBundledLibrary" : "loadLibrary";
+    if (!bundled) lines.push("    internal fun isAbsolutePath(path: String): Boolean =",
+      "        '\\u0000' !in path && java.io.File(path).isAbsolute", "");
+    const parameter = bundled ? "" : "path: String";
+    const arg = bundled ? "" : "path";
+    lines.push(bundled ? "    /** Load from Android packaging or the verified desktop resource. */" :
+      "    /** Load only a trusted absolute path. The library executes in this process. */",
+      "    @JvmStatic", "    public fun " + name + "(" + parameter + ") {",
+      "        val status = " + name + "Status(" + arg + ")",
+      "        if (status != ReallyMeNativeStatus.OK) throw status.toFacadeError()", "    }", "",
+      "    @JvmStatic", "    public fun " + name + "Status(" + parameter + "): ReallyMeNativeStatus {");
+    lines.push("        return RustNativeLoader." + name + "Status(" + arg + ")", "    }", "");
+  }
+  return [...lines.slice(0, -1), "}", ""];
+}
+
 export function providerCatalog(metadata, lane) {
   const path = "reallyme/crypto/sdk/v1/providers.proto";
   const file = metadata.file.find(item => item.name === path);
@@ -372,7 +424,7 @@ export function providerCatalog(metadata, lane) {
       ...entries.map(([member, value]) => '  case ' + member + ' = "' + value + '"'), "}", "",
       "public enum ReallyMeCryptoProviderCatalog {",
       "  public static let compiledProviders: [ReallyMeCryptoProvider] = ReallyMeCryptoProvider.allCases", "}", "");
-    lines.push(...swiftProviderContext(file, values, key));
+    lines.push(...swiftProviderContext(file, values, key), ...nativeLoaders(values, key, lane));
     return ["ProviderCatalog.swift", lines.join("\n")];
   }
   const android = lane === "android";
@@ -383,5 +435,6 @@ export function providerCatalog(metadata, lane) {
     ...entries.map(([member, value]) => '    ' + member + '("' + value + '"),'), "}", "",
     "public object " + type + "Catalog {",
     "    public val " + property + ": List<" + type + "> = " + type + ".entries", "}", "");
+  if (!android) lines.push(...nativeLoaders(values, key, lane));
   return [android ? "AndroidProviderCatalog.kt" : "ProviderCatalog.kt", lines.join("\n")];
 }

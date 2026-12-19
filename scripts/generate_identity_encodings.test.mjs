@@ -527,3 +527,21 @@ test("WASM initialization requires one registered AEAD probe on the TypeScript h
     assert.throws(() => bundledWasmBindings(descriptor, drift), /invalid WASM probe registration/u);
   }
 });
+
+test("native loaders require identical bundled and explicit source contracts", () => {
+  const key = "[reallyme.crypto.sdk.v1.registration]";
+  for (const mutate of [
+    item => { item.kotlin = false; },
+    item => { item.nativeSources.pop(); },
+    item => { item.nativeSources[1] = item.nativeSources[0]; },
+    (item, other) => { other.nativeSources = item.nativeSources; },
+  ]) {
+    const drift = structuredClone(descriptor);
+    const providers = drift.file.flatMap(file => file.enumType ?? []).find(type => type.name === "SdkProvider").value;
+    const owner = providers.find(entry => entry.name === "SDK_PROVIDER_RUST_C_ABI");
+    mutate(owner.options[key], providers[1].options[key]);
+    for (const lane of ["swift", "kotlin"]) {
+      assert.throws(() => providerCatalog(drift, lane), /invalid native library sources/u);
+    }
+  }
+});

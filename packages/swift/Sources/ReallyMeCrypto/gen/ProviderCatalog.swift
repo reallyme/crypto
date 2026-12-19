@@ -49,3 +49,20 @@ public struct ReallyMeCrypto: Sendable {
     self.providers = providers
   }
 }
+
+extension ReallyMeRustCAbiLibrary {
+  public static var isBundledProviderAvailable: Bool { linkedProviderAvailable }
+
+  public static func bundledProvider() throws(ReallyMeCryptoError) -> ReallyMeRustCAbiLibrary {
+    try linkedProvider()
+  }
+
+  /// Load only a trusted absolute path. The library executes in this process.
+  public convenience init(path: String) throws(ReallyMeCryptoError) {
+    try self.init(absolutePath: path)
+  }
+
+  static func isAbsolutePath(_ path: String) -> Bool {
+    path.utf8.starts(with: "/".utf8) && !path.utf8.contains(0)
+  }
+}

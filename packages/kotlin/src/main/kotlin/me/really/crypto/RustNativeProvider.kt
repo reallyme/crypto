@@ -19,15 +19,7 @@ import java.security.MessageDigest
 import java.security.NoSuchAlgorithmException
 import java.util.Locale
 
-/**
- * Explicit loader for the ReallyMe Rust native provider.
- *
- * Rust-backed Kotlin primitives do not silently fall back to pure Kotlin or
- * platform providers. Applications load the audited `crypto-ffi` native library
- * once, then provider-aware algorithms such as Argon2id can call their JNI
- * entry points.
- */
-public object ReallyMeRustNativeProvider {
+internal object RustNativeLoader {
     private const val RESOURCE_ROOT: String = "/me/really/crypto/native"
     private const val RESOURCE_MANIFEST_PATH: String = "$RESOURCE_ROOT/native-manifest.pb"
     private const val BUNDLED_LIBRARY_NAME: String = "crypto_ffi"
@@ -36,34 +28,8 @@ public object ReallyMeRustNativeProvider {
     private var loaded: Boolean = false
     private var loadedLibraryPath: String? = null
 
-    /**
-     * Loads `libcrypto_ffi.so` from platform-managed native-library locations.
-     *
-     * Android AAR consumers should use this method after dependency
-     * initialization. It keeps native-provider activation explicit while letting
-     * Android's package manager locate the library from `jniLibs/<abi>`.
-     */
-    @JvmStatic
     @Synchronized
-    public fun loadBundledLibrary() {
-        val status = loadBundledLibraryStatus()
-        if (status != ReallyMeNativeStatus.OK) {
-            throw status.toFacadeError()
-        }
-    }
-
-    @JvmStatic
-    @Synchronized
-    public fun loadLibrary(path: String) {
-        val status = loadLibraryStatus(path)
-        if (status != ReallyMeNativeStatus.OK) {
-            throw status.toFacadeError()
-        }
-    }
-
-    @JvmStatic
-    @Synchronized
-    public fun loadBundledLibraryStatus(): ReallyMeNativeStatus {
+    internal fun loadBundledLibraryStatus(): ReallyMeNativeStatus {
         if (loaded) {
             return ReallyMeNativeStatus.OK
         }
@@ -327,10 +293,9 @@ public object ReallyMeRustNativeProvider {
         }
     }
 
-    @JvmStatic
     @Synchronized
-    public fun loadLibraryStatus(path: String): ReallyMeNativeStatus {
-        if (path.isEmpty()) {
+    internal fun loadLibraryStatus(path: String): ReallyMeNativeStatus {
+        if (!ReallyMeRustNativeProvider.isAbsolutePath(path)) {
             return ReallyMeNativeStatus.INVALID_INPUT
         }
         val canonicalPath =
@@ -370,7 +335,7 @@ public object ReallyMeRustNativeProvider {
     }
 
     private fun markLoadedAfterProbe(loadedPath: String?): ReallyMeNativeStatus =
-        if (probeNative() == KOTLIN_RESULT_ABI_VERSION) {
+        if (ReallyMeRustNativeProvider.probeAbi() == KOTLIN_RESULT_ABI_VERSION) {
             loaded = true
             loadedLibraryPath = loadedPath
             ReallyMeNativeStatus.OK
@@ -437,9 +402,6 @@ public object ReallyMeRustNativeProvider {
         }
 
     internal data class NativeResource(val fileName: String, val path: String, val manifestPath: String)
-
-    @JvmStatic
-    private external fun probeNative(): Int
 
     private const val HEX_DIGITS: String = "0123456789abcdef"
     private const val FILE_HASH_BUFFER_BYTES: Int = 8192

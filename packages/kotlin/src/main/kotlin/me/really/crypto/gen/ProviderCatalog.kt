@@ -18,3 +18,40 @@ public enum class ReallyMeCryptoProvider(public val providerName: String) {
 public object ReallyMeCryptoProviderCatalog {
     public val compiledProviders: List<ReallyMeCryptoProvider> = ReallyMeCryptoProvider.entries
 }
+
+/** Loads the Rust provider explicitly. A successful ABI probe is required before use. */
+public object ReallyMeRustNativeProvider {
+    @JvmStatic
+    private external fun probeNative(): Int
+
+    internal fun probeAbi(): Int = probeNative()
+
+    internal fun requireLoaded() = RustNativeLoader.requireLoaded()
+
+    /** Load from Android packaging or the verified desktop resource. */
+    @JvmStatic
+    public fun loadBundledLibrary() {
+        val status = loadBundledLibraryStatus()
+        if (status != ReallyMeNativeStatus.OK) throw status.toFacadeError()
+    }
+
+    @JvmStatic
+    public fun loadBundledLibraryStatus(): ReallyMeNativeStatus {
+        return RustNativeLoader.loadBundledLibraryStatus()
+    }
+
+    internal fun isAbsolutePath(path: String): Boolean =
+        '\u0000' !in path && java.io.File(path).isAbsolute
+
+    /** Load only a trusted absolute path. The library executes in this process. */
+    @JvmStatic
+    public fun loadLibrary(path: String) {
+        val status = loadLibraryStatus(path)
+        if (status != ReallyMeNativeStatus.OK) throw status.toFacadeError()
+    }
+
+    @JvmStatic
+    public fun loadLibraryStatus(path: String): ReallyMeNativeStatus {
+        return RustNativeLoader.loadLibraryStatus(path)
+    }
+}

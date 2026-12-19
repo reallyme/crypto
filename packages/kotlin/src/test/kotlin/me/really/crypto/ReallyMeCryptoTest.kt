@@ -347,7 +347,10 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
 
     @Test
     fun rustNativeProviderLoadFailuresAreTyped() {
-        assertEquals(ReallyMeNativeStatus.INVALID_INPUT, ReallyMeRustNativeProvider.loadLibraryStatus(""))
+        for (path in listOf("", "libcrypto_ffi.so", "/tmp/library\u0000ignored")) {
+            assertEquals(ReallyMeNativeStatus.INVALID_INPUT, ReallyMeRustNativeProvider.loadLibraryStatus(path))
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> { ReallyMeRustNativeProvider.loadLibrary(path) }
+        }
 
         val missingPath =
             Files
@@ -377,13 +380,13 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
 
     @Test
     fun desktopNativeLoaderIgnoresSpoofedAndroidRuntimeProperties() {
-        assertFalse(ReallyMeRustNativeProvider.isAndroidRuntime())
+        assertFalse(RustNativeLoader.isAndroidRuntime())
         val names = listOf("java.runtime.name", "java.vm.name", "java.vm.vendor")
         val originalValues = names.associateWith(System::getProperty)
         try {
             names.forEach { System.setProperty(it, "Android Dalvik") }
-            assertFalse(ReallyMeRustNativeProvider.isAndroidRuntime())
-            assertNotNull(ReallyMeRustNativeProvider.platformNativeResource())
+            assertFalse(RustNativeLoader.isAndroidRuntime())
+            assertNotNull(RustNativeLoader.platformNativeResource())
         } finally {
             originalValues.forEach { (name, value) ->
                 if (value == null) {
@@ -397,7 +400,7 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
 
     @Test
     fun classpathNativeExtractionUsesPrivateDirectoryAndRehashesOnDiskFile() {
-        val resource = ReallyMeRustNativeProvider.platformNativeResource()
+        val resource = RustNativeLoader.platformNativeResource()
         assumeTrue(resource != null)
         if (resource == null) {
             return
@@ -413,15 +416,15 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
         try {
             val extracted =
                 assertNotNull(
-                    ReallyMeRustNativeProvider.extractNativeResourceForLoad(resource, bytes, parent),
+                    RustNativeLoader.extractNativeResourceForLoad(resource, bytes, parent),
                 )
             extractedPath = extracted
             val extractionParent = assertNotNull(extracted.parent?.parent)
             assertEquals(parent.toRealPath(), extractionParent.toRealPath())
-            assertTrue(ReallyMeRustNativeProvider.verifyNativeResourceOnDisk(resource, extracted))
+            assertTrue(RustNativeLoader.verifyNativeResourceOnDisk(resource, extracted))
             assertEquals(
                 extracted.toRealPath(),
-                ReallyMeRustNativeProvider.validateExtractedLibraryForLoad(resource, extracted),
+                RustNativeLoader.validateExtractedLibraryForLoad(resource, extracted),
             )
             val directoryView =
                 Files.getFileAttributeView(
@@ -450,10 +453,10 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
             val tampered = bytes.copyOf()
             tampered[0] = (tampered[0].toInt() xor 0x01).toByte()
             Files.write(extracted, tampered)
-            assertFalse(ReallyMeRustNativeProvider.verifyNativeResourceOnDisk(resource, extracted))
+            assertFalse(RustNativeLoader.verifyNativeResourceOnDisk(resource, extracted))
             assertEquals(
                 null,
-                ReallyMeRustNativeProvider.validateExtractedLibraryForLoad(resource, extracted),
+                RustNativeLoader.validateExtractedLibraryForLoad(resource, extracted),
             )
         } finally {
             if (extractedPath != null) {

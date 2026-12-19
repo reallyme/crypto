@@ -22,6 +22,14 @@ message ProviderRegistration {
   repeated SwiftProviderDiagnostic swift_diagnostics = 6;
   // The package probes initialization with an empty, invalid AEAD open request.
   optional reallyme.crypto.v1.AeadAlgorithm wasm_open_probe = 7;
+  repeated NativeLibrarySource native_sources = 8;
+}
+
+// Build-only host bindings. Paths and loaded handles stay in the host process.
+enum NativeLibrarySource {
+  NATIVE_LIBRARY_SOURCE_UNSPECIFIED = 0;
+  NATIVE_LIBRARY_SOURCE_BUNDLED = 1;
+  NATIVE_LIBRARY_SOURCE_ABSOLUTE_PATH = 2;
 }
 
 enum SwiftProviderDiagnostic {
@@ -91,6 +99,8 @@ enum SdkProvider {
 
   SDK_PROVIDER_RUST_C_ABI = 500 [(registration) = {
     label: "ReallyMe Rust C ABI"
+    native_sources: NATIVE_LIBRARY_SOURCE_BUNDLED
+    native_sources: NATIVE_LIBRARY_SOURCE_ABSOLUTE_PATH
     swift_diagnostics: SWIFT_PROVIDER_DIAGNOSTIC_BUNDLED_PROVIDER_NOT_LINKED
     swift_diagnostics: SWIFT_PROVIDER_DIAGNOSTIC_BUNDLED_PROVIDER_LOAD_FAILED
     swift: true
