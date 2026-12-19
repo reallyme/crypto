@@ -88,7 +88,7 @@ extension ReallyMeCryptoProtoAdapters {
     fromIdentifier value: ReallyMeCryptoProto.ReallyMeProtoCryptoAlgorithmIdentifier,
     isPresent: Bool
   ) throws(ReallyMeCryptoError) -> ReallyMeSignatureAlgorithm {
-    guard isPresent else {
+    guard isPresent, value.unknownFields.data.isEmpty else {
       throw ReallyMeCryptoError.invalidInput
     }
     guard case .signature(let signature)? = value.algorithm else {
@@ -101,7 +101,7 @@ extension ReallyMeCryptoProtoAdapters {
     fromIdentifier value: ReallyMeCryptoProto.ReallyMeProtoCryptoAlgorithmIdentifier,
     isPresent: Bool
   ) throws(ReallyMeCryptoError) -> ReallyMeKeyAgreementAlgorithm {
-    guard isPresent else {
+    guard isPresent, value.unknownFields.data.isEmpty else {
       throw ReallyMeCryptoError.invalidInput
     }
     guard case .keyAgreement(let keyAgreement)? = value.algorithm else {
@@ -114,7 +114,7 @@ extension ReallyMeCryptoProtoAdapters {
     fromIdentifier value: ReallyMeCryptoProto.ReallyMeProtoCryptoAlgorithmIdentifier,
     isPresent: Bool
   ) throws(ReallyMeCryptoError) -> ReallyMeKemAlgorithm {
-    guard isPresent else {
+    guard isPresent, value.unknownFields.data.isEmpty else {
       throw ReallyMeCryptoError.invalidInput
     }
     guard case .kem(let kem)? = value.algorithm else {
@@ -127,10 +127,10 @@ extension ReallyMeCryptoProtoAdapters {
     fromIdentifier value: ReallyMeCryptoProto.ReallyMeProtoCryptoAlgorithmIdentifier,
     isPresent: Bool
   ) throws(ReallyMeCryptoError) -> ReallyMeHpkeSuite {
-    guard isPresent else {
+    guard isPresent, value.unknownFields.data.isEmpty else {
       throw ReallyMeCryptoError.invalidInput
     }
-    guard case .hpkeSuite(let hpke)? = value.algorithm else {
+    guard case .hpkeSuite(let hpke)? = value.algorithm, hpke.unknownFields.data.isEmpty else {
       throw ReallyMeCryptoError.invalidInput
     }
     return try fromProto(hpke)

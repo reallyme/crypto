@@ -30,14 +30,23 @@ const freezeProvider = Object.freeze;
 const readProperty = Reflect.get;
 const expectedExports = Object.entries(bundledWasmFunctions);
 
+const isPrototypeOf = Object.prototype.isPrototypeOf;
 const wasmNamespace: unknown = readProperty(globalThis, "WebAssembly");
 const wasmRuntimeError: unknown =
   typeof wasmNamespace === "object" && wasmNamespace !== null
     ? readProperty(wasmNamespace, "RuntimeError")
     : undefined;
+const wasmRuntimeErrorPrototype: unknown =
+  typeof wasmRuntimeError === "function"
+    ? readProperty(wasmRuntimeError, "prototype")
+    : undefined;
 
 const isWasmRuntimeError = (error: unknown): boolean =>
-  typeof wasmRuntimeError === "function" && error instanceof wasmRuntimeError;
+  typeof wasmRuntimeErrorPrototype === "object" &&
+  wasmRuntimeErrorPrototype !== null &&
+  typeof error === "object" &&
+  error !== null &&
+  Reflect.apply(isPrototypeOf, wasmRuntimeErrorPrototype, [error]);
 
 const requireObject = (module: unknown): object => {
   if (typeof module !== "object" || module === null) {

@@ -25,7 +25,8 @@ extension ReallyMePbkdf2 {
       throw ReallyMeCryptoError.unsupportedAlgorithm
     }
     try validate(password: password, salt: salt, iterations: iterations, outputLength: outputLength)
-    try validateWorkBudget(iterations: iterations, outputLength: outputLength, hashLength: hashLength)
+    try validateWorkBudget(
+      iterations: iterations, outputLength: outputLength, hashLength: hashLength)
 
     #if canImport(CommonCrypto)
       let prf: CCPseudoRandomAlgorithm

@@ -286,6 +286,39 @@ final class ReallyMeCryptoJwkTests: XCTestCase {
     }
   }
 
+  func testMultikeyRejectsInvalidEcPointsAndNonReducedMlKem() throws {
+    try installReallyMeCodecProviderForTest()
+    let ecCases: [(ReallyMeMulticodecKeyAlgorithm, Int)] = [
+      (.p256PublicKey, 33),
+      (.p384PublicKey, 49),
+      (.p521PublicKey, 67),
+      (.secp256k1PublicKey, 33),
+    ]
+    for (algorithm, width) in ecCases {
+      var badPrefix = [UInt8](repeating: 0, count: width)
+      badPrefix[0] = 0x04
+      XCTAssertThrowsError(try ReallyMeMultikey.encode(algorithm, publicKey: badPrefix)) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+      }
+      var allFf = [UInt8](repeating: 0xff, count: width)
+      allFf[0] = 0x02
+      XCTAssertThrowsError(try ReallyMeMultikey.encode(algorithm, publicKey: allFf)) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+      }
+    }
+    let mlKemCases: [(ReallyMeMulticodecKeyAlgorithm, Int)] = [
+      (.mlKem512PublicKey, 800),
+      (.mlKem768PublicKey, 1184),
+      (.mlKem1024PublicKey, 1568),
+    ]
+    for (algorithm, width) in mlKemCases {
+      let nonReduced = [UInt8](repeating: 0xff, count: width)
+      XCTAssertThrowsError(try ReallyMeMultikey.encode(algorithm, publicKey: nonReduced)) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+      }
+    }
+  }
+
   private static func base64UrlBytes(_ encoded: String) throws -> [UInt8] {
     let paddingLength = (4 - (encoded.count % 4)) % 4
     let padded =

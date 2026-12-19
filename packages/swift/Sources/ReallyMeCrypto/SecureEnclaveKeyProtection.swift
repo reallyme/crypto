@@ -12,8 +12,9 @@ func makeEnclaveKey<Key, E: Error>(
   create: (SecAccessControl) throws(E) -> Key
 ) throws(ReallyMeCryptoError) -> Key {
   guard SecureEnclave.isAvailable else { throw .unsupportedPlatform }
-  guard let protection = SecAccessControlCreateWithFlags(
-    nil, policy.accessibility, policy.accessControlFlags, nil)
+  guard
+    let protection = SecAccessControlCreateWithFlags(
+      nil, policy.accessibility, policy.accessControlFlags, nil)
   else { throw .providerFailure }
   do {
     return try create(protection)

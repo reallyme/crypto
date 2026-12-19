@@ -115,8 +115,7 @@ enum Secp256k1Provider {
 
   /// Decompresses a 33-byte compressed SEC1 public key to 65-byte
   /// uncompressed SEC1 form for envelope formats such as JWK.
-  static func decompressPublicKey(publicKey: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8]
-  {
+  static func decompressPublicKey(publicKey: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
     guard publicKey.count == compressedPublicKeyLength else {
       throw ReallyMeCryptoError.invalidInput
     }

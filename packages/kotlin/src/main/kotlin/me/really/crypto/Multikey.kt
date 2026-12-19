@@ -33,6 +33,10 @@ internal object MultikeyProvider {
             }
             ReallyMeMulticodecKeyAlgorithm.P256_PUBLIC_KEY ->
                 validateCompressedEcPoint("secp256r1", publicKey)
+            ReallyMeMulticodecKeyAlgorithm.P384_PUBLIC_KEY ->
+                validateCompressedEcPoint("secp384r1", publicKey)
+            ReallyMeMulticodecKeyAlgorithm.P521_PUBLIC_KEY ->
+                validateCompressedEcPoint("secp521r1", publicKey)
             ReallyMeMulticodecKeyAlgorithm.SECP256K1_PUBLIC_KEY ->
                 validateCompressedEcPoint("secp256k1", publicKey)
             ReallyMeMulticodecKeyAlgorithm.ML_KEM_512_PUBLIC_KEY ->

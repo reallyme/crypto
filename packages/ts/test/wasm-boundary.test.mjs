@@ -533,3 +533,59 @@ test("WASM numeric error codes map to typed SDK errors without untyped strings",
   key.fill(0);
   salt.fill(0);
 });
+
+test("WASM RuntimeError quarantine resists Symbol.hasInstance tampering", () => {
+  const originalHasInstance = Object.getOwnPropertyDescriptor(WebAssembly.RuntimeError, Symbol.hasInstance);
+  let calls = 0;
+  const provider = createWasmProviderFromModule({
+    ...wasmProviderModule,
+    processOperationResponse: () => {
+      calls += 1;
+      throw new WebAssembly.RuntimeError("unreachable");
+    },
+  });
+  Object.defineProperty(WebAssembly.RuntimeError, Symbol.hasInstance, {
+    value: () => false,
+    configurable: true,
+  });
+  try {
+    assertReallyMeError(() => provider.processOperationResponse(new Uint8Array()), "provider-failure");
+    assertReallyMeError(() => provider.processOperationResponse(new Uint8Array()), "provider-failure");
+    assert.equal(calls, 1);
+  } finally {
+    if (originalHasInstance !== undefined) {
+      Object.defineProperty(WebAssembly.RuntimeError, Symbol.hasInstance, originalHasInstance);
+    } else {
+      delete WebAssembly.RuntimeError[Symbol.hasInstance];
+    }
+  }
+});
+
+test("TypeScript proto adapters reject unknown protobuf fields", async () => {
+  const proto = await import("../dist/proto.js");
+  const keyPair = create(proto.CryptoKeyPairSchema, {
+    algorithm: signatureIdentifier(SignatureAlgorithm.ED25519),
+    publicKey: new Uint8Array(32).fill(1),
+    secretKey: new Uint8Array(32).fill(2),
+  });
+  keyPair.$unknown = [{ no: 99, wireType: 0, data: new Uint8Array([1]) }];
+  assertReallyMeError(() => proto.signatureKeyPairFromProto(keyPair), "invalid-input");
+
+  const capability = create(proto.CryptoProviderCapabilitySchema, {
+    algorithm: signatureIdentifier(SignatureAlgorithm.ED25519),
+    family: proto.CryptoAlgorithmFamily.SIGNATURE,
+    usesRust: false,
+    providerNames: ["noble"],
+    status: proto.CryptoProviderSupportStatus.SUPPORTED,
+  });
+  capability.$unknown = [{ no: 99, wireType: 0, data: new Uint8Array([1]) }];
+  assertReallyMeError(() => proto.providerCapabilityFromProto(capability), "invalid-input");
+
+  const capabilitySet = create(proto.CryptoProviderCapabilitySetSchema, { capabilities: [] });
+  capabilitySet.$unknown = [{ no: 99, wireType: 0, data: new Uint8Array([1]) }];
+  assertReallyMeError(() => proto.providerCapabilitySetFromProto(capabilitySet), "invalid-input");
+
+  const jwkSet = create(proto.JsonWebKeySetSchema, { keys: [] });
+  jwkSet.$unknown = [{ no: 99, wireType: 0, data: new Uint8Array([1]) }];
+  assertReallyMeError(() => proto.jsonWebKeySetFromProto(jwkSet), "invalid-input");
+});

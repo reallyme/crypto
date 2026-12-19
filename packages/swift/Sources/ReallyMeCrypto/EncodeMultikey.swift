@@ -10,8 +10,12 @@ enum MultikeyProvider {
   private static let mlKemModulus: UInt16 = 3329
   private static let mlKemPolynomialBytes = 384
 
-  static func validate(_ algorithm: ReallyMeMulticodecKeyAlgorithm, _ publicKey: [UInt8]) throws(ReallyMeCryptoError) {
-    if let width = ReallyMeMulticodec.expectedPublicKeyLength(for: algorithm), publicKey.count != width {
+  static func validate(_ algorithm: ReallyMeMulticodecKeyAlgorithm, _ publicKey: [UInt8])
+    throws(ReallyMeCryptoError)
+  {
+    if let width = ReallyMeMulticodec.expectedPublicKeyLength(for: algorithm),
+      publicKey.count != width
+    {
       throw ReallyMeCryptoError.invalidInput
     }
     switch algorithm {
@@ -27,6 +31,24 @@ enum MultikeyProvider {
       }
       do {
         _ = try P256.Signing.PublicKey(compressedRepresentation: publicKey)
+      } catch {
+        throw ReallyMeCryptoError.invalidInput
+      }
+    case .p384PublicKey:
+      guard let prefix = publicKey.first, prefix == 0x02 || prefix == 0x03 else {
+        throw ReallyMeCryptoError.invalidInput
+      }
+      do {
+        _ = try P384.Signing.PublicKey(compressedRepresentation: publicKey)
+      } catch {
+        throw ReallyMeCryptoError.invalidInput
+      }
+    case .p521PublicKey:
+      guard let prefix = publicKey.first, prefix == 0x02 || prefix == 0x03 else {
+        throw ReallyMeCryptoError.invalidInput
+      }
+      do {
+        _ = try P521.Signing.PublicKey(compressedRepresentation: publicKey)
       } catch {
         throw ReallyMeCryptoError.invalidInput
       }
@@ -82,8 +104,7 @@ enum MultikeyProvider {
     }
   }
 
-  static func parse(_ multikey: String) throws(ReallyMeCryptoError) -> ReallyMeParsedMultikey
-  {
+  static func parse(_ multikey: String) throws(ReallyMeCryptoError) -> ReallyMeParsedMultikey {
     let codec = try ReallyMeCryptoCodecProvider.requireCodec()
     do {
       let parsed = try codec.multikeyParse(multikey)

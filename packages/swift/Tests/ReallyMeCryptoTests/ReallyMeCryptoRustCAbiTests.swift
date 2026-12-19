@@ -169,7 +169,7 @@ final class ReallyMeCryptoRustCAbiTests: XCTestCase {
     }
     XCTAssertThrowsError(
       try ReallyMeCrypto.deriveSlhDsaKeyPair(
-      .slhDsaSha2_128s,
+        .slhDsaSha2_128s,
         skSeed: Array(skSeed.dropLast()),
         skPrf: skPrf,
         pkSeed: pkSeed,
