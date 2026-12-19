@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "eb8e76a492b9c94262c32e6d14d53c6bd1b5bba6ee9b92fa69860a526cb1423c";
+  "d7139403c6ccebc10d1c7e934937ca07f0c9b79fff3a3beac8cf590d13204c5c";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -59,7 +59,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_prime_agreement.mjs", "850cc44d06fda86b8a720c615e1e135f74f7948654ac1eb7452d5b53aa09bddd"],
   ["scripts/generate_hkdf_views.mjs", "83a8c7fce86bd8f050b200321813210e6e22f776680ae2866577d993c189497f"],
   ["scripts/generate_kdf_operations.mjs", "42f0a741dd86619705bc21753e0afb2e282b6afd74ef82f2efee996b534eb368"],
-  ["scripts/generate_lattice_widths.mjs", "7087ca84649bd4d9b4ad4f6c73634449b1d781564cc42f62fb2aaaac7420f3e7"],
+  ["scripts/generate_lattice_widths.mjs", "370400b8c3aff4a620cf7bf2c0dea1232997d874e52522967df2f97c291543ad"],
   ["scripts/generate_json_admission.mjs", "188ffb5b3c24cca45911d546d1931026a6ebcb40f66a8344c150a3de639e7689"],
   ["scripts/generate_curve_widths.mjs", "f12244d84785c88efe3063abbfac1bd5f7e2a7cad3d16cbc2ef1520e3d866985"],
   ["scripts/generate_sdk_widths.mjs", "f21c75825a522ded30483a51b19403d1c6ce618e39ccdb9270df454178597dd4"],

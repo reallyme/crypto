@@ -7,9 +7,9 @@
 
 import type { ReallyMeKemAlgorithm, ReallyMeSignatureAlgorithm } from "./algorithms.js";
 import type { ReallyMeKemEncapsulation, ReallyMeKemKeyPair, ReallyMeSignatureKeyPair } from "./sdk-models.js";
-import { mlDsaSuiteWithProvider, mlKemSuiteWithProvider } from "./latticeSuites.js";
+import { mlDsaSuiteWithProvider, mlKemSuiteWithProvider, slhDsaSuiteWithProvider } from "./latticeSuites.js";
 import { requireReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";
-import { mlDsaOperations } from "../mlDsa.js";
+import { signatureOperations } from "../signatureOperations.js";
 import { mlKemOperations } from "../mlKem.js";
 
 export const ReallyMeMlDsa = Object.freeze({
@@ -17,14 +17,14 @@ export const ReallyMeMlDsa = Object.freeze({
     algorithm: ReallyMeSignatureAlgorithm,
   ): ReallyMeSignatureKeyPair {
     const suite = mlDsaSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
-    return mlDsaOperations.generateKeyPair(suite);
+    return signatureOperations.generateKeyPair(suite);
   },
   generateKeyPairWithProvider(
     provider: ReallyMeWasmProvider,
     algorithm: ReallyMeSignatureAlgorithm,
   ): ReallyMeSignatureKeyPair {
     const suite = mlDsaSuiteWithProvider(algorithm, provider);
-    return mlDsaOperations.generateKeyPair(suite);
+    return signatureOperations.generateKeyPair(suite);
   },
   /** Reconstruct from a high-entropy secret seed. Never use a password. */
   deriveKeyPair(
@@ -32,7 +32,7 @@ export const ReallyMeMlDsa = Object.freeze({
     secretKey: Uint8Array,
   ): ReallyMeSignatureKeyPair {
     const suite = mlDsaSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
-    return mlDsaOperations.deriveKeyPair(suite, secretKey);
+    return signatureOperations.deriveKeyPair(suite, secretKey);
   },
   /** Reconstruct from a high-entropy secret seed. Never use a password. */
   deriveKeyPairWithProvider(
@@ -41,7 +41,7 @@ export const ReallyMeMlDsa = Object.freeze({
     secretKey: Uint8Array,
   ): ReallyMeSignatureKeyPair {
     const suite = mlDsaSuiteWithProvider(algorithm, provider);
-    return mlDsaOperations.deriveKeyPair(suite, secretKey);
+    return signatureOperations.deriveKeyPair(suite, secretKey);
   },
   sign(
     algorithm: ReallyMeSignatureAlgorithm,
@@ -49,7 +49,7 @@ export const ReallyMeMlDsa = Object.freeze({
     secretKey: Uint8Array,
   ): Uint8Array {
     const suite = mlDsaSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
-    return mlDsaOperations.sign(suite, message, secretKey);
+    return signatureOperations.sign(suite, message, secretKey);
   },
   signWithProvider(
     provider: ReallyMeWasmProvider,
@@ -58,7 +58,7 @@ export const ReallyMeMlDsa = Object.freeze({
     secretKey: Uint8Array,
   ): Uint8Array {
     const suite = mlDsaSuiteWithProvider(algorithm, provider);
-    return mlDsaOperations.sign(suite, message, secretKey);
+    return signatureOperations.sign(suite, message, secretKey);
   },
   verify(
     algorithm: ReallyMeSignatureAlgorithm,
@@ -67,7 +67,7 @@ export const ReallyMeMlDsa = Object.freeze({
     publicKey: Uint8Array,
   ): void {
     const suite = mlDsaSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
-    return mlDsaOperations.verify(suite, signature, message, publicKey);
+    return signatureOperations.verify(suite, signature, message, publicKey);
   },
   verifyWithProvider(
     provider: ReallyMeWasmProvider,
@@ -77,7 +77,80 @@ export const ReallyMeMlDsa = Object.freeze({
     publicKey: Uint8Array,
   ): void {
     const suite = mlDsaSuiteWithProvider(algorithm, provider);
-    return mlDsaOperations.verify(suite, signature, message, publicKey);
+    return signatureOperations.verify(suite, signature, message, publicKey);
+  },
+});
+
+export const ReallyMeSlhDsa = Object.freeze({
+  generateKeyPair(
+    algorithm: ReallyMeSignatureAlgorithm,
+  ): ReallyMeSignatureKeyPair {
+    const suite = slhDsaSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
+    return signatureOperations.generateKeyPair(suite);
+  },
+  generateKeyPairWithProvider(
+    provider: ReallyMeWasmProvider,
+    algorithm: ReallyMeSignatureAlgorithm,
+  ): ReallyMeSignatureKeyPair {
+    const suite = slhDsaSuiteWithProvider(algorithm, provider);
+    return signatureOperations.generateKeyPair(suite);
+  },
+  /** Derive from the three equal-width FIPS 205 seed components. */
+  deriveKeyPair(
+    algorithm: ReallyMeSignatureAlgorithm,
+    skSeed: Uint8Array,
+    skPrf: Uint8Array,
+    pkSeed: Uint8Array,
+  ): ReallyMeSignatureKeyPair {
+    const suite = slhDsaSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
+    return signatureOperations.deriveSlhKeyPair(suite, skSeed, skPrf, pkSeed);
+  },
+  /** Derive from the three equal-width FIPS 205 seed components. */
+  deriveKeyPairWithProvider(
+    provider: ReallyMeWasmProvider,
+    algorithm: ReallyMeSignatureAlgorithm,
+    skSeed: Uint8Array,
+    skPrf: Uint8Array,
+    pkSeed: Uint8Array,
+  ): ReallyMeSignatureKeyPair {
+    const suite = slhDsaSuiteWithProvider(algorithm, provider);
+    return signatureOperations.deriveSlhKeyPair(suite, skSeed, skPrf, pkSeed);
+  },
+  sign(
+    algorithm: ReallyMeSignatureAlgorithm,
+    message: Uint8Array,
+    secretKey: Uint8Array,
+  ): Uint8Array {
+    const suite = slhDsaSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
+    return signatureOperations.sign(suite, message, secretKey);
+  },
+  signWithProvider(
+    provider: ReallyMeWasmProvider,
+    algorithm: ReallyMeSignatureAlgorithm,
+    message: Uint8Array,
+    secretKey: Uint8Array,
+  ): Uint8Array {
+    const suite = slhDsaSuiteWithProvider(algorithm, provider);
+    return signatureOperations.sign(suite, message, secretKey);
+  },
+  verify(
+    algorithm: ReallyMeSignatureAlgorithm,
+    signature: Uint8Array,
+    message: Uint8Array,
+    publicKey: Uint8Array,
+  ): void {
+    const suite = slhDsaSuiteWithProvider(algorithm, requireReallyMeWasmProvider());
+    return signatureOperations.verify(suite, signature, message, publicKey);
+  },
+  verifyWithProvider(
+    provider: ReallyMeWasmProvider,
+    algorithm: ReallyMeSignatureAlgorithm,
+    signature: Uint8Array,
+    message: Uint8Array,
+    publicKey: Uint8Array,
+  ): void {
+    const suite = slhDsaSuiteWithProvider(algorithm, provider);
+    return signatureOperations.verify(suite, signature, message, publicKey);
   },
 });
 

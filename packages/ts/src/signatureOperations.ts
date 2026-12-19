@@ -11,15 +11,13 @@ import {
   MAX_CRYPTO_INPUT_LENGTH,
   readIndependentByteArrayProperty,
 } from "./validateBytes.js";
-import {
-  ML_DSA_SECRET_KEY_LENGTH,
-} from "./gen/latticeWidths.js";
+import type { MlDsaSuite, SlhDsaSuite } from "./gen/latticeSuites.js";
 
-import type { MlDsaSuite } from "./gen/latticeSuites.js";
+type SignatureSuite = MlDsaSuite | SlhDsaSuite;
 
 const readKeyPair = (
   value: unknown,
-  suite: MlDsaSuite,
+  suite: SignatureSuite,
   inputs: ReadonlyArray<Uint8Array> = [],
 ): ReallyMeSignatureKeyPair => {
   const publicKey = readIndependentByteArrayProperty(
@@ -31,7 +29,7 @@ const readKeyPair = (
   const secretKey = readIndependentByteArrayProperty(
     value,
     "secretKey",
-    ML_DSA_SECRET_KEY_LENGTH,
+    suite.secretKeyLength,
     [...inputs, publicKey],
   );
   return { publicKey, secretKey };
@@ -43,8 +41,8 @@ const readVoid = (value: unknown): void => {
   }
 };
 
-export const mlDsaOperations = Object.freeze({
-  generateKeyPair(suite: MlDsaSuite): ReallyMeSignatureKeyPair {
+export const signatureOperations = Object.freeze({
+  generateKeyPair(suite: SignatureSuite): ReallyMeSignatureKeyPair {
     return readKeyPair(suite.generateKeyPair(), suite);
   },
 
@@ -52,17 +50,29 @@ export const mlDsaOperations = Object.freeze({
     suite: MlDsaSuite,
     secretKey: Uint8Array,
   ): ReallyMeSignatureKeyPair {
-    ensureBytes(secretKey, ML_DSA_SECRET_KEY_LENGTH);
+    ensureBytes(secretKey, suite.secretKeyLength);
     return readKeyPair(suite.deriveKeyPair(secretKey), suite, [secretKey]);
   },
 
+  deriveSlhKeyPair(
+    suite: SlhDsaSuite,
+    skSeed: Uint8Array,
+    skPrf: Uint8Array,
+    pkSeed: Uint8Array,
+  ): ReallyMeSignatureKeyPair {
+    ensureBytes(skSeed, suite.seedLength);
+    ensureBytes(skPrf, suite.seedLength);
+    ensureBytes(pkSeed, suite.seedLength);
+    return readKeyPair(suite.deriveKeyPair(skSeed, skPrf, pkSeed), suite, [skSeed, skPrf, pkSeed]);
+  },
+
   sign(
-    suite: MlDsaSuite,
+    suite: SignatureSuite,
     message: Uint8Array,
     secretKey: Uint8Array,
   ): Uint8Array {
     ensureByteArrayAtMost(message, MAX_CRYPTO_INPUT_LENGTH);
-    ensureBytes(secretKey, ML_DSA_SECRET_KEY_LENGTH);
+    ensureBytes(secretKey, suite.secretKeyLength);
     return readIndependentProviderBytes(
       suite.sign(secretKey, message),
       suite.signatureLength,
@@ -71,7 +81,7 @@ export const mlDsaOperations = Object.freeze({
   },
 
   verify(
-    suite: MlDsaSuite,
+    suite: SignatureSuite,
     signature: Uint8Array,
     message: Uint8Array,
     publicKey: Uint8Array,

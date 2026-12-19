@@ -11,6 +11,7 @@ import {
   ReallyMeSlhDsa, ReallyMeXWing, createReallyMeWasmProvider,
 } from "../dist/index.js";
 import { createWasmProviderFromModule } from "../dist/wasmProvider.js";
+import { signatureOperations } from "../dist/signatureOperations.js";
 import { bindOperationResponses } from "../dist/gen/operationResponse.js";
 import { ensureByteArrayAtMost, ensureBytes, readIndependentByteArrayProperty, readIndependentProviderBytes } from "../dist/validateBytes.js";
 import { initializeWasm, wasmProviderModule } from "./wasm-provider-module.mjs";
@@ -181,4 +182,18 @@ test("byte limits and provider cleanup use the actual backing view", () => {
   malformed.fill = () => { throw new Error("shadowed fill"); };
   assertError(() => readIndependentProviderBytes(malformed, 32, [input]));
   assert.deepEqual(new Uint8Array(malformed), bytes(31));
+});
+
+test("SLH-DSA rejects output storage shared with any seed component without clearing caller bytes", () => {
+  for (const index of [0, 1, 2]) {
+    const storage = bytes(64).fill(7);
+    const seeds = [bytes(16), bytes(16), bytes(16)];
+    seeds[index] = storage.subarray(0, 16);
+    const suite = {
+      seedLength: 16, publicKeyLength: 32, secretKeyLength: 64,
+      deriveKeyPair: () => ({ publicKey: bytes(32), secretKey: storage }),
+    };
+    assertError(() => signatureOperations.deriveSlhKeyPair(suite, ...seeds));
+    assert.deepEqual(storage, bytes(64).fill(7));
+  }
 });

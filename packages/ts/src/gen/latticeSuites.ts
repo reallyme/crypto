@@ -6,6 +6,7 @@
 // source: reallyme/crypto/v1/crypto.proto
 
 import {
+  ML_DSA_SECRET_KEY_LENGTH,
   ML_DSA_44_PUBLIC_KEY_LENGTH,
   ML_DSA_44_SIGNATURE_LENGTH,
   ML_DSA_65_PUBLIC_KEY_LENGTH,
@@ -19,6 +20,8 @@ import {
   ML_KEM_1024_PUBLIC_KEY_LENGTH,
   ML_KEM_1024_CIPHERTEXT_LENGTH,
 } from "./latticeWidths.js";
+import { sizes } from "./slhDsaParameters.js";
+import { signatureAlgorithmToProto } from "./protoAlgorithms.js";
 import type { ReallyMeSignatureAlgorithm, ReallyMeKemAlgorithm } from "./algorithms.js";
 import type { ReallyMeWasmProvider } from "../wasmProvider.js";
 import { requireTrustedReallyMeWasmProvider } from "../wasmProvider.js";
@@ -28,6 +31,7 @@ type MlDsaProvider = "mlDsa44" | "mlDsa65" | "mlDsa87";
 export type MlDsaSuite = Readonly<{
   publicKeyLength: number;
   signatureLength: number;
+  secretKeyLength: number;
   generateKeyPair: ReallyMeWasmProvider[`${MlDsaProvider}GenerateKeypair`];
   deriveKeyPair: ReallyMeWasmProvider[`${MlDsaProvider}DeriveKeypair`];
   sign: ReallyMeWasmProvider[`${MlDsaProvider}Sign`];
@@ -41,6 +45,7 @@ export function mlDsaSuiteWithProvider(algorithm: ReallyMeSignatureAlgorithm, pr
       return {
         publicKeyLength: ML_DSA_44_PUBLIC_KEY_LENGTH,
         signatureLength: ML_DSA_44_SIGNATURE_LENGTH,
+        secretKeyLength: ML_DSA_SECRET_KEY_LENGTH,
         generateKeyPair: provider.mlDsa44GenerateKeypair,
         deriveKeyPair: provider.mlDsa44DeriveKeypair,
         sign: provider.mlDsa44Sign,
@@ -50,6 +55,7 @@ export function mlDsaSuiteWithProvider(algorithm: ReallyMeSignatureAlgorithm, pr
       return {
         publicKeyLength: ML_DSA_65_PUBLIC_KEY_LENGTH,
         signatureLength: ML_DSA_65_SIGNATURE_LENGTH,
+        secretKeyLength: ML_DSA_SECRET_KEY_LENGTH,
         generateKeyPair: provider.mlDsa65GenerateKeypair,
         deriveKeyPair: provider.mlDsa65DeriveKeypair,
         sign: provider.mlDsa65Sign,
@@ -59,6 +65,7 @@ export function mlDsaSuiteWithProvider(algorithm: ReallyMeSignatureAlgorithm, pr
       return {
         publicKeyLength: ML_DSA_87_PUBLIC_KEY_LENGTH,
         signatureLength: ML_DSA_87_SIGNATURE_LENGTH,
+        secretKeyLength: ML_DSA_SECRET_KEY_LENGTH,
         generateKeyPair: provider.mlDsa87GenerateKeypair,
         deriveKeyPair: provider.mlDsa87DeriveKeypair,
         sign: provider.mlDsa87Sign,
@@ -113,3 +120,21 @@ export function mlKemSuiteWithProvider(algorithm: ReallyMeKemAlgorithm, provider
       throw new ReallyMeCryptoError("unsupported-algorithm");
   }
 }
+
+export function slhDsaSuiteWithProvider(algorithm: ReallyMeSignatureAlgorithm, provider: ReallyMeWasmProvider) {
+  requireTrustedReallyMeWasmProvider(provider);
+  const widths = sizes(algorithm);
+  const id = signatureAlgorithmToProto(algorithm);
+  return {
+    publicKeyLength: widths.publicKey,
+    secretKeyLength: widths.secretKey,
+    signatureLength: widths.signature,
+    seedLength: widths.seed,
+    generateKeyPair: () => provider.slhDsaGenerateKeypair(id),
+    deriveKeyPair: (skSeed: Uint8Array, skPrf: Uint8Array, pkSeed: Uint8Array) => provider.slhDsaDeriveKeypair(id, skSeed, skPrf, pkSeed),
+    sign: (secretKey: Uint8Array, message: Uint8Array) => provider.slhDsaSign(id, secretKey, message),
+    verify: (publicKey: Uint8Array, message: Uint8Array, signature: Uint8Array) => provider.slhDsaVerify(id, publicKey, message, signature),
+  };
+}
+
+export type SlhDsaSuite = Readonly<ReturnType<typeof slhDsaSuiteWithProvider>>;

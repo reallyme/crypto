@@ -272,9 +272,11 @@ export function latticeSuites(document, lane) {
   const lines = [...header, ""];
   const swift = lane === "swift";
   const kotlin = lane === "kotlin";
-  const widthImports = [];
+  const widthImports = ["  ML_DSA_SECRET_KEY_LENGTH,"];
   if (kotlin) lines.push("package me.really.crypto", "");
   if (lane === "typescript") lines.push(
+    'import { sizes } from "./slhDsaParameters.js";',
+    'import { signatureAlgorithmToProto } from "./protoAlgorithms.js";',
     'import type { ReallyMeSignatureAlgorithm, ReallyMeKemAlgorithm } from "./algorithms.js";',
     'import type { ReallyMeWasmProvider } from "../wasmProvider.js";',
     'import { requireTrustedReallyMeWasmProvider } from "../wasmProvider.js";',
@@ -329,6 +331,7 @@ export function latticeSuites(document, lane) {
       const idsType = ids.map(id => '"' + swiftCase(id) + '"').join(" | ");
       lines.push("type " + name + "Provider = " + idsType + ";",
         "export type " + suite + " = Readonly<{", "  publicKeyLength: number;", "  " + output + ": number;",
+        ...(name === "MlDsa" ? ["  secretKeyLength: number;"] : []),
         ...methods.map(({method, field}) => "  " + field + ": ReallyMeWasmProvider[`\${" + name + "Provider}" +
           method.replace("KeyPair", "Keypair") + "`];"), "}>;", "",
         "export function " + stem + "SuiteWithProvider(algorithm: " + algorithm + ", provider: ReallyMeWasmProvider): " + suite + " {",
@@ -338,6 +341,7 @@ export function latticeSuites(document, lane) {
         lines.push('    case "' + label(id) + '":', "      return {",
           "        publicKeyLength: " + id + "_PUBLIC_KEY_LENGTH,",
           "        " + output + ": " + id + "_" + result + "_LENGTH,",
+          ...(name === "MlDsa" ? ["        secretKeyLength: ML_DSA_SECRET_KEY_LENGTH,"] : []),
           ...methods.map(({method, field}) => "        " + field + ": provider." + swiftCase(id) + method.replace("KeyPair", "Keypair") + ","),
           "      };");
       }
@@ -345,6 +349,21 @@ export function latticeSuites(document, lane) {
     }
   }
   if (lane === "typescript") {
+    // SLH-DSA takes a numeric selector at the WASM boundary. Bind it once
+    // with the widths for that same suite before sharing signature admission.
+    lines.push("export function slhDsaSuiteWithProvider(algorithm: ReallyMeSignatureAlgorithm, provider: ReallyMeWasmProvider) {",
+      "  requireTrustedReallyMeWasmProvider(provider);",
+      "  const widths = sizes(algorithm);", "  const id = signatureAlgorithmToProto(algorithm);",
+      "  return {", "    publicKeyLength: widths.publicKey,", "    secretKeyLength: widths.secretKey,",
+      "    signatureLength: widths.signature,", "    seedLength: widths.seed,");
+    for (const {method, inputs} of slhOperations(buffers)) {
+      const name = method.replace("_keypair", "KeyPair");
+      const wasm = nativeName(method.toUpperCase());
+      const args = inputs.map(key => key.replace(/_([a-z])/gu, (_, c) => c.toUpperCase()));
+      const params = args.map(field => field + ": Uint8Array").join(", ");
+      lines.push("    " + name + ": (" + params + ") => provider.slhDsa" + wasm + "(" + ["id", ...args].join(", ") + "),");
+    }
+    lines.push("  };", "}", "", "export type SlhDsaSuite = Readonly<ReturnType<typeof slhDsaSuiteWithProvider>>;", "");
     lines.splice(header.length + 1, 0, "import {", ...widthImports, '} from "./latticeWidths.js";');
   }
   return [swift ? "LatticeSuites.swift" : kotlin ? "LatticeSuites.kt" : "latticeSuites.ts", lines.join("\n")];
@@ -354,15 +373,19 @@ export function latticeSuites(document, lane) {
 // and output checks, including alias rejection for secret provider buffers.
 export function latticeApi(document) {
   const views = bufferProjections(document);
+  const derive = [...slhOperations(views)].find(item => item.method === "derive_keypair");
+  if (!derive) throw new TypeError("missing SLH-DSA seed projection");
   const lines = [...header, "",
     'import type { ReallyMeKemAlgorithm, ReallyMeSignatureAlgorithm } from "./algorithms.js";',
     'import type { ReallyMeKemEncapsulation, ReallyMeKemKeyPair, ReallyMeSignatureKeyPair } from "./sdk-models.js";',
-    'import { mlDsaSuiteWithProvider, mlKemSuiteWithProvider } from "./latticeSuites.js";',
+    'import { mlDsaSuiteWithProvider, mlKemSuiteWithProvider, slhDsaSuiteWithProvider } from "./latticeSuites.js";',
     'import { requireReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";',
-    'import { mlDsaOperations } from "../mlDsa.js";',
+    'import { signatureOperations } from "../signatureOperations.js";',
     'import { mlKemOperations } from "../mlKem.js";'];
-  for (const [family, name, algorithm] of [["signature", "MlDsa", "Signature"], ["kem", "MlKem", "Kem"]]) {
-    const owner = "m" + name.slice(1);
+  for (const [family, name, algorithm] of [["signature", "MlDsa", "Signature"], ["signature", "SlhDsa", "Signature"], ["kem", "MlKem", "Kem"]]) {
+    const owner = name[0].toLowerCase() + name.slice(1);
+    const operations = family === "signature" ? "signatureOperations" : "mlKemOperations";
+    const slh = name === "SlhDsa";
     const results = new Map([
       ["public_key secret_key", "ReallyMe" + algorithm + "KeyPair"],
       ["ciphertext shared_secret", "ReallyMeKemEncapsulation"],
@@ -372,19 +395,23 @@ export function latticeApi(document) {
     for (const [operation, {inputs, outputs}] of Object.entries(views[family])) {
       const method = operation === "generate_keypair" ? "generateKeyPair" :
         operation === "generate_keypair_from_seed" ? "deriveKeyPair" : operation;
-      const fields = inputs.map(key => key.replace(/_([a-z])/gu, (_, c) => c.toUpperCase()));
+      const parts = slh && method === "deriveKeyPair" ? derive.inputs : inputs;
+      const fields = parts.map(key => key.replace(/_([a-z])/gu, (_, c) => c.toUpperCase()));
+      const operationName = slh && method === "deriveKeyPair" ? "deriveSlhKeyPair" : method;
       const result = results.get(outputs.join(" "));
       if (!result) throw new TypeError("unsupported lattice result: " + operation);
       for (const injected of [false, true]) {
         const provider = injected ? "provider" : "requireReallyMeWasmProvider()";
-        if (method === "deriveKeyPair") lines.push("  /** Reconstruct from a high-entropy secret seed. Never use a password. */");
+        if (method === "deriveKeyPair") lines.push(slh ?
+          "  /** Derive from the three equal-width FIPS 205 seed components. */" :
+          "  /** Reconstruct from a high-entropy secret seed. Never use a password. */");
         lines.push("  " + method + (injected ? "WithProvider" : "") + "(",
           ...(injected ? ["    provider: ReallyMeWasmProvider,"] : []),
           "    algorithm: ReallyMe" + algorithm + "Algorithm,",
           ...fields.map(field => "    " + field + ": Uint8Array,"),
           "  ): " + result + " {",
           "    const suite = " + owner + "SuiteWithProvider(algorithm, " + provider + ");",
-          "    return " + owner + "Operations." + method + "(" + ["suite", ...fields].join(", ") + ");",
+          "    return " + operations + "." + operationName + "(" + ["suite", ...fields].join(", ") + ");",
           "  },");
       }
     }

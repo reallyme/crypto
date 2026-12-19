@@ -15,7 +15,7 @@ import { jsonAdmission } from "./generate_json_admission.mjs";
 import { jwkViews } from "./generate_jwk_views.mjs";
 import { ecdsaVerification, x448Bindings } from "./generate_curve_widths.mjs";
 import { hmacProviders } from "./generate_algorithm_views.mjs";
-import { slhProviders } from "./generate_lattice_widths.mjs";
+import { latticeApi, latticeSuites, slhProviders } from "./generate_lattice_widths.mjs";
 import { hpkeProofs } from "./generate_hpke_proofs.mjs";
 import { swiftAead } from "./generate_aead_bindings.mjs";
 import { swiftFacade } from "./generate_swift_facade.mjs";
@@ -570,6 +570,8 @@ test("SLH providers reject missing parameter pairs, changed argument order and a
   const fields = swapped.file.flatMap(file => file.messageType ?? [])
     .find(type => type.name === "CryptoSignatureSignRequest").field;
   [fields[1].number, fields[2].number] = [3, 2];
+  assert.throws(() => latticeApi(swapped), /invalid native request signature_sign/u);
+  assert.throws(() => latticeSuites(swapped, "typescript"), /invalid native request signature_sign/u);
   assert.throws(() => slhProviders(swapped), /invalid native request signature_sign/u);
   const changed = structuredClone(document);
   const formats = changed.file.flatMap(file => file.enumType ?? []).find(type => type.name === "PublicKeyFormatOperation");

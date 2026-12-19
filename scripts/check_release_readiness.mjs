@@ -1069,8 +1069,8 @@ assertContains(
   "ensureByteArrayAtMost(bytes, MAX_CRYPTO_INPUT_LENGTH)",
 );
 assertNotContains("packages/ts/src/protoJwk.ts", "String.fromCharCode(...codeUnits)");
-assertContains("packages/ts/src/mlDsa.ts", "readIndependentProviderBytes(\n      suite.sign(secretKey, message),\n      suite.signatureLength,");
-assertContains("packages/ts/src/slhDsa.ts", "readIndependentProviderBytes(result, widths.signature, [secretKey, message])");
+assertContains("packages/ts/src/signatureOperations.ts", "readIndependentProviderBytes(\n      suite.sign(secretKey, message),\n      suite.signatureLength,");
+assertContains("packages/ts/src/gen/latticeSuites.ts", "signatureLength: widths.signature,");
 assertContains("packages/ts/README.md", "JWKS ingress routes accept at most 1,024 keys");
 assertContains("packages/ts/README.md", "WebAssembly linear memory does not shrink");
 assertContains("packages/ts/README.md", "Treat a WebAssembly trap as fatal");
@@ -1157,8 +1157,8 @@ assertContains(
   "packages/ts/test/provider-trust.test.mjs",
   "all explicit provider routes reject fabricated identities before reading hooks",
 );
-assertContains("packages/ts/src/mlDsa.ts", "ensureBytes(signature, suite.signatureLength)");
-assertContains("packages/ts/src/slhDsa.ts", "ensureBytes(signature, widths.signature)");
+assertContains("packages/ts/src/signatureOperations.ts", "ensureBytes(signature, suite.signatureLength)");
+assertContains("packages/ts/src/gen/latticeApi.ts", "signatureOperations.verify(suite, signature, message, publicKey)");
 assertContains(
   "packages/ts/test/reallyme-crypto.test.mjs",
   "explicit crypto provider instances fail closed without WASM provider",
