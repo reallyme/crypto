@@ -4,15 +4,6 @@
 
 //! Shared protected output construction for standalone native contracts.
 
-#[cfg(any(
-    feature = "ecdsa-explicit",
-    feature = "ed448",
-    feature = "prime-groups"
-))]
-use crypto_proto::generated::proto::reallyme::crypto::v1::{
-    CryptoNativeKeyCapabilities, NativeKeySource,
-};
-
 #[cfg(any(feature = "ecdsa-explicit", feature = "prime-groups"))]
 use crypto_proto::generated::proto::reallyme::crypto::v1::CryptoNativeAgreementResult;
 
@@ -64,36 +55,6 @@ pub(crate) fn copy_bytes(
         return Err(crypto_core::CryptoError::BACKEND_INVALID_STATE);
     }
     destination.extend_from_slice(source)
-}
-
-#[cfg(any(
-    feature = "ecdsa-explicit",
-    feature = "ed448",
-    feature = "prime-groups"
-))]
-pub(crate) fn capabilities(
-    source: NativeKeySource,
-    signing: bool,
-    agreement: bool,
-    private_export: bool,
-    explicit_zeroize: bool,
-) -> Result<CryptoNativeKeyCapabilities, crypto_core::CryptoError> {
-    let opaque = match source {
-        NativeKeySource::NATIVE_KEY_SOURCE_SOFTWARE_OWNER => false,
-        NativeKeySource::NATIVE_KEY_SOURCE_OPAQUE_SIGNER => true,
-        NativeKeySource::NATIVE_KEY_SOURCE_UNSPECIFIED => {
-            return Err(crypto_core::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
-        }
-    };
-    Ok(CryptoNativeKeyCapabilities {
-        source: source.into(),
-        supports_signing: signing,
-        supports_agreement: agreement,
-        exposes_private_bytes: private_export,
-        supports_explicit_zeroize: explicit_zeroize,
-        zeroizes_private_storage_on_drop: !opaque,
-        provider_managed_cleanup: opaque,
-    })
 }
 
 #[cfg(any(feature = "ecdsa-explicit", feature = "ed448"))]

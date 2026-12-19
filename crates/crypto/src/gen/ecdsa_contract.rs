@@ -17,3 +17,37 @@ const _: fn(
     &EcdsaKey,
     &CryptoEcdsaAgreementRequest,
 ) -> Result<CryptoNativeAgreementResult, CryptoError> = self::agree;
+/// Describe the public association and cleanup guarantees. Operations still validate key state.
+pub fn describe_software(key: &EcdsaKey) -> Result<CryptoEcdsaKeyDescriptor, CryptoError> {
+    fn require_cleanup<T: zeroize::ZeroizeOnDrop + zeroize::Zeroize>(_: &T) {}
+    require_cleanup(key);
+    Ok(CryptoEcdsaKeyDescriptor {
+        public_key: MessageField::some(software_public_output(key)?),
+        capabilities: MessageField::some(CryptoNativeKeyCapabilities {
+            source: NativeKeySource::NATIVE_KEY_SOURCE_SOFTWARE_OWNER.into(),
+            supports_signing: true,
+            supports_agreement: true,
+            exposes_private_bytes: false,
+            supports_explicit_zeroize: true,
+            zeroizes_private_storage_on_drop: true,
+            provider_managed_cleanup: false,
+        }),
+    })
+}
+/// Report provider-managed signing. Association is checked when signing.
+pub fn describe_opaque(
+    provider: &impl OpaqueEcdsaSigner,
+) -> Result<CryptoEcdsaKeyDescriptor, CryptoError> {
+    Ok(CryptoEcdsaKeyDescriptor {
+        public_key: MessageField::some(opaque_public_output(provider)?),
+        capabilities: MessageField::some(CryptoNativeKeyCapabilities {
+            source: NativeKeySource::NATIVE_KEY_SOURCE_OPAQUE_SIGNER.into(),
+            supports_signing: true,
+            supports_agreement: false,
+            exposes_private_bytes: false,
+            supports_explicit_zeroize: false,
+            zeroizes_private_storage_on_drop: false,
+            provider_managed_cleanup: true,
+        }),
+    })
+}

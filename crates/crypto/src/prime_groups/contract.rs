@@ -19,7 +19,7 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 
 use super::{GroupElement, GroupScalar, PrimeGroup};
-use crate::native_contract_support::{capabilities, copy_bytes};
+use crate::native_contract_support::copy_bytes;
 
 fn group(value: Option<&CryptoPrimeGroupIdentifier>) -> Result<PrimeGroup, CryptoError> {
     PrimeGroup::try_from(value.ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?)
@@ -80,27 +80,6 @@ pub fn generate_scalar_with_rng(
     rng: &mut impl crate::key_random::KeyRng,
 ) -> Result<GroupScalar, CryptoError> {
     group(request.group.as_option())?.random_scalar(rng)
-}
-/// The descriptor exposes only the standard-generator public element.
-pub fn describe_scalar(
-    scalar: &GroupScalar,
-) -> Result<CryptoPrimeGroupScalarDescriptor, CryptoError> {
-    let public = scalar.public_element()?;
-    Ok(CryptoPrimeGroupScalarDescriptor {
-        public_element: MessageField::some(CryptoPrimeGroupElement::try_from(&public)?),
-        capabilities: MessageField::some(scalar_capabilities()?),
-    })
-}
-fn scalar_capabilities() -> Result<CryptoNativeKeyCapabilities, CryptoError> {
-    // GroupScalar has drop cleanup but does not publish explicit Zeroize or a
-    // raw-scalar borrow. The descriptor must not invent those capabilities.
-    capabilities(
-        NativeKeySource::NATIVE_KEY_SOURCE_SOFTWARE_OWNER,
-        false,
-        true,
-        false,
-        false,
-    )
 }
 /// Supplied-base multiplication preserves native domain/subgroup checks.
 pub fn multiply(

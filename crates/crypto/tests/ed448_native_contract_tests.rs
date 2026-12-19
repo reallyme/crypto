@@ -102,6 +102,30 @@ fn empty_message_opaque_signing_unknown_context_and_entropy_failure_are_explicit
     assert!(source.seed.resize(57, 0).is_ok());
     let key = Ed448Key::try_from(&source)?;
     let provider = Provider(Ed448Key::try_from(&source)?);
+    let software = contract::describe_software(&key)?;
+    let opaque = contract::describe_opaque(&provider)?;
+    assert_eq!(
+        software
+            .public_key
+            .as_option()
+            .unwrap()
+            .public_key
+            .as_slice(),
+        key.public_key()
+    );
+    assert_eq!(
+        opaque.public_key.as_option().unwrap().public_key.as_slice(),
+        provider.public_key()
+    );
+    for (descriptor, managed) in [(&software, false), (&opaque, true)] {
+        let caps = descriptor.capabilities.as_option().unwrap();
+        assert!(caps.supports_signing);
+        assert!(!caps.supports_agreement);
+        assert!(!caps.exposes_private_bytes);
+        assert_eq!(caps.provider_managed_cleanup, managed);
+        assert_eq!(caps.supports_explicit_zeroize, !managed);
+        assert_eq!(caps.zeroizes_private_storage_on_drop, !managed);
+    }
     let empty = CryptoEd448OrdinarySignRequest::default();
     assert_eq!(
         contract::sign(&key, &empty)?.signature,

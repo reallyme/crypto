@@ -12,12 +12,13 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoEcdsaCurveIdentifier, CryptoEcdsaInput, CryptoEcdsaKeyDescriptor,
     CryptoEcdsaKeyGenerateRequest, CryptoEcdsaKeyImportRequest, CryptoEcdsaPublicKey,
     CryptoEcdsaSignOptions, CryptoEcdsaSignRequest, CryptoEcdsaVerifyRequest,
-    CryptoNativeAgreementResult, CryptoNativePublicKeyRequest, CryptoNativeSignatureResult,
-    CryptoNativeVerificationResult, EcdsaCurve as ProtoCurve, NativeKeySource,
+    CryptoNativeAgreementResult, CryptoNativeKeyCapabilities, CryptoNativePublicKeyRequest,
+    CryptoNativeSignatureResult, CryptoNativeVerificationResult, EcdsaCurve as ProtoCurve,
+    NativeKeySource,
 };
 
 use super::{EcdsaCurve, EcdsaEncoding, EcdsaHash, EcdsaInput, EcdsaKey, OpaqueEcdsaSigner};
-use crate::native_contract_support::{capabilities, copy_bytes, verified};
+use crate::native_contract_support::{copy_bytes, verified};
 
 impl<'a> TryFrom<&'a CryptoEcdsaInput> for EcdsaInput<'a> {
     type Error = CryptoError;
@@ -119,41 +120,21 @@ pub fn public_key(
 ) -> Result<CryptoEcdsaPublicKey, CryptoError> {
     public_output(key.curve(), key.public_key())
 }
-/// Describe signing/agreement method support and private owner cleanup.
-/// Native operations still validate the key, including after explicit zeroization.
-pub fn describe_software(key: &EcdsaKey) -> Result<CryptoEcdsaKeyDescriptor, CryptoError> {
+fn software_public_output(key: &EcdsaKey) -> Result<CryptoEcdsaPublicKey, CryptoError> {
     super::validate_public_key(key.curve(), key.public_key())?;
-    Ok(CryptoEcdsaKeyDescriptor {
-        public_key: MessageField::some(public_output(key.curve(), key.public_key())?),
-        capabilities: MessageField::some(capabilities(
-            NativeKeySource::NATIVE_KEY_SOURCE_SOFTWARE_OWNER,
-            true,
-            true,
-            false,
-            true,
-        )?),
-    })
+    public_output(key.curve(), key.public_key())
 }
-/// Describe only the injected trait's signing/public-key capabilities.
-pub fn describe_opaque(
+
+fn opaque_public_output(
     provider: &impl OpaqueEcdsaSigner,
-) -> Result<CryptoEcdsaKeyDescriptor, CryptoError> {
-    // Snapshot the provider's reported association once, matching the native
-    // signing boundary rather than mixing repeated capability getter calls.
+) -> Result<CryptoEcdsaPublicKey, CryptoError> {
+    // Snapshot both getters once so validation and output use the same association.
     let curve = provider.curve();
     let public = provider.public_key();
     super::validate_public_key(curve, public)?;
-    Ok(CryptoEcdsaKeyDescriptor {
-        public_key: MessageField::some(public_output(curve, public)?),
-        capabilities: MessageField::some(capabilities(
-            NativeKeySource::NATIVE_KEY_SOURCE_OPAQUE_SIGNER,
-            true,
-            false,
-            false,
-            false,
-        )?),
-    })
+    public_output(curve, public)
 }
+
 /// Sign exact input with a borrowed protected software owner.
 pub fn sign(
     key: &EcdsaKey,

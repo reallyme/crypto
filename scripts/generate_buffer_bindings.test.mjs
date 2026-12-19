@@ -766,3 +766,16 @@ test("incremental hash owners reject selector, input, counter and lifecycle drif
     assert.throws(() => incrementalBindings(changed), /incompatible native message/u);
   }
 });
+
+test("native key descriptors reject missing owner bindings and capability drift", () => {
+  for (const [name, method] of [["Ed448Service", "Sign"], ["EcdsaService", "Agree"], ["PrimeGroupService", "Multiply"]]) {
+    const changed = structuredClone(document);
+    const service = changed.file.flatMap(file => file.service ?? []).find(item => item.name === name);
+    delete service.method.find(rpc => rpc.name === method).options;
+    assert.throws(() => nativeSignatures(changed, changed), /invalid native provider boundary/u);
+  }
+  const changed = structuredClone(document);
+  const record = changed.file.flatMap(file => file.messageType ?? []).find(type => type.name === "CryptoNativeKeyCapabilities");
+  record.field.find(field => field.name === "exposes_private_bytes").name = "exports_secret";
+  assert.throws(() => nativeSignatures(changed, changed), /incompatible native message/u);
+});

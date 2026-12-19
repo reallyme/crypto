@@ -53,7 +53,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_sdk_operations.mjs", "20d5a28d68e3e4dbfb624474a45147eb95845ff3ec67b87d6005331a2b6ed5d7"],
   ["scripts/generate_swift_facade.mjs", "1e38cf5db54f3ccabd103fd7b09a72471094c2ab6bf780a7cf6c9d756b08eb13"],
   ["scripts/generate_typescript_facade.mjs", "ae2573d2ac65f9710b2d99bbed2a9182e4d7d925c24b27b7c456f939cdcd3c34"],
-  ["scripts/generate_transport_bindings.mjs", "c5c33e3122282d8fd22c26579c6352986579dca1aee3cf8643655dfbf9af31f8"],
+  ["scripts/generate_transport_bindings.mjs", "726f41940ae2d3d7f186d1bb1493d75862c2b8d0a108a9f2b5de032ca10fd55d"],
   ["scripts/generate_sdk_errors.mjs", "ff69edc7cefa59f8e3e629930645a8ab74f4769b48ffe989f3ad73bc7674dd29"],
   ["scripts/generate_hpke_proofs.mjs", "d8e4b299b08bd5622035392606e72fbd7a5cb38b10e43dbe1f23df4a70564159"],
   ["scripts/generate_prime_agreement.mjs", "850cc44d06fda86b8a720c615e1e135f74f7948654ac1eb7452d5b53aa09bddd"],

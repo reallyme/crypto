@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { format, header, origin } from "./generate_rust_views.mjs";
+import { message } from "./generate_argon_views.mjs";
 import { contract } from "./generate_dispatch_proofs.mjs";
 import { responseTransports, sdkOperations } from "./generate_sdk_operations.mjs";
 
@@ -224,6 +225,55 @@ export function swiftSymbolRegistry(registry) {
     ...functions, "      }", "    }", "  #endif", "}", ""].join("\n");
 }
 
+// Only operations bound to the owner can contribute to its descriptor.
+// A borrowed signer cannot inherit software key agreement or cleanup rights.
+function keyDescriptors(document, service, owner) {
+  if (!["EcdsaService", "Ed448Service", "PrimeGroupService"].includes(service.name)) return [];
+  const scalar = owner === "GroupScalar";
+  const family = service.name.slice(0, -7);
+  const descriptor = "Crypto" + family + (scalar ? "ScalarDescriptor" : "KeyDescriptor");
+  const field = scalar ? "public_element" : "public_key";
+  const publicType = "Crypto" + family + (scalar ? "Element" : "PublicKey");
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  message(files, descriptor, field + ":" + publicType + " capabilities:CryptoNativeKeyCapabilities");
+  message(files, "CryptoNativeKeyCapabilities",
+    "source:NativeKeySource supports_signing:BOOL supports_agreement:BOOL exposes_private_bytes:BOOL " +
+    "supports_explicit_zeroize:BOOL zeroizes_private_storage_on_drop:BOOL provider_managed_cleanup:BOOL");
+  const bound = new Map(service.method.filter(method => method.options?.["[reallyme.crypto.sdk.v1.borrow_key]"])
+    .map(method => [method.name, method.outputType]));
+  const returns = (method, type) => bound.get(method) === ".reallyme.crypto.v1." + type;
+  const signing = returns("Sign", "CryptoNativeSignatureResult");
+  const agreement = scalar ? returns("Multiply", publicType) : returns("Agree", "CryptoNativeAgreementResult");
+  if (!returns(scalar ? "PublicElement" : "PublicKey", publicType) ||
+      signing !== !scalar || agreement !== (scalar || family === "Ecdsa")) {
+    throw new TypeError("invalid native provider boundary for " + descriptor);
+  }
+  const lines = [];
+  for (const opaque of signing ? [false, true] : [false]) {
+    const argument = opaque ? "provider" : scalar ? "scalar" : "key";
+    const method = opaque ? "opaque" : scalar ? "scalar" : "software";
+    const type = opaque ? "impl Opaque" + family + "Signer" : owner;
+    const source = opaque ? "OPAQUE_SIGNER" : "SOFTWARE_OWNER";
+    lines.push(opaque ? "/// Report provider-managed signing. Association is checked when signing." :
+      "/// Describe the public association and cleanup guarantees. Operations still validate key state.",
+      "pub fn describe_" + method + "(" + argument + ": &" + type + ") -> Result<" + descriptor + ", CryptoError> {");
+    if (!opaque) {
+      lines.push("fn require_cleanup<T: zeroize::ZeroizeOnDrop" + (scalar ? "" : " + zeroize::Zeroize") + ">(_: &T) {}",
+        "require_cleanup(" + argument + ");");
+    }
+    const output = scalar ? "CryptoPrimeGroupElement::try_from(&scalar.public_element()?)" :
+      method + "_public_output(" + argument + ")";
+    lines.push("Ok(" + descriptor + " {", field + ": MessageField::some(" + output + "?),",
+      "capabilities: MessageField::some(CryptoNativeKeyCapabilities {",
+      "source: NativeKeySource::NATIVE_KEY_SOURCE_" + source + ".into(),",
+      "supports_signing: " + signing + ", supports_agreement: " + (!opaque && agreement) + ",",
+      "exposes_private_bytes: false, supports_explicit_zeroize: " + (!opaque && !scalar) + ",",
+      "zeroizes_private_storage_on_drop: " + !opaque + ", provider_managed_cleanup: " + opaque + ",",
+      "}), }) }");
+  }
+  return lines;
+}
+
 // Resolve both halves against the published descriptor. A native key belongs
 // to the provider context and must never be reconstructed from a byte field.
 export function nativeSignatures(document, metadata) {
@@ -258,6 +308,7 @@ export function nativeSignatures(document, metadata) {
       const args = (borrow ? "&" + owner + ", " : "") + "&" + input;
       lines.push("const _: fn(" + args + ") -> Result<" + result + ", CryptoError> = self::" + snake(method.name) + ";");
     }
+    lines.push(...keyDescriptors(document, service, owner));
     outputs.set(snake(service.name.slice(0, -7)) + "_contract.rs", format(lines));
   }
   if (keys.size) throw new TypeError("missing native provider");

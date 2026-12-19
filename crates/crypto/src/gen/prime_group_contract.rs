@@ -22,3 +22,24 @@ const _: fn(
     &CryptoPrimeGroupDhParametersValidationRequest,
 ) -> Result<CryptoPrimeGroupDhParametersValidationResult, CryptoError> =
     self::validate_dh_parameters;
+/// Describe the public association and cleanup guarantees. Operations still validate key state.
+pub fn describe_scalar(
+    scalar: &GroupScalar,
+) -> Result<CryptoPrimeGroupScalarDescriptor, CryptoError> {
+    fn require_cleanup<T: zeroize::ZeroizeOnDrop>(_: &T) {}
+    require_cleanup(scalar);
+    Ok(CryptoPrimeGroupScalarDescriptor {
+        public_element: MessageField::some(CryptoPrimeGroupElement::try_from(
+            &scalar.public_element()?,
+        )?),
+        capabilities: MessageField::some(CryptoNativeKeyCapabilities {
+            source: NativeKeySource::NATIVE_KEY_SOURCE_SOFTWARE_OWNER.into(),
+            supports_signing: false,
+            supports_agreement: true,
+            exposes_private_bytes: false,
+            supports_explicit_zeroize: false,
+            zeroizes_private_storage_on_drop: true,
+            provider_managed_cleanup: false,
+        }),
+    })
+}
