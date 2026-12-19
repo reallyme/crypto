@@ -51,7 +51,21 @@ compile_error!(
 #[cfg(feature = "operation-response")]
 mod native_contract_support;
 
-pub use crypto_core as core;
+/// Shared schema types. Provider callbacks and stack management stay internal
+/// to the primitive crates.
+///
+/// ```compile_fail
+/// use reallyme_crypto::core::with_sensitive_stack;
+/// ```
+pub mod core {
+    #[cfg(feature = "operation-response")]
+    pub use crypto_core::convert;
+    pub use crypto_core::{
+        algorithm, contract_constants, error, random, AeadAlgorithm, Algorithm, CryptoError,
+        CryptoErrorBranch, CryptoErrorReason, HashAlgorithm, KeyWrapAlgorithm, MacAlgorithm,
+        RngOutputKind, SlhDsaSizes,
+    };
+}
 pub use crypto_core::{
     AeadAlgorithm, Algorithm, CryptoError, HashAlgorithm, KeyWrapAlgorithm, MacAlgorithm,
 };
@@ -64,11 +78,23 @@ pub mod secret_material;
 
 /// JSON Web Key envelope types and public-key conversion helpers.
 #[cfg(feature = "jwk")]
-pub use envelopes_jwk as jwk;
+pub mod jwk {
+    pub use envelopes_jwk::{
+        ed25519, error, jwk, mldsa87, mlkem1024, p256, pq, secp256k1, x25519, AkpJwk, EcJwk, Jwk,
+        JwkOptions, Jwks, JwtError, OkpJwk,
+    };
+    #[cfg(feature = "operation-response")]
+    pub use envelopes_jwk::{proto_options, proto_transforms};
+    include!("gen/jwk_exports.rs");
+}
 
 /// Bidirectional conversion between JWK and Multikey public-key envelopes.
 #[cfg(feature = "jwk-multikey")]
-pub use envelopes_jwk_multikey as jwk_multikey;
+pub mod jwk_multikey {
+    #[cfg(feature = "operation-response")]
+    pub use envelopes_jwk_multikey::proto_transforms;
+    pub use envelopes_jwk_multikey::{jwk_to_multikey, multikey_to_jwk, JwkMultikeyError};
+}
 
 /// Algorithm-selected dispatch: keygen, sign/verify, key agreement, KEM, AEAD,
 /// hashing, and multikey binding routed by an [`core::Algorithm`] selector.

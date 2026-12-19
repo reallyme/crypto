@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { format, header } from "./generate_rust_views.mjs";
 import { execFileSync } from "node:child_process";
 import { family, label, nativeName, values } from "./generate_algorithm_views.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
@@ -159,4 +160,33 @@ export function sdkMemberLookup(lists, swift) {
     : ["    fun members(family: String): Set<String> =", "        when (family) {", ...cases,
       "            else -> throw ReallyMeCryptoException.UnsupportedAlgorithm()", "        }"];
   return [...sets, "", ...lookup].join("\n");
+}
+
+export function jwkStem(id) {
+  return (id.startsWith("ML_") ? id.replaceAll("_", "") : id).toLowerCase();
+}
+
+const specialized = new Map([
+  ["ED25519", "Ed25519Jwk"], ["X25519", "X25519Jwk"],
+  ["ML_DSA_87", "MlDsa87Jwk"], ["ML_KEM_1024", "MlKem1024Jwk"],
+]);
+
+export function jwkEncoder(id, kty) {
+  const stem = jwkStem(id);
+  const native = specialized.get(id) ?? (kty === "EC" ? "EcJwk" : "AkpJwk");
+  const module = native === "AkpJwk" ? "pq" : stem;
+  return { stem, native, module, specialized: specialized.has(id) };
+}
+
+// Both crate roots must expose exactly the encoder pairs admitted by the
+// same profile registry, even if a dependency adds unrelated entry points.
+export function jwkExports(profiles, facade) {
+  const lines = [...header, "// source: reallyme/crypto/sdk/v1/jwk.proto"];
+  for (const { id, kty } of profiles) {
+    const { stem, module } = jwkEncoder(id, kty);
+    const name = stem + "_public_key_to_jwk";
+    const owner = facade ? "envelopes_jwk" : module;
+    lines.push("pub use " + owner + "::{" + name + ", " + name + "_jcs};");
+  }
+  return format(lines);
 }

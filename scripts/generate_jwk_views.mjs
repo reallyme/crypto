@@ -5,7 +5,7 @@
 import { jwkAdmission, setMember } from "./generate_jwk_admission.mjs";
 import { jwkIdentifiers } from "./generate_jwk_identifiers.mjs";
 import { publicCodecs } from "./generate_sdk_algorithms.mjs";
-import { jwkProfiles, profileSources, rustAdmissionProfiles, rustSpecialization, sdkDescriptor, sdkMemberLookup } from "./generate_jwk_profiles.mjs";
+import { jwkEncoder, jwkExports, jwkProfiles, jwkStem, profileSources, rustAdmissionProfiles, rustSpecialization, sdkDescriptor, sdkMemberLookup } from "./generate_jwk_profiles.mjs";
 import { nativeJwkOperations } from "./generate_native_jwk.mjs";
 import { kotlinJwk } from "./generate_kotlin_jwk.mjs";
 import { format, header as rustHeader } from "./generate_rust_views.mjs";
@@ -188,6 +188,7 @@ export function jwkViews(document, header, metadata = sdkDescriptor()) {
   const admission = rustAdmissionProfiles(document, profiles);
   return new Map([
     ["jwk.rs", formatView(lines)],
+    ["exports.rs", jwkExports(profiles, false)],
     ...rustJwkEncoders(profiles, banner),
     ...[...admission].map(([file, source]) => [file, formatView([...banner, ...source])]),
     ["protected_keys.rs", formatView([...banner, ...protectedKeys(variants)])],
@@ -429,14 +430,8 @@ export function jwkTransforms(document, metadata, pkg) {
 // width. Keep point validation and SEC1 decompression in the native module.
 function rustJwkEncoders(profiles, banner) {
   const modules = new Map();
-  const specialized = new Map([
-    ["ED25519", "Ed25519Jwk"], ["X25519", "X25519Jwk"],
-    ["ML_DSA_87", "MlDsa87Jwk"], ["ML_KEM_1024", "MlKem1024Jwk"],
-  ]);
   for (const {id, alg, name, kty, use, length} of profiles) {
-    const stem = jwkStem(id);
-    const native = specialized.get(id) ?? (kty === "EC" ? "EcJwk" : "AkpJwk");
-    const module = native === "AkpJwk" ? "pq" : stem;
+    const { stem, native, module, specialized } = jwkEncoder(id, kty);
     const lines = modules.get(module) ?? [...banner, "// source: reallyme/crypto/sdk/v1/jwk.proto"];
     const encode = stem + "_public_key_to_jwk";
     lines.push("/// Encode a " + name + " public key as a public " + kty + " JWK.",
@@ -452,7 +447,7 @@ function rustJwkEncoders(profiles, banner) {
     // X25519 envelopes have always carried enc, including default options.
     const includeUse = id === "X25519" ? "Some(" + usage + ")" : "options.use_" + use + ".then(|| " + usage + ")";
     lines.push("Ok(" + native + " {",
-      "kty: " + JSON.stringify(kty) + (specialized.has(id) ? "" : ".to_owned()") + ",");
+      "kty: " + JSON.stringify(kty) + (specialized ? "" : ".to_owned()") + ",");
     if (kty === "AKP") {
       lines.push("alg: " + JSON.stringify(alg) + ".to_owned(), public_key: bytes_to_base64url(key),");
     } else {
@@ -467,10 +462,6 @@ function rustJwkEncoders(profiles, banner) {
     modules.set(module, lines);
   }
   return [...modules].map(([module, lines]) => [module + "_encoders.rs", formatView(lines)]);
-}
-
-function jwkStem(id) {
-  return (id.startsWith("ML_") ? id.replaceAll("_", "") : id).toLowerCase();
 }
 
 // Only the intersection of public codecs and JWK profiles can round-trip.

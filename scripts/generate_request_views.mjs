@@ -15,7 +15,7 @@ import { ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec
 import { compactOperations, curveKeypairs, primeDerBindings, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { ed25519Identity, formatSignatures, identityEncodings } from "./generate_identity_encodings.mjs";
 import { jwkTransforms, multikeyRoutes } from "./generate_jwk_views.mjs";
-import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
+import { jwkExports, jwkProfiles, sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { hpkeSupport, policyEnums, primitiveSelectors, rsaEnums, rsaSigningFacade, shakeBindings } from "./generate_policy_enums.mjs";
 import { boundedInputs, dispatchAdapters, keyPairOperations, operationProofs, signerViews } from "./generate_dispatch_proofs.mjs";
 import { hpkeBackends } from "./generate_hpke_backends.mjs";
@@ -338,6 +338,7 @@ export function requestViews(document, pkg) {
       generatedFiles.set(outputRoot(curve) + "agreement.rs", nistAgreement(document, metadata, curve));
       generatedFiles.set(outputRoot(curve) + "sec1.rs", sec1Provider(document, metadata, curve));
     }
+    if (!pkg || pkg === "crypto") generatedFiles.set(outputRoot("crypto") + "jwk_exports.rs", jwkExports(jwkProfiles(document, metadata), true));
     if (transforms.includes("jwk-multikey")) {
       for (const [file, source] of multikeyRoutes(document, metadata)) generatedFiles.set(outputRoot("jwk-multikey") + file, source);
     }

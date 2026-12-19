@@ -31,7 +31,7 @@ import { rustStatus, swiftStatus } from "./generate_sdk_widths.mjs";
 import { bundledWasmBindings } from "./generate_wasm_declarations.mjs";
 import { managedCleanup } from "./generate_native_adapters.mjs";
 import { providerCatalog } from "./generate_sdk_views.mjs";
-import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
+import { jwkExports, jwkProfiles, sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
 const descriptor = sdkDescriptor();
 
@@ -611,5 +611,21 @@ test("TypeScript and Kotlin reject cross-family selectors and unreviewed curve/d
     for (const render of [typescriptFacade, kotlinFacade]) {
       assert.throws(() => render(changed), { name: "TypeError", message: "unreviewed SDK provider " + id });
     }
+  }
+});
+
+test("JWK encoder exports follow admitted profiles in both Rust packages", () => {
+  const changed = structuredClone(descriptor);
+  const registry = changed.file.find(file => file.name.endsWith("/jwk.proto"));
+  const key = "[reallyme.crypto.sdk.v1.jwk_profile]";
+  registry.options[key] = registry.options[key].filter(entry => entry.key !== "KEY_ALGORITHM_ML_DSA_44");
+  const original = jwkProfiles(descriptor, descriptor);
+  const reduced = jwkProfiles(descriptor, changed);
+  for (const facade of [false, true]) {
+    const before = jwkExports(original, facade);
+    const after = jwkExports(reduced, facade);
+    assert.match(before, /mldsa44_public_key_to_jwk, mldsa44_public_key_to_jwk_jcs/u);
+    assert.doesNotMatch(after, /mldsa44_public_key_to_jwk/u);
+    assert.match(after, /mldsa65_public_key_to_jwk, mldsa65_public_key_to_jwk_jcs/u);
   }
 });
