@@ -36,11 +36,14 @@ extension ReallyMeAesGcm {
 
     do {
       let sealed = try AES.GCM.seal(
-        Data(plaintext),
+        plaintext,
         using: symmetricKey,
         nonce: cryptoKitNonce,
-        authenticating: Data(aad)
+        authenticating: aad
       )
+      guard sealed.ciphertext.count == plaintext.count, sealed.tag.count == tagLength else {
+        throw ReallyMeCryptoError.providerFailure
+      }
       return Array(sealed.ciphertext) + Array(sealed.tag)
     } catch {
       throw ReallyMeCryptoError.providerFailure
@@ -62,31 +65,26 @@ extension ReallyMeAesGcm {
       throw ReallyMeCryptoError.invalidInput
     }
 
-    let ciphertextLength = ciphertextWithTag.count.subtractingReportingOverflow(tagLength)
-    guard ciphertextLength.overflow == false else {
-      throw ReallyMeCryptoError.invalidInput
-    }
-
-    let ciphertext = ciphertextWithTag.prefix(ciphertextLength.partialValue)
+    let ciphertext = ciphertextWithTag.dropLast(tagLength)
     let tag = ciphertextWithTag.suffix(tagLength)
     let sealed: AES.GCM.SealedBox
     do {
       sealed = try AES.GCM.SealedBox(
         nonce: AES.GCM.Nonce(data: nonce),
-        ciphertext: Data(ciphertext),
-        tag: Data(tag)
+        ciphertext: ciphertext,
+        tag: tag
       )
     } catch {
       throw ReallyMeCryptoError.invalidInput
     }
 
     do {
-      let plaintext = try AES.GCM.open(
+      var plaintext = try AES.GCM.open(
         sealed,
         using: SymmetricKey(data: key),
-        authenticating: Data(aad)
+        authenticating: aad
       )
-      return Array(plaintext)
+      return try ReallyMeCryptoMemory.takePlaintext(&plaintext, expectedCount: ciphertext.count)
     } catch CryptoKitError.authenticationFailure {
       throw ReallyMeCryptoError.authenticationFailed
     } catch {

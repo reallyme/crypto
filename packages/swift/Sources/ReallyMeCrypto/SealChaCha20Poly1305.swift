@@ -5,28 +5,13 @@
 import CryptoKit
 import Foundation
 
-/// ChaCha20-Poly1305 backed by CryptoKit.
-///
-/// CryptoKit's combined representation prefixes the nonce. The ReallyMe
-/// package contract keeps the nonce separate and returns ciphertext with the
-/// 16-byte Poly1305 tag appended.
-public enum ReallyMeChaCha20Poly1305 {
-  public static let keyLength = PrimitiveWidths.aeadKeyLength
-  public static let nonceLength = PrimitiveWidths.aeadNonceLength
-  public static let tagLength = PrimitiveWidths.aeadTagLength
-
-  public static func seal(
+extension ReallyMeChaCha20Poly1305 {
+  static func sealValidated(
     key: [UInt8],
     nonce: [UInt8],
     aad: [UInt8],
     plaintext: [UInt8]
   ) throws(ReallyMeCryptoError) -> [UInt8] {
-    guard key.count == keyLength,
-      nonce.count == nonceLength
-    else {
-      throw ReallyMeCryptoError.invalidInput
-    }
-
     let cryptoKitNonce: ChaChaPoly.Nonce
     do {
       cryptoKitNonce = try ChaChaPoly.Nonce(data: nonce)
@@ -36,15 +21,15 @@ public enum ReallyMeChaCha20Poly1305 {
 
     do {
       let sealed = try ChaChaPoly.seal(
-        Data(plaintext),
+        plaintext,
         using: SymmetricKey(data: key),
         nonce: cryptoKitNonce,
-        authenticating: Data(aad)
+        authenticating: aad
       )
-      guard sealed.combined.count >= nonceLength else {
+      guard sealed.ciphertext.count == plaintext.count, sealed.tag.count == tagLength else {
         throw ReallyMeCryptoError.providerFailure
       }
-      return Array(sealed.combined.dropFirst(nonceLength))
+      return Array(sealed.ciphertext) + Array(sealed.tag)
     } catch let error as ReallyMeCryptoError {
       throw error
     } catch {
@@ -52,34 +37,32 @@ public enum ReallyMeChaCha20Poly1305 {
     }
   }
 
-  public static func open(
+  static func openValidated(
     key: [UInt8],
     nonce: [UInt8],
     aad: [UInt8],
     ciphertextWithTag: [UInt8]
   ) throws(ReallyMeCryptoError) -> [UInt8] {
-    guard key.count == keyLength,
-      nonce.count == nonceLength,
-      ciphertextWithTag.count >= tagLength
-    else {
-      throw ReallyMeCryptoError.invalidInput
-    }
-
-    let combined = Data(nonce) + Data(ciphertextWithTag)
+    guard ciphertextWithTag.count >= tagLength else { throw ReallyMeCryptoError.invalidInput }
+    let ciphertext = ciphertextWithTag.dropLast(tagLength)
     let sealed: ChaChaPoly.SealedBox
     do {
-      sealed = try ChaChaPoly.SealedBox(combined: combined)
+      sealed = try ChaChaPoly.SealedBox(
+        nonce: ChaChaPoly.Nonce(data: nonce),
+        ciphertext: ciphertext,
+        tag: ciphertextWithTag.suffix(tagLength)
+      )
     } catch {
       throw ReallyMeCryptoError.invalidInput
     }
 
     do {
-      let plaintext = try ChaChaPoly.open(
+      var plaintext = try ChaChaPoly.open(
         sealed,
         using: SymmetricKey(data: key),
-        authenticating: Data(aad)
+        authenticating: aad
       )
-      return Array(plaintext)
+      return try ReallyMeCryptoMemory.takePlaintext(&plaintext, expectedCount: ciphertext.count)
     } catch CryptoKitError.authenticationFailure {
       throw ReallyMeCryptoError.authenticationFailed
     } catch {

@@ -177,7 +177,8 @@ export function swiftAeadProfile(key) {
       return {name, selector, owner: "local", linked: key === "AES_192_GCM", api: "ReallyMeAesGcm",
         suffix: key === "AES_256_GCM" ? "" : name, keyWidth: selector + "KeyLength", nonceWidth: "aeadNonceLength"};
     case "CHACHA20_POLY1305":
-      return {name, selector, owner: "local", linked: false, api: "ReallyMeChaCha20Poly1305", suffix: ""};
+      return {name, selector, owner: "local", linked: false, api: "ReallyMeChaCha20Poly1305", suffix: "",
+        keyWidth: "aeadKeyLength", nonceWidth: "aeadNonceLength"};
     case "AES_256_GCM_SIV":
     case "XCHACHA20_POLY1305":
       return {name, selector, owner: "rust", linked: true, suffix: name, keyWidth: "aeadKeyLength",
@@ -190,12 +191,22 @@ export function swiftAeadProfile(key) {
 export function swiftAead(document, views) {
   const profiles = [...suites(document)].map(({key}) => swiftAeadProfile(key));
   const properties = [], loaders = [], methods = [], dispatch = [];
+  const local = profiles.find(profile => profile.selector === "chacha20Poly1305");
+  if (!local || local.linked || local.owner !== "local") throw new TypeError("missing CryptoKit ChaChaPoly provider");
+  const chacha = ["/// CryptoKit ChaCha20-Poly1305 with a detached nonce and appended authentication tag.",
+    "public enum " + local.api + " {",
+    "  public static let keyLength = PrimitiveWidths." + local.keyWidth,
+    "  public static let nonceLength = PrimitiveWidths." + local.nonceWidth,
+    "  public static let tagLength = PrimitiveWidths.aeadTagLength"];
   for (const [action, method] of directions) {
     const inputs = views[method].inputs.map(field => field.replace(/_([a-z])/gu, (_, c) => c.toUpperCase()));
     const params = inputs.map(field => field + ": [UInt8]");
     const args = inputs.map(field => field + ": " + field);
     const signature = fields => [...fields.map((field, i) => "    " + field + (i + 1 < fields.length ? "," : "")),
       "  ) throws(ReallyMeCryptoError) -> [UInt8] {"];
+    chacha.push("", "  public static func " + method + "(", ...signature(params),
+      "    guard key.count == keyLength, nonce.count == nonceLength else { throw ReallyMeCryptoError.invalidInput }",
+      "    return try " + method + "Validated(" + args.join(", ") + ")", "  }");
     for (const {name, selector, linked, keyWidth, nonceWidth} of profiles) {
       if (!linked) continue;
       const fn = selector + nativeName(method.toUpperCase()) + "Function";
@@ -227,7 +238,7 @@ export function swiftAead(document, views) {
       dispatch.push("    }", "  }", "");
     }
   }
-  return [...header, "", "/// Direct bindings for the linked Rust AEAD suites.",
+  return [...header, "", ...chacha, "}", "", "/// Direct bindings for the linked Rust AEAD suites.",
     "public struct ReallyMeRustCAbiAead: Sendable {", ...properties, "",
     "  public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {", ...loaders,
     "  }", ...methods, "}", "", "extension ReallyMeCrypto {", ...dispatch.slice(0, -1), "}", ""].join("\n");

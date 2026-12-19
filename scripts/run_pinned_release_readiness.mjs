@@ -78,7 +78,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_sdk_widths.mjs", "e73d99250bb42599cba35d94f369fc0837d2cf845ec11bff4c7fc48dd3263219"],
   ["scripts/generate_wire_limits.mjs", "0489a3a4c41545453e1890aac89170bf967560cb11fab45cf1d9d7d5576d6e90"],
   ["scripts/generate_jwk_identifiers.mjs", "f4dd0a58777035b7cb68980db92fbed0499086de2462ff43e4caf9593b1e7acb"],
-  ["scripts/generate_aead_bindings.mjs", "91c1d3a3142a125a8e2c19937361c986bf95b90d4753baf2acb7914311adc592"],
+  ["scripts/generate_aead_bindings.mjs", "c7b00892890089fca0449b262fc83efdb5de4773486687a1b1b533e4bd9a5a0f"],
   ["scripts/generate_buffer_bindings.mjs", "d7f7d985947c1089582ddd987ae264f8a0fbd0339c2b5d6cd8b286b84d354c6e"],
   ["scripts/check_local_proto_tools.mjs", "3f1dc5ec8bead4194323253597ce00aea41a4dd206f81b36c65ea7151e2e3c8c"],
   ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],
