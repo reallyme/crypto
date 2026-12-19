@@ -10,7 +10,8 @@ import {
   SECP256K1_SIGNATURE_LENGTH,
 } from "./gen/curveWidths.js";
 import { ReallyMeCryptoError } from "./errors.js";
-import { ensureByteArray } from "./validateBytes.js";
+import type { ReallyMeSecp256k1 } from "./gen/identityProviders.js";
+import { ensureByteArray, ensureBytes } from "./validateBytes.js";
 
 /**
  * secp256k1 ECDSA backed by @noble/curves — the same pinned implementation
@@ -28,17 +29,14 @@ import { ensureByteArray } from "./validateBytes.js";
  *   high-S twin, and throws `invalid-signature` for a well-formed-but-wrong
  *   signature so callers cannot accidentally ignore a failed check.
  */
-export const secp256k1Operations = {
+export const secp256k1Operations = Object.freeze<Pick<typeof ReallyMeSecp256k1, "sign" | "verify">>({
   /**
    * Signs `message` with deterministic (RFC 6979) ECDSA over
    * SHA-256(message), returning the 64-byte compact low-S signature.
    */
-  sign(message: Uint8Array, secretKey: Uint8Array): Uint8Array {
+  sign(message, secretKey) {
     ensureByteArray(message);
-    ensureByteArray(secretKey);
-    if (secretKey.length !== SECP256K1_SECRET_KEY_LENGTH) {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
+    ensureBytes(secretKey, SECP256K1_SECRET_KEY_LENGTH);
     try {
       // Hash exactly once ourselves; prehash: false stops noble from
       // hashing the digest a second time.
@@ -55,24 +53,12 @@ export const secp256k1Operations = {
    * Verifies a 64-byte compact signature over SHA-256(message) against a
    * 33-byte compressed SEC1 public key.
    *
-   * Throws on malformed input (wrong lengths, undecodable key); returns
-   * Throws for a signature that does not verify, including the malleated
-   * high-S twin (BIP 0062), which every workspace lane rejects.
+   * Reject malformed inputs and invalid signatures, including high-S twins.
    */
-  verify(
-    signature: Uint8Array,
-    message: Uint8Array,
-    publicKey: Uint8Array,
-  ): void {
-    ensureByteArray(signature);
+  verify(signature, message, publicKey) {
+    ensureBytes(signature, SECP256K1_SIGNATURE_LENGTH);
     ensureByteArray(message);
-    ensureByteArray(publicKey);
-    if (
-      signature.length !== SECP256K1_SIGNATURE_LENGTH ||
-      publicKey.length !== SECP256K1_COMPRESSED_PUBLIC_KEY_LENGTH
-    ) {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
+    ensureBytes(publicKey, SECP256K1_COMPRESSED_PUBLIC_KEY_LENGTH);
     try {
       secp256k1.Point.fromBytes(publicKey);
     } catch {
@@ -90,4 +76,4 @@ export const secp256k1Operations = {
       throw new ReallyMeCryptoError("invalid-signature");
     }
   },
-} as const;
+});

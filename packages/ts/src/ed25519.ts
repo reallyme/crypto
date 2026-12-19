@@ -11,7 +11,8 @@ import {
   ED25519_SIGNATURE_LENGTH,
 } from "./gen/curveWidths.js";
 import { ReallyMeCryptoError } from "./errors.js";
-import { ensureByteArray } from "./validateBytes.js";
+import type { ReallyMeEd25519 } from "./gen/identityProviders.js";
+import { ensureByteArray, ensureBytes } from "./validateBytes.js";
 
 /**
  * Ed25519 signatures backed by @noble/curves — the same pinned implementation
@@ -22,14 +23,11 @@ import { ensureByteArray } from "./validateBytes.js";
  * 64-byte RFC 8032 encoding. Ed25519 is deterministic, so the same key and
  * message must produce the same bytes in every platform lane.
  */
-export const ed25519Operations = {
+export const ed25519Operations = Object.freeze<Pick<typeof ReallyMeEd25519, "sign" | "verify">>({
   /** Signs the full message using plain deterministic Ed25519. */
-  sign(message: Uint8Array, secretKey: Uint8Array): Uint8Array {
+  sign(message, secretKey) {
     ensureByteArray(message);
-    ensureByteArray(secretKey);
-    if (secretKey.length !== ED25519_SECRET_KEY_LENGTH) {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
+    ensureBytes(secretKey, ED25519_SECRET_KEY_LENGTH);
     try {
       return ed25519.sign(message, secretKey);
     } catch {
@@ -42,20 +40,10 @@ export const ed25519Operations = {
    *
    * Throws on malformed input shape, undecodable keys, or invalid signatures.
    */
-  verify(
-    signature: Uint8Array,
-    message: Uint8Array,
-    publicKey: Uint8Array,
-  ): void {
-    ensureByteArray(signature);
+  verify(signature, message, publicKey) {
+    ensureBytes(signature, ED25519_SIGNATURE_LENGTH);
     ensureByteArray(message);
-    ensureByteArray(publicKey);
-    if (
-      signature.length !== ED25519_SIGNATURE_LENGTH ||
-      publicKey.length !== ED25519_PUBLIC_KEY_LENGTH
-    ) {
-      throw new ReallyMeCryptoError("invalid-input");
-    }
+    ensureBytes(publicKey, ED25519_PUBLIC_KEY_LENGTH);
     let point: ReturnType<typeof ed25519.Point.fromBytes>;
     try {
       point = ed25519.Point.fromBytes(publicKey, false);
@@ -86,4 +74,4 @@ export const ed25519Operations = {
       throw new ReallyMeCryptoError("invalid-signature");
     }
   },
-} as const;
+});

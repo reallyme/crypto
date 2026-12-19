@@ -635,3 +635,20 @@ test("capability projections share the generated size budget across all records 
   assert.throws(() => providerCapabilityToProto({ ...item, providerNames: oversized }), invalidInput);
   assert.equal(visited, false);
 });
+
+test("fixed-curve operations reject metadata changes with typed input errors", () => {
+  for (const api of [ReallyMeEd25519, ReallyMeSecp256k1, ReallyMeX25519]) {
+    const key = new Uint8Array(32).fill(1);
+    let reads = 0;
+    Object.defineProperty(key, "length", {
+      get() {
+        if (++reads > 1) throw new RangeError();
+        return 32;
+      },
+    });
+    const invoke = api === ReallyMeX25519
+      ? () => api.deriveSharedSecret(new Uint8Array(32).fill(9), key)
+      : () => api.sign(new Uint8Array(1), key);
+    assert.throws(invoke, invalidInput);
+  }
+});
