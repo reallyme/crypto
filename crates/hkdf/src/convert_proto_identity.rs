@@ -4,7 +4,7 @@
 
 //! Identity-only protobuf adapters; primitive inputs and operations are unchanged.
 
-use crypto_proto::convert::UnsupportedProtoAlgorithm;
+use crypto_proto::error_types::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoHkdfSuiteIdentifier, HashAlgorithm,
 };

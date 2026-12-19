@@ -6,13 +6,13 @@
 // source: reallyme/crypto/v1/crypto.proto
 
 impl TryFrom<EnumValue<HashAlgorithm>> for EcdsaHash {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
     fn try_from(value: EnumValue<HashAlgorithm>) -> Result<Self, Self::Error> {
         match value.as_known() {
             Some(HashAlgorithm::HASH_ALGORITHM_SHA2_256) => Ok(Self::Sha256),
             Some(HashAlgorithm::HASH_ALGORITHM_SHA2_384) => Ok(Self::Sha384),
             Some(HashAlgorithm::HASH_ALGORITHM_SHA2_512) => Ok(Self::Sha512),
-            _ => Err(UnsupportedProtoAlgorithm),
+            _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         }
     }
 }

@@ -8,23 +8,20 @@
 #![allow(missing_docs)]
 
 use buffa::{EnumValue, Enumeration, Message};
-use reallyme_crypto_proto::generated::{
-    proto::reallyme::crypto::v1::{
-        __buffa::oneof::{
-            crypto_algorithm_identifier::Algorithm, crypto_error::Error as CryptoErrorBranch,
-            crypto_operation_response::Outcome as CryptoOperationOutcome,
-            crypto_operation_result::Result as CryptoOperationResultBranch,
-        },
-        AeadAlgorithm, CryptoAeadSealRequest, CryptoAlgorithmIdentifier, CryptoBackendError,
-        CryptoError, CryptoErrorReason, CryptoHashRequest, CryptoKeyPair,
-        CryptoKmac256DeriveRequest, CryptoKmac256DeriveRequestOwnedView,
-        CryptoOperationRequestOwnedView, CryptoOperationResponse, CryptoOperationResponseOwnedView,
-        CryptoOperationResult, CryptoPrimitiveError, CryptoProviderError, CryptoVerificationResult,
-        CryptoVerificationStatus, HashAlgorithm, HpkeAeadId, HpkeKdfId, HpkeKemId,
-        HpkeSuiteIdentifier, KdfAlgorithm, KemAlgorithm, KeyAgreementAlgorithm, KeyWrapAlgorithm,
-        MacAlgorithm, MulticodecKeyAlgorithm, SignatureAlgorithm,
+use reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::{
+    __buffa::oneof::{
+        crypto_algorithm_identifier::Algorithm, crypto_error::Error as CryptoErrorBranch,
+        crypto_operation_response::Outcome as CryptoOperationOutcome,
+        crypto_operation_result::Result as CryptoOperationResultBranch,
     },
-    CRYPTO_PROTO_PACKAGE,
+    AeadAlgorithm, CryptoAeadSealRequest, CryptoAlgorithmIdentifier, CryptoBackendError,
+    CryptoError, CryptoErrorReason, CryptoHashRequest, CryptoKeyPair, CryptoKmac256DeriveRequest,
+    CryptoKmac256DeriveRequestOwnedView, CryptoOperationRequestOwnedView, CryptoOperationResponse,
+    CryptoOperationResponseOwnedView, CryptoOperationResult, CryptoPrimitiveError,
+    CryptoProviderError, CryptoVerificationResult, CryptoVerificationStatus, HashAlgorithm,
+    HpkeAeadId, HpkeKdfId, HpkeKemId, HpkeSuiteIdentifier, KdfAlgorithm, KemAlgorithm,
+    KeyAgreementAlgorithm, KeyWrapAlgorithm, MacAlgorithm, MulticodecKeyAlgorithm,
+    SignatureAlgorithm,
 };
 use serde_json::json;
 
@@ -95,7 +92,10 @@ fn key_wrap_algorithm_enum_values_follow_logical_key_size_order() {
 
 #[test]
 fn proto_package_names_are_stable() {
-    assert_eq!(CRYPTO_PROTO_PACKAGE, "reallyme.crypto.v1");
+    assert_eq!(
+        CryptoAlgorithmIdentifier::TYPE_URL,
+        "type.googleapis.com/reallyme.crypto.v1.CryptoAlgorithmIdentifier"
+    );
 }
 
 #[test]

@@ -4,7 +4,7 @@
 
 //! Identity-only protobuf adapters; primitive inputs and operations are unchanged.
 
-use crypto_proto::convert::UnsupportedProtoAlgorithm;
+use crypto_proto::error_types::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     Argon2idKdfVersion, CryptoArgon2idProfileIdentifier,
 };
@@ -12,13 +12,13 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 use crate::{Argon2KdfVersion, Argon2Profile};
 
 impl TryFrom<&CryptoArgon2idProfileIdentifier> for Argon2Profile {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(identifier: &CryptoArgon2idProfileIdentifier) -> Result<Self, Self::Error> {
         match identifier.kdf_version.as_known() {
             Some(Argon2idKdfVersion::ARGON2ID_KDF_VERSION_V1) => Ok(Self::V1),
             Some(Argon2idKdfVersion::ARGON2ID_KDF_VERSION_V2) => Ok(Self::V2),
-            _ => Err(UnsupportedProtoAlgorithm),
+            _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         }
     }
 }
@@ -38,13 +38,13 @@ impl From<Argon2Profile> for CryptoArgon2idProfileIdentifier {
 }
 
 impl TryFrom<&CryptoArgon2idProfileIdentifier> for Argon2KdfVersion {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(identifier: &CryptoArgon2idProfileIdentifier) -> Result<Self, Self::Error> {
         match identifier.kdf_version.as_known() {
             Some(Argon2idKdfVersion::ARGON2ID_KDF_VERSION_V1) => Ok(Self::V1),
             Some(Argon2idKdfVersion::ARGON2ID_KDF_VERSION_V2) => Ok(Self::V2),
-            _ => Err(UnsupportedProtoAlgorithm),
+            _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         }
     }
 }

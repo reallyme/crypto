@@ -8,7 +8,7 @@
 #![allow(missing_docs)]
 
 use buffa::{Enumeration, Message};
-use crypto_proto::convert::UnsupportedProtoAlgorithm;
+use crypto_proto::error_types::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoRsaHashIdentifier, CryptoRsaPublicKeyDerEncodingIdentifier, RsaHashAlgorithm,
     RsaPublicKeyDerEncoding as ProtoRsaEncoding,
@@ -48,7 +48,7 @@ fn rsa_hash_parity_covers_every_generated_identity_and_exact_wire_bytes() {
                 );
                 assert_eq!(
                     RsaHash::try_from(&identifier),
-                    Err(UnsupportedProtoAlgorithm)
+                    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
                 );
             }
         }
@@ -64,7 +64,7 @@ fn rsa_hash_rejects_zero_negative_and_unknown_numbers() {
         };
         assert_eq!(
             RsaHash::try_from(&identifier),
-            Err(UnsupportedProtoAlgorithm)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         );
     }
 }
@@ -112,7 +112,7 @@ fn rsa_der_encoding_parity_covers_every_generated_identity_and_exact_wire_bytes(
                 );
                 assert_eq!(
                     RsaPublicKeyDerEncoding::try_from(&identifier),
-                    Err(UnsupportedProtoAlgorithm)
+                    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
                 );
             }
         }
@@ -128,7 +128,7 @@ fn rsa_der_encoding_rejects_zero_negative_and_unknown_numbers() {
         };
         assert_eq!(
             RsaPublicKeyDerEncoding::try_from(&identifier),
-            Err(UnsupportedProtoAlgorithm)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         );
     }
 }

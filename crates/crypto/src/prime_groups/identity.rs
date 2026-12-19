@@ -4,7 +4,7 @@
 
 //! Domain identity conversion does not create secrets or select a backend.
 
-use crypto_proto::convert::UnsupportedProtoAlgorithm;
+use crypto_proto::error_types::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoPrimeGroupIdentifier, PrimeGroup as ProtoPrimeGroup,
 };

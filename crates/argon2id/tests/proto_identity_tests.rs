@@ -9,7 +9,7 @@
 
 use buffa::{Enumeration, Message};
 use crypto_argon2id::{Argon2KdfVersion, Argon2Profile};
-use crypto_proto::convert::UnsupportedProtoAlgorithm;
+use crypto_proto::error_types::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     Argon2idKdfVersion, CryptoArgon2idProfileIdentifier,
 };
@@ -41,7 +41,7 @@ fn argon2_profile_parity_covers_every_generated_identity_and_exact_wire_bytes() 
                 );
                 assert_eq!(
                     Argon2Profile::try_from(&identifier),
-                    Err(UnsupportedProtoAlgorithm)
+                    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
                 );
             }
         }
@@ -57,7 +57,7 @@ fn argon2_profile_rejects_zero_negative_and_unknown_numbers() {
         };
         assert_eq!(
             Argon2Profile::try_from(&identifier),
-            Err(UnsupportedProtoAlgorithm)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         );
     }
 }
@@ -105,7 +105,7 @@ fn argon2_kdf_version_parity_covers_every_generated_identity_and_exact_wire_byte
                 );
                 assert_eq!(
                     Argon2KdfVersion::try_from(&identifier),
-                    Err(UnsupportedProtoAlgorithm)
+                    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
                 );
             }
         }
@@ -121,7 +121,7 @@ fn argon2_kdf_version_rejects_zero_negative_and_unknown_numbers() {
         };
         assert_eq!(
             Argon2KdfVersion::try_from(&identifier),
-            Err(UnsupportedProtoAlgorithm)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         );
     }
 }

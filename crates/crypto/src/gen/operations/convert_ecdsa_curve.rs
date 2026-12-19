@@ -6,7 +6,7 @@
 // source: reallyme/crypto/v1/crypto.proto
 
 impl TryFrom<&CryptoEcdsaCurveIdentifier> for EcdsaCurve {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
     fn try_from(value: &CryptoEcdsaCurveIdentifier) -> Result<Self, Self::Error> {
         match value.curve.as_known() {
             Some(ProtoEcdsaCurve::ECDSA_CURVE_NIST_P256) => Ok(Self::P256),
@@ -16,7 +16,9 @@ impl TryFrom<&CryptoEcdsaCurveIdentifier> for EcdsaCurve {
             Some(ProtoEcdsaCurve::ECDSA_CURVE_BRAINPOOL_P320R1) => Ok(Self::BrainpoolP320r1),
             Some(ProtoEcdsaCurve::ECDSA_CURVE_BRAINPOOL_P384R1) => Ok(Self::BrainpoolP384r1),
             Some(ProtoEcdsaCurve::ECDSA_CURVE_BRAINPOOL_P512R1) => Ok(Self::BrainpoolP512r1),
-            Some(ProtoEcdsaCurve::ECDSA_CURVE_UNSPECIFIED) | None => Err(UnsupportedProtoAlgorithm),
+            Some(ProtoEcdsaCurve::ECDSA_CURVE_UNSPECIFIED) | None => {
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            }
         }
     }
 }

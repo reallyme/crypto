@@ -6,7 +6,7 @@
 // source: reallyme/crypto/v1/crypto.proto
 
 impl TryFrom<&CryptoRsaHashIdentifier> for RsaHash {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
     fn try_from(value: &CryptoRsaHashIdentifier) -> Result<Self, Self::Error> {
         match value.hash.as_known() {
             Some(ProtoRsaHash::RSA_HASH_ALGORITHM_SHA1) => Ok(Self::Sha1),
@@ -14,7 +14,7 @@ impl TryFrom<&CryptoRsaHashIdentifier> for RsaHash {
             Some(ProtoRsaHash::RSA_HASH_ALGORITHM_SHA384) => Ok(Self::Sha384),
             Some(ProtoRsaHash::RSA_HASH_ALGORITHM_SHA512) => Ok(Self::Sha512),
             Some(ProtoRsaHash::RSA_HASH_ALGORITHM_UNSPECIFIED) | None => {
-                Err(UnsupportedProtoAlgorithm)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
     }
@@ -39,7 +39,7 @@ impl From<RsaHash> for CryptoRsaHashIdentifier {
 }
 
 impl TryFrom<&CryptoRsaPublicKeyDerEncodingIdentifier> for RsaPublicKeyDerEncoding {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
     fn try_from(value: &CryptoRsaPublicKeyDerEncodingIdentifier) -> Result<Self, Self::Error> {
         match value.encoding.as_known() {
             Some(ProtoRsaPublicKeyDerEncoding::RSA_PUBLIC_KEY_DER_ENCODING_PKCS1) => {
@@ -47,7 +47,7 @@ impl TryFrom<&CryptoRsaPublicKeyDerEncodingIdentifier> for RsaPublicKeyDerEncodi
             }
             Some(ProtoRsaPublicKeyDerEncoding::RSA_PUBLIC_KEY_DER_ENCODING_SPKI) => Ok(Self::Spki),
             Some(ProtoRsaPublicKeyDerEncoding::RSA_PUBLIC_KEY_DER_ENCODING_UNSPECIFIED) | None => {
-                Err(UnsupportedProtoAlgorithm)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
     }

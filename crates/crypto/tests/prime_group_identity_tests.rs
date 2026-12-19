@@ -7,7 +7,7 @@
 #![cfg(all(feature = "operation-response", feature = "prime-groups"))]
 
 use buffa::{EnumValue, Enumeration, Message};
-use crypto_proto::convert::UnsupportedProtoAlgorithm;
+use crypto_proto::error_types::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoPrimeGroupIdentifier, PrimeGroup as ProtoGroup,
 };
@@ -15,11 +15,11 @@ use reallyme_crypto::prime_groups::PrimeGroup;
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn every_generated_identity_has_exact_native_parity() -> Result<(), UnsupportedProtoAlgorithm> {
+fn every_generated_identity_has_exact_native_parity() -> Result<(), CryptoError> {
     for value in ProtoGroup::values() {
         let converted = PrimeGroup::try_from(&identifier((*value).into()));
         if value.to_i32() == 0 {
-            assert_eq!(converted, Err(UnsupportedProtoAlgorithm));
+            assert_eq!(converted, Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM));
         } else {
             assert_eq!(ProtoGroup::from(converted?), *value);
         }
@@ -32,12 +32,15 @@ fn every_generated_identity_has_exact_native_parity() -> Result<(), UnsupportedP
 fn metadata_rejects_absent_zero_and_unknown_values() -> Result<(), buffa::DecodeError> {
     for encoded in [b"".as_slice(), &[0x08, 0x00]] {
         let value = CryptoPrimeGroupIdentifier::decode_from_slice(encoded)?;
-        assert_eq!(PrimeGroup::try_from(&value), Err(UnsupportedProtoAlgorithm));
+        assert_eq!(
+            PrimeGroup::try_from(&value),
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        );
     }
     for unknown in [i32::MIN, -1, 1, 99, 999_999, i32::MAX] {
         assert_eq!(
             PrimeGroup::try_from(&identifier(unknown.into())),
-            Err(UnsupportedProtoAlgorithm)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         );
     }
     Ok(())
@@ -95,7 +98,7 @@ fn identifier(group: EnumValue<ProtoGroup>) -> CryptoPrimeGroupIdentifier {
 #[cfg(not(any(feature = "native", feature = "wasm")))]
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn group_identity_needs_no_rust_backend_feature() -> Result<(), UnsupportedProtoAlgorithm> {
+fn group_identity_needs_no_rust_backend_feature() -> Result<(), CryptoError> {
     for value in ProtoGroup::values() {
         if value.to_i32() != 0 {
             let native = PrimeGroup::try_from(&identifier((*value).into()))?;

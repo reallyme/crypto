@@ -132,7 +132,7 @@ export function policyEnums(document, metadata) {
     output.set(folder + "/convert_" + file + ".rs", format([...banner, ...items.flatMap(item => item.conversions)]));
   }
   const invalid = {error: "CryptoError", rejection: "CryptoError::PRIMITIVE_INVALID_PARAMETER"};
-  const unsupported = {error: "UnsupportedProtoAlgorithm", rejection: "UnsupportedProtoAlgorithm"};
+  const unsupported = {error: "CryptoError", rejection: "CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM"};
   emit("secret_material", "enums", [...names], invalid);
   emit("operations", "family", ["OperationFamily"], {...invalid, hash: true,
     wire: "CryptoAlgorithmFamily", proto: "CryptoAlgorithmFamily"});
@@ -154,7 +154,7 @@ export function rsaEnums(document) {
   ]) {
     const identifier = "Crypto" + name + "Identifier";
     const item = projection(document, name, {wire, identifier,
-      error: "UnsupportedProtoAlgorithm", rejection: "UnsupportedProtoAlgorithm"});
+      error: "CryptoError", rejection: "CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM"});
     const key = item.field;
     const selectors = item.variants.map(({suffix, variant}) =>
       [variant, "crypto_core::contract_constants::rsa_ffi::" + ffi + suffix + "_FFI_ID"]);
@@ -185,7 +185,7 @@ export function primitiveSelectors(document, metadata, target) {
     const subset = options?.["[reallyme.crypto.sdk.v1." + option + "]"];
     if (!Array.isArray(subset)) throw new TypeError("missing native selector subset");
     const item = projection(document, name, {subset, wire, identifier, description,
-      hash: name === "HkdfSuite", proto: wire, error: "UnsupportedProtoAlgorithm", rejection: "UnsupportedProtoAlgorithm"});
+      hash: name === "HkdfSuite", proto: wire, error: "CryptoError", rejection: "CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM"});
     if (identifier) {
       item.conversions.push("", "impl From<" + name + "> for " + identifier + " {",
         "fn from(value: " + name + ") -> Self {", "Self { " + item.field + ": " + wire + "::from(value).into() }", "}", "}");

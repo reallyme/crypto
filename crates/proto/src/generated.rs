@@ -4,9 +4,6 @@
 
 //! Generated Buffa code boundary.
 
-/// Canonical protobuf package for ReallyMe crypto identifiers.
-pub const CRYPTO_PROTO_PACKAGE: &str = "reallyme.crypto.v1";
-
 /// Generated Buffa protobuf message and view types.
 #[allow(missing_docs)]
 #[cfg(feature = "generated")]

@@ -9,7 +9,7 @@
 
 use buffa::{Enumeration, Message};
 use crypto_hkdf::HkdfSuite;
-use crypto_proto::convert::UnsupportedProtoAlgorithm;
+use crypto_proto::error_types::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoHkdfSuiteIdentifier, HashAlgorithm,
 };
@@ -38,7 +38,7 @@ fn hkdf_suite_parity_covers_every_generated_identity_and_exact_wire_bytes() {
             None => {
                 assert_eq!(
                     HkdfSuite::try_from(&identifier),
-                    Err(UnsupportedProtoAlgorithm)
+                    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
                 );
             }
         }
@@ -54,7 +54,7 @@ fn hkdf_suite_rejects_zero_negative_and_unknown_numbers() {
         };
         assert_eq!(
             HkdfSuite::try_from(&identifier),
-            Err(UnsupportedProtoAlgorithm)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         );
     }
 }

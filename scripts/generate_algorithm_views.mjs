@@ -103,10 +103,10 @@ export function algorithmViews(document) {
     conversions.push("} } }");
   }
   conversions.push("/// Resolve a raw signature identifier only for a supported FIPS 205 suite.",
-    "pub fn slh_dsa_algorithm_from_proto(value: i32) -> Result<Algorithm, UnsupportedProtoAlgorithm> {",
+    "pub fn slh_dsa_algorithm_from_proto(value: i32) -> Result<Algorithm, CryptoError> {",
     "let algorithm = Algorithm::try_from(&CryptoAlgorithmIdentifier {",
     "algorithm: Some(crypto_proto::generated::proto::reallyme::crypto::v1::__buffa::oneof::crypto_algorithm_identifier::Algorithm::Signature(value.into())),",
-    "})?; if algorithm.slh_dsa_sizes().is_none() { return Err(UnsupportedProtoAlgorithm); } Ok(algorithm) }");
+    "})?; if algorithm.slh_dsa_sizes().is_none() { return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM); } Ok(algorithm) }");
   const result = new Map([["algorithm.rs",format(algorithms)], ["convert.rs",format(conversions)]]);
   result.set("slh_dsa.rs", widths(keys));
   for (const [type, path] of [["KeyWrapAlgorithm", "key_wrap.rs"], ["RngOutputKind", "random.rs"]]) {

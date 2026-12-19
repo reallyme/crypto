@@ -9,7 +9,7 @@
 
 use buffa::{Enumeration, Message};
 use crypto_pbkdf2::Pbkdf2Prf;
-use crypto_proto::convert::UnsupportedProtoAlgorithm;
+use crypto_proto::error_types::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoPbkdf2PrfIdentifier, MacAlgorithm,
 };
@@ -34,7 +34,7 @@ fn pbkdf2_prf_parity_covers_every_generated_identity_and_exact_wire_bytes() {
             None => {
                 assert_eq!(
                     Pbkdf2Prf::try_from(&identifier),
-                    Err(UnsupportedProtoAlgorithm)
+                    Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
                 );
             }
         }
@@ -48,7 +48,7 @@ fn pbkdf2_prf_rejects_zero_negative_and_unknown_numbers() {
         let identifier = CryptoPbkdf2PrfIdentifier { prf: number.into() };
         assert_eq!(
             Pbkdf2Prf::try_from(&identifier),
-            Err(UnsupportedProtoAlgorithm)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         );
     }
 }

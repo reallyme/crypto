@@ -85,10 +85,8 @@ pub(super) fn native_identity<T>(
     identifier: &MessageField<CryptoAlgorithmIdentifier, impl ProtoBox<CryptoAlgorithmIdentifier>>,
 ) -> Result<T, CryptoWireError>
 where
-    for<'a> T: TryFrom<
-        &'a CryptoAlgorithmIdentifier,
-        Error = crypto_proto::convert::UnsupportedProtoAlgorithm,
-    >,
+    for<'a> T:
+        TryFrom<&'a CryptoAlgorithmIdentifier, Error = crypto_proto::error_types::CryptoError>,
 {
     let identifier = identifier.as_option().ok_or_else(invalid_parameter)?;
     T::try_from(identifier).map_err(|_| unsupported_algorithm())

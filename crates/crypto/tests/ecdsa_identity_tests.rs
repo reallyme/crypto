@@ -7,7 +7,7 @@
 #![cfg(all(feature = "operation-response", feature = "ecdsa-explicit"))]
 
 use buffa::{EnumValue, Enumeration, Message};
-use crypto_proto::convert::UnsupportedProtoAlgorithm;
+use crypto_proto::error_types::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     __buffa::oneof::crypto_algorithm_identifier::Algorithm as Identity, AeadAlgorithm,
     CryptoAlgorithmIdentifier, HashAlgorithm, SignatureAlgorithm,
@@ -19,11 +19,11 @@ use reallyme_crypto::ecdsa_explicit::{EcdsaCurve, EcdsaHash};
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn every_generated_identity_has_exact_native_parity() -> Result<(), UnsupportedProtoAlgorithm> {
+fn every_generated_identity_has_exact_native_parity() -> Result<(), CryptoError> {
     for value in ProtoCurve::values() {
         let converted = EcdsaCurve::try_from(&identifier((*value).into()));
         if value.to_i32() == 0 {
-            assert_eq!(converted, Err(UnsupportedProtoAlgorithm));
+            assert_eq!(converted, Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM));
         } else {
             assert_eq!(ProtoCurve::from(converted?), *value);
         }
@@ -36,12 +36,15 @@ fn every_generated_identity_has_exact_native_parity() -> Result<(), UnsupportedP
 fn metadata_rejects_absent_zero_and_unknown_values() -> Result<(), buffa::DecodeError> {
     for encoded in [b"".as_slice(), &[0x08, 0x00]] {
         let value = CryptoEcdsaCurveIdentifier::decode_from_slice(encoded)?;
-        assert_eq!(EcdsaCurve::try_from(&value), Err(UnsupportedProtoAlgorithm));
+        assert_eq!(
+            EcdsaCurve::try_from(&value),
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        );
     }
     for unknown in [i32::MIN, -1, 1, 99, 999_999, i32::MAX] {
         assert_eq!(
             EcdsaCurve::try_from(&identifier(unknown.into())),
-            Err(UnsupportedProtoAlgorithm)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         );
     }
     Ok(())
@@ -113,7 +116,7 @@ fn every_generated_hash_is_the_exact_sha2_subset_or_rejected() {
             HashAlgorithm::HASH_ALGORITHM_SHA2_256 => Ok(EcdsaHash::Sha256),
             HashAlgorithm::HASH_ALGORITHM_SHA2_384 => Ok(EcdsaHash::Sha384),
             HashAlgorithm::HASH_ALGORITHM_SHA2_512 => Ok(EcdsaHash::Sha512),
-            _ => Err(UnsupportedProtoAlgorithm),
+            _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         };
         assert_eq!(
             EcdsaHash::try_from(&hash_identifier((*value).into())),
@@ -130,12 +133,12 @@ fn every_generated_hash_is_the_exact_sha2_subset_or_rejected() {
 fn hash_metadata_rejects_missing_unknown_and_wrong_family() {
     assert_eq!(
         EcdsaHash::try_from(&CryptoAlgorithmIdentifier::default()),
-        Err(UnsupportedProtoAlgorithm)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
     for unknown in [i32::MIN, -1, 0, 999_999, i32::MAX] {
         assert_eq!(
             EcdsaHash::try_from(&hash_identifier(unknown.into())),
-            Err(UnsupportedProtoAlgorithm)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         );
     }
     for wrong in [
@@ -145,7 +148,10 @@ fn hash_metadata_rejects_missing_unknown_and_wrong_family() {
         let value = CryptoAlgorithmIdentifier {
             algorithm: Some(wrong),
         };
-        assert_eq!(EcdsaHash::try_from(&value), Err(UnsupportedProtoAlgorithm));
+        assert_eq!(
+            EcdsaHash::try_from(&value),
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        );
     }
 }
 

@@ -6,7 +6,7 @@
 // source: reallyme/crypto/v1/crypto.proto
 
 impl TryFrom<&CryptoPrimeGroupIdentifier> for PrimeGroup {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
     fn try_from(value: &CryptoPrimeGroupIdentifier) -> Result<Self, Self::Error> {
         match value.group.as_known() {
             Some(ProtoPrimeGroup::PRIME_GROUP_NIST_P256) => Ok(Self::NistP256),
@@ -22,7 +22,9 @@ impl TryFrom<&CryptoPrimeGroupIdentifier> for PrimeGroup {
             Some(ProtoPrimeGroup::PRIME_GROUP_RFC5114_DH1024_160) => Ok(Self::Rfc5114Dh1024_160),
             Some(ProtoPrimeGroup::PRIME_GROUP_RFC5114_DH2048_224) => Ok(Self::Rfc5114Dh2048_224),
             Some(ProtoPrimeGroup::PRIME_GROUP_RFC5114_DH2048_256) => Ok(Self::Rfc5114Dh2048_256),
-            Some(ProtoPrimeGroup::PRIME_GROUP_UNSPECIFIED) | None => Err(UnsupportedProtoAlgorithm),
+            Some(ProtoPrimeGroup::PRIME_GROUP_UNSPECIFIED) | None => {
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            }
         }
     }
 }

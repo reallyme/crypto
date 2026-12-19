@@ -15,10 +15,10 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     KeyAgreementAlgorithm, KeyAlgorithm, KeyWrapAlgorithm, MacAlgorithm, SignatureAlgorithm,
 };
 
-use super::UnsupportedProtoAlgorithm;
+use super::CryptoError;
 
 impl TryFrom<&CryptoAlgorithmIdentifier> for CoreKey {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(identifier: &CryptoAlgorithmIdentifier) -> Result<Self, Self::Error> {
         Self::try_from(&CryptoKeyAlgorithmIdentifier {
@@ -28,13 +28,13 @@ impl TryFrom<&CryptoAlgorithmIdentifier> for CoreKey {
 }
 
 impl TryFrom<&CryptoKeyAlgorithmIdentifier> for CoreKey {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(identifier: &CryptoKeyAlgorithmIdentifier) -> Result<Self, Self::Error> {
         let key = identifier
             .algorithm
             .as_known()
-            .ok_or(UnsupportedProtoAlgorithm)?;
+            .ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
         match key {
             KeyAlgorithm::KEY_ALGORITHM_ED25519 => Ok(Self::Ed25519),
             KeyAlgorithm::KEY_ALGORITHM_X25519 => Ok(Self::X25519),
@@ -61,14 +61,14 @@ impl TryFrom<&CryptoKeyAlgorithmIdentifier> for CoreKey {
             KeyAlgorithm::KEY_ALGORITHM_ML_KEM_768 => Ok(Self::MlKem768),
             KeyAlgorithm::KEY_ALGORITHM_ML_KEM_1024 => Ok(Self::MlKem1024),
             KeyAlgorithm::KEY_ALGORITHM_X_WING_768 => Ok(Self::XWing768),
-            KeyAlgorithm::KEY_ALGORITHM_UNSPECIFIED => Err(UnsupportedProtoAlgorithm),
+            KeyAlgorithm::KEY_ALGORITHM_UNSPECIFIED => {
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            }
         }
     }
 }
 
-fn key_identity(
-    identifier: &CryptoAlgorithmIdentifier,
-) -> Result<KeyAlgorithm, UnsupportedProtoAlgorithm> {
+fn key_identity(identifier: &CryptoAlgorithmIdentifier) -> Result<KeyAlgorithm, CryptoError> {
     match &identifier.algorithm {
         Some(Identity::Signature(value)) => match value.as_known() {
             Some(SignatureAlgorithm::SIGNATURE_ALGORITHM_ED25519) => {
@@ -132,7 +132,7 @@ fn key_identity(
                 Ok(KeyAlgorithm::KEY_ALGORITHM_SLH_DSA_SHAKE_256F)
             }
             // Fixed signature suites are not interchangeable key identities.
-            _ => Err(UnsupportedProtoAlgorithm),
+            _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         },
         Some(Identity::KeyAgreement(value)) => match value.as_known() {
             Some(KeyAgreementAlgorithm::KEY_AGREEMENT_ALGORITHM_X25519) => {
@@ -147,7 +147,7 @@ fn key_identity(
             Some(KeyAgreementAlgorithm::KEY_AGREEMENT_ALGORITHM_P521_ECDH) => {
                 Ok(KeyAlgorithm::KEY_ALGORITHM_P521)
             }
-            _ => Err(UnsupportedProtoAlgorithm),
+            _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         },
         Some(Identity::Kem(value)) => match value.as_known() {
             Some(KemAlgorithm::KEM_ALGORITHM_ML_KEM_512) => {
@@ -162,18 +162,18 @@ fn key_identity(
             Some(KemAlgorithm::KEM_ALGORITHM_X_WING_768) => {
                 Ok(KeyAlgorithm::KEY_ALGORITHM_X_WING_768)
             }
-            _ => Err(UnsupportedProtoAlgorithm),
+            _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         },
-        _ => Err(UnsupportedProtoAlgorithm),
+        _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
 
 impl TryFrom<&CryptoAlgorithmIdentifier> for CoreAead {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(identifier: &CryptoAlgorithmIdentifier) -> Result<Self, Self::Error> {
         let Some(Identity::Aead(value)) = &identifier.algorithm else {
-            return Err(UnsupportedProtoAlgorithm);
+            return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
         };
         match value.as_known() {
             Some(AeadAlgorithm::AEAD_ALGORITHM_AES_128_GCM) => Ok(Self::Aes128Gcm),
@@ -183,18 +183,18 @@ impl TryFrom<&CryptoAlgorithmIdentifier> for CoreAead {
             Some(AeadAlgorithm::AEAD_ALGORITHM_CHACHA20_POLY1305) => Ok(Self::ChaCha20Poly1305),
             Some(AeadAlgorithm::AEAD_ALGORITHM_XCHACHA20_POLY1305) => Ok(Self::XChaCha20Poly1305),
             Some(AeadAlgorithm::AEAD_ALGORITHM_UNSPECIFIED) | None => {
-                Err(UnsupportedProtoAlgorithm)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
     }
 }
 
 impl TryFrom<&CryptoAlgorithmIdentifier> for CoreHash {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(identifier: &CryptoAlgorithmIdentifier) -> Result<Self, Self::Error> {
         let Some(Identity::Hash(value)) = &identifier.algorithm else {
-            return Err(UnsupportedProtoAlgorithm);
+            return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
         };
         match value.as_known() {
             Some(HashAlgorithm::HASH_ALGORITHM_SHA2_256) => Ok(Self::Sha2_256),
@@ -205,41 +205,43 @@ impl TryFrom<&CryptoAlgorithmIdentifier> for CoreHash {
             Some(HashAlgorithm::HASH_ALGORITHM_SHA3_384) => Ok(Self::Sha3_384),
             Some(HashAlgorithm::HASH_ALGORITHM_SHA3_512) => Ok(Self::Sha3_512),
             Some(HashAlgorithm::HASH_ALGORITHM_UNSPECIFIED) | None => {
-                Err(UnsupportedProtoAlgorithm)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
     }
 }
 
 impl TryFrom<&CryptoAlgorithmIdentifier> for CoreMac {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(identifier: &CryptoAlgorithmIdentifier) -> Result<Self, Self::Error> {
         let Some(Identity::Mac(value)) = &identifier.algorithm else {
-            return Err(UnsupportedProtoAlgorithm);
+            return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
         };
         match value.as_known() {
             Some(MacAlgorithm::MAC_ALGORITHM_HMAC_SHA256) => Ok(Self::HmacSha256),
             Some(MacAlgorithm::MAC_ALGORITHM_HMAC_SHA384) => Ok(Self::HmacSha384),
             Some(MacAlgorithm::MAC_ALGORITHM_HMAC_SHA512) => Ok(Self::HmacSha512),
-            Some(MacAlgorithm::MAC_ALGORITHM_UNSPECIFIED) | None => Err(UnsupportedProtoAlgorithm),
+            Some(MacAlgorithm::MAC_ALGORITHM_UNSPECIFIED) | None => {
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            }
         }
     }
 }
 
 impl TryFrom<&CryptoAlgorithmIdentifier> for CoreKeyWrap {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(identifier: &CryptoAlgorithmIdentifier) -> Result<Self, Self::Error> {
         let Some(Identity::KeyWrap(value)) = &identifier.algorithm else {
-            return Err(UnsupportedProtoAlgorithm);
+            return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
         };
         match value.as_known() {
             Some(KeyWrapAlgorithm::KEY_WRAP_ALGORITHM_AES_128_KW) => Ok(Self::Aes128Kw),
             Some(KeyWrapAlgorithm::KEY_WRAP_ALGORITHM_AES_192_KW) => Ok(Self::Aes192Kw),
             Some(KeyWrapAlgorithm::KEY_WRAP_ALGORITHM_AES_256_KW) => Ok(Self::Aes256Kw),
             Some(KeyWrapAlgorithm::KEY_WRAP_ALGORITHM_UNSPECIFIED) | None => {
-                Err(UnsupportedProtoAlgorithm)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
     }
@@ -288,7 +290,7 @@ impl From<CoreMac> for MacAlgorithm {
 }
 
 impl TryFrom<CoreKeyWrap> for KeyWrapAlgorithm {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(value: CoreKeyWrap) -> Result<Self, Self::Error> {
         match value {

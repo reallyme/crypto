@@ -6,12 +6,12 @@
 // source: reallyme/crypto/v1/crypto.proto
 
 impl TryFrom<&CryptoPbkdf2PrfIdentifier> for Pbkdf2Prf {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
     fn try_from(value: &CryptoPbkdf2PrfIdentifier) -> Result<Self, Self::Error> {
         match value.prf.as_known() {
             Some(MacAlgorithm::MAC_ALGORITHM_HMAC_SHA256) => Ok(Self::HmacSha256),
             Some(MacAlgorithm::MAC_ALGORITHM_HMAC_SHA512) => Ok(Self::HmacSha512),
-            _ => Err(UnsupportedProtoAlgorithm),
+            _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         }
     }
 }

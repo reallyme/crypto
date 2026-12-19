@@ -32,10 +32,6 @@ pub use guarded_view::GuardedOwnedView;
 #[cfg(feature = "generated")]
 mod deserialize_sensitive;
 
-/// Canonical typed failure for generated identity conversions.
-#[cfg(feature = "generated")]
-pub mod convert;
-
 /// Lossless protobuf error and result helpers for service, FFI, WASM, JNI,
 /// and SDK adapter boundaries.
 #[cfg(feature = "generated")]

@@ -6,13 +6,13 @@
 // source: reallyme/crypto/v1/native_primitives.proto
 
 impl TryFrom<EnumValue<ProtoEcdsaEncoding>> for EcdsaEncoding {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
     fn try_from(value: EnumValue<ProtoEcdsaEncoding>) -> Result<Self, Self::Error> {
         match value.as_known() {
             Some(ProtoEcdsaEncoding::ECDSA_ENCODING_DER) => Ok(Self::Der),
             Some(ProtoEcdsaEncoding::ECDSA_ENCODING_FIXED_WIDTH) => Ok(Self::FixedWidth),
             Some(ProtoEcdsaEncoding::ECDSA_ENCODING_UNSPECIFIED) | None => {
-                Err(UnsupportedProtoAlgorithm)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
     }

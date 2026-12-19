@@ -6,14 +6,14 @@
 // source: reallyme/crypto/v1/crypto.proto
 
 impl TryFrom<&CryptoHkdfSuiteIdentifier> for HkdfSuite {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
     fn try_from(value: &CryptoHkdfSuiteIdentifier) -> Result<Self, Self::Error> {
         match value.hash.as_known() {
             Some(HashAlgorithm::HASH_ALGORITHM_SHA2_256) => Ok(Self::Sha2_256),
             Some(HashAlgorithm::HASH_ALGORITHM_SHA2_384) => Ok(Self::Sha2_384),
             Some(HashAlgorithm::HASH_ALGORITHM_SHA2_512) => Ok(Self::Sha2_512),
             Some(HashAlgorithm::HASH_ALGORITHM_SHA3_256) => Ok(Self::Sha3_256),
-            _ => Err(UnsupportedProtoAlgorithm),
+            _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         }
     }
 }

@@ -35,15 +35,14 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     KemAlgorithm, KeyAgreementAlgorithm, SignatureAlgorithm,
 };
 
-/// Identity conversion failure uses the canonical schema reason.
-pub use crypto_proto::convert::UnsupportedProtoAlgorithm;
+use crypto_proto::error_types::CryptoError;
 
 // ---------------------------------------------------------------------------
 // protobuf -> internal (fallible: suite identifiers may have no core key type)
 // ---------------------------------------------------------------------------
 
 impl TryFrom<SignatureAlgorithm> for Algorithm {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(value: SignatureAlgorithm) -> Result<Self, Self::Error> {
         // Retain the published closed-enum conversion while routing every
@@ -55,7 +54,7 @@ impl TryFrom<SignatureAlgorithm> for Algorithm {
 }
 
 impl TryFrom<KeyAgreementAlgorithm> for Algorithm {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(value: KeyAgreementAlgorithm) -> Result<Self, Self::Error> {
         // Retain the published closed-enum conversion while routing every
@@ -67,7 +66,7 @@ impl TryFrom<KeyAgreementAlgorithm> for Algorithm {
 }
 
 impl TryFrom<KemAlgorithm> for Algorithm {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(value: KemAlgorithm) -> Result<Self, Self::Error> {
         // Retain the published closed-enum conversion while routing every
@@ -79,7 +78,7 @@ impl TryFrom<KemAlgorithm> for Algorithm {
 }
 
 impl TryFrom<ProtoAead> for CoreAead {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(value: ProtoAead) -> Result<Self, Self::Error> {
         // Retain the published closed-enum conversion while routing every
@@ -91,7 +90,7 @@ impl TryFrom<ProtoAead> for CoreAead {
 }
 
 impl TryFrom<ProtoHash> for CoreHash {
-    type Error = UnsupportedProtoAlgorithm;
+    type Error = CryptoError;
 
     fn try_from(value: ProtoHash) -> Result<Self, Self::Error> {
         // Retain the published closed-enum conversion while routing every
