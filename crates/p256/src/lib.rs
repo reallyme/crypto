@@ -27,7 +27,7 @@ pub use normalize_signature::{
     normalize_p256_ecdsa_der_low_s, normalize_p256_ecdsa_jose_signature_low_s,
 };
 pub use secure_enclave_handle::{decode_se_handle, encode_se_handle, SE_HANDLE_PREFIX};
-pub use sha256_digest::{P256Sha256Digest, P256Sha256DigestError};
+pub use sha256_digest::P256Sha256Digest;
 
 #[cfg(any(feature = "native", feature = "wasm"))]
 mod native;

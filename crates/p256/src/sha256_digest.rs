@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crypto_core::CryptoError;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::P256_SHA256_DIGEST_LEN;
@@ -45,9 +46,9 @@ impl P256Sha256Digest {
     ///
     /// The caller remains responsible for clearing the source buffer when it
     /// owns that storage and the digest has privacy sensitivity.
-    pub fn try_from_slice(bytes: &[u8]) -> Result<Self, P256Sha256DigestError> {
+    pub fn try_from_slice(bytes: &[u8]) -> Result<Self, CryptoError> {
         let bytes = <[u8; P256_SHA256_DIGEST_LEN]>::try_from(bytes)
-            .map_err(|_| P256Sha256DigestError::PRIMITIVE_INVALID_LENGTH)?;
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
         Ok(Self::new(bytes))
     }
 
@@ -58,12 +59,9 @@ impl P256Sha256Digest {
 }
 
 impl TryFrom<&[u8]> for P256Sha256Digest {
-    type Error = P256Sha256DigestError;
+    type Error = CryptoError;
 
     fn try_from(value: &[u8]) -> Result<Self, Self::Error> {
         Self::try_from_slice(value)
     }
 }
-
-/// Canonical validation error for a typed P-256 SHA-256 digest.
-pub use crypto_core::CryptoError as P256Sha256DigestError;

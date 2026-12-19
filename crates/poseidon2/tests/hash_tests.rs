@@ -4,13 +4,14 @@
 
 //! Cross-implementation byte-sponge vectors and admission boundaries.
 
-use crypto_poseidon2::{hash_bytes, Poseidon2Error, MAX_INPUT_BYTES};
+use crypto_core::CryptoError;
+use crypto_poseidon2::{hash_bytes, MAX_INPUT_BYTES};
 use hex_literal::hex;
 
 // These outputs come from the ReallyMe ZK checkout's pinned Noir
 // bn254_blackbox_solver fixture oracle, not from this crate's permutation.
 #[test]
-fn matches_zk_byte_sponge_vectors() -> Result<(), crypto_poseidon2::Poseidon2Error> {
+fn matches_zk_byte_sponge_vectors() -> Result<(), CryptoError> {
     let cases: &[(&[u8], [u8; 32])] = &[
         (
             &[],
@@ -42,7 +43,7 @@ fn matches_zk_byte_sponge_vectors() -> Result<(), crypto_poseidon2::Poseidon2Err
 }
 
 #[test]
-fn accepts_largest_reviewed_circuit_preimage() -> Result<(), crypto_poseidon2::Poseidon2Error> {
+fn accepts_largest_reviewed_circuit_preimage() -> Result<(), CryptoError> {
     let input = vec![0_u8; MAX_INPUT_BYTES];
     assert_eq!(
         hash_bytes(&input)?.as_bytes(),
@@ -56,12 +57,12 @@ fn rejects_oversized_preimage_with_typed_reason() {
     let input = vec![0_u8; MAX_INPUT_BYTES + 1];
     assert!(matches!(
         hash_bytes(&input),
-        Err(error) if error == Poseidon2Error::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED
+        Err(error) if error == CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED
     ));
 }
 
 #[test]
-fn length_domain_separates_prefixes() -> Result<(), crypto_poseidon2::Poseidon2Error> {
+fn length_domain_separates_prefixes() -> Result<(), CryptoError> {
     let short = hash_bytes(&[1, 2, 3])?;
     let long = hash_bytes(&[1, 2, 3, 0])?;
     assert_ne!(short.as_bytes(), long.as_bytes());

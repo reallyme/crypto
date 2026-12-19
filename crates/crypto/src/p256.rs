@@ -20,7 +20,7 @@ pub use crypto_p256::{compress_public_key, decompress_public_key};
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub use crypto_p256::{
     sign_p256_sha256_digest_low_s_der, sign_p256_sha256_message_low_s_der,
-    verify_p256_sha256_digest_low_s_der, P256Sha256Digest, P256Sha256DigestError,
+    verify_p256_sha256_digest_low_s_der, P256Sha256Digest,
 };
 
 #[cfg(feature = "native")]

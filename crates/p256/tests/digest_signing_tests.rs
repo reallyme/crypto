@@ -12,8 +12,8 @@ use crypto_p256::{
     generate_p256_keypair_from_secret_key, p256_ecdsa_der_to_jose_signature,
     p256_ecdsa_jose_signature_to_der, sign_p256_sha256_digest_low_s_der,
     sign_p256_sha256_message_low_s_der, verify_p256_sha256_digest_low_s_der,
-    verify_p256_sha256_message_der_interoperable, P256Sha256Digest, P256Sha256DigestError,
-    P256_SECRET_KEY_LEN, P256_SHA256_DIGEST_LEN,
+    verify_p256_sha256_message_der_interoperable, P256Sha256Digest, P256_SECRET_KEY_LEN,
+    P256_SHA256_DIGEST_LEN,
 };
 use hex_literal::hex;
 use p256::ecdsa::Signature as P256Signature;
@@ -65,7 +65,7 @@ fn digest_owner_validates_length_and_zeroizes_on_drop() {
     for invalid in [&[][..], &[0u8; 31], &[0u8; 33]] {
         assert_eq!(
             P256Sha256Digest::try_from_slice(invalid).err(),
-            Some(P256Sha256DigestError::PRIMITIVE_INVALID_LENGTH)
+            Some(CryptoError::PRIMITIVE_INVALID_LENGTH)
         );
     }
 }
@@ -177,7 +177,7 @@ fn message_signer_preserves_backend_der_and_rejects_invalid_key_lengths() -> Res
         );
         assert_eq!(
             P256Sha256Digest::try_from_slice(invalid).err(),
-            Some(P256Sha256DigestError::PRIMITIVE_INVALID_LENGTH)
+            Some(CryptoError::PRIMITIVE_INVALID_LENGTH)
         );
     }
     Ok(())

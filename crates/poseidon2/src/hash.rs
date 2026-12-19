@@ -4,6 +4,7 @@
 
 use ark_bn254::Fr;
 use ark_ff::{PrimeField, Zero};
+use crypto_core::CryptoError;
 use taceo_poseidon2::bn254::t4::permutation_in_place;
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
@@ -26,15 +27,7 @@ impl Poseidon2Digest {
     pub fn as_bytes(&self) -> &[u8; DIGEST_BYTES] {
         &self.bytes
     }
-
-    /// Transfer the digest bytes to the caller.
-    pub fn into_bytes(mut self) -> [u8; DIGEST_BYTES] {
-        core::mem::take(&mut self.bytes)
-    }
 }
-
-/// Canonical crypto error returned by Poseidon2 admission and invariant checks.
-pub use crypto_core::CryptoError as Poseidon2Error;
 
 /// Hash a byte preimage exactly as `poseidon2_bounded` does in ReallyMe ZK.
 ///
@@ -42,12 +35,12 @@ pub use crypto_core::CryptoError as Poseidon2Error;
 /// of the sponge domain and the 32-byte result is a canonical big-endian field
 /// encoding. Input is borrowed so the caller retains ownership and can zeroize
 /// sensitive preimages at its own boundary.
-pub fn hash_bytes(input: &[u8]) -> Result<Poseidon2Digest, Poseidon2Error> {
+pub fn hash_bytes(input: &[u8]) -> Result<Poseidon2Digest, CryptoError> {
     if input.len() > MAX_INPUT_BYTES {
-        return Err(Poseidon2Error::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
+        return Err(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
     }
     let input_length =
-        u64::try_from(input.len()).map_err(|_| Poseidon2Error::PRIMITIVE_INVALID_LENGTH)?;
+        u64::try_from(input.len()).map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
     let capacity = Fr::from(input_length) * Fr::from(1_u128 << LENGTH_DOMAIN_SHIFT);
     let mut state = Zeroizing::new([Fr::zero(); WIDTH]);
     state[RATE] = capacity;
@@ -64,11 +57,11 @@ pub fn hash_bytes(input: &[u8]) -> Result<Poseidon2Digest, Poseidon2Error> {
         // sponge invariant violation rather than an invalid caller length.
         let cache_slot = cache
             .get_mut(cache_length)
-            .ok_or(Poseidon2Error::BACKEND_INTERNAL)?;
+            .ok_or(CryptoError::BACKEND_INTERNAL)?;
         *cache_slot = Fr::from(*byte);
         cache_length = cache_length
             .checked_add(1)
-            .ok_or(Poseidon2Error::BACKEND_INTERNAL)?;
+            .ok_or(CryptoError::BACKEND_INTERNAL)?;
     }
     // Noir's sponge always performs this final duplex, even after a full
     // block and for the empty preimage. Both cases affect cross-lane parity.
