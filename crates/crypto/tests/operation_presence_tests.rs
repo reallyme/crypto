@@ -105,13 +105,14 @@ fn hkdf_present_binary_context_keeps_trailing_zero_and_non_utf8_bytes() {
         .expect("HKDF input allocation");
     let context =
         reallyme_crypto::hkdf::HkdfInfo::from_slice(&info).expect("HKDF input allocation");
-    let expected = reallyme_crypto::hkdf::derive::<32>(&reallyme_crypto::hkdf::DeriveRequest {
-        suite: reallyme_crypto::hkdf::HkdfSuite::Sha2_256,
-        ikm: &ikm,
-        salt: None,
-        info: &context,
-    })
-    .expect("direct HKDF accepts exact binary context");
+    let expected =
+        reallyme_crypto::hkdf::derive_hkdf::<32>(&reallyme_crypto::hkdf::DeriveRequest {
+            suite: reallyme_crypto::hkdf::HkdfSuite::Sha2_256,
+            ikm: &ikm,
+            salt: None,
+            info: &context,
+        })
+        .expect("direct HKDF accepts exact binary context");
     assert_hkdf(&response, expected.as_bytes());
     for changed in [Vec::new(), info[..3].to_vec()] {
         let changed = hkdf_request(changed);

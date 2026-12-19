@@ -62,7 +62,7 @@ pub fn probe_hkdf_sha512(
         salt: Some(salt),
         info,
     };
-    let _ = core::hint::black_box(reallyme_crypto::hkdf::derive::<128>(&request));
+    let _ = core::hint::black_box(reallyme_crypto::hkdf::derive_hkdf::<128>(&request));
 }
 
 binary_probe!(probe_agree_p256, crypto_p256::derive_p256_shared_secret);

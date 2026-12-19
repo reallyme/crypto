@@ -12,7 +12,7 @@ fn requested_v030_facades_are_executable_and_fail_closed() {
         decrypt, encrypt, Aes256GcmKey, Aes256GcmNonce, DecryptRequest, EncryptRequest,
     };
     use reallyme_crypto::hkdf::{
-        expand_sha384, extract_sha384, HkdfInfo, HkdfInputKeyMaterial, HkdfSalt,
+        expand_hkdf_sha384, extract_hkdf_sha384, HkdfInfo, HkdfInputKeyMaterial, HkdfSalt,
     };
     use reallyme_crypto::hmac::{authenticate, verify as verify_hmac, HmacKey};
     use reallyme_crypto::p384::{generate_p384_keypair, sign, verify};
@@ -32,8 +32,8 @@ fn requested_v030_facades_are_executable_and_fail_closed() {
     let ikm = HkdfInputKeyMaterial::from_slice(b"input keying material").unwrap();
     let salt = HkdfSalt::from_slice(b"salt").unwrap();
     let info = HkdfInfo::from_slice(b"MLS 1.0 test context").unwrap();
-    let prk = extract_sha384(Some(&salt), &ikm).unwrap();
-    let output = expand_sha384::<32>(&prk, &info).unwrap();
+    let prk = extract_hkdf_sha384(Some(&salt), &ikm).unwrap();
+    let output = expand_hkdf_sha384::<32>(&prk, &info).unwrap();
     assert_ne!(output.as_bytes(), &[0u8; 32]);
 
     let aead_key = Aes256GcmKey::from_slice(&[0x41; 32]).unwrap();

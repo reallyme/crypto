@@ -14,5 +14,5 @@ pub use crypto_argon2id::{
     ARGON2ID_V2_MEMORY_COST_KIB, ARGON2ID_V2_TIME_COST,
 };
 
-pub use crate::operations::kdf::derive_argon2id as derive_key;
-pub use crate::operations::kdf::derive_argon2id_for_version as derive_key_for_version;
+pub use crate::operations::kdf::derive_argon2id;
+pub use crate::operations::kdf::derive_argon2id_for_version;

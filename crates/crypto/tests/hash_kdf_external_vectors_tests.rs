@@ -194,7 +194,7 @@ fn wycheproof_hkdf_sha512_matches_native_and_binary_operation_profiles() {
 fn check_native<const N: usize>(request: &DeriveRequest<'_>, case: &HkdfCase, expected: &[u8]) {
     match case.result {
         CaseResult::Valid => assert_eq!(
-            hkdf::derive::<N>(request)
+            hkdf::derive_hkdf::<N>(request)
                 .expect("valid Wycheproof case")
                 .as_bytes()
                 .as_slice(),
@@ -203,7 +203,7 @@ fn check_native<const N: usize>(request: &DeriveRequest<'_>, case: &HkdfCase, ex
             case.tc_id,
         ),
         CaseResult::Invalid => assert_eq!(
-            hkdf::derive::<N>(request).err(),
+            hkdf::derive_hkdf::<N>(request).err(),
             Some(reallyme_crypto::CryptoError::PRIMITIVE_INVALID_LENGTH),
             "Wycheproof case {}",
             case.tc_id,

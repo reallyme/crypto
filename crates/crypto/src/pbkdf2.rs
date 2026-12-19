@@ -15,4 +15,4 @@ pub use crypto_pbkdf2::{
 pub use crypto_pbkdf2::Pbkdf2Request;
 
 #[cfg(any(feature = "native", feature = "wasm"))]
-pub use crate::operations::kdf::derive_pbkdf2 as derive_key;
+pub use crate::operations::kdf::derive_pbkdf2;

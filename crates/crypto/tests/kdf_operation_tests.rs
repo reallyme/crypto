@@ -37,7 +37,7 @@ fn pbkdf2_operation_matches_root_facade_and_rejects_invalid_input() {
 
     let operation = reallyme_crypto::operations::kdf::derive_pbkdf2(&request)
         .expect("operation PBKDF2 succeeds");
-    let root = reallyme_crypto::pbkdf2::derive_key(&request).expect("root PBKDF2 succeeds");
+    let root = reallyme_crypto::pbkdf2::derive_pbkdf2(&request).expect("root PBKDF2 succeeds");
 
     assert_eq!(operation.as_bytes(), root.as_bytes());
     assert!(matches!(
@@ -126,7 +126,7 @@ fn pbkdf2_root_facade_preserves_resource_limit_errors() {
     };
 
     assert!(matches!(
-        reallyme_crypto::pbkdf2::derive_key(&request),
+        reallyme_crypto::pbkdf2::derive_pbkdf2(&request),
         Err(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)
     ));
     assert!(matches!(
@@ -151,7 +151,7 @@ fn hkdf_operation_matches_root_facade() {
 
     let operation = reallyme_crypto::operations::kdf::derive_hkdf::<32>(&request)
         .expect("operation HKDF succeeds");
-    let root = reallyme_crypto::hkdf::derive::<32>(&request).expect("root HKDF succeeds");
+    let root = reallyme_crypto::hkdf::derive_hkdf::<32>(&request).expect("root HKDF succeeds");
 
     assert_eq!(operation.as_bytes(), root.as_bytes());
 }
@@ -200,7 +200,7 @@ fn jwa_concat_kdf_operation_matches_root_facade() {
 #[test]
 fn argon2id_versioned_operation_rejects_unreviewed_profile() {
     assert!(matches!(
-        reallyme_crypto::argon2id::derive_key_for_version(99, b"password", &[0x11; 16]),
+        reallyme_crypto::argon2id::derive_argon2id_for_version(99, b"password", &[0x11; 16]),
         Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
     ));
     assert!(matches!(
