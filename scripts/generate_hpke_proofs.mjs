@@ -5,6 +5,44 @@
 import { format, header } from "./generate_rust_views.mjs";
 import { contract } from "./generate_dispatch_proofs.mjs";
 
+// The sender and receiver return the same kind of secret. Keep every
+// allocation guarded even while transferring it out of its typed owner.
+function secretOwner(type, description) {
+  return ["/// " + description,
+    "#[derive(Zeroize, ZeroizeOnDrop)]",
+    "pub struct " + type + " { bytes: Zeroizing<Vec<u8>> }",
+    "impl " + type + " {",
+    "/// Borrow the protected bytes.",
+    "pub fn as_slice(&self) -> &[u8] { self.bytes.as_slice() } }",
+    "impl From<" + type + "> for Zeroizing<Vec<u8>> {",
+    "fn from(mut value: " + type + ") -> Self { core::mem::take(&mut value.bytes) } }"];
+}
+
+function secretOutputs(read, selector, outputs) {
+  const pair = read("KeyPair", selector + " public_key secret_key");
+  const keyFields = pair.slice(1).map(field => field.name === "secret_key"
+    ? "private_key: HpkePrivateKeyBytes,"
+    : "/// Encoded public key.\npub " + field.name + ": Vec<u8>,");
+  outputs.set("keypair_owner.rs", [...header,
+    ...secretOwner("HpkePrivateKeyBytes", "Encoded HPKE private key."),
+    "/// HPKE KEM keypair with a clearing private-key owner.",
+    "pub struct HpkeKeyPair {", ...keyFields, "}",
+    "impl HpkeKeyPair {",
+    "/// Borrow the encoded private key.", "pub fn private_key(&self) -> &[u8] { self.private_key.as_slice() }",
+    "/// Transfer the original allocation into a private-key owner.",
+    "pub fn into_private_key(self) -> HpkePrivateKeyBytes { self.private_key } }"]);
+
+  const [, , secret] = read("HpkeSenderExportResult", selector + " encapsulated_key exporter_secret");
+  read("HpkeReceiverExportResult", selector + " " + secret.name);
+  outputs.set("exporter_owner.rs", [...header,
+    ...secretOwner("HpkeExporterSecret", "HPKE exporter output."),
+    "impl HpkeSenderExportOutput {",
+    "/// Borrow the protected exporter output.",
+    "pub fn " + secret.name + "(&self) -> &[u8] { self." + secret.name + ".as_slice() }",
+    "/// Transfer the exporter allocation without copying its contents.",
+    "pub fn into_" + secret.name + "(self) -> Zeroizing<Vec<u8>> { self." + secret.name + ".into() } }"]);
+}
+
 // Both crates must preserve the ownership of an HPKE result. An open returns
 // guarded plaintext, an export returns a secret owner and setup returns a
 // live, non-serializable context. Check the native types at compile time.
@@ -47,12 +85,7 @@ export function hpkeProofs(document, target) {
         "pub fn as_slice(&self) -> &[u8] { self.bytes }", "}");
     }
     outputs.set("psk_views.rs", refs);
-    const pair = read("KeyPair", selector + " public_key secret_key");
-    const keyFields = pair.slice(1).map(field => field.name === "secret_key"
-      ? "private_key: HpkePrivateKeyBytes,"
-      : "/// Encoded public key.\npub " + field.name + ": Vec<u8>,");
-    outputs.set("keypair_owner.rs", [...header, "/// HPKE KEM keypair with a clearing private-key owner.",
-      "pub struct HpkeKeyPair {", ...keyFields, "}"]);
+    secretOutputs(read, selector, outputs);
 
     const seal = read("HpkeP256BaseSealRequest", "recipient_public_key info plaintext");
     const open = read("HpkeP256BaseOpenRequest", "encapsulated_key info ciphertext");

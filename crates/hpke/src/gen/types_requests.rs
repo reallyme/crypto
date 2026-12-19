@@ -156,5 +156,5 @@ pub struct HpkeSenderExportOutput {
     /// Native projection of `encapsulated_key`.
     pub encapsulated_key: Vec<u8>,
     /// Native projection of `exporter_secret`.
-    exporter_secret: Zeroizing<Vec<u8>>,
+    exporter_secret: HpkeExporterSecret,
 }

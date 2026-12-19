@@ -343,7 +343,7 @@ function operationViews(definitions, outputs) {
     const lines = [outputs.get(path) ?? generated, "/// Native output for `" + contract + "`.", "pub struct " + name + " {"];
     for (const field of fields(contract)) {
       if (field.name === "algorithm" && field.typeName === prefix + "CryptoAlgorithmIdentifier") continue;
-      const kind = {encapsulated_key: "Vec<u8>", ciphertext: "Vec<u8>", plaintext: "Zeroizing<Vec<u8>>", exporter_secret: "Zeroizing<Vec<u8>>"}[field.name];
+      const kind = {encapsulated_key: "Vec<u8>", ciphertext: "Vec<u8>", plaintext: "Zeroizing<Vec<u8>>", exporter_secret: "HpkeExporterSecret"}[field.name];
       if (!kind || field.type !== "TYPE_BYTES") throw new TypeError("unclassified HPKE output");
       const access = field.name === "exporter_secret" ? "" : "pub ";
       lines.push("    /// Native projection of `" + field.name + "`.", "    " + access + field.name + ": " + kind + ",");

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use hpke::{Kem as HpkeKem, Serializable};
-use zeroize::{Zeroize, Zeroizing};
+use zeroize::Zeroizing;
 
 use crate::error::HpkeError;
 use crate::identifiers::HpkeSuite;
@@ -72,26 +72,33 @@ where
     crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
         let parameters = kem_parameters(suite.kem)?;
         let (private_key, public_key) = Kem::derive_keypair(input_key_material);
-        let encoded_public = public_key.to_bytes();
-        if encoded_public.as_slice().len() != parameters.public_key_len {
-            return Err(HpkeError::BACKEND_INTERNAL);
-        }
-        let mut public_key = Vec::new();
-        public_key
-            .try_reserve_exact(parameters.public_key_len)
-            .map_err(|_| HpkeError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
-        public_key.extend_from_slice(encoded_public.as_slice());
-
-        let mut serialized_private_key = private_key.to_bytes();
-        // Delay propagation until the provider buffer is cleared on every path,
-        // including allocation failure and unexpected provider widths.
-        let copied = if serialized_private_key.as_slice().len() == parameters.private_key_len {
-            HpkePrivateKeyBytes::copy_from(serialized_private_key.as_slice())
-        } else {
-            Err(HpkeError::BACKEND_INTERNAL)
-        };
-        serialized_private_key.as_mut_slice().zeroize();
-        let private_key = copied?;
-        Ok(HpkeKeyPair::new(public_key, private_key))
+        let mut public = Vec::new();
+        encode_key(&public_key, parameters.public_key_len, &mut public)?;
+        // The provider writes directly into the clearing allocation. No
+        // serialized private key needs to travel through a stack array.
+        let mut private = Zeroizing::new(Vec::new());
+        encode_key(&private_key, parameters.private_key_len, &mut private)?;
+        Ok(HpkeKeyPair::new(public, HpkePrivateKeyBytes::new(private)))
     })
 }
+
+fn encode_key<T: Serializable>(
+    key: &T,
+    expected: usize,
+    output: &mut Vec<u8>,
+) -> Result<(), HpkeError> {
+    // write_exact requires its destination to match the provider's size.
+    if expected != T::size() || !output.is_empty() {
+        return Err(HpkeError::BACKEND_INTERNAL);
+    }
+    output
+        .try_reserve_exact(expected)
+        .map_err(|_| HpkeError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
+    output.resize(expected, 0);
+    key.write_exact(output.as_mut_slice());
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "keypair_tests.rs"]
+mod tests;

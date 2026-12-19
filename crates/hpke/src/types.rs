@@ -11,100 +11,39 @@ use crate::identifiers::HpkeSuite;
 include!("gen/psk_views.rs");
 include!("gen/types_requests.rs");
 
+include!("gen/exporter_owner.rs");
+include!("gen/keypair_owner.rs");
+
+#[cfg(feature = "backend-native")]
 impl HpkeSenderExportOutput {
-    #[cfg(feature = "backend-native")]
     pub(crate) fn new(encapsulated_key: Vec<u8>, exporter_secret: Zeroizing<Vec<u8>>) -> Self {
         Self {
             encapsulated_key,
-            exporter_secret,
+            exporter_secret: HpkeExporterSecret::new(exporter_secret),
         }
     }
-
-    /// Borrows the zeroizing exporter output.
-    pub fn exporter_secret(&self) -> &[u8] {
-        self.exporter_secret.as_slice()
-    }
-
-    /// Transfers the exporter output into a zeroizing owner.
-    pub fn into_exporter_secret(mut self) -> Zeroizing<Vec<u8>> {
-        core::mem::take(&mut self.exporter_secret)
-    }
 }
 
-/// HPKE receiver exporter output.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct HpkeExporterSecret {
-    bytes: Vec<u8>,
-}
-
+#[cfg(feature = "backend-native")]
 impl HpkeExporterSecret {
-    #[cfg(feature = "backend-native")]
-    pub(crate) fn new(mut bytes: Zeroizing<Vec<u8>>) -> Self {
-        Self {
-            bytes: core::mem::take(&mut *bytes),
-        }
-    }
-
-    /// Borrows the exporter output.
-    pub fn as_slice(&self) -> &[u8] {
-        &self.bytes
+    pub(crate) fn new(bytes: Zeroizing<Vec<u8>>) -> Self {
+        Self { bytes }
     }
 }
 
-include!("gen/keypair_owner.rs");
-
+#[cfg(feature = "backend-native")]
 impl HpkeKeyPair {
-    #[cfg(feature = "backend-native")]
     pub(crate) fn new(public_key: Vec<u8>, private_key: HpkePrivateKeyBytes) -> Self {
         Self {
             public_key,
             private_key,
         }
     }
-
-    /// Borrows the zeroizing private key.
-    pub fn private_key(&self) -> &[u8] {
-        self.private_key.as_slice()
-    }
-
-    /// Transfers the private key into its zeroizing owner type.
-    pub fn into_private_key(self) -> HpkePrivateKeyBytes {
-        self.private_key
-    }
 }
 
-/// Typed zeroizing owner for an encoded HPKE private key.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct HpkePrivateKeyBytes {
-    bytes: Vec<u8>,
-}
-
+#[cfg(feature = "backend-native")]
 impl HpkePrivateKeyBytes {
-    #[cfg(feature = "backend-native")]
-    pub(crate) fn copy_from(bytes: &[u8]) -> Result<Self, HpkeError> {
-        let mut owner = Self { bytes: Vec::new() };
-        owner
-            .bytes
-            .try_reserve_exact(bytes.len())
-            .map_err(|_| HpkeError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
-        owner.bytes.extend_from_slice(bytes);
-        Ok(owner)
-    }
-
-    /// Borrows the private-key bytes.
-    pub fn as_slice(&self) -> &[u8] {
-        &self.bytes
-    }
-}
-
-impl From<HpkeExporterSecret> for Zeroizing<Vec<u8>> {
-    fn from(mut secret: HpkeExporterSecret) -> Self {
-        Self::new(core::mem::take(&mut secret.bytes))
-    }
-}
-
-impl From<HpkePrivateKeyBytes> for Zeroizing<Vec<u8>> {
-    fn from(mut key: HpkePrivateKeyBytes) -> Self {
-        Self::new(core::mem::take(&mut key.bytes))
+    pub(crate) fn new(bytes: Zeroizing<Vec<u8>>) -> Self {
+        Self { bytes }
     }
 }

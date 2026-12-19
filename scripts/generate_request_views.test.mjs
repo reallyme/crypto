@@ -496,6 +496,8 @@ test("HPKE projections reject mismatched branches and changed secret output type
     ["CryptoOperationResult", "hpke_open", {number: 62}],
     ["CryptoOperationResult", "hpke_psk_open", {typeName: ".reallyme.crypto.v1.CryptoHpkeSealedMessage"}],
     ["CryptoHpkeReceiverExportResult", "exporter_secret", {type: "TYPE_STRING"}],
+    ["CryptoHpkeSenderExportResult", "exporter_secret", {proto3Optional: true}],
+    ["CryptoKeyPair", "secret_key", {type: "TYPE_STRING"}],
     ["CryptoHpkeSenderExportConformanceRequest", "encapsulation_randomness", {type: "TYPE_UINT64"}],
   ]) {
     const changed = structuredClone(document);

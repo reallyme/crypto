@@ -129,6 +129,7 @@ fn key_material_requests_reject_unknown_missing_and_zero_suite_without_backend_f
     clearing::<CryptoHpkeExactWidthDeriveKeyPairRequest>();
     clearing::<CryptoHpkePublicKeyDescriptor>();
     clearing::<crypto_hpke::HpkePrivateKeyBytes>();
+    clearing::<crypto_hpke::HpkeExporterSecret>();
     let unavailable = HpkeSuite::new(
         crypto_hpke::HpkeKemId::DhKemCp256HkdfSha256,
         crypto_hpke::HpkeKdfId::HkdfSha256,

@@ -410,6 +410,8 @@ jobs:
           cargo test --locked -p reallyme-crypto-signer --no-default-features --features native
           cargo test --locked -p reallyme-crypto-signer --no-default-features --features native,ed25519
           cargo check --locked -p reallyme-crypto --no-default-features --features native,messaging-primitives
+          # A single suite must enable private-key cleanup without feature unification from other KEMs.
+          cargo check --locked -p reallyme-crypto-hpke --no-default-features --features kem-x25519,kdf-hkdf-sha256,aead-aes128-gcm
           cargo test --locked -p reallyme-crypto-hpke --no-default-features --features openmls
           cargo check --locked -p reallyme-crypto --no-default-features --features native,hpke-openmls
           cargo test --locked -p reallyme-crypto-hpke --no-default-features --features base-p256-aes128gcm --lib
