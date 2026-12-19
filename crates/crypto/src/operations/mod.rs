@@ -102,6 +102,3 @@ pub mod signature;
 
 pub use self::error::OperationError;
 pub use self::family::OperationFamily;
-
-/// Standard typed result returned by semantic operation implementations.
-pub type OperationOutcome<R> = Result<R, OperationError>;

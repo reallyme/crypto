@@ -14,7 +14,7 @@ include!("gen/csprng.rs");
 // Check the destination before requesting entropy. The projection must return
 // exactly the schema-selected width and borrow from the clearing owner.
 unsafe fn generate_fixed<T, const N: usize>(
-    generate: fn() -> reallyme_crypto::operations::OperationOutcome<T>,
+    generate: fn() -> Result<T, crypto_core::CryptoError>,
     bytes: fn(&T) -> &[u8; N],
     (output, capacity): (*mut u8, usize),
 ) -> CryptoStatus {
