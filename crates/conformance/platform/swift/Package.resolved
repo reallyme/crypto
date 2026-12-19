@@ -1,5 +1,5 @@
 {
-  "originHash" : "dc76d2101e986883b6298a0809e3fe5753cbf06233c4183b41b9ef3a40ffd8e2",
+  "originHash" : "0b0c0025c19b0a654a2955558cdca0bd7970abfacb46fc1ca029e0d27194870c",
   "pins" : [
     {
       "identity" : "asn1",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/leif-ibsen/BigInt",
       "state" : {
-        "revision" : "7c7b1be2f6714ce03833879b0aab4b20293c0207",
-        "version" : "1.24.0"
+        "revision" : "abe159159980c9f5b1a6e061840eb8e6a065a774",
+        "version" : "1.25.0"
       }
     },
     {
