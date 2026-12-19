@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::{HpkeComponentSupport, HpkeError};
+use crate::{CryptoError, HpkeComponentSupport};
 use buffa::EnumValue;
 use crypto_proto::generated::proto::reallyme::crypto::v1::HpkeComponentSupport as ProtoSupport;
 

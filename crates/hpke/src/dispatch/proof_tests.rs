@@ -2,29 +2,29 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::error::HpkeError;
 use crate::identifiers::{HpkeAeadId, HpkeComponentSupport, HpkeKdfId, HpkeKemId};
 use crate::identifiers::{HPKE_REGISTERED_AEADS, HPKE_REGISTERED_KDFS, HPKE_REGISTERED_KEMS};
+use crate::CryptoError;
 
 // The production macros choose the same generic types for every callback.
 // Reading their IDs verifies the route without invoking a primitive or RNG.
-fn kem_id<Kem: hpke::Kem>() -> Result<u16, HpkeError> {
+fn kem_id<Kem: hpke::Kem>() -> Result<u16, CryptoError> {
     Ok(Kem::KEM_ID)
 }
 
-fn kdf_id<_Kem, Kdf: hpke::kdf::Kdf>() -> Result<u16, HpkeError> {
+fn kdf_id<_Kem, Kdf: hpke::kdf::Kdf>() -> Result<u16, CryptoError> {
     Ok(Kdf::KDF_ID)
 }
 
-fn aead_id<Aead: hpke::aead::Aead, _Kdf, _Kem>() -> Result<u16, HpkeError> {
+fn aead_id<Aead: hpke::aead::Aead, _Kdf, _Kem>() -> Result<u16, CryptoError> {
     Ok(Aead::AEAD_ID)
 }
 
-fn expected_route(id: u16, available: bool) -> Result<u16, HpkeError> {
+fn expected_route(id: u16, available: bool) -> Result<u16, CryptoError> {
     if available {
         Ok(id)
     } else {
-        Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
 
@@ -47,7 +47,7 @@ fn kem_dispatch_agrees_with_the_registry_and_build_policy() {
         }
         Err(error) => {
             assert!(!registered);
-            assert_eq!(error, HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM);
+            assert_eq!(error, CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
         }
     }
 }
@@ -71,7 +71,7 @@ fn kdf_dispatch_agrees_with_the_registry_and_build_policy() {
         }
         Err(error) => {
             assert!(!registered);
-            assert_eq!(error, HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM);
+            assert_eq!(error, CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
         }
     }
 }
@@ -99,7 +99,7 @@ fn aead_dispatch_agrees_with_the_registry_and_operation() {
         }
         Err(error) => {
             assert!(!registered);
-            assert_eq!(error, HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM);
+            assert_eq!(error, CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
         }
     }
 }

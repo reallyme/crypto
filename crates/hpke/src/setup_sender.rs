@@ -18,7 +18,6 @@ use hpke::Kem as HpkeKem;
 use hpke::{Deserializable, OpModeS, PskBundle, Serializable};
 use zeroize::{ZeroizeOnDrop, Zeroizing};
 
-use crate::error::HpkeError;
 use crate::identifiers::HpkeSuite;
 #[cfg(any(
     feature = "aead-aes128-gcm",
@@ -30,6 +29,7 @@ use crate::types::{HpkePskIdRef, HpkePskRef};
 use crate::validation::{
     kem_parameters, require_sealing_suite, validate_psk_schedule, validate_public_key,
 };
+use crate::CryptoError;
 
 include!("gen/setup_sender_requests.rs");
 
@@ -61,7 +61,7 @@ where
     Kem: HpkeKem,
     AeadCtxS<Aead, Kdf, Kem>: Send,
 {
-    fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, HpkeError> {
+    fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, CryptoError> {
         // Traffic-key expansion and AEAD keystream blocks are secret backend
         // state; clear them with the same budget as the context's KEM.
         crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
@@ -82,11 +82,11 @@ include!("gen/setup_sender_signatures.rs");
 /// Establishes an RFC 9180 PSK-mode sender context with fresh KEM randomness.
 pub fn setup_sender_psk(
     request: &HpkePskSenderSetupRequest<'_>,
-) -> Result<HpkePskSenderSetupOutput, HpkeError> {
+) -> Result<HpkePskSenderSetupOutput, CryptoError> {
     let randomness_length = request.suite.encapsulation_randomness_len()?;
     let mut randomness = Zeroizing::new(vec![0_u8; randomness_length]);
     getrandom::fill(randomness.as_mut_slice())
-        .map_err(|_| HpkeError::PROVIDER_RANDOMNESS_UNAVAILABLE)?;
+        .map_err(|_| CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)?;
     setup_sender_psk_with_randomness(request, randomness.as_slice())
 }
 
@@ -94,7 +94,7 @@ pub fn setup_sender_psk(
 #[cfg(feature = "test-vectors")]
 pub fn setup_sender_psk_derand(
     request: &HpkeDerandPskSenderSetupRequest<'_>,
-) -> Result<HpkePskSenderSetupOutput, HpkeError> {
+) -> Result<HpkePskSenderSetupOutput, CryptoError> {
     let setup_request = HpkePskSenderSetupRequest {
         suite: request.suite,
         recipient_public_key: request.recipient_public_key,
@@ -108,7 +108,7 @@ pub fn setup_sender_psk_derand(
 pub(crate) fn setup_sender_psk_with_randomness(
     request: &HpkePskSenderSetupRequest<'_>,
     randomness: &[u8],
-) -> Result<HpkePskSenderSetupOutput, HpkeError> {
+) -> Result<HpkePskSenderSetupOutput, CryptoError> {
     require_sealing_suite(request.suite)?;
     validate_public_key(request.suite, request.recipient_public_key)?;
     validate_psk_schedule(
@@ -118,7 +118,7 @@ pub(crate) fn setup_sender_psk_with_randomness(
         &request.psk_id,
     )?;
     if randomness.len() != kem_parameters(request.suite.kem)?.encapsulation_randomness_len {
-        return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
 
     dispatch_kem!(request.suite.kem, setup_for_kem, request, randomness)
@@ -127,7 +127,7 @@ pub(crate) fn setup_sender_psk_with_randomness(
 fn setup_for_kem<Kem>(
     request: &HpkePskSenderSetupRequest<'_>,
     randomness: &[u8],
-) -> Result<HpkePskSenderSetupOutput, HpkeError>
+) -> Result<HpkePskSenderSetupOutput, CryptoError>
 where
     Kem: HpkeKem + Send + 'static,
 {
@@ -137,7 +137,7 @@ where
 fn setup_for_kdf<Kem, Kdf>(
     request: &HpkePskSenderSetupRequest<'_>,
     _randomness: &[u8],
-) -> Result<HpkePskSenderSetupOutput, HpkeError>
+) -> Result<HpkePskSenderSetupOutput, CryptoError>
 where
     Kem: HpkeKem + Send + 'static,
     Kdf: HpkeKdf + 'static,
@@ -160,7 +160,7 @@ where
 fn setup_for<Aead, Kdf, Kem>(
     request: &HpkePskSenderSetupRequest<'_>,
     randomness: &[u8],
-) -> Result<HpkePskSenderSetupOutput, HpkeError>
+) -> Result<HpkePskSenderSetupOutput, CryptoError>
 where
     Aead: HpkeAead + 'static,
     Kdf: HpkeKdf + 'static,
@@ -170,9 +170,9 @@ where
     crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
         let recipient_public_key =
             <Kem::PublicKey as Deserializable>::from_bytes(request.recipient_public_key)
-                .map_err(|_| HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
+                .map_err(|_| CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
         let psk_bundle = PskBundle::new(request.psk.as_slice(), request.psk_id.as_slice())
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PARAMETER)?;
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_PARAMETER)?;
         let operation_mode = OpModeS::Psk(psk_bundle);
         let mut rng = FixedRandomness::new(randomness);
         let (encapsulated_key, context) = hpke::setup_sender_with_rng::<Aead, Kdf, Kem>(
@@ -181,14 +181,14 @@ where
             request.info,
             &mut rng,
         )
-        .map_err(map_setup_error)?;
+        .map_err(crate::error::sender_setup)?;
 
         if !rng.was_consumed_exactly() {
-            return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
+            return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
         }
         let encapsulated_key = encapsulated_key.to_bytes().as_slice().to_vec();
         if encapsulated_key.len() != kem_parameters(request.suite.kem)?.encapsulated_key_len {
-            return Err(HpkeError::BACKEND_INTERNAL);
+            return Err(CryptoError::BACKEND_INTERNAL);
         }
 
         Ok(HpkePskSenderSetupOutput {
@@ -206,27 +206,7 @@ where
     feature = "aead-aes256-gcm",
     feature = "aead-chacha20-poly1305"
 ))]
-fn map_setup_error(error: hpke::HpkeError) -> HpkeError {
-    match error {
-        hpke::HpkeError::ValidationError | hpke::HpkeError::IncorrectInputLength(_, _) => {
-            HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY
-        }
-        hpke::HpkeError::InvalidPskBundle => HpkeError::PRIMITIVE_INVALID_PARAMETER,
-        hpke::HpkeError::EncapError
-        | hpke::HpkeError::DecapError
-        | hpke::HpkeError::KdfOutputTooLong
-        | hpke::HpkeError::MessageLimitReached
-        | hpke::HpkeError::OpenError
-        | hpke::HpkeError::SealError => HpkeError::BACKEND_INTERNAL,
-    }
-}
-
-#[cfg(any(
-    feature = "aead-aes128-gcm",
-    feature = "aead-aes256-gcm",
-    feature = "aead-chacha20-poly1305"
-))]
-fn map_context_seal_error(error: hpke::HpkeError) -> HpkeError {
+fn map_context_seal_error(error: hpke::HpkeError) -> CryptoError {
     match error {
         hpke::HpkeError::InvalidPskBundle
         | hpke::HpkeError::ValidationError
@@ -236,6 +216,6 @@ fn map_context_seal_error(error: hpke::HpkeError) -> HpkeError {
         | hpke::HpkeError::KdfOutputTooLong
         | hpke::HpkeError::MessageLimitReached
         | hpke::HpkeError::OpenError
-        | hpke::HpkeError::SealError => HpkeError::BACKEND_INTERNAL,
+        | hpke::HpkeError::SealError => CryptoError::BACKEND_INTERNAL,
     }
 }

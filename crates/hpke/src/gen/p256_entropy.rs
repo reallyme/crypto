@@ -7,5 +7,5 @@
 /// Supply fresh cryptographic entropy for one fixed-profile KEM operation.
 pub trait P256BaseRng {
     /// Fill the entire seed or return the original provider failure.
-    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError>;
+    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), CryptoError>;
 }

@@ -8,10 +8,10 @@
 use crypto_hpke::{
     derive_keypair, open_base, receiver_export, seal_base, seal_base_derand, sender_export,
     sender_export_derand, setup_receiver_psk, setup_sender_psk, setup_sender_psk_derand,
-    HpkeDerandPskSenderSetupRequest, HpkeDerandSealRequest, HpkeDerandSenderExportRequest,
-    HpkeError, HpkeKeyPair, HpkeOpenRequest, HpkePskIdRef, HpkePskReceiverSetupRequest, HpkePskRef,
-    HpkePskSenderSetupRequest, HpkeReceiverExportRequest, HpkeSealRequest, HpkeSenderExportRequest,
-    HPKE_MLKEM768P256_SHAKE256_AES256GCM,
+    CryptoError, HpkeDerandPskSenderSetupRequest, HpkeDerandSealRequest,
+    HpkeDerandSenderExportRequest, HpkeKeyPair, HpkeOpenRequest, HpkePskIdRef,
+    HpkePskReceiverSetupRequest, HpkePskRef, HpkePskSenderSetupRequest, HpkeReceiverExportRequest,
+    HpkeSealRequest, HpkeSenderExportRequest, HPKE_MLKEM768P256_SHAKE256_AES256GCM,
 };
 use zeroize::Zeroizing;
 
@@ -25,13 +25,13 @@ const PSK_ID: &[u8] = b"hybrid psk";
 const EXPORTER_CONTEXT: &[u8] = b"hybrid exporter";
 const EXPORT_LEN: usize = 32;
 
-fn recipient() -> Result<HpkeKeyPair, HpkeError> {
+fn recipient() -> Result<HpkeKeyPair, CryptoError> {
     let ikm = Zeroizing::new([0x43; 32]);
     derive_keypair(HPKE_MLKEM768P256_SHAKE256_AES256GCM, ikm.as_slice())
 }
 
 #[test]
-fn fixed_width_randomness_works_for_all_sender_routes() -> Result<(), HpkeError> {
+fn fixed_width_randomness_works_for_all_sender_routes() -> Result<(), CryptoError> {
     let suite = HPKE_MLKEM768P256_SHAKE256_AES256GCM;
     assert_eq!(suite.encapsulation_randomness_len()?, RANDOMNESS_LEN);
     let recipient = recipient()?;
@@ -103,14 +103,14 @@ fn fixed_width_randomness_works_for_all_sender_routes() -> Result<(), HpkeError>
 }
 
 #[test]
-fn all_sender_routes_reject_incorrect_randomness_lengths() -> Result<(), HpkeError> {
+fn all_sender_routes_reject_incorrect_randomness_lengths() -> Result<(), CryptoError> {
     let recipient = recipient()?;
     for length in [0, 32, 64, 159, 161] {
         let randomness = Zeroizing::new(vec![0x27; length]);
         assert_sender_errors(
             &recipient,
             &randomness,
-            HpkeError::PRIMITIVE_INVALID_PARAMETER,
+            CryptoError::PRIMITIVE_INVALID_PARAMETER,
         )?;
     }
     Ok(())
@@ -118,12 +118,12 @@ fn all_sender_routes_reject_incorrect_randomness_lengths() -> Result<(), HpkeErr
 
 #[test]
 fn scalar_sampling_uses_the_last_reserved_candidate_and_fails_on_exhaustion(
-) -> Result<(), HpkeError> {
+) -> Result<(), CryptoError> {
     let recipient = recipient()?;
     let mut randomness = Zeroizing::new([0xff; RANDOMNESS_LEN]);
     let final_scalar_offset = RANDOMNESS_LEN
         .checked_sub(SCALAR_LEN)
-        .ok_or(HpkeError::PRIMITIVE_INVALID_LENGTH)?;
+        .ok_or(CryptoError::PRIMITIVE_INVALID_LENGTH)?;
     randomness[final_scalar_offset..].fill(0x27);
     let sealed = seal_base_derand(&seal_request(&recipient, randomness.as_slice()))?;
     let opened = open_base(&HpkeOpenRequest {
@@ -142,15 +142,15 @@ fn scalar_sampling_uses_the_last_reserved_candidate_and_fails_on_exhaustion(
     assert_sender_errors(
         &recipient,
         randomness.as_slice(),
-        HpkeError::BACKEND_INTERNAL,
+        CryptoError::BACKEND_INTERNAL,
     )
 }
 
 fn assert_sender_errors(
     recipient: &HpkeKeyPair,
     randomness: &[u8],
-    expected: HpkeError,
-) -> Result<(), HpkeError> {
+    expected: CryptoError,
+) -> Result<(), CryptoError> {
     assert_eq!(
         seal_base_derand(&seal_request(recipient, randomness)).err(),
         Some(expected)
@@ -194,7 +194,7 @@ fn export_request<'a>(
 fn psk_request<'a>(
     recipient: &'a HpkeKeyPair,
     randomness: &'a [u8],
-) -> Result<HpkeDerandPskSenderSetupRequest<'a>, HpkeError> {
+) -> Result<HpkeDerandPskSenderSetupRequest<'a>, CryptoError> {
     Ok(HpkeDerandPskSenderSetupRequest {
         suite: HPKE_MLKEM768P256_SHAKE256_AES256GCM,
         recipient_public_key: &recipient.public_key,

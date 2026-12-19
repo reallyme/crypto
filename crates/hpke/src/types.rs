@@ -5,8 +5,8 @@
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use crate::constants::HPKE_MIN_PSK_LEN;
-use crate::error::HpkeError;
 use crate::identifiers::HpkeSuite;
+use crate::CryptoError;
 
 include!("gen/psk_views.rs");
 include!("gen/types_requests.rs");

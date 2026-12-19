@@ -5,21 +5,13 @@
 //! Canonical error identity across the HPKE public interfaces.
 
 use crypto_core::CryptoError;
-use crypto_hpke::{HpkeError, HpkeKemId};
+use crypto_hpke::HpkeKemId;
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn hpke_error_is_the_canonical_error_type() {
-    fn canonical(error: HpkeError) -> CryptoError {
-        error
-    }
-
-    let error = HpkeKemId::try_from(0);
-    assert_eq!(error, Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM));
-    assert_eq!(
-        error.err().map(canonical),
-        Some(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
-    );
+    let selected: Result<HpkeKemId, crypto_hpke::CryptoError> = HpkeKemId::try_from(0);
+    assert_eq!(selected, Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM));
 }
 
 #[cfg(feature = "base-p256-aes128gcm")]

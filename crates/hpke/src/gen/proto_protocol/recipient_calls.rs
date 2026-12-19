@@ -7,7 +7,7 @@
 /// The non-exportable native owner and its public-only descriptor.
 pub type P256BaseRecipientOutput = (P256RecipientKey, CryptoHpkeP256BasePublicKey);
 impl TryFrom<&P256RecipientKey> for CryptoHpkeP256BasePublicKey {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(recipient: &P256RecipientKey) -> Result<Self, Self::Error> {
         let mut descriptor = Self::default();
         copy_into(&mut descriptor.public_key, recipient.public_key())?;
@@ -21,7 +21,7 @@ pub struct P256BaseRecipientImportInputs {
 }
 impl P256BaseRecipientImportInputs {
     /// Import the scalar and expose only its public association.
-    pub fn import(&self) -> Result<P256BaseRecipientOutput, HpkeError> {
+    pub fn import(&self) -> Result<P256BaseRecipientOutput, CryptoError> {
         with_public_descriptor(P256RecipientKey::import_scalar(&self.private_key)?)
     }
 }
@@ -29,21 +29,21 @@ impl P256BaseRecipientImportInputs {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct P256BaseRecipientGenerateInputs;
 impl TryFrom<&CryptoHpkeP256BaseRecipientGenerateRequest> for P256BaseRecipientGenerateInputs {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(_: &CryptoHpkeP256BaseRecipientGenerateRequest) -> Result<Self, Self::Error> {
         Ok(Self)
     }
 }
 impl P256BaseRecipientGenerateInputs {
     /// Generate with operating-system entropy.
-    pub fn generate(&self) -> Result<P256BaseRecipientOutput, HpkeError> {
+    pub fn generate(&self) -> Result<P256BaseRecipientOutput, CryptoError> {
         with_public_descriptor(P256RecipientKey::generate()?)
     }
     /// Borrow a caller-provided cryptographic entropy source.
     pub fn generate_with_rng(
         &self,
         rng: &mut impl P256BaseRng,
-    ) -> Result<P256BaseRecipientOutput, HpkeError> {
+    ) -> Result<P256BaseRecipientOutput, CryptoError> {
         with_public_descriptor(P256RecipientKey::generate_with_rng(rng)?)
     }
 }

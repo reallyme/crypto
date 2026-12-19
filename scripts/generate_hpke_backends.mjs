@@ -47,7 +47,7 @@ function dispatcher(name, family, rows, generics, types) {
     lines.push("            #[cfg(not(all(",
       ...enabled.map(row => '                feature = "' + row.feature + '",'), "            )))]");
   }
-  lines.push("            _ => Err($crate::error::HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM),",
+  lines.push("            _ => Err($crate::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),",
     "        }", "    }};", "}", "");
   return lines;
 }
@@ -100,7 +100,7 @@ function kemSizes(rows, modules) {
       read("ml_kem_768", "ML_KEM_768_ENCAPS_RANDOMNESS_LEN") + " + 4 * " + read("hpke", "HPKE_P256_PRIVATE_KEY_LEN") + ";",
     "#[derive(Clone, Copy)] pub(crate) struct KemParameters {",
     ...params.map(name => "pub(crate) " + name + "_len: usize,"), "}",
-    "pub(crate) fn kem_parameters(kem: HpkeKemId) -> Result<KemParameters, HpkeError> { match kem {"];
+    "pub(crate) fn kem_parameters(kem: HpkeKemId) -> Result<KemParameters, CryptoError> { match kem {"];
   for (const {variant, valueName, feature, backend} of rows) {
     if (!backend) continue;
     const id = valueName.slice("HPKE_KEM_ID_".length);
@@ -112,10 +112,10 @@ function kemSizes(rows, modules) {
         "const _: [(); " + widths[index] + "] = [(); <<Provider as Kem>::" + type + " as Serializable>::OutputSize::USIZE];"),
       "Ok(KemParameters {", ...params.map((key, i) => key + "_len: " + widths[i] + ","), "}) }");
   }
-  lines.push("_ => Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM), } }",
+  lines.push("_ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM), } }",
     "impl HpkeSuite {",
     ...params.flatMap(key => ["/// Required " + key.replaceAll("_", " ") + " length in bytes for an executable suite.",
-      "pub fn " + key + "_len(self) -> Result<usize, HpkeError> {",
+      "pub fn " + key + "_len(self) -> Result<usize, CryptoError> {",
       "require_executable_suite(self)?; Ok(kem_parameters(self.kem)?." + key + "_len) }"]), "}");
   return format(lines);
 }
@@ -158,9 +158,9 @@ export function hpkeBackends(metadata) {
 function kemStack(metadata, kem) {
   const { methods } = stackProfiles(metadata);
   const lines = [...header, "// source: reallyme/crypto/sdk/v1/native_operations.proto", "",
-    "use crate::{HpkeError, HpkeKemId};", "",
+    "use crate::{CryptoError, HpkeKemId};", "",
     "pub(crate) fn with_kem_stack<Kem: hpke::Kem, R>(",
-    "operation: impl FnOnce() -> Result<R, HpkeError>,", ") -> Result<R, HpkeError> {",
+    "operation: impl FnOnce() -> Result<R, CryptoError>,", ") -> Result<R, CryptoError> {",
     "// Bind to the backend type so no smaller runtime branch survives specialization.",
     "match HpkeKemId::try_from(Kem::KEM_ID)? {"];
   const direct = new Set(["DhKemSecp256k1HkdfSha256", "DhKemX25519HkdfSha256", "DhKemX448HkdfSha512",

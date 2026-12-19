@@ -19,7 +19,7 @@ pub use crate::operations::hpke::{
     HPKE_OPERATION_MIN_INPUT_KEY_MATERIAL_LEN,
 };
 pub use crypto_hpke::{
-    HpkeAeadId, HpkeComponentSupport, HpkeError, HpkeExporterSecret, HpkeKdfId, HpkeKemId,
+    CryptoError, HpkeAeadId, HpkeComponentSupport, HpkeExporterSecret, HpkeKdfId, HpkeKemId,
     HpkeKeyPair, HpkeOpenOutput, HpkeOpenRequest, HpkePrivateKeyBytes, HpkePskIdRef,
     HpkePskOpenRequest, HpkePskRef, HpkePskSealRequest, HpkeReceiverExportRequest, HpkeSealOutput,
     HpkeSealRequest, HpkeSenderExportOutput, HpkeSenderExportRequest, HpkeSuite,

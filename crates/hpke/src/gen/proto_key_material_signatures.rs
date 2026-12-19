@@ -6,8 +6,8 @@
 // source: reallyme/crypto/v1/crypto.proto
 const _: fn(
     &CryptoHpkeDeriveKeyPairRequest,
-) -> Result<(HpkeKeyPair, CryptoHpkePublicKeyDescriptor), HpkeError> =
+) -> Result<(HpkeKeyPair, CryptoHpkePublicKeyDescriptor), CryptoError> =
     self::derive_keypair_from_ikm;
 const _: fn(
     &CryptoHpkeExactWidthDeriveKeyPairRequest,
-) -> Result<(HpkeKeyPair, CryptoHpkePublicKeyDescriptor), HpkeError> = self::derive_keypair_exact;
+) -> Result<(HpkeKeyPair, CryptoHpkePublicKeyDescriptor), CryptoError> = self::derive_keypair_exact;

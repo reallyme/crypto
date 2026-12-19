@@ -8,7 +8,7 @@
 pub struct P256BaseSealInputs<'a>(&'a CryptoHpkeP256BaseSealRequest);
 impl P256BaseSealInputs<'_> {
     /// Seal with the native entropy source.
-    pub fn seal(&self) -> Result<P256BaseSealed, HpkeError> {
+    pub fn seal(&self) -> Result<P256BaseSealed, CryptoError> {
         base_p256::seal(
             &self.0.recipient_public_key,
             &self.0.info,
@@ -19,7 +19,7 @@ impl P256BaseSealInputs<'_> {
     pub fn seal_with_rng(
         &self,
         rng: &mut impl base_p256::P256BaseRng,
-    ) -> Result<P256BaseSealed, HpkeError> {
+    ) -> Result<P256BaseSealed, CryptoError> {
         base_p256::seal_with_rng(
             &self.0.recipient_public_key,
             &self.0.info,
@@ -32,7 +32,7 @@ impl P256BaseSealInputs<'_> {
 pub struct P256BaseOpenInputs<'a>(&'a CryptoHpkeP256BaseOpenRequest);
 impl P256BaseOpenInputs<'_> {
     /// Keep the private key in its native owner throughout authentication.
-    pub fn open(&self, recipient: &P256RecipientKey) -> Result<P256BasePlaintext, HpkeError> {
+    pub fn open(&self, recipient: &P256RecipientKey) -> Result<P256BasePlaintext, CryptoError> {
         base_p256::open(
             recipient,
             &self.0.encapsulated_key,
@@ -42,19 +42,19 @@ impl P256BaseOpenInputs<'_> {
     }
 }
 /// Fixed-profile bounds shared with native admission.
-pub fn p256_base_capabilities() -> Result<CryptoHpkeP256BaseCapabilities, HpkeError> {
+pub fn p256_base_capabilities() -> Result<CryptoHpkeP256BaseCapabilities, CryptoError> {
     Ok(CryptoHpkeP256BaseCapabilities {
         suite: MessageField::some(HpkeSuiteIdentifier::try_from(
             HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM,
         )?),
         info_max_length: u32::try_from(INFO_MAX_LEN)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?,
         plaintext_max_length: u32::try_from(PLAINTEXT_MAX_LEN)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?,
         public_key_length: u32::try_from(PUBLIC_KEY_LEN)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?,
         authentication_tag_length: u32::try_from(TAG_LEN)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?,
         empty_aad_only: true,
         private_key_exportable: false,
     })

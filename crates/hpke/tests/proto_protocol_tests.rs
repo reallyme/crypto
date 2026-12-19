@@ -6,7 +6,7 @@
 #![cfg(feature = "proto")]
 use buffa::{EnumValue, Enumeration};
 use crypto_hpke::{
-    HpkeAeadId, HpkeComponentSupport, HpkeError, HpkeKdfId, HpkeKemId, HpkeSuite,
+    CryptoError, HpkeAeadId, HpkeComponentSupport, HpkeKdfId, HpkeKemId, HpkeSuite,
     HPKE_REGISTERED_AEADS, HPKE_REGISTERED_KDFS, HPKE_REGISTERED_KEMS,
 };
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
@@ -20,7 +20,7 @@ fn component_support_has_total_generated_parity() {
     for value in ProtoSupport::values() {
         let converted = HpkeComponentSupport::try_from(EnumValue::from(*value));
         if value.to_i32() == 0 {
-            assert_eq!(converted, Err(HpkeError::PRIMITIVE_INVALID_PARAMETER));
+            assert_eq!(converted, Err(CryptoError::PRIMITIVE_INVALID_PARAMETER));
         } else {
             assert_eq!(
                 ProtoSupport::from(converted.expect("known support")),
@@ -31,7 +31,7 @@ fn component_support_has_total_generated_parity() {
     for unknown in [i32::MIN, -1, 1, 99, i32::MAX] {
         assert_eq!(
             HpkeComponentSupport::try_from(EnumValue::<ProtoSupport>::from(unknown)),
-            Err(HpkeError::PRIMITIVE_INVALID_PARAMETER)
+            Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
         );
     }
 }
@@ -138,7 +138,7 @@ fn protocol_results_and_requests_retain_clearing_ownership() {
 fn assert_registry<P, N>(native: &[N])
 where
     P: Enumeration + 'static,
-    N: TryFrom<u16, Error = HpkeError> + PartialEq + core::fmt::Debug,
+    N: TryFrom<u16, Error = CryptoError> + PartialEq + core::fmt::Debug,
 {
     assert_eq!(
         P::values().len(),
@@ -163,7 +163,7 @@ mod runtime {
     use buffa::{Message, MessageField};
 
     use crypto_hpke::{
-        HpkeError, HpkeReceiverContext, HpkeSenderContext, HpkeSuite,
+        CryptoError, HpkeReceiverContext, HpkeSenderContext, HpkeSuite,
         HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM,
     };
     use crypto_proto::generated::proto::reallyme::crypto::v1::{
@@ -270,25 +270,25 @@ mod runtime {
         wire.suite = MessageField::none();
         assert_eq!(
             crypto_hpke::HpkePskSenderSetupRequest::try_from(&wire).err(),
-            Some(HpkeError::PRIMITIVE_INVALID_PARAMETER)
+            Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
         );
         wire = sender(&key.public_key);
         wire.psk.resize(31, 0).expect("short fixture");
         assert_eq!(
             crypto_hpke::HpkePskSenderSetupRequest::try_from(&wire).err(),
-            Some(HpkeError::PRIMITIVE_INVALID_PARAMETER)
+            Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
         );
         wire = sender(&key.public_key);
         wire.psk_id.clear();
         assert_eq!(
             crypto_hpke::HpkePskSenderSetupRequest::try_from(&wire).err(),
-            Some(HpkeError::PRIMITIVE_INVALID_PARAMETER)
+            Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
         );
         wire = sender(&key.public_key);
         wire.recipient_public_key.clear();
         assert_eq!(
             crypto_hpke::HpkePskSenderSetupRequest::try_from(&wire).err(),
-            Some(HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)
+            Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
         );
         wire = sender(&key.public_key);
         assert_unknown_wire(&wire, &[0xa0, 0x06, 0x01]);
@@ -296,7 +296,7 @@ mod runtime {
         zeroize::Zeroize::zeroize(&mut cleared.psk);
         assert_eq!(
             crypto_hpke::HpkePskSenderSetupRequest::try_from(&cleared).err(),
-            Some(HpkeError::PRIMITIVE_INVALID_PARAMETER)
+            Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
         );
         Ok(())
     }
@@ -362,7 +362,7 @@ mod runtime {
         };
         assert_eq!(
             crypto_hpke::HpkeSealRequest::try_from(&wrong).err(),
-            Some(HpkeError::PRIMITIVE_INVALID_PARAMETER)
+            Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
         );
     }
 }
@@ -460,14 +460,14 @@ fn mismatched_info_psk_identifier_aad_and_tampering_keep_authentication_failure(
             .expect("receiver content")
             .open()
             .err(),
-            Some(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED)
+            Some(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
         );
     }
 }
 
 #[cfg(feature = "base-p256-aes128gcm")]
 mod base {
-    use super::HpkeError;
+    use super::CryptoError;
     use crypto_hpke::base_p256::{P256RecipientKey, INFO_MAX_LEN, PUBLIC_KEY_LEN};
     use crypto_hpke::proto_protocol::{
         p256_base_capabilities, P256BaseOpenInputs, P256BaseSealInputs,
@@ -519,7 +519,7 @@ mod base {
                 .expect("well-formed altered info")
                 .open(&recipient)
                 .err(),
-            Some(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED)
+            Some(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
         );
     }
     #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
@@ -532,12 +532,12 @@ mod base {
         };
         assert_eq!(
             P256BaseSealInputs::try_from(&seal).err(),
-            Some(HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)
+            Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
         );
         seal.info = vec![0; INFO_MAX_LEN.checked_add(1).expect("bounded info")].into();
         assert_eq!(
             P256BaseSealInputs::try_from(&seal).err(),
-            Some(HpkeError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)
+            Some(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)
         );
         let open = CryptoHpkeP256BaseOpenRequest {
             encapsulated_key: vec![0; PUBLIC_KEY_LEN].into(),
@@ -546,7 +546,7 @@ mod base {
         };
         assert_eq!(
             P256BaseOpenInputs::try_from(&open).err(),
-            Some(HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)
+            Some(CryptoError::PRIMITIVE_MALFORMED_CIPHERTEXT)
         );
     }
 }

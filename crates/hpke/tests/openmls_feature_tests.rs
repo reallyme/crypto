@@ -10,7 +10,7 @@
 #![cfg(all(feature = "openmls", not(feature = "native")))]
 
 use crypto_hpke::{
-    derive_keypair_from_ikm, open_base, seal_base, HpkeAeadId, HpkeComponentSupport, HpkeError,
+    derive_keypair_from_ikm, open_base, seal_base, CryptoError, HpkeAeadId, HpkeComponentSupport,
     HpkeKdfId, HpkeKemId, HpkeOpenRequest, HpkeSealRequest, HpkeSuite,
     HPKE_MLKEM1024P384_HKDF_SHA384_AES256GCM, HPKE_MLKEM1024_HKDF_SHA384_AES256GCM,
     HPKE_MLKEM768_HKDF_SHA384_AES256GCM, HPKE_REGISTERED_AEADS, HPKE_REGISTERED_KDFS,
@@ -59,7 +59,7 @@ fn openmls_feature_exposes_only_selected_hpke_components() {
 }
 
 #[test]
-fn openmls_feature_round_trips_each_selected_profile() -> Result<(), HpkeError> {
+fn openmls_feature_round_trips_each_selected_profile() -> Result<(), CryptoError> {
     for suite in [
         HPKE_MLKEM768_HKDF_SHA384_AES256GCM,
         HPKE_MLKEM1024_HKDF_SHA384_AES256GCM,
@@ -97,7 +97,7 @@ fn openmls_feature_rejects_registered_but_disabled_components() {
     );
     assert_eq!(
         disabled_kem_suite.public_key_len(),
-        Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
 
     let disabled_kdf_suite = HpkeSuite::new(
@@ -107,7 +107,7 @@ fn openmls_feature_rejects_registered_but_disabled_components() {
     );
     assert_eq!(
         disabled_kdf_suite.public_key_len(),
-        Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
 
     let disabled_aead_suite = HpkeSuite::new(
@@ -117,6 +117,6 @@ fn openmls_feature_rejects_registered_but_disabled_components() {
     );
     assert_eq!(
         disabled_aead_suite.public_key_len(),
-        Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
 }

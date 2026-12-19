@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "8f2a439bf62efeda342e1bb47dd12892cfd45d7f890ae3150a4cd3d01b88055f";
+  "5fc7f6944b42f0987cc33f15292e429a2b6c74db8d104392c1fede942bcbc5da";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -30,7 +30,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_rust_views.mjs", "352db934ddebbf0784faed168f003a49087f9fcf79bc12a7a15a808be515e54a"],
   ["scripts/generate_error_contract.mjs", "d50df9d76d1fada2c8b552709e874fc9c90aa0532b1162d54449bf327169c02b"],
   ["scripts/generate_contract_constants.mjs", "78aa1a26c3f47dd099c8f23b5850280f9a42c16fc7ab1e7c9ac828c1921775ed"],
-  ["scripts/generate_hpke_constants.mjs", "4f49b5d7a4f3009a9a66f7c6c796b43636383b5f1e45aaa9f711bc3a54232aee"],
+  ["scripts/generate_hpke_constants.mjs", "a60ec510575c25262f18bfa4d5d2c7cb9188fe550aeb02e3f3030eade6b721d1"],
   ["scripts/generate_argon_views.mjs", "073a36a6d5535afbe318e3ba66b82128d8b9df29f72d1911f3186367f960df3a"],
   ["scripts/generate_concat_views.mjs", "cec8779659feec5d3b8517ef0896461d835fcc8694d80b5534ed55bbbbb3b01e"],
   ["scripts/generate_sdk_views.mjs", "38af94ce8163d235c4132d613574db0e59199df08de298509248053fb77f623b"],
@@ -46,7 +46,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_wasm_declarations.mjs", "11d8495069c98ecc97ae4f66d9f1b3857db92aeddb4fc03b6ec1132f51b6210c"],
   ["scripts/generate_value_adapters.mjs", "5b963627c12a5ec2303a105372273d84a99c837c18a8e122956bf359591f27d4"],
   ["scripts/generate_native_adapters.mjs", "0f67bfe77fda4a2ac30b570b7021112d7cd6762835edd4cc31a791b2ad87ad6f"],
-  ["scripts/generate_policy_enums.mjs", "292f00a48f58676a05343eaf678eb036683e4066abba7f74dcdfbf65f9f1fe7a"],
+  ["scripts/generate_policy_enums.mjs", "ec290955d0fa2b008622a75034f472a83e04ff093e8c00002d8cc87c1c43f160"],
   ["scripts/generate_jni_bindings.mjs", "df6c0636e4eb585a3d481ba798c6fba9b0610fad1cc99ede1bff192b7123fd9a"],
   ["scripts/generate_kotlin_facade.mjs", "dafffc9e183d8f2c6b03202d39170b809f52add633e5ec0e2f304358a8cbbbf6"],
   ["scripts/generate_random_views.mjs", "96888dbff1f64284eb360318bc2bae689eb3e59f449e0df8b9004e79a6495c45"],
@@ -55,7 +55,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_typescript_facade.mjs", "71c65ccf674ed482b683a1ca9cec0e7bd8ae48e26f55b22d6551d44f4ba34f02"],
   ["scripts/generate_transport_bindings.mjs", "2ce15b4a40c31774c51af5a1da6cb1813ef336b7da756a2cf45dafead1b518ad"],
   ["scripts/generate_sdk_errors.mjs", "c441be82726a142d3bedd27400e6ad241fd889013b879f154ad4da6f07fb4eff"],
-  ["scripts/generate_hpke_proofs.mjs", "81f493b0c57a0f14fea512d24d208874c608a1bf5f945f9a382d0f6c25d52413"],
+  ["scripts/generate_hpke_proofs.mjs", "bad631f334d58eccfca45e65d859ace306e5137b4d2f7400f0c16a1f9cd4d3b2"],
   ["scripts/generate_prime_agreement.mjs", "758177d4a77320c64dc53c91784055d6eb155795d719c57ac34c7519c547f001"],
   ["scripts/generate_hkdf_views.mjs", "3462bf221785d4676aae8d98ae483e711e66c5ec0ffbe9fda63f75400d31db9c"],
   ["scripts/generate_kdf_operations.mjs", "1f632ea9b6effa4dffc06339ef75de0380163bb2266afc82e029c01f608b3132"],
@@ -66,7 +66,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_swift_seed_providers.mjs", "59d3d4be7209ae39f2cee4dc1d0a797f1b19c55ab04665c44881df0edc948101"],
   ["scripts/generate_domain_views.mjs", "8557e7ce5d9ebb045ebb02c841319a9b8fd69818a6e14b462baa5a2b8beb64ac"],
   ["scripts/generate_jwk_admission.mjs", "2c0ff781260037c8d80900d999d35b90100683848ad4626ba401426db1309a49"],
-  ["scripts/generate_hpke_backends.mjs", "1e6017f95595b56c7eb1a21a8661e0cbcac3655094dfe2e082ffe1b417d715cd"],
+  ["scripts/generate_hpke_backends.mjs", "b99f128ab49d414d80794134e7494c4459a29a20f2bdc16c5e4f195d1d424f6e"],
   ["scripts/generate_x448_bindings.mjs", "00cdab1e23a8226b072aaa4c7843b9b068c48f011d305c36b2f73675e21fb581"],
   ["scripts/generate_signing_owners.mjs", "5d6787d2d7bb5e378b09386b67b626636aee2a0083a8fa56c6ae767fc4db1c87"],
   ["scripts/generate_platform_handles.mjs", "c072927facc7257998efab6b98d5b101281946ba03848fa788d0ba3d0774df8b"],

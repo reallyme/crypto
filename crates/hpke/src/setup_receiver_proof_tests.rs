@@ -15,7 +15,7 @@ use hpke::{
 };
 
 use super::{HpkeReceiverContext, TypedReceiverContext};
-use crate::{HpkeError, HPKE_AEAD_NONCE_LEN, HPKE_AEAD_TAG_LEN};
+use crate::{CryptoError, HPKE_AEAD_NONCE_LEN, HPKE_AEAD_TAG_LEN};
 
 const CIPHERTEXT_LEN: usize = 4;
 const RECORD_LEN: usize = CIPHERTEXT_LEN + HPKE_AEAD_TAG_LEN;
@@ -106,7 +106,7 @@ fn public_receiver_rejects_nonce_mismatch_without_releasing_plaintext() {
 
     let result = receiver.open(&[], &record);
     assert!(
-        matches!(result, Err(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED)),
+        matches!(result, Err(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)),
         "rejection returns the typed error without plaintext"
     );
     kani::cover!(

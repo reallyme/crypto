@@ -14,6 +14,7 @@ mod constants;
 mod dispatch;
 #[cfg(any(feature = "kem-secp256k1", feature = "kem-x448"))]
 mod dhkem;
+#[cfg(feature = "backend-native")]
 mod error;
 #[cfg(feature = "backend-native")]
 mod export;
@@ -79,7 +80,7 @@ pub use constants::{
     HPKE_X25519_PRIVATE_KEY_LEN, HPKE_X25519_PUBLIC_KEY_LEN, HPKE_X448_PRIVATE_KEY_LEN,
     HPKE_X448_PUBLIC_KEY_LEN,
 };
-pub use error::HpkeError;
+pub use crypto_core::CryptoError;
 #[cfg(all(feature = "backend-native", feature = "test-vectors"))]
 pub use export::sender_export_derand;
 #[cfg(feature = "backend-native")]

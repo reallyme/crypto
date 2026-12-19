@@ -9,7 +9,7 @@ use crate::base_p256::{
     self, P256BasePlaintext, P256BaseSealed, P256RecipientKey, INFO_MAX_LEN, PLAINTEXT_MAX_LEN,
     PUBLIC_KEY_LEN, TAG_LEN,
 };
-use crate::{HpkeError, HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM};
+use crate::{CryptoError, HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM};
 use buffa::MessageField;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoHpkeP256BaseCapabilities, CryptoHpkeP256BaseOpenRequest, CryptoHpkeP256BaseOpenResult,
@@ -22,34 +22,34 @@ const UNCOMPRESSED_POINT_PREFIX: u8 =
 include!("../gen/proto_protocol/base_calls.rs");
 
 impl<'a> TryFrom<&'a CryptoHpkeP256BaseSealRequest> for P256BaseSealInputs<'a> {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &'a CryptoHpkeP256BaseSealRequest) -> Result<Self, Self::Error> {
         check_bounds(&value.info, value.plaintext.len())?;
         check_point_shape(
             &value.recipient_public_key,
-            HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY,
+            CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY,
         )?;
         Ok(Self(value))
     }
 }
 impl<'a> TryFrom<&'a CryptoHpkeP256BaseOpenRequest> for P256BaseOpenInputs<'a> {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &'a CryptoHpkeP256BaseOpenRequest) -> Result<Self, Self::Error> {
         let plaintext_length = value
             .ciphertext
             .len()
             .checked_sub(TAG_LEN)
-            .ok_or(HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
+            .ok_or(CryptoError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
         check_bounds(&value.info, plaintext_length)?;
         check_point_shape(
             &value.encapsulated_key,
-            HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT,
+            CryptoError::PRIMITIVE_MALFORMED_CIPHERTEXT,
         )?;
         Ok(Self(value))
     }
 }
 impl TryFrom<&P256BaseSealed> for CryptoHpkeP256BaseSealedResult {
-    type Error = HpkeError;
+    type Error = CryptoError;
     // Install the final clearing result before either copied byte field.
     #[allow(clippy::field_reassign_with_default)]
     fn try_from(value: &P256BaseSealed) -> Result<Self, Self::Error> {
@@ -61,7 +61,7 @@ impl TryFrom<&P256BaseSealed> for CryptoHpkeP256BaseSealedResult {
     }
 }
 impl TryFrom<P256BasePlaintext> for CryptoHpkeP256BaseOpenResult {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: P256BasePlaintext) -> Result<Self, Self::Error> {
         check_length(value.as_slice())?;
         Ok(Self {
@@ -69,14 +69,14 @@ impl TryFrom<P256BasePlaintext> for CryptoHpkeP256BaseOpenResult {
         })
     }
 }
-fn check_bounds(info: &[u8], plaintext_length: usize) -> Result<(), HpkeError> {
+fn check_bounds(info: &[u8], plaintext_length: usize) -> Result<(), CryptoError> {
     if info.len() > INFO_MAX_LEN || plaintext_length > PLAINTEXT_MAX_LEN {
-        Err(HpkeError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)
+        Err(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)
     } else {
         Ok(())
     }
 }
-fn check_point_shape(value: &[u8], error: HpkeError) -> Result<(), HpkeError> {
+fn check_point_shape(value: &[u8], error: CryptoError) -> Result<(), CryptoError> {
     if value.len() != PUBLIC_KEY_LEN || value.first() != Some(&UNCOMPRESSED_POINT_PREFIX) {
         Err(error)
     } else {

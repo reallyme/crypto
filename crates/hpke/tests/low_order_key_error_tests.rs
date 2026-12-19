@@ -7,7 +7,7 @@
 
 use crypto_hpke::{
     derive_keypair, open_base, open_psk, receiver_export, seal_base, seal_psk, sender_export,
-    setup_receiver_psk, setup_sender_psk, HpkeAeadId, HpkeError, HpkeKdfId, HpkeKemId,
+    setup_receiver_psk, setup_sender_psk, CryptoError, HpkeAeadId, HpkeKdfId, HpkeKemId,
     HpkeOpenRequest, HpkePskIdRef, HpkePskOpenRequest, HpkePskReceiverSetupRequest, HpkePskRef,
     HpkePskSealRequest, HpkePskSenderSetupRequest, HpkeReceiverExportRequest, HpkeSealRequest,
     HpkeSenderExportRequest, HpkeSuite,
@@ -30,7 +30,7 @@ fn suite(kem: HpkeKemId) -> HpkeSuite {
 }
 
 #[test]
-fn x25519_low_order_encodings_have_consistent_errors() -> Result<(), HpkeError> {
+fn x25519_low_order_encodings_have_consistent_errors() -> Result<(), CryptoError> {
     let suite = suite(HpkeKemId::DhKemX25519HkdfSha256);
     // All low-order coordinates, including p and p+1. RFC 7748 also masks
     // the top bit, so exercise both encodings for every coordinate.
@@ -43,9 +43,9 @@ fn x25519_low_order_encodings_have_consistent_errors() -> Result<(), HpkeError> 
         "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
         "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
     ] {
-        let mut key = hex::decode(encoded).map_err(|_| HpkeError::BACKEND_INTERNAL)?;
+        let mut key = hex::decode(encoded).map_err(|_| CryptoError::BACKEND_INTERNAL)?;
         assert_rejected_by_all_routes(suite, &key)?;
-        let last_byte = key.last_mut().ok_or(HpkeError::BACKEND_INTERNAL)?;
+        let last_byte = key.last_mut().ok_or(CryptoError::BACKEND_INTERNAL)?;
         *last_byte |= 0x80;
         assert_rejected_by_all_routes(suite, &key)?;
     }
@@ -53,7 +53,7 @@ fn x25519_low_order_encodings_have_consistent_errors() -> Result<(), HpkeError> 
 }
 
 #[test]
-fn x448_low_order_encodings_have_consistent_errors() -> Result<(), HpkeError> {
+fn x448_low_order_encodings_have_consistent_errors() -> Result<(), CryptoError> {
     let suite = suite(HpkeKemId::DhKemX448HkdfSha512);
     let mut one = [0_u8; 56];
     one[0] = 1;
@@ -69,12 +69,12 @@ fn x448_low_order_encodings_have_consistent_errors() -> Result<(), HpkeError> {
     Ok(())
 }
 
-fn assert_rejected_by_all_routes(suite: HpkeSuite, key: &[u8]) -> Result<(), HpkeError> {
+fn assert_rejected_by_all_routes(suite: HpkeSuite, key: &[u8]) -> Result<(), CryptoError> {
     let psk = Zeroizing::new([0x47; 32]);
     let seed = Zeroizing::new(vec![0x73; suite.private_key_len()?]);
     let recipient = derive_keypair(suite, &seed)?;
-    let invalid_public_key = Some(HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY);
-    let malformed_encapsulated_key = Some(HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT);
+    let invalid_public_key = Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
+    let malformed_encapsulated_key = Some(CryptoError::PRIMITIVE_MALFORMED_CIPHERTEXT);
     assert_eq!(
         seal_base(&HpkeSealRequest {
             suite,
@@ -180,7 +180,7 @@ fn assert_rejected_by_all_routes(suite: HpkeSuite, key: &[u8]) -> Result<(), Hpk
 }
 
 #[test]
-fn valid_keys_still_agree_in_every_mode() -> Result<(), HpkeError> {
+fn valid_keys_still_agree_in_every_mode() -> Result<(), CryptoError> {
     for kem in [
         HpkeKemId::DhKemX25519HkdfSha256,
         HpkeKemId::DhKemX448HkdfSha512,

@@ -6,21 +6,23 @@ use hpke::{Deserializable, Kem as KemTrait, Serializable};
 use secrecy::{ExposeSecret, ExposeSecretMut, SecretSlice};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
-use super::{storage, HpkeError, Kem, P256BaseRng, SystemRandom, PRIVATE_KEY_LEN, PUBLIC_KEY_LEN};
+use super::{
+    storage, CryptoError, Kem, P256BaseRng, SystemRandom, PRIVATE_KEY_LEN, PUBLIC_KEY_LEN,
+};
 
 include!("../gen/p256_recipient.rs");
 
 impl P256RecipientKey {
-    pub(crate) fn scalar_bytes(bytes: &[u8]) -> Result<&[u8; PRIVATE_KEY_LEN], HpkeError> {
+    pub(crate) fn scalar_bytes(bytes: &[u8]) -> Result<&[u8; PRIVATE_KEY_LEN], CryptoError> {
         bytes
             .try_into()
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)
     }
 
-    pub(crate) fn import_scalar(private: &[u8; PRIVATE_KEY_LEN]) -> Result<Self, HpkeError> {
+    pub(crate) fn import_scalar(private: &[u8; PRIVATE_KEY_LEN]) -> Result<Self, CryptoError> {
         crypto_core::with_sensitive_stack(|| {
             let parsed = <Kem as KemTrait>::PrivateKey::from_bytes(private)
-                .map_err(|_| HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+                .map_err(|_| CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
             let public = Kem::sk_to_pk(&parsed).to_bytes();
             let mut owner = Self::empty()?;
             owner.public.copy_from_slice(public.as_slice());
@@ -29,7 +31,7 @@ impl P256RecipientKey {
         })
     }
 
-    fn derive(ikm: &[u8; PRIVATE_KEY_LEN]) -> Result<Self, HpkeError> {
+    fn derive(ikm: &[u8; PRIVATE_KEY_LEN]) -> Result<Self, CryptoError> {
         let (private, public) = Kem::derive_keypair(ikm.as_slice());
         let mut owner = Self::empty()?;
         owner.public.copy_from_slice(public.to_bytes().as_slice());
@@ -43,10 +45,10 @@ impl P256RecipientKey {
         self.private.expose_secret()
     }
 
-    fn empty() -> Result<Self, HpkeError> {
+    fn empty() -> Result<Self, CryptoError> {
         let mut storage = storage::buffer(PRIVATE_KEY_LEN)?;
         if storage.capacity() != PRIVATE_KEY_LEN {
-            return Err(HpkeError::BACKEND_INTERNAL);
+            return Err(CryptoError::BACKEND_INTERNAL);
         }
         // Box conversion happens while storage contains only zeros. This
         // exact capacity also prevents an infallible shrink allocation in

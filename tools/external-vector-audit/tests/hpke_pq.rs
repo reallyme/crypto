@@ -8,10 +8,10 @@
 
 use crypto_hpke::{
     open_base, receiver_export, seal_base_derand, sender_export_derand, setup_receiver_psk,
-    setup_sender_psk_derand, HpkeAeadId, HpkeDerandPskSenderSetupRequest, HpkeDerandSealRequest,
-    HpkeDerandSenderExportRequest, HpkeError, HpkeKdfId, HpkeKemId, HpkeOpenRequest, HpkePskIdRef,
-    HpkePskReceiverSetupRequest, HpkePskRef, HpkePskSenderSetupOutput, HpkeReceiverContext,
-    HpkeReceiverExportRequest, HpkeSuite,
+    setup_sender_psk_derand, CryptoError, HpkeAeadId, HpkeDerandPskSenderSetupRequest,
+    HpkeDerandSealRequest, HpkeDerandSenderExportRequest, HpkeKdfId, HpkeKemId, HpkeOpenRequest,
+    HpkePskIdRef, HpkePskReceiverSetupRequest, HpkePskRef, HpkePskSenderSetupOutput,
+    HpkeReceiverContext, HpkeReceiverExportRequest, HpkeSuite,
 };
 use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 use serde::Deserialize;
@@ -193,7 +193,7 @@ fn check_psk_transcript(suite: HpkeSuite, row: &PskVector) -> Result<(), AuditEr
     ] {
         assert_eq!(
             receiver(info, id)?.open(&aad, &ciphertext).err(),
-            Some(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED),
+            Some(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED),
             "suite {suite:?}, changed {name}"
         );
     }
@@ -254,7 +254,7 @@ fn check_psk_pair(
         ] {
             assert_eq!(
                 receiver.open(&aad, foreign).err(),
-                Some(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED),
+                Some(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED),
                 "cross-context open for suite {suite:?}, sequence {seq}"
             );
             let opened = receiver.open(&aad, own).map_err(|_| AuditError::Mismatch)?;
@@ -411,7 +411,7 @@ fn check_rejection(open: &HpkeOpenRequest<'_>, export: &Export) -> Result<(), Au
             ..export_request
         })
         .err(),
-        Some(HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT),
+        Some(CryptoError::PRIMITIVE_MALFORMED_CIPHERTEXT),
         "short encapsulation for {:?}",
         open.suite,
     );
@@ -421,7 +421,7 @@ fn check_rejection(open: &HpkeOpenRequest<'_>, export: &Export) -> Result<(), Au
             ..*open
         })
         .err(),
-        Some(HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT),
+        Some(CryptoError::PRIMITIVE_MALFORMED_CIPHERTEXT),
         "short encapsulation for {:?}",
         open.suite,
     );
@@ -449,7 +449,7 @@ fn assert_setup_without_authentication(
             ..*open
         })
         .err(),
-        Some(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED),
+        Some(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED),
         "same-length substituted encapsulation for {:?}",
         open.suite,
     );

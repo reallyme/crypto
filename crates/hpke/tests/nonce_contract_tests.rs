@@ -7,7 +7,7 @@
 #![cfg(all(feature = "native", feature = "test-vectors"))]
 
 use crypto_hpke::{
-    derive_keypair, open_base, seal_base, seal_base_derand, HpkeDerandSealRequest, HpkeError,
+    derive_keypair, open_base, seal_base, seal_base_derand, CryptoError, HpkeDerandSealRequest,
     HpkeOpenRequest, HpkeSealOutput, HpkeSealRequest, HpkeSuite, HPKE_AEAD_NONCE_LEN,
     HPKE_MLKEM1024P384_SHAKE256_AES256GCM, HPKE_MLKEM1024_SHAKE256_AES256GCM,
     HPKE_XWING_HKDF_SHA256_CHACHA20POLY1305,
@@ -165,6 +165,7 @@ fn assert_open_failed(
     });
     assert!(matches!(
         result,
-        Err(HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT | HpkeError::PRIMITIVE_AUTHENTICATION_FAILED)
+        Err(CryptoError::PRIMITIVE_MALFORMED_CIPHERTEXT
+            | CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
     ));
 }

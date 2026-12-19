@@ -8,7 +8,7 @@
 
 use crypto_hpke::{
     derive_keypair, keygen, open_base, open_psk, receiver_export, seal_base, seal_psk,
-    sender_export, setup_receiver_psk, setup_sender_psk, HpkeAeadId, HpkeError, HpkeKdfId,
+    sender_export, setup_receiver_psk, setup_sender_psk, CryptoError, HpkeAeadId, HpkeKdfId,
     HpkeOpenRequest, HpkePskIdRef, HpkePskOpenRequest, HpkePskReceiverSetupRequest, HpkePskRef,
     HpkePskSealRequest, HpkePskSenderSetupRequest, HpkeReceiverExportRequest, HpkeSealRequest,
     HpkeSenderExportRequest, HpkeSuite, HPKE_MLKEM1024P384_SHAKE256_AES256GCM,
@@ -188,7 +188,7 @@ fn psk_mode_roundtrips_and_rejects_wrong_psk() {
     })
     .err()
     .expect("wrong PSK must fail authentication");
-    assert_eq!(error, HpkeError::PRIMITIVE_AUTHENTICATION_FAILED);
+    assert_eq!(error, CryptoError::PRIMITIVE_AUTHENTICATION_FAILED);
 }
 
 #[test]
@@ -304,7 +304,7 @@ fn malformed_psk_info_and_export_lengths_are_rejected_before_backend_setup() {
     })
     .err()
     .expect("short PSK must fail");
-    assert_eq!(error, HpkeError::PRIMITIVE_INVALID_PARAMETER);
+    assert_eq!(error, CryptoError::PRIMITIVE_INVALID_PARAMETER);
 
     let oversized_info = vec![0_u8; (1_usize << 16) - 5];
     let error = seal_base(&HpkeSealRequest {
@@ -316,7 +316,7 @@ fn malformed_psk_info_and_export_lengths_are_rejected_before_backend_setup() {
     })
     .err()
     .expect("oversized info must fail before backend setup");
-    assert_eq!(error, HpkeError::PRIMITIVE_INVALID_LENGTH);
+    assert_eq!(error, CryptoError::PRIMITIVE_INVALID_LENGTH);
 
     let export_only_suite =
         HpkeSuite::new(suite.kem, HpkeKdfId::HkdfSha256, HpkeAeadId::ExportOnly);
@@ -329,7 +329,7 @@ fn malformed_psk_info_and_export_lengths_are_rejected_before_backend_setup() {
     })
     .err()
     .expect("empty export must fail");
-    assert_eq!(error, HpkeError::PRIMITIVE_INVALID_LENGTH);
+    assert_eq!(error, CryptoError::PRIMITIVE_INVALID_LENGTH);
 
     let error = sender_export(&HpkeSenderExportRequest {
         suite: export_only_suite,
@@ -340,7 +340,7 @@ fn malformed_psk_info_and_export_lengths_are_rejected_before_backend_setup() {
     })
     .err()
     .expect("oversized SHAKE export must fail");
-    assert_eq!(error, HpkeError::PRIMITIVE_INVALID_LENGTH);
+    assert_eq!(error, CryptoError::PRIMITIVE_INVALID_LENGTH);
 
     let unsafe_backend_combination =
         HpkeSuite::new(suite.kem, HpkeKdfId::Shake256, HpkeAeadId::ExportOnly);
@@ -353,7 +353,7 @@ fn malformed_psk_info_and_export_lengths_are_rejected_before_backend_setup() {
     })
     .err()
     .expect("provider panic path must fail closed");
-    assert_eq!(error, HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM);
+    assert_eq!(error, CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
 }
 
 fn assert_base_roundtrip(suite: HpkeSuite) {

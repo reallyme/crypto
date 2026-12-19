@@ -5,10 +5,10 @@
 use hpke::{Kem as HpkeKem, Serializable};
 use zeroize::Zeroizing;
 
-use crate::error::HpkeError;
 use crate::identifiers::HpkeSuite;
 use crate::types::{HpkeKeyPair, HpkePrivateKeyBytes};
 use crate::validation::{kem_parameters, require_executable_suite};
+use crate::CryptoError;
 
 const MIN_INPUT_KEY_MATERIAL_LEN: usize =
     crypto_core::contract_constants::hpke_internal::MIN_INPUT_KEY_MATERIAL_LEN;
@@ -16,12 +16,12 @@ const MIN_INPUT_KEY_MATERIAL_LEN: usize =
 include!("gen/keypair_signatures.rs");
 
 /// Generates a fresh HPKE KEM keypair using operating-system randomness.
-pub fn keygen(suite: HpkeSuite) -> Result<HpkeKeyPair, HpkeError> {
+pub fn keygen(suite: HpkeSuite) -> Result<HpkeKeyPair, CryptoError> {
     require_executable_suite(suite)?;
     let input_length = kem_parameters(suite.kem)?.private_key_len;
     let mut input_key_material = Zeroizing::new(vec![0_u8; input_length]);
     getrandom::fill(input_key_material.as_mut_slice())
-        .map_err(|_| HpkeError::PROVIDER_RANDOMNESS_UNAVAILABLE)?;
+        .map_err(|_| CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)?;
     derive_keypair(suite, input_key_material.as_slice())
 }
 
@@ -30,10 +30,10 @@ pub fn keygen(suite: HpkeSuite) -> Result<HpkeKeyPair, HpkeError> {
 pub fn derive_keypair(
     suite: HpkeSuite,
     input_key_material: &[u8],
-) -> Result<HpkeKeyPair, HpkeError> {
+) -> Result<HpkeKeyPair, CryptoError> {
     require_executable_suite(suite)?;
     if input_key_material.len() != kem_parameters(suite.kem)?.private_key_len {
-        return Err(HpkeError::PRIMITIVE_INVALID_LENGTH);
+        return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
     }
 
     derive_keypair_from_ikm(suite, input_key_material)
@@ -53,10 +53,10 @@ pub fn derive_keypair(
 pub fn derive_keypair_from_ikm(
     suite: HpkeSuite,
     input_key_material: &[u8],
-) -> Result<HpkeKeyPair, HpkeError> {
+) -> Result<HpkeKeyPair, CryptoError> {
     require_executable_suite(suite)?;
     if input_key_material.len() < MIN_INPUT_KEY_MATERIAL_LEN {
-        return Err(HpkeError::PRIMITIVE_INVALID_LENGTH);
+        return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
     }
 
     dispatch_kem!(suite.kem, derive_keypair_for, suite, input_key_material)
@@ -65,7 +65,7 @@ pub fn derive_keypair_from_ikm(
 fn derive_keypair_for<Kem>(
     suite: HpkeSuite,
     input_key_material: &[u8],
-) -> Result<HpkeKeyPair, HpkeError>
+) -> Result<HpkeKeyPair, CryptoError>
 where
     Kem: HpkeKem,
 {
@@ -86,14 +86,14 @@ fn encode_key<T: Serializable>(
     key: &T,
     expected: usize,
     output: &mut Vec<u8>,
-) -> Result<(), HpkeError> {
+) -> Result<(), CryptoError> {
     // write_exact requires its destination to match the provider's size.
     if expected != T::size() || !output.is_empty() {
-        return Err(HpkeError::BACKEND_INTERNAL);
+        return Err(CryptoError::BACKEND_INTERNAL);
     }
     output
         .try_reserve_exact(expected)
-        .map_err(|_| HpkeError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
+        .map_err(|_| CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
     output.resize(expected, 0);
     key.write_exact(output.as_mut_slice());
     Ok(())

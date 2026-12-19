@@ -6,8 +6,8 @@
 //! Existing test-vectors features and native validation remain authoritative.
 
 use crate::{
-    HpkeDerandPskSenderSetupRequest, HpkeDerandSealRequest, HpkeDerandSenderExportRequest,
-    HpkeError, HpkePskIdRef, HpkePskRef, HpkeSenderContext, HpkeSuite,
+    CryptoError, HpkeDerandPskSenderSetupRequest, HpkeDerandSealRequest,
+    HpkeDerandSenderExportRequest, HpkePskIdRef, HpkePskRef, HpkeSenderContext, HpkeSuite,
 };
 use buffa::MessageField;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
@@ -23,7 +23,7 @@ include!("gen/proto_conformance_signatures.rs");
 /// Empty/binary info, AAD and plaintext remain unchanged.
 pub fn seal_base(
     request: &CryptoHpkeBaseSealConformanceRequest,
-) -> Result<CryptoHpkeSealedMessage, HpkeError> {
+) -> Result<CryptoHpkeSealedMessage, CryptoError> {
     let native = HpkeDerandSealRequest::try_from(request)?;
     let sealed = crate::seal_base_derand(&native)?;
     // Transfer both allocations to wiping fields before the fallible suite conversion.
@@ -38,7 +38,7 @@ pub fn seal_base(
 /// The exporter allocation moves directly into the guarded result.
 pub fn sender_export(
     request: &CryptoHpkeSenderExportConformanceRequest,
-) -> Result<CryptoHpkeSenderExportResult, HpkeError> {
+) -> Result<CryptoHpkeSenderExportResult, CryptoError> {
     let native = HpkeDerandSenderExportRequest::try_from(request)?;
     let mut exported = crate::sender_export_derand(&native)?;
     Ok(CryptoHpkeSenderExportResult {
@@ -52,7 +52,7 @@ pub fn sender_export(
 /// Every call performs existing native setup; no reset or context import exists.
 pub fn setup_sender_psk(
     request: &CryptoHpkePskSenderSetupConformanceRequest,
-) -> Result<(HpkeSenderContext, CryptoHpkePskSenderSetupResult), HpkeError> {
+) -> Result<(HpkeSenderContext, CryptoHpkePskSenderSetupResult), CryptoError> {
     let native = HpkeDerandPskSenderSetupRequest::try_from(request)?;
     let setup = crate::setup_sender_psk_derand(&native)?;
     let output = CryptoHpkePskSenderSetupResult {
@@ -61,10 +61,10 @@ pub fn setup_sender_psk(
     Ok((setup.context, output))
 }
 
-fn suite(value: Option<&HpkeSuiteIdentifier>) -> Result<HpkeSuite, HpkeError> {
-    HpkeSuite::try_from(value.ok_or(HpkeError::PRIMITIVE_INVALID_PARAMETER)?)
+fn suite(value: Option<&HpkeSuiteIdentifier>) -> Result<HpkeSuite, CryptoError> {
+    HpkeSuite::try_from(value.ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?)
 }
-fn identifier(value: HpkeSuite) -> Result<CryptoAlgorithmIdentifier, HpkeError> {
+fn identifier(value: HpkeSuite) -> Result<CryptoAlgorithmIdentifier, CryptoError> {
     Ok(CryptoAlgorithmIdentifier {
         algorithm: Some(Algorithm::HpkeSuite(Box::new(
             HpkeSuiteIdentifier::try_from(value)?,

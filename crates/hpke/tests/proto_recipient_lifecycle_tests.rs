@@ -9,7 +9,7 @@
 
 use crypto_hpke::base_p256::{open, seal_with_rng, P256BaseRng, P256RecipientKey, PRIVATE_KEY_LEN};
 use crypto_hpke::proto_protocol::{P256BaseRecipientGenerateInputs, P256BaseRecipientImportInputs};
-use crypto_hpke::HpkeError;
+use crypto_hpke::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoHpkeP256BasePublicKey, CryptoHpkeP256BaseRecipientGenerateRequest,
     CryptoHpkeP256BaseRecipientImportRequest,
@@ -29,7 +29,7 @@ struct Fixed {
     calls: usize,
 }
 impl P256BaseRng for Fixed {
-    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError> {
+    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), CryptoError> {
         assert_eq!(output.len(), PRIVATE_KEY_LEN);
         assert_eq!(output.len(), self.bytes.len());
         self.calls = self.calls.checked_add(1).expect("bounded fixture counter");
@@ -39,9 +39,9 @@ impl P256BaseRng for Fixed {
 }
 struct Fails;
 impl P256BaseRng for Fails {
-    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError> {
+    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), CryptoError> {
         output.fill(0xa5);
-        Err(HpkeError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+        Err(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     }
 }
 
@@ -53,7 +53,7 @@ fn import_request(private: &[u8]) -> CryptoHpkeP256BaseRecipientImportRequest {
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn imported_recipient_and_public_descriptor_match_the_existing_rfc_owner() -> Result<(), HpkeError>
+fn imported_recipient_and_public_descriptor_match_the_existing_rfc_owner() -> Result<(), CryptoError>
 {
     let vector = fixture();
     let request = import_request(&bytes(&vector["skRm"]));
@@ -66,7 +66,7 @@ fn imported_recipient_and_public_descriptor_match_the_existing_rfc_owner() -> Re
     input.zeroize();
     assert_eq!(
         input.import().err(),
-        Some(HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)
+        Some(CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)
     );
     assert!(!request.private_key.is_empty());
     assert!(!descriptor.public_key.is_empty());
@@ -75,7 +75,7 @@ fn imported_recipient_and_public_descriptor_match_the_existing_rfc_owner() -> Re
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn explicit_rng_generation_matches_rfc_derivation_without_private_export() -> Result<(), HpkeError>
+fn explicit_rng_generation_matches_rfc_derivation_without_private_export() -> Result<(), CryptoError>
 {
     let vector = fixture();
     let request = CryptoHpkeP256BaseRecipientGenerateRequest::default();
@@ -109,7 +109,7 @@ fn explicit_rng_generation_matches_rfc_derivation_without_private_export() -> Re
     );
     assert_eq!(
         inputs.generate_with_rng(&mut Fails).err(),
-        Some(HpkeError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+        Some(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     );
     Ok(())
 }
@@ -117,7 +117,7 @@ fn explicit_rng_generation_matches_rfc_derivation_without_private_export() -> Re
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn operating_system_generation_returns_the_fixed_native_owner_and_public_descriptor(
-) -> Result<(), HpkeError> {
+) -> Result<(), CryptoError> {
     let inputs = P256BaseRecipientGenerateInputs::try_from(
         &CryptoHpkeP256BaseRecipientGenerateRequest::default(),
     )?;
@@ -143,7 +143,7 @@ fn import_preserves_exact_width_and_native_scalar_range_errors() {
         let request = import_request(&vec![1; length]);
         assert_eq!(
             P256BaseRecipientImportInputs::try_from(&request).err(),
-            Some(HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)
+            Some(CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)
         );
     }
     for private in [[0; PRIVATE_KEY_LEN], [0xff; PRIVATE_KEY_LEN]] {
@@ -153,7 +153,7 @@ fn import_preserves_exact_width_and_native_scalar_range_errors() {
                 .expect("exact width")
                 .import()
                 .err(),
-            Some(HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)
+            Some(CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)
         );
     }
 }

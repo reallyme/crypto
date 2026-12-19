@@ -14,7 +14,7 @@
 use crypto_hpke::{
     base_p256::{open, seal, P256RecipientKey, PRIVATE_KEY_LEN},
     derive_keypair_from_ikm, open_base, open_psk, seal_base, seal_psk, setup_receiver_psk,
-    setup_sender_psk, HpkeError, HpkeOpenRequest, HpkePskIdRef, HpkePskOpenRequest,
+    setup_sender_psk, CryptoError, HpkeOpenRequest, HpkePskIdRef, HpkePskOpenRequest,
     HpkePskReceiverSetupRequest, HpkePskRef, HpkePskSealRequest, HpkePskSenderSetupRequest,
     HpkeSealRequest, HpkeSuite, HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM,
 };
@@ -32,7 +32,7 @@ const CONTEXT_MESSAGES: usize = 3;
 fn bounded_p256_profile_works_on_a_128_kib_stack() {
     let worker = std::thread::Builder::new()
         .stack_size(CALLER_STACK_BYTES)
-        .spawn(|| -> Result<(), HpkeError> {
+        .spawn(|| -> Result<(), CryptoError> {
             let mut private = Zeroizing::new([0; PRIVATE_KEY_LEN]);
             private[PRIVATE_KEY_LEN - 1] = 1;
             let recipient = P256RecipientKey::import(private.as_slice())?;
@@ -41,7 +41,7 @@ fn bounded_p256_profile_works_on_a_128_kib_stack() {
             assert_eq!(opened.as_slice(), PLAINTEXT);
             assert!(matches!(
                 P256RecipientKey::import(&[0; PRIVATE_KEY_LEN]),
-                Err(HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)
+                Err(CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)
             ));
             Ok(())
         })
@@ -86,7 +86,7 @@ fn generic_nist_kems_fit_their_documented_stack_budgets() {
     }
 }
 
-fn generic_round_trip(suite: HpkeSuite) -> Result<(), HpkeError> {
+fn generic_round_trip(suite: HpkeSuite) -> Result<(), CryptoError> {
     let ikm = Zeroizing::new([0x19; PRIVATE_KEY_LEN]);
     let key = derive_keypair_from_ikm(suite, ikm.as_slice())?;
     let sealed = seal_base(&HpkeSealRequest {
@@ -113,7 +113,7 @@ fn psk_round_trip(
     suite: HpkeSuite,
     public_key: &[u8],
     private_key: &[u8],
-) -> Result<(), HpkeError> {
+) -> Result<(), CryptoError> {
     let sealed = seal_psk(&HpkePskSealRequest {
         suite,
         recipient_public_key: public_key,
@@ -143,7 +143,7 @@ fn psk_round_trip(
     tampered[last] ^= 0x01;
     assert!(matches!(
         open_psk(&request(&tampered)),
-        Err(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED)
+        Err(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
     ));
     Ok(())
 }
@@ -152,7 +152,7 @@ fn context_round_trip(
     suite: HpkeSuite,
     public_key: &[u8],
     private_key: &[u8],
-) -> Result<(), HpkeError> {
+) -> Result<(), CryptoError> {
     let mut sender = setup_sender_psk(&HpkePskSenderSetupRequest {
         suite,
         recipient_public_key: public_key,
@@ -177,7 +177,7 @@ fn context_round_trip(
     let ciphertext = sender.context.seal(INFO, PLAINTEXT)?;
     assert!(matches!(
         receiver.open(&[], &ciphertext),
-        Err(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED)
+        Err(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
     ));
     Ok(())
 }

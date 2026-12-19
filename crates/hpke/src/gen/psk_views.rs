@@ -10,9 +10,9 @@ pub struct HpkePskRef<'a> {
 }
 impl<'a> HpkePskRef<'a> {
     /// Validate and borrow the psk field without copying it.
-    pub fn new(bytes: &'a [u8]) -> Result<Self, HpkeError> {
+    pub fn new(bytes: &'a [u8]) -> Result<Self, CryptoError> {
         if bytes.len() < HPKE_MIN_PSK_LEN {
-            return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
+            return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
         }
         Ok(Self { bytes })
     }
@@ -27,9 +27,9 @@ pub struct HpkePskIdRef<'a> {
 }
 impl<'a> HpkePskIdRef<'a> {
     /// Validate and borrow the psk_id field without copying it.
-    pub fn new(bytes: &'a [u8]) -> Result<Self, HpkeError> {
+    pub fn new(bytes: &'a [u8]) -> Result<Self, CryptoError> {
         if bytes.is_empty() {
-            return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
+            return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
         }
         Ok(Self { bytes })
     }

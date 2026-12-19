@@ -63,12 +63,12 @@ function recipientCalls(read, outputs) {
     "pub struct " + owner + " { private: SecretSlice<u8>, public: [u8; PUBLIC_KEY_LEN] }",
     "impl " + owner + " {",
     "/// Import a big-endian P-256 scalar. The caller retains responsibility for the source.",
-    "pub fn import(" + secret.name + ": &[u8]) -> Result<Self, HpkeError> {",
+    "pub fn import(" + secret.name + ": &[u8]) -> Result<Self, CryptoError> {",
     "Self::import_scalar(Self::scalar_bytes(" + secret.name + ")?) }",
     "/// Generate a fresh recipient with operating-system entropy.",
-    "pub fn generate() -> Result<Self, HpkeError> { Self::generate_with_rng(&mut SystemRandom) }",
+    "pub fn generate() -> Result<Self, CryptoError> { Self::generate_with_rng(&mut SystemRandom) }",
     "/// Derive a recipient from one fresh KEM seed supplied by the provider.",
-    "pub fn generate_with_rng(rng: &mut impl P256BaseRng) -> Result<Self, HpkeError> {",
+    "pub fn generate_with_rng(rng: &mut impl P256BaseRng) -> Result<Self, CryptoError> {",
     "crypto_core::with_sensitive_stack(|| { let mut seed = Zeroizing::new([0; PRIVATE_KEY_LEN]);",
     "rng.fill(&mut seed)?; Self::derive(&seed) }) }",
     "/// RFC 9180 uncompressed public association for this recipient.",
@@ -78,7 +78,7 @@ function recipientCalls(read, outputs) {
     "/// The non-exportable native owner and its public-only descriptor.",
     "pub type P256BaseRecipientOutput = (P256RecipientKey, CryptoHpkeP256BasePublicKey);",
     "impl TryFrom<&P256RecipientKey> for CryptoHpkeP256BasePublicKey {",
-    "type Error = HpkeError;",
+    "type Error = CryptoError;",
     "fn try_from(recipient: &P256RecipientKey) -> Result<Self, Self::Error> {",
     "let mut descriptor = Self::default();",
     "copy_into(&mut descriptor." + association.name + ", recipient." + association.name + "())?;",
@@ -88,20 +88,20 @@ function recipientCalls(read, outputs) {
     "pub struct P256BaseRecipientImportInputs { " + secret.name + ": Zeroizing<[u8; PRIVATE_KEY_LEN]> }",
     "impl P256BaseRecipientImportInputs {",
     "/// Import the scalar and expose only its public association.",
-    "pub fn import(&self) -> Result<P256BaseRecipientOutput, HpkeError> {",
+    "pub fn import(&self) -> Result<P256BaseRecipientOutput, CryptoError> {",
     "with_public_descriptor(P256RecipientKey::import_scalar(&self." + secret.name + ")?) } }",
     "/// Fresh fixed-profile generation with no serialized entropy source.",
     "#[derive(Debug, Clone, Copy, PartialEq, Eq)]",
     "pub struct P256BaseRecipientGenerateInputs;",
     "impl TryFrom<&CryptoHpkeP256BaseRecipientGenerateRequest> for P256BaseRecipientGenerateInputs {",
-    "type Error = HpkeError;",
+    "type Error = CryptoError;",
     "fn try_from(_: &CryptoHpkeP256BaseRecipientGenerateRequest) -> Result<Self, Self::Error> { Ok(Self) } }",
     "impl P256BaseRecipientGenerateInputs {",
     "/// Generate with operating-system entropy.",
-    "pub fn generate(&self) -> Result<P256BaseRecipientOutput, HpkeError> {",
+    "pub fn generate(&self) -> Result<P256BaseRecipientOutput, CryptoError> {",
     "with_public_descriptor(P256RecipientKey::generate()?) }",
     "/// Borrow a caller-provided cryptographic entropy source.",
-    "pub fn generate_with_rng(&self, rng: &mut impl P256BaseRng) -> Result<P256BaseRecipientOutput, HpkeError> {",
+    "pub fn generate_with_rng(&self, rng: &mut impl P256BaseRng) -> Result<P256BaseRecipientOutput, CryptoError> {",
     "with_public_descriptor(P256RecipientKey::generate_with_rng(rng)?) } }"];
 }
 
@@ -111,10 +111,10 @@ function baseCapabilities(read) {
     "public_key_length:TYPE_UINT32 authentication_tag_length:TYPE_UINT32 empty_aad_only:TYPE_BOOL private_key_exportable:TYPE_BOOL");
   const limits = fields.filter(field => field.type === "TYPE_UINT32").map(({name}) => {
     const symbol = name === "authentication_tag_length" ? "TAG_LEN" : name.toUpperCase().replace(/_LENGTH$/u, "_LEN");
-    return name + ": u32::try_from(" + symbol + ").map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,";
+    return name + ": u32::try_from(" + symbol + ").map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?,";
   });
   return ["/// Fixed-profile bounds shared with native admission.",
-    "pub fn p256_base_capabilities() -> Result<CryptoHpkeP256BaseCapabilities, HpkeError> {",
+    "pub fn p256_base_capabilities() -> Result<CryptoHpkeP256BaseCapabilities, CryptoError> {",
     "Ok(CryptoHpkeP256BaseCapabilities {",
     "suite: MessageField::some(HpkeSuiteIdentifier::try_from(HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM)?),",
     ...limits, "empty_aad_only: true, private_key_exportable: false, }) }"];
@@ -134,8 +134,7 @@ export function hpkeProofs(document, target) {
     const path = (facade ? "hpke" : module) + "_signatures.rs";
     const lines = outputs.get(path) ?? [...header];
     if (testOnly) lines.push('#[cfg(feature = "test-vectors")]');
-    lines.push("const _: fn(" + args + ") -> Result<" + result + ", " +
-      (facade ? "CryptoError" : "HpkeError") + "> = self::" + fn + ";");
+    lines.push("const _: fn(" + args + ") -> Result<" + result + ", CryptoError> = self::" + fn + ";");
     outputs.set(path, lines);
   }
   const selector = "algorithm:AlgorithmIdentifier";
@@ -156,8 +155,8 @@ export function hpkeProofs(document, target) {
         "pub struct " + type + "<'a> { bytes: &'a [u8] }",
         "impl<'a> " + type + "<'a> {",
         "/// Validate and borrow the " + name + " field without copying it.",
-        "pub fn new(bytes: &'a [u8]) -> Result<Self, HpkeError> {",
-        "if " + invalid + " { return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER); }",
+        "pub fn new(bytes: &'a [u8]) -> Result<Self, CryptoError> {",
+        "if " + invalid + " { return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER); }",
         "Ok(Self { bytes }) }",
         "/// Borrow the validated bytes.",
         "pub fn as_slice(&self) -> &[u8] { self.bytes }", "}");
@@ -192,7 +191,7 @@ export function hpkeProofs(document, target) {
       "/// Supply fresh cryptographic entropy for one fixed-profile KEM operation.",
       "pub trait P256BaseRng {",
       "/// Fill the entire seed or return the original provider failure.",
-      "fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError>;",
+      "fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), CryptoError>;",
       "}"]);
     outputs.set("proto_protocol/base_calls.rs", [...baseCalls(seal, open), ...baseCapabilities(read)]);
     outputs.set("proto_protocol/recipient_calls.rs", recipientCalls(read, outputs));
@@ -207,8 +206,8 @@ export function hpkeProofs(document, target) {
         ? "/// Uncompressed ephemeral P-256 public key.\npub enc: [u8; PUBLIC_KEY_LEN],"
         : "/// AES-128-GCM ciphertext followed by its tag.\npub " + field.name + ": Vec<u8>,"),
       "}",
-      "type SealResult = Result<P256BaseSealed, HpkeError>;",
-      "type OpenResult = Result<P256BasePlaintext, HpkeError>;",
+      "type SealResult = Result<P256BaseSealed, CryptoError>;",
+      "type OpenResult = Result<P256BasePlaintext, CryptoError>;",
       "/// Seal a fixed-profile record using fresh OS entropy.",
       "pub fn seal(" + params + ") -> SealResult { seal_with_rng(" + values + ", &mut SystemRandom) }",
       "/// Seal with injected entropy. Admission precedes any entropy request.",
@@ -304,15 +303,15 @@ function baseCalls(seal, open) {
     "pub struct P256BaseSealInputs<'a>(&'a CryptoHpkeP256BaseSealRequest);",
     "impl P256BaseSealInputs<'_> {",
     "/// Seal with the native entropy source.",
-    "pub fn seal(&self) -> Result<P256BaseSealed, HpkeError> { base_p256::seal(" + args(seal) + ") }",
+    "pub fn seal(&self) -> Result<P256BaseSealed, CryptoError> { base_p256::seal(" + args(seal) + ") }",
     "/// Borrow the caller's entropy source without serializing its state.",
-    "pub fn seal_with_rng(&self, rng: &mut impl base_p256::P256BaseRng) -> Result<P256BaseSealed, HpkeError> {",
+    "pub fn seal_with_rng(&self, rng: &mut impl base_p256::P256BaseRng) -> Result<P256BaseSealed, CryptoError> {",
     "base_p256::seal_with_rng(" + args(seal) + ", rng) } }",
     "/// Checked fixed-profile input without recipient private material.",
     "pub struct P256BaseOpenInputs<'a>(&'a CryptoHpkeP256BaseOpenRequest);",
     "impl P256BaseOpenInputs<'_> {",
     "/// Keep the private key in its native owner throughout authentication.",
-    "pub fn open(&self, recipient: &P256RecipientKey) -> Result<P256BasePlaintext, HpkeError> {",
+    "pub fn open(&self, recipient: &P256RecipientKey) -> Result<P256BasePlaintext, CryptoError> {",
     "base_p256::open(recipient, " + args(open) + ") } }",
   ];
 }
@@ -354,7 +353,7 @@ function contentCalls(read, outputs, facade = false) {
     // never appears in a wire message, including the empty receiver result.
     outputs.set("setup_" + role.toLowerCase() + "_context.rs", [...header,
       "trait " + backend + ": Send {",
-      "fn " + method + "(&mut self, " + signature + ") -> Result<" + protectedOutput + ", HpkeError>; }",
+      "fn " + method + "(&mut self, " + signature + ") -> Result<" + protectedOutput + ", CryptoError>; }",
       "/// Opaque HPKE " + role.toLowerCase() + " state. The backend clears traffic keys,",
       "/// nonce, exporter secret and sequence state on destruction.",
       ...["Sync", "Clone"].flatMap(trait => [
@@ -364,33 +363,33 @@ function contentCalls(read, outputs, facade = false) {
       "impl " + context + " {",
       "/// " + (sender ? "Seal one record with the AAD selected after setup." :
         "Authenticate one record before releasing guarded plaintext."),
-      "pub fn " + method + "(&mut self, " + signature + ") -> Result<" + owner + ", HpkeError> {",
+      "pub fn " + method + "(&mut self, " + signature + ") -> Result<" + owner + ", CryptoError> {",
       "let expected = " + input + ".len().checked_" + (sender ? "add" : "sub") + "(self.authentication_tag_len)",
-      ".ok_or(HpkeError::" + (sender ? "PRIMITIVE_INVALID_LENGTH" : "PRIMITIVE_MALFORMED_CIPHERTEXT") + ")?;",
+      ".ok_or(CryptoError::" + (sender ? "PRIMITIVE_INVALID_LENGTH" : "PRIMITIVE_MALFORMED_CIPHERTEXT") + ")?;",
       "let " + outputName + " = self.backend." + method + "(" + fields.join(", ") + ")?;",
-      "if " + outputName + ".len() != expected { return Err(HpkeError::" +
+      "if " + outputName + ".len() != expected { return Err(CryptoError::" +
         (sender ? "BACKEND_INTERNAL" : "PRIMITIVE_AUTHENTICATION_FAILED") + "); }",
       sender ? "Ok(" + outputName + ")" : "Ok(" + owner + " { " + outputName + " })", "} }"]);
     const pair = "(&'a " + wire + ", &'a mut " + context + ")";
     lines.push("impl " + native + "<'_> {",
       "/// Advance the exclusively borrowed context through its native " + method + " operation.",
-      "pub fn " + method + "(self) -> Result<" + owner + ", HpkeError> {",
+      "pub fn " + method + "(self) -> Result<" + owner + ", CryptoError> {",
       "self.context." + method + "(" + fields.map(f => "self." + f).join(", ") + ") } }",
-      "impl<'a> TryFrom<" + pair + "> for " + native + "<'a> { type Error = HpkeError;",
+      "impl<'a> TryFrom<" + pair + "> for " + native + "<'a> { type Error = CryptoError;",
       "fn try_from((content, context): " + pair + ") -> Result<Self, Self::Error> {",
       ...fields.map(f => "check_length(&content." + f + ")?;"),
       "Ok(Self { context, " + fields.map(f => f + ": &content." + f).join(", ") + " }) } }",
-      "impl TryFrom<&" + native + "<'_>> for " + wire + " { type Error = HpkeError;",
+      "impl TryFrom<&" + native + "<'_>> for " + wire + " { type Error = CryptoError;",
       "fn try_from(value: &" + native + "<'_>) -> Result<Self, Self::Error> {",
       ...fields.map(f => "check_length(value." + f + ")?;"), "let mut output = Self::default();",
       ...fields.map(f => "copy_into(&mut output." + f + ", value." + f + ")?;"), "Ok(output) } }");
     const message = "Crypto" + name + "Result";
     if (sender) {
       lines.push("/// Transfer ciphertext without exposing the live sender state.",
-        "pub fn sender_seal_public_result(value: Vec<u8>) -> Result<" + message + ", HpkeError> {",
+        "pub fn sender_seal_public_result(value: Vec<u8>) -> Result<" + message + ", CryptoError> {",
         "check_length(&value)?; Ok(" + message + " { " + outputName + ": value.into() }) }");
     } else {
-      lines.push("impl TryFrom<" + owner + "> for " + message + " { type Error = HpkeError;",
+      lines.push("impl TryFrom<" + owner + "> for " + message + " { type Error = CryptoError;",
         "fn try_from(value: " + owner + ") -> Result<Self, Self::Error> {",
         "check_length(&value." + outputName + ")?; Ok(Self { " + outputName + ": value." + outputName + ".into() }) } }");
     }
@@ -410,12 +409,12 @@ function conformanceProjection(read, operation, input) {
     "recipient_public_key encapsulation_randomness info " + tail);
   const native = "HpkeDerand" + operation + "Request";
   return ["impl<'a> TryFrom<&'a " + input + "> for " + native + "<'a> {",
-    "type Error = HpkeError;",
+    "type Error = CryptoError;",
     "fn try_from(value: &'a " + input + ") -> Result<Self, Self::Error> { Ok(Self {",
     ...fields.map(({name}) => {
       const expression = {
         suite: "suite(value.suite.as_option())?",
-        output_length: "usize::try_from(value.output_length).map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?",
+        output_length: "usize::try_from(value.output_length).map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?",
         psk: "HpkePskRef::new(&value.psk)?",
         psk_id: "HpkePskIdRef::new(&value.psk_id)?",
       }[name] ?? "&value." + name;

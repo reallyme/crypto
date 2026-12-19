@@ -11,7 +11,7 @@ use crate::validation::{
     validate_psk_schedule, validate_public_key,
 };
 use crate::{
-    HpkeError, HpkeOpenRequest, HpkePskIdRef, HpkePskOpenRequest, HpkePskRef, HpkePskSealRequest,
+    CryptoError, HpkeOpenRequest, HpkePskIdRef, HpkePskOpenRequest, HpkePskRef, HpkePskSealRequest,
     HpkeReceiverExportRequest, HpkeSealRequest, HpkeSenderExportRequest, HpkeSuite,
 };
 use buffa::MessageField;
@@ -23,7 +23,7 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 
 impl<'a> TryFrom<&'a CryptoHpkeSealRequest> for HpkeSealRequest<'a> {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &'a CryptoHpkeSealRequest) -> Result<Self, Self::Error> {
         let suite = read_algorithm(value.algorithm.as_option())?;
         require_sealing_suite(suite)?;
@@ -43,7 +43,7 @@ impl<'a> TryFrom<&'a CryptoHpkeSealRequest> for HpkeSealRequest<'a> {
     }
 }
 impl TryFrom<&HpkeSealRequest<'_>> for CryptoHpkeSealRequest {
-    type Error = HpkeError;
+    type Error = CryptoError;
     // Install the final clearing DTO before copying any request bytes.
     #[allow(clippy::field_reassign_with_default)]
     fn try_from(value: &HpkeSealRequest<'_>) -> Result<Self, Self::Error> {
@@ -62,7 +62,7 @@ impl TryFrom<&HpkeSealRequest<'_>> for CryptoHpkeSealRequest {
 }
 
 impl<'a> TryFrom<&'a CryptoHpkeOpenRequest> for HpkeOpenRequest<'a> {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &'a CryptoHpkeOpenRequest) -> Result<Self, Self::Error> {
         let suite = read_algorithm(value.algorithm.as_option())?;
         require_sealing_suite(suite)?;
@@ -86,7 +86,7 @@ impl<'a> TryFrom<&'a CryptoHpkeOpenRequest> for HpkeOpenRequest<'a> {
     }
 }
 impl TryFrom<&HpkeOpenRequest<'_>> for CryptoHpkeOpenRequest {
-    type Error = HpkeError;
+    type Error = CryptoError;
     // Install the final clearing DTO before copying any request bytes.
     #[allow(clippy::field_reassign_with_default)]
     fn try_from(value: &HpkeOpenRequest<'_>) -> Result<Self, Self::Error> {
@@ -116,7 +116,7 @@ pub(super) fn borrow_psk<'a>(
     info: &[u8],
     secret: &'a [u8],
     identifier: &'a [u8],
-) -> Result<(HpkePskRef<'a>, HpkePskIdRef<'a>), HpkeError> {
+) -> Result<(HpkePskRef<'a>, HpkePskIdRef<'a>), CryptoError> {
     let psk = HpkePskRef::new(secret)?;
     let psk_id = HpkePskIdRef::new(identifier)?;
     validate_psk_schedule(suite.kdf, info, &psk, &psk_id)?;
@@ -126,7 +126,7 @@ pub(super) fn borrow_psk<'a>(
 }
 
 impl<'a> TryFrom<&'a CryptoHpkePskSealRequest> for HpkePskSealRequest<'a> {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &'a CryptoHpkePskSealRequest) -> Result<Self, Self::Error> {
         let suite = read_algorithm(value.algorithm.as_option())?;
         require_sealing_suite(suite)?;
@@ -148,7 +148,7 @@ impl<'a> TryFrom<&'a CryptoHpkePskSealRequest> for HpkePskSealRequest<'a> {
     }
 }
 impl TryFrom<&HpkePskSealRequest<'_>> for CryptoHpkePskSealRequest {
-    type Error = HpkeError;
+    type Error = CryptoError;
     // Install the final clearing DTO before copying any request bytes.
     #[allow(clippy::field_reassign_with_default)]
     fn try_from(value: &HpkePskSealRequest<'_>) -> Result<Self, Self::Error> {
@@ -171,7 +171,7 @@ impl TryFrom<&HpkePskSealRequest<'_>> for CryptoHpkePskSealRequest {
 }
 
 impl<'a> TryFrom<&'a CryptoHpkePskOpenRequest> for HpkePskOpenRequest<'a> {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &'a CryptoHpkePskOpenRequest) -> Result<Self, Self::Error> {
         let suite = read_algorithm(value.algorithm.as_option())?;
         require_sealing_suite(suite)?;
@@ -197,7 +197,7 @@ impl<'a> TryFrom<&'a CryptoHpkePskOpenRequest> for HpkePskOpenRequest<'a> {
     }
 }
 impl TryFrom<&HpkePskOpenRequest<'_>> for CryptoHpkePskOpenRequest {
-    type Error = HpkeError;
+    type Error = CryptoError;
     // Install the final clearing DTO before copying any request bytes.
     #[allow(clippy::field_reassign_with_default)]
     fn try_from(value: &HpkePskOpenRequest<'_>) -> Result<Self, Self::Error> {
@@ -225,14 +225,14 @@ impl TryFrom<&HpkePskOpenRequest<'_>> for CryptoHpkePskOpenRequest {
 }
 
 impl<'a> TryFrom<&'a CryptoHpkeSenderExportRequest> for HpkeSenderExportRequest<'a> {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &'a CryptoHpkeSenderExportRequest) -> Result<Self, Self::Error> {
         let suite = read_algorithm(value.algorithm.as_option())?;
         require_export_suite(suite)?;
         validate_public_key(suite, &value.recipient_public_key)?;
         validate_key_schedule_inputs(suite.kdf, &value.info, &[])?;
         let output_length = usize::try_from(value.output_length)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?;
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
         validate_export_length(suite, output_length)?;
         check_length(&value.recipient_public_key)?;
         check_length(&value.info)?;
@@ -247,15 +247,15 @@ impl<'a> TryFrom<&'a CryptoHpkeSenderExportRequest> for HpkeSenderExportRequest<
     }
 }
 impl TryFrom<&HpkeSenderExportRequest<'_>> for CryptoHpkeSenderExportRequest {
-    type Error = HpkeError;
+    type Error = CryptoError;
     // Install the final clearing DTO before copying any request bytes.
     #[allow(clippy::field_reassign_with_default)]
     fn try_from(value: &HpkeSenderExportRequest<'_>) -> Result<Self, Self::Error> {
         check_length(value.recipient_public_key)?;
         check_length(value.info)?;
         check_length(value.exporter_context)?;
-        let output_length =
-            u32::try_from(value.output_length).map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?;
+        let output_length = u32::try_from(value.output_length)
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
         let mut output = Self::default();
         output.algorithm = MessageField::some(write_algorithm(value.suite)?);
         copy_into(&mut output.recipient_public_key, value.recipient_public_key)?;
@@ -267,7 +267,7 @@ impl TryFrom<&HpkeSenderExportRequest<'_>> for CryptoHpkeSenderExportRequest {
 }
 
 impl<'a> TryFrom<&'a CryptoHpkeReceiverExportRequest> for HpkeReceiverExportRequest<'a> {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &'a CryptoHpkeReceiverExportRequest) -> Result<Self, Self::Error> {
         let suite = read_algorithm(value.algorithm.as_option())?;
         require_export_suite(suite)?;
@@ -275,7 +275,7 @@ impl<'a> TryFrom<&'a CryptoHpkeReceiverExportRequest> for HpkeReceiverExportRequ
         validate_private_key(suite, &value.recipient_secret_key)?;
         validate_key_schedule_inputs(suite.kdf, &value.info, &[])?;
         let output_length = usize::try_from(value.output_length)
-            .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?;
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
         validate_export_length(suite, output_length)?;
         check_length(&value.recipient_secret_key)?;
         check_length(&value.encapsulated_key)?;
@@ -292,7 +292,7 @@ impl<'a> TryFrom<&'a CryptoHpkeReceiverExportRequest> for HpkeReceiverExportRequ
     }
 }
 impl TryFrom<&HpkeReceiverExportRequest<'_>> for CryptoHpkeReceiverExportRequest {
-    type Error = HpkeError;
+    type Error = CryptoError;
     // Install the final clearing DTO before copying any request bytes.
     #[allow(clippy::field_reassign_with_default)]
     fn try_from(value: &HpkeReceiverExportRequest<'_>) -> Result<Self, Self::Error> {
@@ -300,8 +300,8 @@ impl TryFrom<&HpkeReceiverExportRequest<'_>> for CryptoHpkeReceiverExportRequest
         check_length(value.encapsulated_key)?;
         check_length(value.info)?;
         check_length(value.exporter_context)?;
-        let output_length =
-            u32::try_from(value.output_length).map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?;
+        let output_length = u32::try_from(value.output_length)
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
         let mut output = Self::default();
         output.algorithm = MessageField::some(write_algorithm(value.suite)?);
         copy_into(
@@ -318,35 +318,35 @@ impl TryFrom<&HpkeReceiverExportRequest<'_>> for CryptoHpkeReceiverExportRequest
 
 pub(super) fn read_algorithm(
     value: Option<&CryptoAlgorithmIdentifier>,
-) -> Result<HpkeSuite, HpkeError> {
-    let value = value.ok_or(HpkeError::PRIMITIVE_INVALID_PARAMETER)?;
+) -> Result<HpkeSuite, CryptoError> {
+    let value = value.ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?;
     match value.algorithm.as_ref() {
         Some(Algorithm::HpkeSuite(suite)) => HpkeSuite::try_from(suite.as_ref()),
-        _ => Err(HpkeError::PRIMITIVE_INVALID_PARAMETER),
+        _ => Err(CryptoError::PRIMITIVE_INVALID_PARAMETER),
     }
 }
-pub(super) fn write_algorithm(suite: HpkeSuite) -> Result<CryptoAlgorithmIdentifier, HpkeError> {
+pub(super) fn write_algorithm(suite: HpkeSuite) -> Result<CryptoAlgorithmIdentifier, CryptoError> {
     Ok(CryptoAlgorithmIdentifier {
         algorithm: Some(Algorithm::HpkeSuite(Box::new(
             HpkeSuiteIdentifier::try_from(suite)?,
         ))),
     })
 }
-pub(super) fn check_length(bytes: &[u8]) -> Result<(), HpkeError> {
+pub(super) fn check_length(bytes: &[u8]) -> Result<(), CryptoError> {
     u32::try_from(bytes.len())
         .map(|_| ())
-        .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)
+        .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)
 }
 /// Copies one field through its final clearing owner, with fallible allocation.
 pub(super) fn copy_into(
     output: &mut crypto_proto::SecretBytes,
     bytes: &[u8],
-) -> Result<(), HpkeError> {
+) -> Result<(), CryptoError> {
     check_length(bytes)?;
     if !output.is_empty() {
-        return Err(HpkeError::BACKEND_INVALID_STATE);
+        return Err(CryptoError::BACKEND_INVALID_STATE);
     }
     output
         .extend_from_slice(bytes)
-        .map_err(|_| HpkeError::BACKEND_INTERNAL)
+        .map_err(|_| CryptoError::BACKEND_INTERNAL)
 }

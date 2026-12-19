@@ -7,7 +7,7 @@
 // source: reallyme/crypto/v1/crypto.proto
 
 impl TryFrom<EnumValue<ProtoSupport>> for HpkeComponentSupport {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: EnumValue<ProtoSupport>) -> Result<Self, Self::Error> {
         match value.as_known() {
             Some(ProtoSupport::HPKE_COMPONENT_SUPPORT_EXECUTABLE) => Ok(Self::Executable),
@@ -15,7 +15,7 @@ impl TryFrom<EnumValue<ProtoSupport>> for HpkeComponentSupport {
                 Ok(Self::RegisteredUnavailable)
             }
             Some(ProtoSupport::HPKE_COMPONENT_SUPPORT_UNSPECIFIED) | None => {
-                Err(HpkeError::PRIMITIVE_INVALID_PARAMETER)
+                Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
             }
         }
     }
@@ -32,10 +32,10 @@ impl From<HpkeComponentSupport> for ProtoSupport {
     }
 }
 /// Report registered KEM support in the current build.
-pub fn kem_capability(value: HpkeKemId) -> Result<CryptoHpkeComponentCapability, HpkeError> {
+pub fn kem_capability(value: HpkeKemId) -> Result<CryptoHpkeComponentCapability, CryptoError> {
     let wire = EnumValue::<ProtoKem>::from(i32::from(value as u16));
     if wire.as_known().is_none() {
-        return Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM);
+        return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
     }
     Ok(CryptoHpkeComponentCapability {
         component: Some(Component::Kem(wire)),
@@ -43,10 +43,10 @@ pub fn kem_capability(value: HpkeKemId) -> Result<CryptoHpkeComponentCapability,
     })
 }
 /// Report registered KDF support in the current build.
-pub fn kdf_capability(value: HpkeKdfId) -> Result<CryptoHpkeComponentCapability, HpkeError> {
+pub fn kdf_capability(value: HpkeKdfId) -> Result<CryptoHpkeComponentCapability, CryptoError> {
     let wire = EnumValue::<ProtoKdf>::from(i32::from(value as u16));
     if wire.as_known().is_none() {
-        return Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM);
+        return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
     }
     Ok(CryptoHpkeComponentCapability {
         component: Some(Component::Kdf(wire)),
@@ -54,10 +54,10 @@ pub fn kdf_capability(value: HpkeKdfId) -> Result<CryptoHpkeComponentCapability,
     })
 }
 /// Report registered AEAD support in the current build.
-pub fn aead_capability(value: HpkeAeadId) -> Result<CryptoHpkeComponentCapability, HpkeError> {
+pub fn aead_capability(value: HpkeAeadId) -> Result<CryptoHpkeComponentCapability, CryptoError> {
     let wire = EnumValue::<ProtoAead>::from(i32::from(value as u16));
     if wire.as_known().is_none() {
-        return Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM);
+        return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
     }
     Ok(CryptoHpkeComponentCapability {
         component: Some(Component::Aead(wire)),

@@ -5,7 +5,7 @@
 //! Call content borrows a separately owned live context; no state can be imported.
 
 use super::requests::{check_length, copy_into};
-use crate::{HpkeError, HpkeOpenOutput, HpkeReceiverContext, HpkeSenderContext};
+use crate::{CryptoError, HpkeOpenOutput, HpkeReceiverContext, HpkeSenderContext};
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoHpkeReceiverOpenRequest, CryptoHpkeReceiverOpenResult, CryptoHpkeSenderSealRequest,
     CryptoHpkeSenderSealResult,

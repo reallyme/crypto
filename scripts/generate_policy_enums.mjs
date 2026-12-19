@@ -234,9 +234,9 @@ function componentCapabilities(document, components) {
     if (support) continue;
     const variant = name[0].toUpperCase() + name.slice(1);
     lines.push("/// Report registered " + name.toUpperCase() + " support in the current build.",
-      "pub fn " + name + "_capability(value: " + type + ") -> Result<CryptoHpkeComponentCapability, HpkeError> {",
+      "pub fn " + name + "_capability(value: " + type + ") -> Result<CryptoHpkeComponentCapability, CryptoError> {",
       "let wire = EnumValue::<Proto" + variant + ">::from(i32::from(value as u16));",
-      "if wire.as_known().is_none() { return Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM); }",
+      "if wire.as_known().is_none() { return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM); }",
       "Ok(CryptoHpkeComponentCapability { component: Some(Component::" + variant + "(wire)),",
       "support: ProtoSupport::from(value.support()).into(), }) }");
   }
@@ -245,14 +245,14 @@ function componentCapabilities(document, components) {
 
 export function hpkeSupport(document) {
   const item = projection(document, "HpkeComponentSupport", {
-    proto: "ProtoSupport", error: "HpkeError", rejection: "HpkeError::PRIMITIVE_INVALID_PARAMETER",
+    proto: "ProtoSupport", error: "CryptoError", rejection: "CryptoError::PRIMITIVE_INVALID_PARAMETER",
   });
   const banner = [...header.slice(0, -1), "// source: " + item.source];
   const fields = suiteFields(document);
   const params = fields.map(({name, type}) => name + ": " + type);
   const names = fields.map(field => field.name);
   const known = variable => names.map(name => variable + "." + name + ".as_known().is_none()").join(" || ");
-  const reject = "{ return Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM); }";
+  const reject = "{ return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM); }";
   return new Map([
     ["suite.rs", format([...header,
       "/// Registered suite identity. Provider availability is checked separately.",
@@ -267,13 +267,13 @@ export function hpkeSupport(document) {
       "}",
     ])],
     ["convert_suite.rs", format([...header,
-      "impl TryFrom<&HpkeSuiteIdentifier> for HpkeSuite { type Error = HpkeError;",
+      "impl TryFrom<&HpkeSuiteIdentifier> for HpkeSuite { type Error = CryptoError;",
       "fn try_from(value: &HpkeSuiteIdentifier) -> Result<Self, Self::Error> {",
       "if " + known("value") + " " + reject,
       "Ok(Self {",
       ...fields.map(({name, type}) => name + ": " + type + "::try_from(component_number(value." + name + ".to_i32())?)?,"),
       "}) } }",
-      "impl TryFrom<HpkeSuite> for HpkeSuiteIdentifier { type Error = HpkeError;",
+      "impl TryFrom<HpkeSuite> for HpkeSuiteIdentifier { type Error = CryptoError;",
       "fn try_from(value: HpkeSuite) -> Result<Self, Self::Error> {",
       "let wire = Self {",
       ...names.map(name => name + ": i32::from(value." + name + "_id()).into(),"),

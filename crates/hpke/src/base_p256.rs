@@ -33,15 +33,15 @@ pub use crypto_core::contract_constants::hpke_base_p256::PUBLIC_KEY_LEN;
 /// AES-GCM authentication tag length.
 pub use crypto_core::contract_constants::hpke_base_p256::TAG_LEN;
 
-use crate::HpkeError;
+use crate::CryptoError;
 
 include!("gen/p256_entropy.rs");
 
 struct SystemRandom;
 
 impl P256BaseRng for SystemRandom {
-    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError> {
-        getrandom::fill(output).map_err(|_| HpkeError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), CryptoError> {
+        getrandom::fill(output).map_err(|_| CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     }
 }
 

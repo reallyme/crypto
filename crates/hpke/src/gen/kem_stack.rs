@@ -6,11 +6,11 @@
 // source: reallyme/crypto/v1/crypto.proto
 // source: reallyme/crypto/sdk/v1/native_operations.proto
 
-use crate::{HpkeError, HpkeKemId};
+use crate::{CryptoError, HpkeKemId};
 
 pub(crate) fn with_kem_stack<Kem: hpke::Kem, R>(
-    operation: impl FnOnce() -> Result<R, HpkeError>,
-) -> Result<R, HpkeError> {
+    operation: impl FnOnce() -> Result<R, CryptoError>,
+) -> Result<R, CryptoError> {
     // Bind to the backend type so no smaller runtime branch survives specialization.
     match HpkeKemId::try_from(Kem::KEM_ID)? {
         HpkeKemId::DhKemP256HkdfSha256 => crypto_core::with_sensitive_stack(operation),

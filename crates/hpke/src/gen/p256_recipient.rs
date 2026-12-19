@@ -25,15 +25,15 @@ pub struct P256RecipientKey {
 }
 impl P256RecipientKey {
     /// Import a big-endian P-256 scalar. The caller retains responsibility for the source.
-    pub fn import(private_key: &[u8]) -> Result<Self, HpkeError> {
+    pub fn import(private_key: &[u8]) -> Result<Self, CryptoError> {
         Self::import_scalar(Self::scalar_bytes(private_key)?)
     }
     /// Generate a fresh recipient with operating-system entropy.
-    pub fn generate() -> Result<Self, HpkeError> {
+    pub fn generate() -> Result<Self, CryptoError> {
         Self::generate_with_rng(&mut SystemRandom)
     }
     /// Derive a recipient from one fresh KEM seed supplied by the provider.
-    pub fn generate_with_rng(rng: &mut impl P256BaseRng) -> Result<Self, HpkeError> {
+    pub fn generate_with_rng(rng: &mut impl P256BaseRng) -> Result<Self, CryptoError> {
         crypto_core::with_sensitive_stack(|| {
             let mut seed = Zeroizing::new([0; PRIVATE_KEY_LEN]);
             rng.fill(&mut seed)?;

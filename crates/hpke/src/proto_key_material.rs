@@ -5,7 +5,7 @@
 //! Existing ordinary HPKE key derivation contracts. Flexible IKM and exact
 //! suite-width IKM remain distinct; neither imports live protocol state.
 
-use crate::{HpkeError, HpkeKeyPair, HpkeSuite};
+use crate::{CryptoError, HpkeKeyPair, HpkeSuite};
 use buffa::MessageField;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     __buffa::oneof::crypto_algorithm_identifier::Algorithm, CryptoAlgorithmIdentifier,
@@ -20,7 +20,7 @@ include!("gen/proto_key_material_signatures.rs");
 /// Return its native private owner separately from the public descriptor.
 pub fn derive_keypair_from_ikm(
     request: &CryptoHpkeDeriveKeyPairRequest,
-) -> Result<(HpkeKeyPair, CryptoHpkePublicKeyDescriptor), HpkeError> {
+) -> Result<(HpkeKeyPair, CryptoHpkePublicKeyDescriptor), CryptoError> {
     let suite = algorithm(request.algorithm.as_option())?;
     derive(
         suite,
@@ -33,12 +33,12 @@ pub fn derive_keypair_from_ikm(
 /// flexible-IKM executor for such suites as P384, P521, X448 and ML-KEM.
 pub fn derive_keypair_exact(
     request: &CryptoHpkeExactWidthDeriveKeyPairRequest,
-) -> Result<(HpkeKeyPair, CryptoHpkePublicKeyDescriptor), HpkeError> {
+) -> Result<(HpkeKeyPair, CryptoHpkePublicKeyDescriptor), CryptoError> {
     let suite = HpkeSuite::try_from(
         request
             .suite
             .as_option()
-            .ok_or(HpkeError::PRIMITIVE_INVALID_PARAMETER)?,
+            .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
     )?;
     derive(suite, &request.input_key_material, crate::derive_keypair)
 }
@@ -46,8 +46,8 @@ pub fn derive_keypair_exact(
 fn derive(
     suite: HpkeSuite,
     ikm: &[u8],
-    operation: fn(HpkeSuite, &[u8]) -> Result<HpkeKeyPair, HpkeError>,
-) -> Result<(HpkeKeyPair, CryptoHpkePublicKeyDescriptor), HpkeError> {
+    operation: fn(HpkeSuite, &[u8]) -> Result<HpkeKeyPair, CryptoError>,
+) -> Result<(HpkeKeyPair, CryptoHpkePublicKeyDescriptor), CryptoError> {
     let suite_identifier = HpkeSuiteIdentifier::try_from(suite)?;
     let mut key = operation(suite, ikm)?;
     let mut output = CryptoHpkePublicKeyDescriptor {
@@ -60,16 +60,16 @@ fn derive(
         .is_err()
     {
         key.public_key.zeroize();
-        return Err(HpkeError::BACKEND_INTERNAL);
+        return Err(CryptoError::BACKEND_INTERNAL);
     }
     output.public_key.resize(key.public_key.len(), 0)?;
     output.public_key.copy_from_slice(&key.public_key);
     Ok((key, output))
 }
-fn algorithm(value: Option<&CryptoAlgorithmIdentifier>) -> Result<HpkeSuite, HpkeError> {
-    let value = value.ok_or(HpkeError::PRIMITIVE_INVALID_PARAMETER)?;
+fn algorithm(value: Option<&CryptoAlgorithmIdentifier>) -> Result<HpkeSuite, CryptoError> {
+    let value = value.ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?;
     match value.algorithm.as_ref() {
         Some(Algorithm::HpkeSuite(suite)) => HpkeSuite::try_from(suite.as_ref()),
-        _ => Err(HpkeError::PRIMITIVE_INVALID_PARAMETER),
+        _ => Err(CryptoError::PRIMITIVE_INVALID_PARAMETER),
     }
 }

@@ -11,8 +11,8 @@ pub struct P256BaseSealed {
     /// AES-128-GCM ciphertext followed by its tag.
     pub ciphertext: Vec<u8>,
 }
-type SealResult = Result<P256BaseSealed, HpkeError>;
-type OpenResult = Result<P256BasePlaintext, HpkeError>;
+type SealResult = Result<P256BaseSealed, CryptoError>;
+type OpenResult = Result<P256BasePlaintext, CryptoError>;
 /// Seal a fixed-profile record using fresh OS entropy.
 pub fn seal(recipient_public_key: &[u8], info: &[u8], plaintext: &[u8]) -> SealResult {
     seal_with_rng(recipient_public_key, info, plaintext, &mut SystemRandom)

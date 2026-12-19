@@ -18,7 +18,6 @@ use hpke::Kem as HpkeKem;
 use hpke::{Deserializable, OpModeR, OpModeS, Serializable};
 use zeroize::Zeroizing;
 
-use crate::error::HpkeError;
 #[cfg(any(
     feature = "aead-aes128-gcm",
     feature = "aead-aes256-gcm",
@@ -37,25 +36,26 @@ use crate::validation::{
     kem_parameters, require_sealing_suite, validate_ciphertext, validate_encapsulated_key,
     validate_key_schedule_inputs, validate_private_key, validate_public_key,
 };
+use crate::CryptoError;
 
 include!("gen/seal_signatures.rs");
 
 /// Encrypts one message with RFC 9180 HPKE Base mode.
-pub fn seal_base(request: &HpkeSealRequest<'_>) -> Result<HpkeSealOutput, HpkeError> {
+pub fn seal_base(request: &HpkeSealRequest<'_>) -> Result<HpkeSealOutput, CryptoError> {
     let randomness_length = request.suite.encapsulation_randomness_len()?;
     let mut randomness = Zeroizing::new(vec![0_u8; randomness_length]);
     getrandom::fill(randomness.as_mut_slice())
-        .map_err(|_| HpkeError::PROVIDER_RANDOMNESS_UNAVAILABLE)?;
+        .map_err(|_| CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)?;
     seal_with_randomness(request, randomness.as_slice())
 }
 
 /// Decrypts one message with RFC 9180 HPKE Base mode.
-pub fn open_base(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, HpkeError> {
+pub fn open_base(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, CryptoError> {
     open_base_inner(request)
 }
 
 /// Encrypts one message with RFC 9180 HPKE PSK mode.
-pub fn seal_psk(request: &HpkePskSealRequest<'_>) -> Result<HpkeSealOutput, HpkeError> {
+pub fn seal_psk(request: &HpkePskSealRequest<'_>) -> Result<HpkeSealOutput, CryptoError> {
     let mut setup = setup_sender_psk(&HpkePskSenderSetupRequest {
         suite: request.suite,
         recipient_public_key: request.recipient_public_key,
@@ -71,7 +71,7 @@ pub fn seal_psk(request: &HpkePskSealRequest<'_>) -> Result<HpkeSealOutput, Hpke
 }
 
 /// Decrypts one message with RFC 9180 HPKE PSK mode.
-pub fn open_psk(request: &HpkePskOpenRequest<'_>) -> Result<HpkeOpenOutput, HpkeError> {
+pub fn open_psk(request: &HpkePskOpenRequest<'_>) -> Result<HpkeOpenOutput, CryptoError> {
     // Reject structurally impossible ciphertext before the comparatively
     // expensive receiver KEM setup, especially for post-quantum suites.
     validate_ciphertext(request.suite, request.ciphertext)?;
@@ -88,9 +88,11 @@ pub fn open_psk(request: &HpkePskOpenRequest<'_>) -> Result<HpkeOpenOutput, Hpke
 
 /// Encrypts one Base-mode message with deterministic KEM randomness.
 #[cfg(feature = "test-vectors")]
-pub fn seal_base_derand(request: &HpkeDerandSealRequest<'_>) -> Result<HpkeSealOutput, HpkeError> {
+pub fn seal_base_derand(
+    request: &HpkeDerandSealRequest<'_>,
+) -> Result<HpkeSealOutput, CryptoError> {
     if request.encapsulation_randomness.len() != request.suite.encapsulation_randomness_len()? {
-        return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
     let seal_request = HpkeSealRequest {
         suite: request.suite,
@@ -105,12 +107,12 @@ pub fn seal_base_derand(request: &HpkeDerandSealRequest<'_>) -> Result<HpkeSealO
 fn seal_with_randomness(
     request: &HpkeSealRequest<'_>,
     randomness: &[u8],
-) -> Result<HpkeSealOutput, HpkeError> {
+) -> Result<HpkeSealOutput, CryptoError> {
     require_sealing_suite(request.suite)?;
     validate_public_key(request.suite, request.recipient_public_key)?;
     validate_key_schedule_inputs(request.suite.kdf, request.info, &[])?;
     if randomness.len() != kem_parameters(request.suite.kem)?.encapsulation_randomness_len {
-        return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
 
     dispatch_kem!(request.suite.kem, seal_for_kem, request, randomness)
@@ -119,7 +121,7 @@ fn seal_with_randomness(
 fn seal_for_kem<Kem>(
     request: &HpkeSealRequest<'_>,
     randomness: &[u8],
-) -> Result<HpkeSealOutput, HpkeError>
+) -> Result<HpkeSealOutput, CryptoError>
 where
     Kem: HpkeKem,
 {
@@ -129,7 +131,7 @@ where
 fn seal_for_kdf<Kem, Kdf>(
     request: &HpkeSealRequest<'_>,
     _randomness: &[u8],
-) -> Result<HpkeSealOutput, HpkeError>
+) -> Result<HpkeSealOutput, CryptoError>
 where
     Kem: HpkeKem,
     Kdf: HpkeKdf,
@@ -145,7 +147,7 @@ where
 fn seal_for<Aead, Kdf, Kem>(
     request: &HpkeSealRequest<'_>,
     randomness: &[u8],
-) -> Result<HpkeSealOutput, HpkeError>
+) -> Result<HpkeSealOutput, CryptoError>
 where
     Aead: HpkeAead,
     Kdf: HpkeKdf,
@@ -156,10 +158,10 @@ where
             .plaintext
             .len()
             .checked_add(request.suite.tag_len())
-            .ok_or(HpkeError::PRIMITIVE_INVALID_LENGTH)?;
+            .ok_or(CryptoError::PRIMITIVE_INVALID_LENGTH)?;
         let recipient_public_key =
             <Kem::PublicKey as Deserializable>::from_bytes(request.recipient_public_key)
-                .map_err(|_| HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
+                .map_err(|_| CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
         let mut rng = FixedRandomness::new(randomness);
         let (encapsulated_key, ciphertext) = hpke::single_shot_seal_with_rng::<Aead, Kdf, Kem>(
             &OpModeS::Base,
@@ -169,17 +171,17 @@ where
             request.aad,
             &mut rng,
         )
-        .map_err(map_seal_error)?;
+        .map_err(crate::error::sender_setup)?;
 
         if !rng.was_consumed_exactly() {
-            return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
+            return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
         }
         let encapsulated_key = encapsulated_key.to_bytes().as_slice().to_vec();
         let parameters = kem_parameters(request.suite.kem)?;
         if encapsulated_key.len() != parameters.encapsulated_key_len
             || ciphertext.len() != expected_ciphertext_length
         {
-            return Err(HpkeError::BACKEND_INTERNAL);
+            return Err(CryptoError::BACKEND_INTERNAL);
         }
         Ok(HpkeSealOutput {
             encapsulated_key,
@@ -188,7 +190,7 @@ where
     })
 }
 
-fn open_base_inner(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, HpkeError> {
+fn open_base_inner(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, CryptoError> {
     require_sealing_suite(request.suite)?;
     validate_encapsulated_key(request.suite, request.encapsulated_key)?;
     validate_private_key(request.suite, request.recipient_private_key)?;
@@ -198,14 +200,14 @@ fn open_base_inner(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, Hpke
     dispatch_kem!(request.suite.kem, open_for_kem, request)
 }
 
-fn open_for_kem<Kem>(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, HpkeError>
+fn open_for_kem<Kem>(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, CryptoError>
 where
     Kem: HpkeKem,
 {
     dispatch_kdf!(request.suite.kdf, open_for_kdf, Kem, request)
 }
 
-fn open_for_kdf<Kem, Kdf>(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, HpkeError>
+fn open_for_kdf<Kem, Kdf>(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, CryptoError>
 where
     Kem: HpkeKem,
     Kdf: HpkeKdf,
@@ -218,7 +220,7 @@ where
     feature = "aead-aes256-gcm",
     feature = "aead-chacha20-poly1305"
 ))]
-fn open_for<Aead, Kdf, Kem>(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, HpkeError>
+fn open_for<Aead, Kdf, Kem>(request: &HpkeOpenRequest<'_>) -> Result<HpkeOpenOutput, CryptoError>
 where
     Aead: HpkeAead,
     Kdf: HpkeKdf,
@@ -227,10 +229,10 @@ where
     crate::sensitive_stack::with_kem_stack::<Kem, _>(|| {
         let recipient_private_key =
             <Kem::PrivateKey as Deserializable>::from_bytes(request.recipient_private_key)
-                .map_err(|_| HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+                .map_err(|_| CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
         let encapsulated_key =
             <Kem::EncappedKey as Deserializable>::from_bytes(request.encapsulated_key)
-                .map_err(|_| HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
+                .map_err(|_| CryptoError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
         let mut context = hpke::setup_receiver::<Aead, Kdf, Kem>(
             &OpModeR::Base,
             &recipient_private_key,
@@ -250,37 +252,17 @@ where
     feature = "aead-aes256-gcm",
     feature = "aead-chacha20-poly1305"
 ))]
-fn map_seal_error(error: hpke::HpkeError) -> HpkeError {
+fn map_open_error(error: hpke::HpkeError) -> CryptoError {
     match error {
         hpke::HpkeError::ValidationError | hpke::HpkeError::IncorrectInputLength(_, _) => {
-            HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY
+            CryptoError::PRIMITIVE_MALFORMED_CIPHERTEXT
         }
-        hpke::HpkeError::InvalidPskBundle => HpkeError::PRIMITIVE_INVALID_PARAMETER,
-        hpke::HpkeError::EncapError
-        | hpke::HpkeError::KdfOutputTooLong
-        | hpke::HpkeError::MessageLimitReached
-        | hpke::HpkeError::OpenError
-        | hpke::HpkeError::SealError
-        | hpke::HpkeError::DecapError => HpkeError::BACKEND_INTERNAL,
-    }
-}
-
-#[cfg(any(
-    feature = "aead-aes128-gcm",
-    feature = "aead-aes256-gcm",
-    feature = "aead-chacha20-poly1305"
-))]
-fn map_open_error(error: hpke::HpkeError) -> HpkeError {
-    match error {
-        hpke::HpkeError::ValidationError | hpke::HpkeError::IncorrectInputLength(_, _) => {
-            HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT
-        }
-        hpke::HpkeError::InvalidPskBundle => HpkeError::PRIMITIVE_INVALID_PARAMETER,
+        hpke::HpkeError::InvalidPskBundle => CryptoError::PRIMITIVE_INVALID_PARAMETER,
         hpke::HpkeError::DecapError
         | hpke::HpkeError::EncapError
         | hpke::HpkeError::KdfOutputTooLong
         | hpke::HpkeError::MessageLimitReached
         | hpke::HpkeError::OpenError
-        | hpke::HpkeError::SealError => HpkeError::PRIMITIVE_AUTHENTICATION_FAILED,
+        | hpke::HpkeError::SealError => CryptoError::PRIMITIVE_AUTHENTICATION_FAILED,
     }
 }

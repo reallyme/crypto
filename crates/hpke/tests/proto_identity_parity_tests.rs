@@ -9,7 +9,7 @@
 #![allow(clippy::expect_used)]
 
 use buffa::{EnumValue, Enumeration};
-use crypto_hpke::HpkeError;
+use crypto_hpke::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     HpkeAeadId, HpkeKdfId, HpkeKemId, HpkeSuiteIdentifier,
 };
@@ -27,7 +27,7 @@ fn every_registered_generated_component_combination_round_trips() {
                 };
                 let converted = crypto_hpke::HpkeSuite::try_from(&value);
                 if kem.to_i32() == 0 || kdf.to_i32() == 0 || aead.to_i32() == 0 {
-                    assert_eq!(converted, Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM));
+                    assert_eq!(converted, Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM));
                 } else {
                     let native = converted
                         .expect("registered identity converts without selecting a backend");
@@ -54,7 +54,7 @@ fn unknown_negative_and_out_of_range_components_are_rejected() {
         for invalid in [kem, kdf, aead] {
             assert_eq!(
                 crypto_hpke::HpkeSuite::try_from(&invalid),
-                Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             );
         }
     }
@@ -62,7 +62,7 @@ fn unknown_negative_and_out_of_range_components_are_rejected() {
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn unknown_suite_fields_do_not_become_ignored_policy() -> Result<(), HpkeError> {
+fn unknown_suite_fields_do_not_become_ignored_policy() -> Result<(), CryptoError> {
     let suite = base_profile();
     assert_unknown_wire(&suite, &[0xa0, 0x06, 0x01]);
     Ok(())

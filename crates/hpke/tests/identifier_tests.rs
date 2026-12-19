@@ -5,7 +5,7 @@
 #![allow(missing_docs)]
 
 use crypto_hpke::{
-    HpkeAeadId, HpkeComponentSupport, HpkeError, HpkeKdfId, HpkeKemId, HpkeSuite,
+    CryptoError, HpkeAeadId, HpkeComponentSupport, HpkeKdfId, HpkeKemId, HpkeSuite,
     MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519, HPKE_AEAD_AES_256_GCM, HPKE_AEAD_EXPORT_ONLY,
     HPKE_KDF_HKDF_SHA384, HPKE_KDF_SHAKE256, HPKE_KEM_ML_KEM_1024, HPKE_KEM_ML_KEM_1024_P384,
     HPKE_KEM_ML_KEM_768, HPKE_KEM_X_WING, HPKE_MLKEM1024P384_HKDF_SHA384_AES256GCM,
@@ -86,15 +86,15 @@ fn every_exposed_identifier_roundtrips_from_its_wire_value() {
 fn unknown_identifiers_fail_with_component_specific_errors() {
     assert_eq!(
         HpkeKemId::try_from(0x0000),
-        Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
     assert_eq!(
         HpkeKdfId::try_from(0x0000),
-        Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
     assert_eq!(
         HpkeAeadId::try_from(0x0000),
-        Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
 }
 
@@ -182,7 +182,7 @@ fn registered_but_unavailable_kems_remain_typed() {
         let suite = HpkeSuite::new(kem, HpkeKdfId::Shake256, HpkeAeadId::Aes256Gcm);
         assert_eq!(
             suite.public_key_len(),
-            Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         );
     }
 }
@@ -256,7 +256,7 @@ fn registered_but_unavailable_kdfs_fail_with_typed_error() {
         let suite = HpkeSuite::new(HpkeKemId::MlKem1024, kdf, HpkeAeadId::Aes256Gcm);
         assert_eq!(
             suite.public_key_len(),
-            Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         );
     }
 }

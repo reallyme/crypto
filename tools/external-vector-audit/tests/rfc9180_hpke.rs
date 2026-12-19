@@ -19,13 +19,13 @@
 
 use crypto_hpke::{
     open_base, open_psk, receiver_export, seal_base_derand, sender_export_derand,
-    setup_receiver_psk, setup_sender_psk_derand, HpkeAeadId, HpkeDerandPskSenderSetupRequest,
-    HpkeDerandSealRequest, HpkeDerandSenderExportRequest, HpkeError, HpkeKdfId, HpkeKemId,
-    HpkeOpenOutput, HpkeOpenRequest, HpkePskIdRef, HpkePskOpenRequest, HpkePskReceiverSetupRequest,
-    HpkePskRef, HpkePskSenderSetupOutput, HpkeReceiverContext, HpkeReceiverExportRequest,
-    HpkeSuite, HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM, HPKE_DHKEM_P256_HKDF_SHA256_AES256GCM,
-    HPKE_DHKEM_P521_HKDF_SHA512_AES256GCM, HPKE_DHKEM_X25519_HKDF_SHA256_AES128GCM,
-    HPKE_DHKEM_X25519_HKDF_SHA256_CHACHA20POLY1305,
+    setup_receiver_psk, setup_sender_psk_derand, CryptoError, HpkeAeadId,
+    HpkeDerandPskSenderSetupRequest, HpkeDerandSealRequest, HpkeDerandSenderExportRequest,
+    HpkeKdfId, HpkeKemId, HpkeOpenOutput, HpkeOpenRequest, HpkePskIdRef, HpkePskOpenRequest,
+    HpkePskReceiverSetupRequest, HpkePskRef, HpkePskSenderSetupOutput, HpkeReceiverContext,
+    HpkeReceiverExportRequest, HpkeSuite, HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM,
+    HPKE_DHKEM_P256_HKDF_SHA256_AES256GCM, HPKE_DHKEM_P521_HKDF_SHA512_AES256GCM,
+    HPKE_DHKEM_X25519_HKDF_SHA256_AES128GCM, HPKE_DHKEM_X25519_HKDF_SHA256_CHACHA20POLY1305,
 };
 use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 use serde::Deserialize;
@@ -185,7 +185,7 @@ fn rfc9180_hpke_public_psk_contexts_retry_each_record() -> Result<(), AuditError
                 let other_ct = hex_bytes(&other.ct)?;
                 assert_eq!(
                     receiver.open(&other_aad, &other_ct).err(),
-                    Some(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED),
+                    Some(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED),
                     "suite {suite:?}, sequence {seq}, offered sequence {offered}"
                 );
             }
@@ -196,7 +196,7 @@ fn rfc9180_hpke_public_psk_contexts_retry_each_record() -> Result<(), AuditError
             // through the public context, including the nonce carry at 256.
             assert_eq!(
                 receiver.open(&aad, &bad_tag).err(),
-                Some(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED),
+                Some(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED),
                 "suite {suite:?}, sequence {seq}"
             );
             let opened = receiver.open(&aad, &ct).map_err(|_| AuditError::Mismatch)?;
@@ -256,7 +256,7 @@ fn rfc9180_hpke_public_psk_contexts_reject_each_others_records() -> Result<(), A
             ] {
                 assert_eq!(
                     receiver.open(&aad, foreign).err(),
-                    Some(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED),
+                    Some(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED),
                     "cross-context open for suite {suite:?}, sequence {seq}"
                 );
                 let opened = receiver.open(&aad, own).map_err(|_| AuditError::Mismatch)?;
@@ -420,7 +420,7 @@ fn check_context(
     ] {
         assert_eq!(
             open_vector(&changed, psk).err(),
-            Some(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED),
+            Some(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED),
             "RFC 9180 mode {}, suite {:?}, changed {name}",
             vector.mode,
             suite,
@@ -433,7 +433,7 @@ fn check_context(
         *wrong_id.first_mut().ok_or(AuditError::Shape)? ^= 1;
         assert_eq!(
             open_vector(&baseline, Some((key, &wrong_id))).err(),
-            Some(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED),
+            Some(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED),
             "RFC 9180 PSK suite {suite:?}, changed PSK identifier",
         );
     }
@@ -443,7 +443,7 @@ fn check_context(
 fn open_vector(
     request: &HpkeOpenRequest<'_>,
     psk: Option<(&[u8], &[u8])>,
-) -> Result<HpkeOpenOutput, HpkeError> {
+) -> Result<HpkeOpenOutput, CryptoError> {
     match psk {
         None => open_base(request),
         Some((psk, psk_id)) => open_psk(&HpkePskOpenRequest {

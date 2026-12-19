@@ -14,8 +14,8 @@
 
 use crypto_hpke::{
     derive_keypair_from_ikm, open_base, open_psk, receiver_export, seal_base_derand,
-    sender_export_derand, setup_sender_psk_derand, HpkeDerandPskSenderSetupRequest,
-    HpkeDerandSealRequest, HpkeDerandSenderExportRequest, HpkeError, HpkeOpenRequest, HpkePskIdRef,
+    sender_export_derand, setup_sender_psk_derand, CryptoError, HpkeDerandPskSenderSetupRequest,
+    HpkeDerandSealRequest, HpkeDerandSenderExportRequest, HpkeOpenRequest, HpkePskIdRef,
     HpkePskOpenRequest, HpkePskRef, HpkeReceiverExportRequest, HpkeSuite,
     MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519, MLS_192_MLKEM1024P384_AES256GCM_SHA384_P384,
     MLS_192_MLKEM1024_AES256GCM_SHA384_P384, MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65,
@@ -166,7 +166,7 @@ fn deterministic_split_setup_rejects_wrong_randomness_lengths() {
             psk_id: HpkePskIdRef::new(PSK_ID).expect("PSK identifier is valid"),
         })
         .err();
-        assert_eq!(error, Some(HpkeError::PRIMITIVE_INVALID_PARAMETER));
+        assert_eq!(error, Some(CryptoError::PRIMITIVE_INVALID_PARAMETER));
     }
 }
 

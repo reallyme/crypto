@@ -3,19 +3,19 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{HpkeReceiverContext, ReceiverContextBackend};
-use crate::error::HpkeError;
+use crate::CryptoError;
 use zeroize::Zeroizing;
 
 struct FixedPlaintext(Zeroizing<Vec<u8>>);
 
 impl ReceiverContextBackend for FixedPlaintext {
-    fn open(&mut self, _aad: &[u8], _ciphertext: &[u8]) -> Result<Zeroizing<Vec<u8>>, HpkeError> {
+    fn open(&mut self, _aad: &[u8], _ciphertext: &[u8]) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
         Ok(core::mem::take(&mut self.0))
     }
 }
 
 #[test]
-fn receiver_preserves_plaintext_length_validation() -> Result<(), HpkeError> {
+fn receiver_preserves_plaintext_length_validation() -> Result<(), CryptoError> {
     const TAG_LENGTH: usize = 16;
     for length in [0, 2, 3, 4] {
         let mut context = HpkeReceiverContext {
@@ -28,7 +28,7 @@ fn receiver_preserves_plaintext_length_validation() -> Result<(), HpkeError> {
         } else {
             assert!(matches!(
                 result,
-                Err(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED)
+                Err(CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
             ));
         }
     }

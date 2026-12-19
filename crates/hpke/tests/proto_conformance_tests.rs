@@ -8,8 +8,8 @@
 
 use buffa::{Message, MessageField};
 use crypto_hpke::{
-    proto_conformance, HpkeDerandPskSenderSetupRequest, HpkeDerandSealRequest,
-    HpkeDerandSenderExportRequest, HpkeError, HpkePskIdRef, HpkePskRef, HpkeSuite,
+    proto_conformance, CryptoError, HpkeDerandPskSenderSetupRequest, HpkeDerandSealRequest,
+    HpkeDerandSenderExportRequest, HpkePskIdRef, HpkePskRef, HpkeSuite,
     HPKE_DHKEM_P256_HKDF_SHA256_AES128GCM,
 };
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
@@ -79,8 +79,8 @@ fn psk_request() -> CryptoHpkePskSenderSetupConformanceRequest {
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn borrowed_native_requests_preserve_pointers_presence_and_binary_context() -> Result<(), HpkeError>
-{
+fn borrowed_native_requests_preserve_pointers_presence_and_binary_context(
+) -> Result<(), CryptoError> {
     let seal = seal_request();
     let native = HpkeDerandSealRequest::try_from(&seal)?;
     assert_eq!(
@@ -108,7 +108,7 @@ fn borrowed_native_requests_preserve_pointers_presence_and_binary_context() -> R
     assert_eq!(native.psk_id.as_slice().as_ptr(), psk.psk_id.as_ptr());
     assert_eq!(native.info.as_ptr(), psk.info.as_ptr());
     assert!(
-        matches!(HpkeDerandSealRequest::try_from(&CryptoHpkeBaseSealConformanceRequest::default()),Err(e)if e==HpkeError::PRIMITIVE_INVALID_PARAMETER)
+        matches!(HpkeDerandSealRequest::try_from(&CryptoHpkeBaseSealConformanceRequest::default()),Err(e)if e==CryptoError::PRIMITIVE_INVALID_PARAMETER)
     );
     let wire = CryptoHpkeBaseSealConformanceRequest {
         suite: MessageField::some(HpkeSuiteIdentifier::try_from(suite())?),
@@ -127,7 +127,7 @@ fn borrowed_native_requests_preserve_pointers_presence_and_binary_context() -> R
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn deterministic_base_seal_matches_rfc9180_and_native_boundary() -> Result<(), HpkeError> {
+fn deterministic_base_seal_matches_rfc9180_and_native_boundary() -> Result<(), CryptoError> {
     let request = seal_request();
     let native = HpkeDerandSealRequest::try_from(&request)?;
     let expected = crypto_hpke::seal_base_derand(&native)?;
@@ -166,7 +166,7 @@ fn deterministic_base_seal_matches_rfc9180_and_native_boundary() -> Result<(), H
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn deterministic_sender_export_preserves_exporter_context_and_export_only_suite(
-) -> Result<(), HpkeError> {
+) -> Result<(), CryptoError> {
     for export_only in [false, true] {
         let mut request = export_request();
         let selected = if export_only {
@@ -203,7 +203,7 @@ fn deterministic_sender_export_preserves_exporter_context_and_export_only_suite(
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn deterministic_psk_setup_returns_live_native_context_with_public_descriptor(
-) -> Result<(), HpkeError> {
+) -> Result<(), CryptoError> {
     let request = psk_request();
     let native = HpkeDerandPskSenderSetupRequest::try_from(&request)?;
     let mut expected = crypto_hpke::setup_sender_psk_derand(&native)?;
@@ -237,8 +237,8 @@ fn deterministic_psk_setup_returns_live_native_context_with_public_descriptor(
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn explicit_randomness_psk_suite_and_unknown_modifier_errors_match_native() -> Result<(), HpkeError>
-{
+fn explicit_randomness_psk_suite_and_unknown_modifier_errors_match_native(
+) -> Result<(), CryptoError> {
     for length in [0, 31, 33] {
         let mut seal = seal_request();
         seal.encapsulation_randomness = vec![0; length].into();
@@ -292,7 +292,7 @@ fn explicit_randomness_psk_suite_and_unknown_modifier_errors_match_native() -> R
     let expected = crypto_hpke::seal_base_derand(&HpkeDerandSealRequest::try_from(&request)?)
         .err()
         .unwrap();
-    assert_eq!(expected, HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM);
+    assert_eq!(expected, CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
     assert!(matches!(proto_conformance::seal_base(&request),Err(e)if e==expected));
     for field in [0, 1, 2] {
         for value in [0, -1, i32::MAX] {
@@ -305,7 +305,7 @@ fn explicit_randomness_psk_suite_and_unknown_modifier_errors_match_native() -> R
             };
             request.suite = MessageField::some(identifier);
             assert!(
-                matches!(proto_conformance::seal_base(&request),Err(e)if e==HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                matches!(proto_conformance::seal_base(&request),Err(e)if e==CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             );
         }
     }

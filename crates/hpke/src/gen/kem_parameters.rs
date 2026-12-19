@@ -16,7 +16,7 @@ pub(crate) struct KemParameters {
     pub(crate) encapsulated_key_len: usize,
     pub(crate) encapsulation_randomness_len: usize,
 }
-pub(crate) fn kem_parameters(kem: HpkeKemId) -> Result<KemParameters, HpkeError> {
+pub(crate) fn kem_parameters(kem: HpkeKemId) -> Result<KemParameters, CryptoError> {
     match kem {
         #[cfg(feature = "kem-dh-p256")]
         HpkeKemId::DhKemP256HkdfSha256 => {
@@ -269,27 +269,27 @@ pub(crate) fn kem_parameters(kem: HpkeKemId) -> Result<KemParameters, HpkeError>
                     crypto_core::contract_constants::x_wing::X_WING_ENCAPS_SEED_LEN,
             })
         }
-        _ => Err(HpkeError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
 impl HpkeSuite {
     /// Required public key length in bytes for an executable suite.
-    pub fn public_key_len(self) -> Result<usize, HpkeError> {
+    pub fn public_key_len(self) -> Result<usize, CryptoError> {
         require_executable_suite(self)?;
         Ok(kem_parameters(self.kem)?.public_key_len)
     }
     /// Required private key length in bytes for an executable suite.
-    pub fn private_key_len(self) -> Result<usize, HpkeError> {
+    pub fn private_key_len(self) -> Result<usize, CryptoError> {
         require_executable_suite(self)?;
         Ok(kem_parameters(self.kem)?.private_key_len)
     }
     /// Required encapsulated key length in bytes for an executable suite.
-    pub fn encapsulated_key_len(self) -> Result<usize, HpkeError> {
+    pub fn encapsulated_key_len(self) -> Result<usize, CryptoError> {
         require_executable_suite(self)?;
         Ok(kem_parameters(self.kem)?.encapsulated_key_len)
     }
     /// Required encapsulation randomness length in bytes for an executable suite.
-    pub fn encapsulation_randomness_len(self) -> Result<usize, HpkeError> {
+    pub fn encapsulation_randomness_len(self) -> Result<usize, CryptoError> {
         require_executable_suite(self)?;
         Ok(kem_parameters(self.kem)?.encapsulation_randomness_len)
     }

@@ -4,13 +4,13 @@
 
 use zeroize::Zeroizing;
 
-use super::HpkeError;
+use super::CryptoError;
 
-pub(super) fn buffer(length: usize) -> Result<Zeroizing<Vec<u8>>, HpkeError> {
+pub(super) fn buffer(length: usize) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
     let mut output = Zeroizing::new(Vec::new());
     output
         .try_reserve_exact(length)
-        .map_err(|_| HpkeError::BACKEND_INTERNAL)?;
+        .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
     // Reserve while empty, then install initialized clearing storage before
     // copying plaintext or secrets. No sensitive reallocation is required.
     output.resize(length, 0);

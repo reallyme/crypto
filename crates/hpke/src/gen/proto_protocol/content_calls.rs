@@ -6,14 +6,14 @@
 // source: reallyme/crypto/v1/crypto.proto
 impl HpkeSenderSealRequest<'_> {
     /// Advance the exclusively borrowed context through its native seal operation.
-    pub fn seal(self) -> Result<Vec<u8>, HpkeError> {
+    pub fn seal(self) -> Result<Vec<u8>, CryptoError> {
         self.context.seal(self.aad, self.plaintext)
     }
 }
 impl<'a> TryFrom<(&'a CryptoHpkeSenderSealRequest, &'a mut HpkeSenderContext)>
     for HpkeSenderSealRequest<'a>
 {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(
         (content, context): (&'a CryptoHpkeSenderSealRequest, &'a mut HpkeSenderContext),
     ) -> Result<Self, Self::Error> {
@@ -27,7 +27,7 @@ impl<'a> TryFrom<(&'a CryptoHpkeSenderSealRequest, &'a mut HpkeSenderContext)>
     }
 }
 impl TryFrom<&HpkeSenderSealRequest<'_>> for CryptoHpkeSenderSealRequest {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &HpkeSenderSealRequest<'_>) -> Result<Self, Self::Error> {
         check_length(value.aad)?;
         check_length(value.plaintext)?;
@@ -38,7 +38,9 @@ impl TryFrom<&HpkeSenderSealRequest<'_>> for CryptoHpkeSenderSealRequest {
     }
 }
 /// Transfer ciphertext without exposing the live sender state.
-pub fn sender_seal_public_result(value: Vec<u8>) -> Result<CryptoHpkeSenderSealResult, HpkeError> {
+pub fn sender_seal_public_result(
+    value: Vec<u8>,
+) -> Result<CryptoHpkeSenderSealResult, CryptoError> {
     check_length(&value)?;
     Ok(CryptoHpkeSenderSealResult {
         ciphertext: value.into(),
@@ -46,7 +48,7 @@ pub fn sender_seal_public_result(value: Vec<u8>) -> Result<CryptoHpkeSenderSealR
 }
 impl HpkeReceiverOpenRequest<'_> {
     /// Advance the exclusively borrowed context through its native open operation.
-    pub fn open(self) -> Result<HpkeOpenOutput, HpkeError> {
+    pub fn open(self) -> Result<HpkeOpenOutput, CryptoError> {
         self.context.open(self.aad, self.ciphertext)
     }
 }
@@ -56,7 +58,7 @@ impl<'a>
         &'a mut HpkeReceiverContext,
     )> for HpkeReceiverOpenRequest<'a>
 {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(
         (content, context): (
             &'a CryptoHpkeReceiverOpenRequest,
@@ -73,7 +75,7 @@ impl<'a>
     }
 }
 impl TryFrom<&HpkeReceiverOpenRequest<'_>> for CryptoHpkeReceiverOpenRequest {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &HpkeReceiverOpenRequest<'_>) -> Result<Self, Self::Error> {
         check_length(value.aad)?;
         check_length(value.ciphertext)?;
@@ -84,7 +86,7 @@ impl TryFrom<&HpkeReceiverOpenRequest<'_>> for CryptoHpkeReceiverOpenRequest {
     }
 }
 impl TryFrom<HpkeOpenOutput> for CryptoHpkeReceiverOpenResult {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: HpkeOpenOutput) -> Result<Self, Self::Error> {
         check_length(&value.plaintext)?;
         Ok(Self {

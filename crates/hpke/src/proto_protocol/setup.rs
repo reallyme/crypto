@@ -9,7 +9,7 @@ use crate::validation::{
     require_sealing_suite, validate_encapsulated_key, validate_private_key, validate_public_key,
 };
 use crate::{
-    HpkeError, HpkePskReceiverSetupRequest, HpkePskSenderSetupOutput, HpkePskSenderSetupRequest,
+    CryptoError, HpkePskReceiverSetupRequest, HpkePskSenderSetupOutput, HpkePskSenderSetupRequest,
     HpkeReceiverContext, HpkeSuite,
 };
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
@@ -18,13 +18,13 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 
 impl<'a> TryFrom<&'a CryptoHpkePskSenderSetupRequest> for HpkePskSenderSetupRequest<'a> {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &'a CryptoHpkePskSenderSetupRequest) -> Result<Self, Self::Error> {
         let suite = HpkeSuite::try_from(
             value
                 .suite
                 .as_option()
-                .ok_or(HpkeError::PRIMITIVE_INVALID_PARAMETER)?,
+                .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
         )?;
         require_sealing_suite(suite)?;
         validate_public_key(suite, &value.recipient_public_key)?;
@@ -41,7 +41,7 @@ impl<'a> TryFrom<&'a CryptoHpkePskSenderSetupRequest> for HpkePskSenderSetupRequ
     }
 }
 impl TryFrom<&HpkePskSenderSetupOutput> for CryptoHpkePskSenderSetupResult {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &HpkePskSenderSetupOutput) -> Result<Self, Self::Error> {
         let mut output = Self::default();
         copy_into(&mut output.encapsulated_key, &value.encapsulated_key)?;
@@ -50,13 +50,13 @@ impl TryFrom<&HpkePskSenderSetupOutput> for CryptoHpkePskSenderSetupResult {
 }
 
 impl<'a> TryFrom<&'a CryptoHpkePskReceiverSetupRequest> for HpkePskReceiverSetupRequest<'a> {
-    type Error = HpkeError;
+    type Error = CryptoError;
     fn try_from(value: &'a CryptoHpkePskReceiverSetupRequest) -> Result<Self, Self::Error> {
         let suite = HpkeSuite::try_from(
             value
                 .suite
                 .as_option()
-                .ok_or(HpkeError::PRIMITIVE_INVALID_PARAMETER)?,
+                .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
         )?;
         require_sealing_suite(suite)?;
         validate_encapsulated_key(suite, &value.encapsulated_key)?;
@@ -84,7 +84,7 @@ impl From<&HpkeReceiverContext> for CryptoHpkePskReceiverSetupResult {
 }
 
 impl TryFrom<&HpkePskSenderSetupRequest<'_>> for CryptoHpkePskSenderSetupRequest {
-    type Error = HpkeError;
+    type Error = CryptoError;
     // Establish the final clearing owner before copying any setup material.
     #[allow(clippy::field_reassign_with_default)]
     fn try_from(value: &HpkePskSenderSetupRequest<'_>) -> Result<Self, Self::Error> {
@@ -110,7 +110,7 @@ impl TryFrom<&HpkePskSenderSetupRequest<'_>> for CryptoHpkePskSenderSetupRequest
     }
 }
 impl TryFrom<&HpkePskReceiverSetupRequest<'_>> for CryptoHpkePskReceiverSetupRequest {
-    type Error = HpkeError;
+    type Error = CryptoError;
     // Establish the final clearing owner before copying any setup material.
     #[allow(clippy::field_reassign_with_default)]
     fn try_from(value: &HpkePskReceiverSetupRequest<'_>) -> Result<Self, Self::Error> {

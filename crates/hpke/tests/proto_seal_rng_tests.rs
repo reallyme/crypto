@@ -9,13 +9,13 @@
 
 use crypto_hpke::base_p256::{self, P256BaseRng, P256RecipientKey, PRIVATE_KEY_LEN};
 use crypto_hpke::proto_protocol::P256BaseSealInputs;
-use crypto_hpke::HpkeError;
+use crypto_hpke::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::CryptoHpkeP256BaseSealRequest;
 use zeroize::Zeroizing;
 
 struct Fixed(Zeroizing<Vec<u8>>);
 impl P256BaseRng for Fixed {
-    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError> {
+    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), CryptoError> {
         assert_eq!(output.len(), PRIVATE_KEY_LEN);
         assert_eq!(output.len(), self.0.len());
         output.copy_from_slice(&self.0);
@@ -24,9 +24,9 @@ impl P256BaseRng for Fixed {
 }
 struct Fails;
 impl P256BaseRng for Fails {
-    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError> {
+    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), CryptoError> {
         output.fill(0xa5);
-        Err(HpkeError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+        Err(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     }
 }
 fn fixture() -> serde_json::Value {
@@ -39,7 +39,7 @@ fn bytes(value: &serde_json::Value) -> Zeroizing<Vec<u8>> {
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn injected_seal_matches_native_enc_and_ciphertext_for_exact_binary_context(
-) -> Result<(), HpkeError> {
+) -> Result<(), CryptoError> {
     let vector = fixture();
     let recipient = P256RecipientKey::import(&bytes(&vector["skRm"]))?;
     let mut request = CryptoHpkeP256BaseSealRequest::default();
@@ -74,7 +74,7 @@ fn injected_seal_matches_native_enc_and_ciphertext_for_exact_binary_context(
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn injected_seal_propagates_the_native_entropy_failure() -> Result<(), HpkeError> {
+fn injected_seal_propagates_the_native_entropy_failure() -> Result<(), CryptoError> {
     let vector = fixture();
     let mut request = CryptoHpkeP256BaseSealRequest::default();
     assert!(request
@@ -86,7 +86,7 @@ fn injected_seal_propagates_the_native_entropy_failure() -> Result<(), HpkeError
     let inputs = P256BaseSealInputs::try_from(&request)?;
     assert_eq!(
         inputs.seal_with_rng(&mut Fails).err(),
-        Some(HpkeError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+        Some(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     );
     assert_eq!(
         base_p256::seal_with_rng(
@@ -96,7 +96,7 @@ fn injected_seal_propagates_the_native_entropy_failure() -> Result<(), HpkeError
             &mut Fails
         )
         .err(),
-        Some(HpkeError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+        Some(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     );
     Ok(())
 }
