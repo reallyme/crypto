@@ -46,11 +46,7 @@ private fun checkHardware(
     spec: HardwareKeySpec,
     level: ReallyMeAndroidPlatformKeySecurityLevel,
 ) {
-    val encoded = key.encoded
-    if (encoded != null) {
-        encoded.fill(0)
-        throw ReallyMeCryptoException.HardwareRejectedKey()
-    }
+    requireNonExportable(key)
     val info =
         when (key) {
             is PrivateKey ->

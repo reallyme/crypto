@@ -1476,7 +1476,7 @@ assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacad
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacadeModels.kt", "sharedSecret=<redacted>");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/RustNativeResult.kt", "ReallyMeNativeStatus");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/RustNativeResult.kt", "decodeRustNativeResult");
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/RustNativeResult.kt", "PROVIDER_UNAVAILABLE");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/Errors.kt", "ReallyMeNativeStatus.PROVIDER_UNAVAILABLE -> ReallyMeCryptoException.ProviderFailure()");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/RustNativeResult.kt", "encoded.fill(0)");
 assertContains(
   "packages/kotlin/src/main/kotlin/me/really/crypto/RustNativeResult.kt",
@@ -1720,7 +1720,8 @@ assertNotContains(
   "packages/kotlin-android/src/main/kotlin/me/really/crypto/AndroidPlatformKeySupport.kt",
   "challenge.fill(0)",
 );
-assertContains("packages/kotlin-android/src/main/kotlin/me/really/crypto/AndroidPlatformKeySupport.kt", "privateKey.encoded != null");
+assertContains("packages/kotlin-android/src/main/kotlin/me/really/crypto/AndroidPlatformKeySupport.kt", "requireNonExportable(privateKey)");
+assertContains("packages/kotlin-android/src/main/kotlin/me/really/crypto/HardwareKeyStore.kt", "requireNonExportable(key)");
 assertContains("packages/kotlin-android/src/main/kotlin/me/really/crypto/AndroidPlatformKeySupport.kt", "internal fun requirePlatformKeyApi()");
 assertNotContains("packages/kotlin-android/src/main/kotlin/me/really/crypto/AndroidPlatformKeySupport.kt", "isInsideSecureHardware");
 assertNotContains("packages/kotlin-android/src/main/kotlin/me/really/crypto/AndroidPlatformKeySupport.kt", '@Suppress("DEPRECATION")');

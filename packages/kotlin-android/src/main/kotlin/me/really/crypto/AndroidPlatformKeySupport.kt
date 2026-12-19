@@ -16,6 +16,7 @@ import java.math.BigInteger
 import java.security.AlgorithmParameters
 import java.security.GeneralSecurityException
 import java.security.InvalidKeyException
+import java.security.Key
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.KeyStore
@@ -304,9 +305,7 @@ internal fun inspectPrivateKey(
     purpose: ReallyMeAndroidPlatformKeyPurpose,
     expectedSecurityLevel: ReallyMeAndroidPlatformKeySecurityLevel?,
 ): ReallyMeAndroidPlatformKeySecurityLevel {
-    if (privateKey.encoded != null) {
-        throw ReallyMeCryptoException.HardwareRejectedKey()
-    }
+    requireNonExportable(privateKey)
     val keyFactory = KeyFactory.getInstance(privateKey.algorithm, ANDROID_KEYSTORE)
     val keyInfo = keyFactory.getKeySpec(privateKey, KeyInfo::class.java)
     val requiredPurpose = keyPurpose(purpose)
@@ -483,4 +482,12 @@ internal fun aliasFor(digest: ByteArray, purpose: ReallyMeAndroidPlatformKeyPurp
             ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT -> "agreement"
         }
     return "$ALIAS_PREFIX.$purposeLabel.${aliasSuffix(digest)}"
+}
+
+// A provider returning an encoding has already copied secret bytes to the
+// heap. Clear that exact allocation before rejecting the key.
+internal fun requireNonExportable(key: Key) {
+    val encoded = key.encoded ?: return
+    encoded.fill(0)
+    throw ReallyMeCryptoException.HardwareRejectedKey()
 }
