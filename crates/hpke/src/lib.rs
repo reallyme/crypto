@@ -109,8 +109,7 @@ pub use seal::{open_base, open_psk, seal_base, seal_psk};
 pub use setup_receiver::{setup_receiver_psk, HpkePskReceiverSetupRequest, HpkeReceiverContext};
 #[cfg(feature = "backend-native")]
 pub use setup_sender::{
-    setup_sender_psk, HpkePskSenderContext, HpkePskSenderSetupOutput, HpkePskSenderSetupRequest,
-    HpkeSenderContext,
+    setup_sender_psk, HpkePskSenderSetupOutput, HpkePskSenderSetupRequest, HpkeSenderContext,
 };
 #[cfg(all(feature = "backend-native", feature = "test-vectors"))]
 pub use setup_sender::{setup_sender_psk_derand, HpkeDerandPskSenderSetupRequest};

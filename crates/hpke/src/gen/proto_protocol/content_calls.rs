@@ -37,11 +37,12 @@ impl TryFrom<&HpkeSenderSealRequest<'_>> for CryptoHpkeSenderSealRequest {
         Ok(output)
     }
 }
-/// Copy only public ciphertext, retaining the native sender state.
-pub fn sender_seal_public_result(value: &[u8]) -> Result<CryptoHpkeSenderSealResult, HpkeError> {
-    let mut output = CryptoHpkeSenderSealResult::default();
-    copy_into(&mut output.ciphertext, value)?;
-    Ok(output)
+/// Transfer ciphertext without exposing the live sender state.
+pub fn sender_seal_public_result(value: Vec<u8>) -> Result<CryptoHpkeSenderSealResult, HpkeError> {
+    check_length(&value)?;
+    Ok(CryptoHpkeSenderSealResult {
+        ciphertext: value.into(),
+    })
 }
 impl HpkeReceiverOpenRequest<'_> {
     /// Advance the exclusively borrowed context through its native open operation.
@@ -82,11 +83,12 @@ impl TryFrom<&HpkeReceiverOpenRequest<'_>> for CryptoHpkeReceiverOpenRequest {
         Ok(output)
     }
 }
-impl TryFrom<&HpkeOpenOutput> for CryptoHpkeReceiverOpenResult {
+impl TryFrom<HpkeOpenOutput> for CryptoHpkeReceiverOpenResult {
     type Error = HpkeError;
-    fn try_from(value: &HpkeOpenOutput) -> Result<Self, Self::Error> {
-        let mut output = Self::default();
-        copy_into(&mut output.plaintext, &value.plaintext)?;
-        Ok(output)
+    fn try_from(value: HpkeOpenOutput) -> Result<Self, Self::Error> {
+        check_length(&value.plaintext)?;
+        Ok(Self {
+            plaintext: value.plaintext.into(),
+        })
     }
 }

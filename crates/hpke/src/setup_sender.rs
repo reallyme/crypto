@@ -33,9 +33,7 @@ use crate::validation::{
 
 include!("gen/setup_sender_requests.rs");
 
-trait SenderContextBackend: Send {
-    fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, HpkeError>;
-}
+include!("gen/setup_sender_context.rs");
 
 #[cfg(any(
     feature = "aead-aes128-gcm",
@@ -74,53 +72,12 @@ where
     }
 }
 
-/// Owned HPKE PSK-mode sender context.
-///
-/// The context can move between threads, but is deliberately neither `Sync`,
-/// cloneable, nor serializable. Its backend owns the traffic key, base nonce,
-/// exporter secret, and sequence counter; the backend zeroizes those values
-/// during destruction. Keeping this owner opaque prevents adapters from
-/// exporting or reconstructing live HPKE state.
-///
-/// The single-owner context is intentionally not [`Sync`]:
-///
-/// ```compile_fail
-/// fn require_sync<T: Sync>() {}
-///
-/// require_sync::<crypto_hpke::HpkeSenderContext>();
-/// ```
-pub struct HpkeSenderContext {
-    backend: Box<dyn SenderContextBackend>,
-    authentication_tag_len: usize,
-}
-
 // The erased backend retains the concrete HPKE context, whose key, nonce,
 // exporter secret, and counter fields each zeroize on drop. This marker records
 // that destruction contract without exposing those fields through this API.
 impl ZeroizeOnDrop for HpkeSenderContext {}
 
 include!("gen/setup_sender_signatures.rs");
-
-impl HpkeSenderContext {
-    /// Encrypts one message and advances the context sequence number.
-    ///
-    /// `aad` is accepted at seal time so callers can construct it after they
-    /// receive the encapsulated key from sender setup.
-    pub fn seal(&mut self, aad: &[u8], plaintext: &[u8]) -> Result<Vec<u8>, HpkeError> {
-        let expected_length = plaintext
-            .len()
-            .checked_add(self.authentication_tag_len)
-            .ok_or(HpkeError::PRIMITIVE_INVALID_LENGTH)?;
-        let ciphertext = self.backend.seal(aad, plaintext)?;
-        if ciphertext.len() != expected_length {
-            return Err(HpkeError::BACKEND_INTERNAL);
-        }
-        Ok(ciphertext)
-    }
-}
-
-/// Compatibility name for the PSK-mode sender context.
-pub type HpkePskSenderContext = HpkeSenderContext;
 
 /// Establishes an RFC 9180 PSK-mode sender context with fresh KEM randomness.
 pub fn setup_sender_psk(

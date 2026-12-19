@@ -27,9 +27,7 @@ use crate::validation::{
 
 include!("gen/setup_receiver_requests.rs");
 
-trait ReceiverContextBackend: Send {
-    fn open(&mut self, aad: &[u8], ciphertext: &[u8]) -> Result<Zeroizing<Vec<u8>>, HpkeError>;
-}
+include!("gen/setup_receiver_context.rs");
 
 #[cfg(any(
     feature = "aead-aes128-gcm",
@@ -66,46 +64,12 @@ where
     }
 }
 
-/// Owned HPKE receiver context.
-///
-/// The context can move between threads, but is deliberately neither `Sync`,
-/// cloneable, nor serializable. Its erased backend owns the traffic key, base
-/// nonce, exporter secret, and sequence counter and zeroizes that state during
-/// destruction.
-///
-/// The single-owner context is intentionally not [`Sync`]:
-///
-/// ```compile_fail
-/// fn require_sync<T: Sync>() {}
-///
-/// require_sync::<crypto_hpke::HpkeReceiverContext>();
-/// ```
-pub struct HpkeReceiverContext {
-    backend: Box<dyn ReceiverContextBackend>,
-    authentication_tag_len: usize,
-}
-
 // The erased backend retains the concrete HPKE context, whose secret state
 // zeroizes on drop. The marker exposes that destruction contract to adapters
 // without making the underlying state accessible.
 impl ZeroizeOnDrop for HpkeReceiverContext {}
 
 include!("gen/setup_receiver_signatures.rs");
-
-impl HpkeReceiverContext {
-    /// Authenticates and decrypts one message and advances the sequence number.
-    pub fn open(&mut self, aad: &[u8], ciphertext: &[u8]) -> Result<HpkeOpenOutput, HpkeError> {
-        let expected_plaintext_length = ciphertext
-            .len()
-            .checked_sub(self.authentication_tag_len)
-            .ok_or(HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
-        let plaintext = self.backend.open(aad, ciphertext)?;
-        if plaintext.len() != expected_plaintext_length {
-            return Err(HpkeError::PRIMITIVE_AUTHENTICATION_FAILED);
-        }
-        Ok(HpkeOpenOutput { plaintext })
-    }
-}
 
 /// Establishes an RFC 9180 PSK-mode receiver context.
 pub fn setup_receiver_psk(

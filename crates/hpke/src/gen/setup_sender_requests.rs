@@ -41,5 +41,5 @@ pub struct HpkePskSenderSetupOutput {
     /// Native projection of `encapsulated_key`.
     pub encapsulated_key: Vec<u8>,
     /// Non-exportable sender state.
-    pub context: HpkePskSenderContext,
+    pub context: HpkeSenderContext,
 }

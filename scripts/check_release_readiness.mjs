@@ -2199,7 +2199,9 @@ assertContains("crates/crypto/src/operations/hpke.rs", "pub fn sender_export_der
 assertContains("crates/hpke/src/lib.rs", "sender_export_derand");
 assertContains("crates/hpke/src/lib.rs", "setup_receiver_psk");
 assertContains("crates/hpke/src/lib.rs", "setup_sender_psk_derand");
-assertContains("crates/hpke/src/lib.rs", "HpkePskSenderContext");
+assertContains("crates/hpke/src/lib.rs", "HpkeSenderContext");
+assertNotContains("crates/hpke/src/lib.rs", "HpkePskSenderContext");
+assertNotContains("crates/hpke/src/setup_sender.rs", "pub type HpkePskSenderContext");
 // Keep the compatibility one-shot API as a facade over the stateful PSK
 // implementation. A second PSK key schedule here would recreate the exact
 // protocol divergence that the OpenMLS context API is intended to remove.

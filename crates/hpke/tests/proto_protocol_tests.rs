@@ -240,15 +240,13 @@ mod runtime {
             assert_eq!(returned.aad, AAD);
             assert_eq!(returned.plaintext, plaintext);
             let ciphertext = request.seal().expect("native sender seal");
-            assert_eq!(
-                crypto_hpke::proto_protocol::sender_seal_public_result(&ciphertext)
-                    .expect("public ciphertext result")
-                    .ciphertext,
-                ciphertext
-            );
+            let allocation = ciphertext.as_ptr();
+            let mut sealed = crypto_hpke::proto_protocol::sender_seal_public_result(ciphertext)
+                .expect("public ciphertext result");
+            assert_eq!(sealed.ciphertext.as_slice().as_ptr(), allocation);
             let wire = CryptoHpkeReceiverOpenRequest {
                 aad: AAD.to_vec().into(),
-                ciphertext: ciphertext.into(),
+                ciphertext: core::mem::take(&mut sealed.ciphertext),
             };
             let content = crypto_hpke::proto_protocol::HpkeReceiverOpenRequest::try_from((
                 &wire,
@@ -258,12 +256,10 @@ mod runtime {
             assert!(core::ptr::eq(content.ciphertext, &wire.ciphertext[..]));
             let opened = content.open().expect("native receiver open");
             assert_eq!(opened.plaintext.as_slice(), plaintext);
-            assert_eq!(
-                CryptoHpkeReceiverOpenResult::try_from(&opened)
-                    .expect("clearing result")
-                    .plaintext,
-                plaintext
-            );
+            let allocation = opened.plaintext.as_ptr();
+            let result = CryptoHpkeReceiverOpenResult::try_from(opened).expect("clearing result");
+            assert_eq!(result.plaintext.as_slice().as_ptr(), allocation);
+            assert_eq!(result.plaintext, plaintext);
         }
     }
     #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]

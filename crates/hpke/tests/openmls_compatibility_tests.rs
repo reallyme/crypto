@@ -14,8 +14,8 @@
 
 use crypto_hpke::{
     derive_keypair_from_ikm, setup_receiver_psk, setup_sender_psk, HpkeError, HpkePskIdRef,
-    HpkePskReceiverSetupRequest, HpkePskRef, HpkePskSenderContext, HpkePskSenderSetupRequest,
-    HpkeReceiverContext, HpkeSuite, MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519,
+    HpkePskReceiverSetupRequest, HpkePskRef, HpkePskSenderSetupRequest, HpkeReceiverContext,
+    HpkeSenderContext, HpkeSuite, MLS_128_MLKEM768X25519_AES256GCM_SHA384_Ed25519,
     HPKE_XWING_HKDF_SHA256_CHACHA20POLY1305, MLS_192_MLKEM1024P384_AES256GCM_SHA384_P384,
     MLS_192_MLKEM1024_AES256GCM_SHA384_P384, MLS_192_MLKEM768_AES256GCM_SHA384_MLDSA65,
     MLS_256_MLKEM1024_AES256GCM_SHA384_MLDSA87,
@@ -112,7 +112,7 @@ fn xwing_arbitrary_ikm_matches_the_deployed_openmls_libcrux_vector() {
 
 #[test]
 fn split_psk_sender_setup_supports_targeted_message_aad() {
-    assert_zeroize_on_drop::<HpkePskSenderContext>();
+    assert_zeroize_on_drop::<HpkeSenderContext>();
     assert_zeroize_on_drop::<HpkeReceiverContext>();
 
     for suite in mls_profiles() {

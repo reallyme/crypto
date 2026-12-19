@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "b453efacda5d1b53e6f87c119edf4bc5c626225f5e60f52c0eb6990f1ebad96f";
+  "7b1972d26f2bd50a38555b9b3c74f28b26a262b5bc6810c7f8ac6c8cc8c46ab5";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -23,7 +23,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_protobuf.mjs", "4a54025344f1347853e5cb9b23883b12d62a308156d54f0d2a68084cbeff44b2"],
   ["scripts/generate_facade_views.mjs", "309e934b30b697b4396c8dba81214fb2d3617c3ecde0abb0660d30d0e10699df"],
   ["scripts/generate_jwk_views.mjs", "1b7203133b1eda12c10e00c9d13c924d3bef8046504db7b768970c966152e5dd"],
-  ["scripts/generate_request_views.mjs", "fa4fe74895597be69eb3209ca5fedf6d62627107092419b476d3606ce2a12f10"],
+  ["scripts/generate_request_views.mjs", "17677df04ac1d2f9c33f51771dc7364e9c507f1ce6257a65fd4830cbd47cc754"],
   ["scripts/generate_key_wrap_views.mjs", "de69302676ee252464f44a9d9c4262d6e195b1e7e8016eb3ed4c7b0be067deec"],
   ["packages/ts/scripts/protoc-gen-crypto-views.mjs", "bce454e5013b0271c6985a901f83c6a31ac684ed94362b143eff22a60b19c1ab"],
   ["scripts/generate_aead_views.mjs", "c8e177df43029da8c77a2c8d81c733f04621efff496f0b097feade02264a4592"],
@@ -55,7 +55,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_typescript_facade.mjs", "c9d1ba908ed9a4939feaaf571be43e5d8e3315cb5ce9387af01317a0e8d58939"],
   ["scripts/generate_transport_bindings.mjs", "726f41940ae2d3d7f186d1bb1493d75862c2b8d0a108a9f2b5de032ca10fd55d"],
   ["scripts/generate_sdk_errors.mjs", "ff69edc7cefa59f8e3e629930645a8ab74f4769b48ffe989f3ad73bc7674dd29"],
-  ["scripts/generate_hpke_proofs.mjs", "4d609afbba0c71520290c24b78234c9033117de23b14884f38e3adf1f2a4c9c7"],
+  ["scripts/generate_hpke_proofs.mjs", "8da8640950befd32e91810a0f2806b003c6237447540901755c28525f8e5cca4"],
   ["scripts/generate_prime_agreement.mjs", "2e757a30c72ea54f8fbd2b201b814877ff014920dda1b64697c0f56da309254c"],
   ["scripts/generate_hkdf_views.mjs", "83a8c7fce86bd8f050b200321813210e6e22f776680ae2866577d993c189497f"],
   ["scripts/generate_kdf_operations.mjs", "42f0a741dd86619705bc21753e0afb2e282b6afd74ef82f2efee996b534eb368"],

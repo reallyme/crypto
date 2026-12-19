@@ -195,7 +195,7 @@ export function hpkeProofs(document, target) {
       "}"]);
     outputs.set("proto_protocol/base_calls.rs", [...baseCalls(seal, open), ...baseCapabilities(read)]);
     outputs.set("proto_protocol/recipient_calls.rs", recipientCalls(read, outputs));
-    outputs.set("proto_protocol/content_calls.rs", contentCalls(read));
+    outputs.set("proto_protocol/content_calls.rs", contentCalls(read, outputs));
     const slices = fields => fields.map(() => "&[u8]").join(", ");
     const params = seal.map(field => field.name + ": &[u8]").join(", ");
     const values = seal.map(field => field.name).join(", ");
@@ -318,7 +318,7 @@ function baseCalls(seal, open) {
 
 // A live context advances in place. Only descriptor fields may be copied back
 // into a message, never the context or its sequence counter.
-function contentCalls(read) {
+function contentCalls(read, outputs) {
   const lines = [...header];
   for (const [role, method, input, output, owner] of [
     ["Sender", "seal", "plaintext", "ciphertext", "Vec<u8>"],
@@ -330,6 +330,32 @@ function contentCalls(read) {
     const native = name + "Request";
     const wire = "Crypto" + native;
     const context = "Hpke" + role + "Context";
+    const sender = role === "Sender";
+    const signature = fields.map(field => field + ": &[u8]").join(", ");
+    const backend = role + "ContextBackend";
+    const protectedOutput = sender ? owner : "Zeroizing<Vec<u8>>";
+    const outputName = result.name;
+    // The mutable borrow keeps sequence ownership exclusive. The context
+    // never appears in a wire message, including the empty receiver result.
+    outputs.set("setup_" + role.toLowerCase() + "_context.rs", [...header,
+      "trait " + backend + ": Send {",
+      "fn " + method + "(&mut self, " + signature + ") -> Result<" + protectedOutput + ", HpkeError>; }",
+      "/// Opaque HPKE " + role.toLowerCase() + " state. The backend clears traffic keys,",
+      "/// nonce, exporter secret and sequence state on destruction.",
+      ...["Sync", "Clone"].flatMap(trait => [
+        "///", "/// ```compile_fail", "/// fn require<T: " + trait + ">() {}",
+        "/// require::<crypto_hpke::" + context + ">();", "/// ```"]),
+      "pub struct " + context + " { backend: Box<dyn " + backend + ">, authentication_tag_len: usize }",
+      "impl " + context + " {",
+      "/// " + (sender ? "Seal one record with the AAD selected after setup." :
+        "Authenticate one record before releasing guarded plaintext."),
+      "pub fn " + method + "(&mut self, " + signature + ") -> Result<" + owner + ", HpkeError> {",
+      "let expected = " + input + ".len().checked_" + (sender ? "add" : "sub") + "(self.authentication_tag_len)",
+      ".ok_or(HpkeError::" + (sender ? "PRIMITIVE_INVALID_LENGTH" : "PRIMITIVE_MALFORMED_CIPHERTEXT") + ")?;",
+      "let " + outputName + " = self.backend." + method + "(" + fields.join(", ") + ")?;",
+      "if " + outputName + ".len() != expected { return Err(HpkeError::" +
+        (sender ? "BACKEND_INTERNAL" : "PRIMITIVE_AUTHENTICATION_FAILED") + "); }",
+      sender ? "Ok(" + outputName + ")" : "Ok(" + owner + " { " + outputName + " })", "} }"]);
     const pair = "(&'a " + wire + ", &'a mut " + context + ")";
     lines.push("impl " + native + "<'_> {",
       "/// Advance the exclusively borrowed context through its native " + method + " operation.",
@@ -344,15 +370,14 @@ function contentCalls(read) {
       ...fields.map(f => "check_length(value." + f + ")?;"), "let mut output = Self::default();",
       ...fields.map(f => "copy_into(&mut output." + f + ", value." + f + ")?;"), "Ok(output) } }");
     const message = "Crypto" + name + "Result";
-    if (role === "Sender") {
-      lines.push("/// Copy only public ciphertext, retaining the native sender state.",
-        "pub fn sender_seal_public_result(value: &[u8]) -> Result<" + message + ", HpkeError> {",
-        "let mut output = " + message + "::default();",
-        "copy_into(&mut output." + result.name + ", value)?; Ok(output) }");
+    if (sender) {
+      lines.push("/// Transfer ciphertext without exposing the live sender state.",
+        "pub fn sender_seal_public_result(value: Vec<u8>) -> Result<" + message + ", HpkeError> {",
+        "check_length(&value)?; Ok(" + message + " { " + outputName + ": value.into() }) }");
     } else {
-      lines.push("impl TryFrom<&" + owner + "> for " + message + " { type Error = HpkeError;",
-        "fn try_from(value: &" + owner + ") -> Result<Self, Self::Error> { let mut output = Self::default();",
-        "copy_into(&mut output." + result.name + ", &value." + result.name + ")?; Ok(output) } }");
+      lines.push("impl TryFrom<" + owner + "> for " + message + " { type Error = HpkeError;",
+        "fn try_from(value: " + owner + ") -> Result<Self, Self::Error> {",
+        "check_length(&value." + outputName + ")?; Ok(Self { " + outputName + ": value." + outputName + ".into() }) } }");
     }
   }
   return lines;

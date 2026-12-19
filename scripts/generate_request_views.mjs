@@ -367,7 +367,7 @@ function operationViews(definitions, outputs) {
     ["CryptoHpkeSealedMessage", "HpkeSealOutput", hpke],
     ["CryptoHpkeOpenResult", "HpkeOpenOutput", hpke],
     ["CryptoHpkeSenderExportResult", "HpkeSenderExportOutput", hpke],
-    ["CryptoHpkePskSenderSetupResult", "HpkePskSenderSetupOutput", "crates/hpke/src/setup_sender_requests.rs", "HpkePskSenderContext"],
+    ["CryptoHpkePskSenderSetupResult", "HpkePskSenderSetupOutput", "crates/hpke/src/setup_sender_requests.rs", "HpkeSenderContext"],
     ["CryptoHpkePskSenderSetupResult", "HpkePskSenderSetupOutput", "crates/crypto/src/operations/hpke_outputs.rs", "HpkeSenderContext"],
   ]) {
     const lines = [outputs.get(path) ?? generated, "/// Native output for `" + contract + "`.", "pub struct " + name + " {"];
