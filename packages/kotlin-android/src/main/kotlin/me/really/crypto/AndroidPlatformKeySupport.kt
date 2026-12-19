@@ -47,7 +47,7 @@ internal const val ECDSA_SHA256_ALGORITHM: String = "SHA256withECDSA"
 internal const val STRONGBOX_UNAVAILABLE_EXCEPTION: String =
     "android.security.keystore.StrongBoxUnavailableException"
 
-internal fun createPlatformKeyPair(
+internal fun createKeyPair(
     purpose: ReallyMeAndroidPlatformKeyPurpose,
     applicationTag: ByteArray,
     policy: ReallyMeAndroidPlatformKeyPolicy,

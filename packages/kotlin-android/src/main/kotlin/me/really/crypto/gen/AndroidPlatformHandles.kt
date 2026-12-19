@@ -26,14 +26,14 @@ public object ReallyMeAndroidPlatformKeys {
         policy: ReallyMeAndroidPlatformKeyPolicy = ReallyMeAndroidPlatformKeyPolicy(),
         overwriteExisting: Boolean = false,
     ): ReallyMeAndroidPlatformKeyPair =
-        createPlatformKeyPair(ReallyMeAndroidPlatformKeyPurpose.SIGNING, applicationTag, policy, overwriteExisting)
+        createKeyPair(ReallyMeAndroidPlatformKeyPurpose.SIGNING, applicationTag, policy, overwriteExisting)
 
     public fun generateKeyAgreementKeyPair(
         applicationTag: ByteArray,
         policy: ReallyMeAndroidPlatformKeyPolicy = ReallyMeAndroidPlatformKeyPolicy(),
         overwriteExisting: Boolean = false,
     ): ReallyMeAndroidPlatformKeyPair =
-        createPlatformKeyPair(ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT, applicationTag, policy, overwriteExisting)
+        createKeyPair(ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT, applicationTag, policy, overwriteExisting)
 
     public fun getPublicKey(privateKeyHandle: ByteArray): ByteArray =
         AndroidPlatformKeyProvider.getPublicKey(privateKeyHandle)

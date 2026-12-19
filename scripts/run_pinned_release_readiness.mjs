@@ -69,7 +69,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_hpke_backends.mjs", "b99f128ab49d414d80794134e7494c4459a29a20f2bdc16c5e4f195d1d424f6e"],
   ["scripts/generate_x448_bindings.mjs", "c71f281111c76cd377cc05addc7e703830be05826cec250519e834570a84bb35"],
   ["scripts/generate_signing_owners.mjs", "5d6787d2d7bb5e378b09386b67b626636aee2a0083a8fa56c6ae767fc4db1c87"],
-  ["scripts/generate_platform_handles.mjs", "48cc7b54ff53ee6955b4f02524599635c7c014109745355cfeeff0a88b842031"],
+  ["scripts/generate_platform_handles.mjs", "6d97a4d5d7cee2bb82d00ce3b4ed1b57616f9c8e1152ac73f5be7114a3f9d04d"],
   ["scripts/generate_wire_error_owners.mjs", "c8bde82e04567e95f8625c623679cd5d0d742c3503514ee138d6d08e47e9ac85"],
   ["scripts/generate_native_jwk.mjs", "68b9072987f982fd0196e5fd4e823bbadc55011a0b8f1578c84442f4f10adb4f"],
   ["scripts/generate_lattice_widths.mjs", "61fc4775e80340f40fe6f19d8522a5676ff4b4fde91663cadeb146a4f04c0d71"],
