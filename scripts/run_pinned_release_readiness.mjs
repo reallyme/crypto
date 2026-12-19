@@ -33,7 +33,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_hpke_constants.mjs", "4f49b5d7a4f3009a9a66f7c6c796b43636383b5f1e45aaa9f711bc3a54232aee"],
   ["scripts/generate_argon_views.mjs", "073a36a6d5535afbe318e3ba66b82128d8b9df29f72d1911f3186367f960df3a"],
   ["scripts/generate_concat_views.mjs", "3a8f925d0fe77e3a0cc5964a29f555488587f93eac5d01e5ad794d88d5a7cd3c"],
-  ["scripts/generate_sdk_views.mjs", "06e31507a3ab0a3768f69c062c233e5486fc3b690bcf6a5af8acbe933de63e07"],
+  ["scripts/generate_sdk_views.mjs", "4147f2a3982a3b28a3b608173e41f9b47c5709b5955ee5d671f2975f0b4d2bdb"],
   ["scripts/generate_vector_views.mjs", "d4a0fbdeb14d2d8b9e2a14556adc0463056cb0c2bd5fec0eeabd9b8f79e10376"],
   ["scripts/redact_sdk_proto_debug.mjs", "f94f96df2d58f333d9a0a52808d2a8fd25d154c161fc20b7ae1ff9f843a60691"],
   ["scripts/generate_compare_views.mjs", "6bd922152f670865dc5b5bef1f0a5bc7c1764b134134f40acd97b4cdc43d2ec5"],

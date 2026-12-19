@@ -384,6 +384,11 @@ export function providerCatalog(metadata, lane) {
   const path = "reallyme/crypto/sdk/v1/providers.proto";
   const file = metadata.file.find(item => item.name === path);
   const values = file?.enumType?.find(item => item.name === "SdkProvider")?.value;
+  const installs = file?.options?.["[reallyme.crypto.sdk.v1.install_once]"];
+  if (installs?.length !== 2 || !installs.includes("INSTALLED_PROVIDER_SWIFT_CODEC") ||
+      !installs.includes("INSTALLED_PROVIDER_TYPESCRIPT_WASM")) {
+    throw new TypeError("invalid process provider contract");
+  }
   const key = "[reallyme.crypto.sdk.v1.registration]";
   if (values?.[0]?.name !== "SDK_PROVIDER_UNSPECIFIED" || values[0].number !== 0 || values[0].options?.[key]) {
     throw new TypeError("invalid provider sentinel");
@@ -419,7 +424,17 @@ export function providerCatalog(metadata, lane) {
     return ["providerCatalog.ts", lines.join("\n")];
   }
   if (lane === "swift") {
-    lines.push("/// Providers compiled into the Swift package.",
+    lines.push("import ReallyMeCodec", "",
+      "/// One process-wide Codec provider for JWK and multikey operations.",
+      "public enum ReallyMeCryptoCodecProvider {",
+      "  private static let storage = ReallyMeCryptoCodecProviderStorage()", "",
+      "  /// Install at startup. A second installation fails without replacing the provider.",
+      "  public static func install(_ codec: ReallyMeCodec) throws(ReallyMeCryptoError) {",
+      "    guard storage.installIfAbsent(codec) else { throw ReallyMeCryptoError.providerFailure }",
+      "  }", "",
+      "  static func requireCodec() throws(ReallyMeCryptoError) -> ReallyMeCodec {",
+      "    try storage.requireCodec()", "  }", "}", "",
+      "/// Providers compiled into the Swift package.",
       "public enum ReallyMeCryptoProvider: String, CaseIterable, Sendable {",
       ...entries.map(([member, value]) => '  case ' + member + ' = "' + value + '"'), "}", "",
       "public enum ReallyMeCryptoProviderCatalog {",

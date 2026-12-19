@@ -545,3 +545,14 @@ test("native loaders require identical bundled and explicit source contracts", (
     }
   }
 });
+
+test("process provider bindings reject missing or duplicate installation policies", () => {
+  const key = "[reallyme.crypto.sdk.v1.install_once]";
+  for (const change of [items => items.pop(), items => { items[0] = items[1]; }]) {
+    const drift = structuredClone(descriptor);
+    change(drift.file.find(file => file.name.endsWith("/providers.proto")).options[key]);
+    for (const lane of ["swift", "typescript"]) {
+      assert.throws(() => providerCatalog(drift, lane), /invalid process provider contract/u);
+    }
+  }
+});

@@ -9,6 +9,21 @@ package reallyme.crypto.sdk.v1;
 import "google/protobuf/descriptor.proto";
 import "reallyme/crypto/v1/crypto.proto";
 
+// These process-wide dependencies have a single successful installation.
+// Individual facade instances may still carry their own provider selections.
+enum InstalledProvider {
+  INSTALLED_PROVIDER_UNSPECIFIED = 0;
+  INSTALLED_PROVIDER_SWIFT_CODEC = 100;
+  INSTALLED_PROVIDER_TYPESCRIPT_WASM = 200;
+}
+
+extend google.protobuf.FileOptions {
+  repeated InstalledProvider install_once = 51020;
+}
+
+option (install_once) = INSTALLED_PROVIDER_SWIFT_CODEC;
+option (install_once) = INSTALLED_PROVIDER_TYPESCRIPT_WASM;
+
 // Compiled providers are package capabilities. Actual device support and
 // algorithm routing still require runtime admission by the selected backend.
 message ProviderRegistration {

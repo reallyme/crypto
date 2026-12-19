@@ -7,6 +7,20 @@ import ReallyMeCodec
 import XCTest
 
 final class CodecErrorMappingTests: XCTestCase {
+  func testCodecInstallationCannotReplaceAnInstalledProvider() throws {
+    let codec = try installReallyMeCodecProviderForTest()
+    let storage = ReallyMeCryptoCodecProviderStorage()
+    XCTAssertThrowsError(try storage.requireCodec()) { error in
+      XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
+    }
+    XCTAssertTrue(storage.installIfAbsent(codec))
+    XCTAssertFalse(storage.installIfAbsent(codec))
+    XCTAssertThrowsError(try ReallyMeCryptoCodecProvider.install(codec)) { error in
+      XCTAssertEqual(error as? ReallyMeCryptoError, .providerFailure)
+    }
+    XCTAssertNoThrow(try ReallyMeCryptoCodecProvider.requireCodec())
+  }
+
   func testCodecErrorsMapToStableCryptoErrors() {
     let cases: [(ReallyMeCodecError, ReallyMeCryptoError)] = [
       (.unsupportedPlatform, .unsupportedPlatform),

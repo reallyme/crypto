@@ -6,8 +6,7 @@ import ReallyMeCodec
 import ReallyMeCrypto
 import XCTest
 
-@discardableResult
-func installReallyMeCodecProviderForTest() throws -> ReallyMeCodec {
+private let testCodec = Result<ReallyMeCodec, Error> {
   let codec: ReallyMeCodec
   if let libraryPath = ProcessInfo.processInfo.environment["REALLYME_CODEC_FFI_LIBRARY_PATH"],
     !libraryPath.isEmpty
@@ -19,6 +18,11 @@ func installReallyMeCodecProviderForTest() throws -> ReallyMeCodec {
     codec = try ReallyMeCodec()
   }
 
-  ReallyMeCryptoCodecProvider.install(codec)
+  try ReallyMeCryptoCodecProvider.install(codec)
   return codec
+}
+
+@discardableResult
+func installReallyMeCodecProviderForTest() throws -> ReallyMeCodec {
+  try testCodec.get()
 }

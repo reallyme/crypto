@@ -10,25 +10,7 @@ import ReallyMeCodec
   import Synchronization
 #endif
 
-/// Explicit codec provider hook for Swift package consumers.
-///
-/// Crypto keeps its JWK and multikey public API stable, but codec primitives
-/// are owned by `reallyme-codec`. Applications install that provider once at
-/// startup; codec-dependent static crypto helpers then fail closed if it is
-/// missing instead of falling back to duplicated Swift codec code.
-public enum ReallyMeCryptoCodecProvider {
-  private static let storage = ReallyMeCryptoCodecProviderStorage()
-
-  public static func install(_ codec: ReallyMeCodec) {
-    storage.install(codec)
-  }
-
-  static func requireCodec() throws(ReallyMeCryptoError) -> ReallyMeCodec {
-    try storage.requireCodec()
-  }
-}
-
-private final class ReallyMeCryptoCodecProviderStorage: Sendable {
+final class ReallyMeCryptoCodecProviderStorage: Sendable {
   // Apple platforms use the back-deployable lock required by the package's
   // macOS 13 and iOS 16 minimums. Linux has no `os` module, so SwiftPM source
   // validation uses the standard-library mutex instead. Both locks enforce
@@ -39,9 +21,11 @@ private final class ReallyMeCryptoCodecProviderStorage: Sendable {
     private let codec = Mutex<ReallyMeCodec?>(nil)
   #endif
 
-  func install(_ installedCodec: ReallyMeCodec) {
+  func installIfAbsent(_ installedCodec: ReallyMeCodec) -> Bool {
     codec.withLock { value in
+      guard value == nil else { return false }
       value = installedCodec
+      return true
     }
   }
 
