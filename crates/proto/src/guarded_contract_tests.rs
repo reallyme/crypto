@@ -141,7 +141,13 @@ fn lazy_construction_cannot_admit_unvalidated_children() {
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn guarded_view_debug_hides_oneof_and_json_denies_even_empty_views() {
     let child = serde_json::from_str::<Child>(r#"{"note":"private-note-marker"}"#).unwrap();
-    let bytes = crate::wire::encode_protobuf(&child).unwrap();
+    // The fixture belongs to its own schema. Exercise the same bounded encoder
+    // without registering the fixture as a public Crypto message.
+    let bytes = crate::wire::encode_protobuf_with_limit(
+        &child,
+        crate::wire::MAX_CRYPTO_PROTO_MESSAGE_BYTES,
+    )
+    .unwrap();
     let options = DecodeOptions::new().reject_unknown_fields();
     let eager = options.decode_view::<ChildView>(&bytes).unwrap();
     let lazy = options.decode_lazy_view::<ChildLazyView>(&bytes).unwrap();

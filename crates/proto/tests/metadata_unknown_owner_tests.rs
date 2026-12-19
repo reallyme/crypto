@@ -18,7 +18,10 @@ const UNKNOWN_GROUP: &[u8] = &[0xa3, 0x06, 0x0a, 3, b'k', b'e', b'y', 0xa4, 0x06
 
 fn check_unknown_contract<M>()
 where
-    M: Message + core::fmt::Debug + PartialEq + zeroize::ZeroizeOnDrop,
+    M: reallyme_crypto_proto::wire::WireMessage
+        + core::fmt::Debug
+        + PartialEq
+        + zeroize::ZeroizeOnDrop,
 {
     assert!(core::mem::needs_drop::<M>());
     assert_eq!(

@@ -12,10 +12,7 @@ use crate::contract_constants::proto_wire::{
 use crate::generated::proto::reallyme::crypto::v1::CryptoOperationResponse;
 use crate::operation_response_wire::MAX_CRYPTO_OPERATION_RESPONSE_BYTES;
 
-/// Encodes a generated message directly into bounded clearing storage.
-pub fn encode_protobuf<M: Message>(message: &M) -> Result<Zeroizing<Vec<u8>>, CryptoWireError> {
-    encode_protobuf_with_limit(message, MAX_CRYPTO_PROTO_MESSAGE_BYTES)
-}
+include!("../generated/wire_messages.rs");
 
 pub(crate) fn encode_protobuf_with_limit<M: Message>(
     message: &M,
@@ -44,14 +41,6 @@ fn resource_limit() -> CryptoWireError {
     CryptoWireError::from_native(crate::error_types::CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)
 }
 
-/// Admits an untrusted protobuf message under the crypto wire budgets.
-///
-/// Use this before passing wire input to a typed operation adapter. The
-/// generated types intentionally cannot retain unknown fields for later checks.
-pub fn decode_protobuf<M: Message>(bytes: &[u8]) -> Result<M, CryptoWireError> {
-    decode_protobuf_with_limit(bytes, MAX_CRYPTO_PROTO_MESSAGE_BYTES)
-}
-
 // The response envelope has its own overhead allowance. Keep the generic
 // limit override private to this module and the standalone error decoder.
 pub(crate) fn decode_response_message(
@@ -74,7 +63,7 @@ pub(super) fn decode_protobuf_with_limit<M: Message>(
 ///
 /// A malformed replacement clears the whole destination. A caller must not
 /// keep using the old secret or a partially populated request after failure.
-pub fn merge_protobuf<M: Message + ZeroizeOnDrop>(
+fn merge_known_fields<M: Message + ZeroizeOnDrop>(
     message: &mut M,
     bytes: &[u8],
 ) -> Result<(), CryptoWireError> {

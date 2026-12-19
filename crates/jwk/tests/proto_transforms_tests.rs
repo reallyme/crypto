@@ -321,7 +321,7 @@ const SECP_X: [u8; 32] = [
     0x02, 0x9b, 0xfc, 0xdb, 0x2d, 0xce, 0x28, 0xd9, 0x59, 0xf2, 0x81, 0x5b, 0x16, 0xf8, 0x17, 0x98,
 ];
 
-fn assert_unknown_wire<M: buffa::Message>(message: &M, modifier: &[u8]) {
+fn assert_unknown_wire<M: crypto_proto::wire::WireMessage>(message: &M, modifier: &[u8]) {
     let mut wire = message.encode_to_vec();
     wire.extend_from_slice(modifier);
     assert!(matches!(crypto_proto::wire::decode_protobuf::<M>(&wire),

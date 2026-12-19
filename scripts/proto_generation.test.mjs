@@ -8,7 +8,8 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { checkGeneratedOwners } from "./native_buffa_readiness.mjs";
-import { publicFacade } from "./generate_protobuf.mjs";
+import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
+import { publicFacade, wireMessages } from "./generate_protobuf.mjs";
 
 test("a secret owned view cannot escape through the native trait", () => {
   const root = "../crates/proto/tests/fixtures/guarded/generated/";
@@ -75,4 +76,22 @@ test("CI policy and generation modes do not launch repository tests", () => {
     assert.equal(calls.filter((args) => args[0] === "--test").length,
       mode === undefined ? 1 : 0, mode);
   }
+});
+
+test("the bounded wire surface admits only owned messages from the Crypto package", () => {
+  const source = wireMessages({ file: [{
+    name: "reallyme/crypto/v1/crypto.proto", package: "reallyme.crypto.v1",
+    messageType: [{name: "First"}, {name: "Second"}],
+  }, {
+    name: "external/v1/foreign.proto", package: "external.v1", messageType: [{name: "Foreign"}],
+  }] });
+  assert.match(source, /impl Sealed for v1::First/u);
+  assert.match(source, /impl Sealed for v1::Second/u);
+  assert.doesNotMatch(source, /Foreign|impl Sealed for .*View/u);
+  assert.match(source, /merge_protobuf<M: WireMessage \+ ZeroizeOnDrop>/u);
+});
+
+test("the registered Crypto message set matches the compiled descriptor", () => {
+  const generated = readFileSync(new URL("../crates/proto/src/generated/wire_messages.rs", import.meta.url), "utf8");
+  assert.equal(generated, wireMessages(sdkDescriptor()));
 });

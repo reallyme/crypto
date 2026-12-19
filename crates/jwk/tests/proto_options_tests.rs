@@ -459,7 +459,7 @@ fn retired_draft_boolean_tags_are_not_reinterpreted_as_metadata() {
     assert_unknown_wire(value, &[0x18, 0x01]);
 }
 
-fn assert_unknown_wire<M: buffa::Message>(message: &M, modifier: &[u8]) {
+fn assert_unknown_wire<M: crypto_proto::wire::WireMessage>(message: &M, modifier: &[u8]) {
     let mut wire = message.encode_to_vec();
     wire.extend_from_slice(modifier);
     assert!(matches!(crypto_proto::wire::decode_protobuf::<M>(&wire),

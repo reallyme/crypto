@@ -2120,8 +2120,8 @@ assertContains("crates/proto/src/generated/json_admission.rs", "serde_json::from
 assertContains("crates/proto/src/generated/json_admission.rs", "None => return Err(malformed_json_error())");
 assertContains("crates/proto/src/operation_response_wire.rs", "encode_operation_response");
 assertContains(
-  "crates/proto/src/wire/codec.rs",
-  "pub fn encode_protobuf<M: Message>(message: &M) -> Result<Zeroizing<Vec<u8>>, CryptoWireError>",
+  "crates/proto/src/generated/wire_messages.rs",
+  "pub fn encode_protobuf<M: WireMessage>(message: &M) -> Result<Zeroizing<Vec<u8>>, CryptoWireError>",
 );
 assertContains(
   "crates/proto/src/operation_response_wire.rs",

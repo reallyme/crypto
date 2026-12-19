@@ -7,7 +7,7 @@ import { CodeGeneratorRequestSchema, CodeGeneratorResponseSchema, FileDescriptor
 import { contractOutputs } from "../../../scripts/generate_error_contract.mjs";
 import { responseAdmission } from "../../../scripts/generate_wire_limits.mjs";
 import { jsonAdmission } from "../../../scripts/generate_json_admission.mjs";
-import { publicFacade } from "../../../scripts/generate_protobuf.mjs";
+import { publicFacade, wireMessages } from "../../../scripts/generate_protobuf.mjs";
 import { format, header } from "../../../scripts/generate_rust_views.mjs";
 import { fixtureDescriptor, vectorViews } from "../../../scripts/generate_vector_views.mjs";
 import { wasmExports } from "../../../scripts/generate_wasm_declarations.mjs";
@@ -47,6 +47,7 @@ try {
       ["public.rs", format([publicFacade(document)])],
       ["error_contract.rs", rust],
       ["wire_error.rs", wireRust],
+      ["wire_messages.rs", wireMessages(document)],
       ["contract_constants.rs", constantsRust],
     ]);
   } else if (request.parameter === "hpke-constants") {

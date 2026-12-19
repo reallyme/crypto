@@ -14,18 +14,18 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "c94b4b8ffd17da7b4740afa22cd4431fe712bb74994f07370dfcfce9d658bef0";
+  "623198cabb96805967b19f9a87b4918c3cca11c9e954f432eba20e602ccbb991";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/load_release_readiness_core.mjs", "f010639263303996d178319492543befcd718adf9788246a7323d2302e8dba68"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
-  ["scripts/generate_protobuf.mjs", "4a54025344f1347853e5cb9b23883b12d62a308156d54f0d2a68084cbeff44b2"],
+  ["scripts/generate_protobuf.mjs", "804df42fbd8c2898b4cc282bcfef188606faf6560f84c40e962b76029d744062"],
   ["scripts/generate_facade_views.mjs", "93dbe0e5d37e0148d1a35b453bc699f28022469fcbae0e2e2a5ca186df13e52f"],
   ["scripts/generate_jwk_views.mjs", "374fe6ea59ffbea3ffbb5c844ea80205808cb1879c559405c8a451cd20fa809d"],
   ["scripts/generate_request_views.mjs", "367ea458555fde28b08c83494f365289b5c6773099e9c04678ea03bb253c6159"],
   ["scripts/generate_key_wrap_views.mjs", "de69302676ee252464f44a9d9c4262d6e195b1e7e8016eb3ed4c7b0be067deec"],
-  ["packages/ts/scripts/protoc-gen-crypto-views.mjs", "bce454e5013b0271c6985a901f83c6a31ac684ed94362b143eff22a60b19c1ab"],
+  ["packages/ts/scripts/protoc-gen-crypto-views.mjs", "c3bd235ad492e5e4c6e2f92b6599686bc8816f3c04025436bb5b0b5f55dac4da"],
   ["scripts/generate_aead_views.mjs", "c8e177df43029da8c77a2c8d81c733f04621efff496f0b097feade02264a4592"],
   ["scripts/generate_rust_views.mjs", "352db934ddebbf0784faed168f003a49087f9fcf79bc12a7a15a808be515e54a"],
   ["scripts/generate_error_contract.mjs", "d50df9d76d1fada2c8b552709e874fc9c90aa0532b1162d54449bf327169c02b"],
@@ -82,7 +82,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_buffer_bindings.mjs", "fbb911836aeb34dd21e2ef5d62342a64f0615dc81f1c1fa5312ba66af4eb291c"],
   ["scripts/check_local_proto_tools.mjs", "3f1dc5ec8bead4194323253597ce00aea41a4dd206f81b36c65ea7151e2e3c8c"],
   ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],
-  ["scripts/native_buffa_readiness.mjs", "d7f78d997cd706f204f112b270c1275bd9e1351aedc044cb2aff7883ef8ae159"],
+  ["scripts/native_buffa_readiness.mjs", "e658cd0418bd8400ea8ebdc23a0c97ee4f28f3cb2e4406fdc7ada84201e3f164"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "bdf17385307501ad925432da79f8ec574f7426191411e21fbbcc65ec1f5f5fbe"],
   ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],

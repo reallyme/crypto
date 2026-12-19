@@ -60,8 +60,8 @@ export function assertNativeBuffaReadiness(context, policy) {
   assertContains("crates/proto/src/operation_response_wire.rs", "let response = decode_response_message(bytes)?;");
   assertContains("crates/proto/src/wire/codec.rs", "decode_protobuf_with_limit(bytes, MAX_CRYPTO_OPERATION_RESPONSE_BYTES)");
   // The error envelope shares the bounded decoder with the operation codec.
-  assertContains("crates/proto/src/wire/error.rs",
-    "super::codec::decode_protobuf_with_limit::<ProtoCryptoError>(\n            bytes,\n            CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT,");
+  assertContains("crates/proto/src/generated/wire_error.rs",
+    "super::codec::decode_protobuf_with_limit::<ProtoCryptoError>(\n            bytes,\n            limits::CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT,");
   assertContains("crates/proto/src/wire/codec.rs",
     "check_size(bytes, max_bytes)?;\n    strict_options(max_bytes)\n        .decode_from_slice(bytes)");
   assertContains("crates/proto/src/wire/codec.rs",

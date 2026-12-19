@@ -18,6 +18,6 @@ pub use crate::contract_constants::proto_wire::{
     CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT, MAX_CRYPTO_PROTO_JSON_BYTES,
     MAX_CRYPTO_PROTO_MESSAGE_BYTES,
 };
-pub use codec::{decode_protobuf, encode_protobuf, merge_protobuf};
+pub use codec::{decode_protobuf, encode_protobuf, merge_protobuf, WireMessage};
 pub(crate) use codec::{decode_response_message, encode_protobuf_with_limit, encoded_length};
 pub use error::{CryptoWireError, CryptoWireErrorBranch, CryptoWireErrorValidationError};
