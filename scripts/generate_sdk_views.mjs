@@ -114,7 +114,7 @@ export function sdkViews(document, lane) {
     files.set("latticeApi.ts", latticeApi(document));
     files.set("argon2id.ts", typescriptArgon(document));
     files.set("bip340Schnorr.ts", typescriptBip340(bufferProjections(document)));
-    files.set("operations.ts", typescriptFacade(document));
+    for (const [name, source] of typescriptFacade(document)) files.set(name, source);
     files.set("sha2Providers.ts", sha2Providers(document, byteReader(parseContractConstantsDescriptor(metadata).modules, "hmac")));
     files.set("asymmetricProvider.ts", asymmetricProvider(document));
     files.set("operationResponse.ts", typescriptResponses(document));

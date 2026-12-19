@@ -2,51 +2,32 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import type { ReallyMeCryptoFacade } from "./gen/operations.js";
-import { createReallyMeAsymmetricFacade } from "./cryptoFacadeAsymmetric.js";
-import { createReallyMeSymmetricFacade } from "./cryptoFacadeSymmetric.js";
 import { ReallyMeCryptoError } from "./errors.js";
-import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "./wasmProvider.js";
-import type { ReallyMeWasmProvider } from "./wasmProvider.js";
+import { requireTrustedReallyMeWasmProvider } from "./wasmProvider.js";
+import type { ReallyMeWasmProvider } from "./gen/wasmProviderBindings.js";
 
-export type {
-  ReallyMeSignatureKeyPair,
-  ReallyMeKemKeyPair,
-  ReallyMeKeyAgreementKeyPair,
-  ReallyMeKemEncapsulation,
-  ReallyMeHpkeSealedMessage,
-} from "./gen/sdk-models.js";
-
-export type ReallyMeCryptoProviders = Readonly<{
-  wasmProvider?: ReallyMeWasmProvider;
-}>;
-
-/**
- * Generic package facade. Algorithm-specific objects remain available for
- * callers that want direct provider access; this facade gives consumers a
- * stable typed route and rejects algorithm/operation combinations that the
- * selected method does not define.
- */
-export const createReallyMeCryptoFacade = (
-  resolveWasmProvider: () => ReallyMeWasmProvider,
-): ReallyMeCryptoFacade => Object.freeze({
-  ...createReallyMeSymmetricFacade(resolveWasmProvider),
-  ...createReallyMeAsymmetricFacade(resolveWasmProvider),
-});
-
-export const createReallyMeCrypto = (
-  providers: ReallyMeCryptoProviders = {},
-): ReallyMeCryptoFacade => {
-  const configuredProvider = providers.wasmProvider;
-  const trustedProvider = configuredProvider === undefined
-    ? undefined
-    : requireTrustedReallyMeWasmProvider(configuredProvider);
-  return createReallyMeCryptoFacade(() => {
-    if (trustedProvider === undefined) {
-      throw new ReallyMeCryptoError("provider-failure");
+// An inherited provider must never select a backend for an isolated facade.
+// Inspect the descriptor once without running an untrusted configuration getter.
+function readProvider(providers: unknown): ReallyMeWasmProvider | undefined {
+  try {
+    if (typeof providers === "object" && providers !== null && !Array.isArray(providers)) {
+      const property = Object.getOwnPropertyDescriptor(providers, "wasmProvider");
+      if (property === undefined && !("wasmProvider" in providers)) return undefined;
+      if (property && Object.hasOwn(property, "value")) {
+        const configuredProvider: unknown = property.value;
+        return configuredProvider === undefined ? undefined : requireTrustedReallyMeWasmProvider(configuredProvider);
+      }
     }
-    return trustedProvider;
-  });
-};
+  } catch {
+    // Proxy traps and provider admission failures share one fixed diagnostic.
+  }
+  throw new ReallyMeCryptoError("provider-failure");
+}
 
-export const ReallyMeCrypto = createReallyMeCryptoFacade(requireReallyMeWasmProvider);
+export function configuredProviderResolver(providers: unknown): () => ReallyMeWasmProvider {
+  const provider = readProvider(providers);
+  return () => {
+    if (provider === undefined) throw new ReallyMeCryptoError("provider-failure");
+    return provider;
+  };
+}

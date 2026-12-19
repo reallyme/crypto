@@ -44,8 +44,12 @@ export { ReallyMeSlhDsa } from "./gen/latticeApi.js";
 export { SLH_DSA_SHA2_128S_KEYGEN_SEED_LENGTH, SLH_DSA_SHA2_128S_PUBLIC_KEY_LENGTH, SLH_DSA_SHA2_128S_SECRET_KEY_LENGTH, SLH_DSA_SHA2_128S_SIGNATURE_LENGTH, } from "./gen/slhDsaParameters.js";
 export { compiledProviders, REALLYME_CRYPTO_PROVIDERS } from "./gen/providerCatalog.js";
 export type { ReallyMeCryptoProvider } from "./gen/providerCatalog.js";
-export { createReallyMeCrypto, ReallyMeCrypto } from "./cryptoFacade.js";
-export type { ReallyMeCryptoProviders, ReallyMeHpkeSealedMessage, ReallyMeKeyAgreementKeyPair, ReallyMeKemEncapsulation, ReallyMeKemKeyPair, ReallyMeSignatureKeyPair, } from "./cryptoFacade.js";
+export { createReallyMeCrypto, ReallyMeCrypto } from "./gen/cryptoFacade.js";
+export type { ReallyMeCryptoProviders } from "./gen/cryptoFacade.js";
+export type {
+  ReallyMeHpkeSealedMessage, ReallyMeKeyAgreementKeyPair, ReallyMeKemEncapsulation,
+  ReallyMeKemKeyPair, ReallyMeSignatureKeyPair,
+} from "./gen/sdk-models.js";
 export { ReallyMeDigest } from "./gen/digest.js";
 export {
   ED25519_PUBLIC_KEY_LENGTH,
@@ -124,5 +128,5 @@ export { ReallyMePbkdf2 } from "./gen/pbkdf2.js";
 export { RSA_PUBLIC_KEY_DER_MAX_LENGTH, RSA_SIGNATURE_MAX_LENGTH } from "./gen/rsaParameters.js";
 export type { ReallyMeCryptoFacade, ReallyMeRsaPublicKeyDerEncoding } from "./gen/operations.js";
 export { createReallyMeWasmProvider, installReallyMeWasmProvider } from "./wasmProvider.js";
-export type { ReallyMeWasmProvider } from "./wasmProvider.js";
+export type { ReallyMeWasmProvider } from "./gen/wasmProviderBindings.js";
 export { ReallyMeXWing } from "./gen/latticeApi.js";

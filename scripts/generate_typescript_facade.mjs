@@ -30,7 +30,9 @@ export function typescriptFacade(document) {
   const encodings = rsaDerEncodings(document);
   const algorithms = new Set();
   const models = new Set();
-  const symmetric = responseTransports(document).map(([method, input]) =>
+  const transports = responseTransports(document);
+  const exports = new Map(transports.map(([name]) => [name, "symmetric"]));
+  const symmetric = transports.map(([method, input]) =>
     "  " + method + ": (" + input + ": Uint8Array) => Uint8Array;");
   const asymmetric = [];
   const bindings = [];
@@ -49,9 +51,11 @@ export function typescriptFacade(document) {
     }
     if (output.startsWith("ReallyMe")) models.add(output);
     const method = key === "rsa_verify" ? "verifyRsa" : name;
+    if (exports.has(method)) throw new TypeError("duplicate facade method");
+    exports.set(method, target === symmetric ? "symmetric" : "asymmetric");
     target.push("  " + method + ": (" + args.join(", ") + ") => " + output + ";");
   }
-  return [...header, "",
+  const operations = [...header, "",
     'import type { Argon2idKdfVersion } from "../proto/generated/reallyme/crypto/v1/crypto_pb.js";',
     'import type { ' + [...algorithms].sort().join(", ") + ' } from "./algorithms.js";',
     'import type { ' + [...models].sort().join(", ") + ' } from "./sdk-models.js";', "",
@@ -64,6 +68,29 @@ export function typescriptFacade(document) {
     "export type AsymmetricOperations = Readonly<{", ...asymmetric, "}>;", "",
     "export type ReallyMeCryptoFacade = SymmetricOperations & AsymmetricOperations;", "",
   ].join("\n");
+  // Structural typing permits extra implementation members. Project only
+  // reviewed operations, including on the default singleton.
+  const facade = [...header, "",
+    'import type { ReallyMeCryptoFacade } from "./operations.js";',
+    'import type { ReallyMeWasmProvider } from "./wasmProviderBindings.js";',
+    'import { createReallyMeAsymmetricFacade } from "../cryptoFacadeAsymmetric.js";',
+    'import { createReallyMeSymmetricFacade } from "../cryptoFacadeSymmetric.js";',
+    'import { configuredProviderResolver } from "../cryptoFacade.js";',
+    'import { requireReallyMeWasmProvider } from "../wasmProvider.js";', "",
+    "export type ReallyMeCryptoProviders = Readonly<{ wasmProvider?: ReallyMeWasmProvider }>;", "",
+    "export function createReallyMeCryptoFacade(resolveWasmProvider: () => ReallyMeWasmProvider): ReallyMeCryptoFacade {",
+    "  const symmetric = createReallyMeSymmetricFacade(resolveWasmProvider);",
+    "  const asymmetric = createReallyMeAsymmetricFacade(resolveWasmProvider);",
+    "  return Object.freeze({",
+    ...Array.from(exports, ([method, owner]) => "    " + method + ": " + owner + "." + method + ","),
+    "  });", "}", "",
+    "/** Create an isolated facade. Missing providers fail closed when required. */",
+    "export function createReallyMeCrypto(providers: ReallyMeCryptoProviders = {}): ReallyMeCryptoFacade {",
+    "  return createReallyMeCryptoFacade(configuredProviderResolver(providers));", "}", "",
+    "/** Operations backed by the installed provider when required. */",
+    "export const ReallyMeCrypto = createReallyMeCryptoFacade(requireReallyMeWasmProvider);", "",
+  ].join("\n");
+  return new Map([["operations.ts", operations], ["cryptoFacade.ts", facade]]);
 }
 
 // Both entry points use the same provider trust and memory checks. Only the

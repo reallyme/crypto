@@ -840,6 +840,7 @@ assertNotContains("packages/ts/src/gen/operationResponse.ts", "processProto");
 assertContains("packages/ts/src/gen/operationResponse.ts", "provider.processOperationResponseJson(requestJson)");
 assertNotContains("packages/ts/src/operationResponse.ts", "processProto");
 assertNotContains("packages/ts/src/cryptoFacade.ts", "processProto");
+assertNotContains("packages/ts/src/gen/cryptoFacade.ts", "processProto");
 assertNotContains("packages/swift/Sources/ReallyMeCrypto/OperationResponse.swift", "processProto");
 assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacade.kt", "processProto");
 assertNotContains(
@@ -1108,9 +1109,9 @@ assertContains("packages/ts/src/gen/aead.ts", "...bindAead(requireReallyMeWasmPr
 assertContains("packages/ts/src/validateBytes.ts", "ensureByteArray");
 assertContains("packages/ts/src/gen/wireErrors.ts", 'from "./errorProjections.js"');
 assertContains("packages/ts/src/gen/errorProjections.ts", "Record<KnownErrorReason, ReallyMeCryptoErrorCode>");
-assertContains("packages/ts/src/cryptoFacade.ts", "createReallyMeCrypto");
-assertContains("packages/ts/src/cryptoFacade.ts", "ReallyMeCryptoProviders");
-assertContains("packages/ts/src/cryptoFacade.ts", "resolveWasmProvider");
+assertContains("packages/ts/src/gen/cryptoFacade.ts", "createReallyMeCrypto");
+assertContains("packages/ts/src/gen/cryptoFacade.ts", "ReallyMeCryptoProviders");
+assertContains("packages/ts/src/gen/cryptoFacade.ts", "resolveWasmProvider");
 assertContains("packages/ts/src/cryptoFacade.ts", "requireTrustedReallyMeWasmProvider(configuredProvider)");
 assertContains("packages/ts/src/cryptoFacadeSymmetric.ts", "deriveArgon2id");
 assertContains("packages/ts/src/cryptoFacadeAsymmetric.ts", "deriveKemKeyPair");

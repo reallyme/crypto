@@ -8,10 +8,10 @@ import { test } from "node:test";
 import {
   ReallyMeAead, ReallyMeAesKw, ReallyMeArgon2id, ReallyMeCryptoError,
   ReallyMeHpke, ReallyMeKmac, ReallyMeMlDsa, ReallyMeMlKem, ReallyMeRsa,
-  ReallyMeSlhDsa, ReallyMeXWing, bestEffortClear, createReallyMeWasmProvider,
+  ReallyMeSlhDsa, ReallyMeXWing, bestEffortClear, createReallyMeCrypto, createReallyMeWasmProvider,
 } from "../dist/index.js";
 import { createWasmProviderFromModule } from "../dist/wasmProvider.js";
-import { createReallyMeCryptoFacade } from "../dist/cryptoFacade.js";
+import { createReallyMeCryptoFacade } from "../dist/gen/cryptoFacade.js";
 import { REALLYME_SIGNATURE_ALGORITHMS } from "../dist/gen/algorithms.js";
 import { postQuantumSignatureApi } from "../dist/gen/latticeApi.js";
 import { kemOperations } from "../dist/kemOperations.js";
@@ -315,4 +315,15 @@ test("HPKE and RSA share selector admission before resolving a trusted provider"
   assertError(() => api.openHpke(hpkeSuite, bytes(32), bytes(32), empty, empty, bytes(16)));
   assertError(() => api.verifyRsa("RSA-PKCS1v15-SHA256", bytes(256), empty, bytes(256), "SPKI"));
   assert.equal(resolutions, 3);
+});
+
+test("isolated facades reject inherited, accessor and throwing provider options", () => {
+  let reads = 0;
+  const accessor = { get wasmProvider() { reads += 1; return trustedProvider; } };
+  const throwing = new Proxy({}, { getOwnPropertyDescriptor() { throw new TypeError(); } });
+  for (const options of [null, 1, [], accessor, Object.create(accessor), throwing]) {
+    assertError(() => createReallyMeCrypto(options), "provider-failure");
+  }
+  assert.equal(reads, 0);
+  assert.ok(Object.isFrozen(createReallyMeCrypto(Object.create(null))));
 });

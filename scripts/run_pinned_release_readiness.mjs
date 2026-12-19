@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "504f3391c11e8bc47cecadb433938ce900cff89ec6680c99e8c52074048c54e7";
+  "8197f7977cef70e1a046bf26b9b4f617b7fb538d57da8da06476957a718b3cc8";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -33,7 +33,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_hpke_constants.mjs", "4f49b5d7a4f3009a9a66f7c6c796b43636383b5f1e45aaa9f711bc3a54232aee"],
   ["scripts/generate_argon_views.mjs", "57893fdc34a07a52f4e7138e773838bd0d5662d901b4c924cc006dd3a27784e8"],
   ["scripts/generate_concat_views.mjs", "3a8f925d0fe77e3a0cc5964a29f555488587f93eac5d01e5ad794d88d5a7cd3c"],
-  ["scripts/generate_sdk_views.mjs", "a9c94155eb9d530d5438751668cbd99804da780e27b4728622c6512304d7bc49"],
+  ["scripts/generate_sdk_views.mjs", "245362c7854b30a827e0afd47b8da521b0c176cdd4107871a30f03ac9713035a"],
   ["scripts/generate_vector_views.mjs", "d4a0fbdeb14d2d8b9e2a14556adc0463056cb0c2bd5fec0eeabd9b8f79e10376"],
   ["scripts/redact_sdk_proto_debug.mjs", "f94f96df2d58f333d9a0a52808d2a8fd25d154c161fc20b7ae1ff9f843a60691"],
   ["scripts/generate_compare_views.mjs", "6bd922152f670865dc5b5bef1f0a5bc7c1764b134134f40acd97b4cdc43d2ec5"],
@@ -52,7 +52,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_random_views.mjs", "32b3a6453e65ceca608d3cf3132dc6a69a7fb02da6faf855c7a9d5e620c37df1"],
   ["scripts/generate_sdk_operations.mjs", "2fae7fee6186361acf4e858ff138af64e13549c4dd046a5c632c7d38a45ab87a"],
   ["scripts/generate_swift_facade.mjs", "03c23bda4e9c6f3b8cecce7c9d709e9c283880dfa6306c03c8f4000765e952dc"],
-  ["scripts/generate_typescript_facade.mjs", "1d00cb6a707669ee531e73758bd01c4149970c3b7e83cd4fa9cc65412d7d3cee"],
+  ["scripts/generate_typescript_facade.mjs", "30e36714348598dcf9e02eee6bb9d89141e80740d5f1e25561b83fc86e3f9d20"],
   ["scripts/generate_transport_bindings.mjs", "a77a3e6f99e4b1c5b8c3a7bdd3eba1bc47957c5c11ff9bc1827cfe31b78806ba"],
   ["scripts/generate_sdk_errors.mjs", "a471da89ea8459ba8e027ff82ad310258968349e8bc229b59c738df15a1e996a"],
   ["scripts/generate_hpke_proofs.mjs", "cd9b42c09f7a60a56de645ee6b87f158c8d1602f09b5e825901e52ef48fb8512"],
@@ -84,7 +84,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],
   ["scripts/native_buffa_readiness.mjs", "d7f78d997cd706f204f112b270c1275bd9e1351aedc044cb2aff7883ef8ae159"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
-  ["scripts/crypto_operation_route_readiness.mjs", "1ec32452043129f31dc9ee3ff2c1065525a3fcbc98d0e54dcff5dbca550153ab"],
+  ["scripts/crypto_operation_route_readiness.mjs", "f18cfaf9f0b0e9f09a7adc39cf3b9947e0fc0083c3b7bb94382d861d79533c4f"],
   ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],
   ["scripts/release-readiness/tooling-compatibility.mjs", "d85475e125c45bdf95dd048f87c6695172a59a4045f4df07e3dd3e1d35394a51"],
   ["scripts/verify_release_attestation.mjs", "a1b6977f3ebe60c96680b6de5c3ad52a7ea3f946a5d779bb1256ca661649797e"],

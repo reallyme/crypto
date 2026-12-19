@@ -94,10 +94,12 @@ export const createReallyMeWasmProvider = (module: unknown): ReallyMeWasmProvide
 };
 
 /** A structural copy cannot be used as an explicit facade provider. */
-export const requireTrustedReallyMeWasmProvider = (
-  provider: ReallyMeWasmProvider,
-): ReallyMeWasmProvider => {
-  if (!trustedProviders.has(provider)) {
+function isTrustedProvider(value: unknown): value is ReallyMeWasmProvider {
+  return typeof value === "object" && value !== null && trustedProviders.has(value);
+}
+
+export const requireTrustedReallyMeWasmProvider = (provider: unknown): ReallyMeWasmProvider => {
+  if (!isTrustedProvider(provider)) {
     throw new ReallyMeCryptoError("provider-failure");
   }
   return provider;
