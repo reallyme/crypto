@@ -207,21 +207,37 @@ export function platformKeyWrap(document, views, lane) {
 export function typescriptKeyWrap(document, views) {
   const widths = [...keyWidths(document)];
   const lines = [...header, "",
+    'import type { SymmetricOperations } from "./operations.js";',
     'import type { ReallyMeKeyWrapAlgorithm } from "./algorithms.js";',
     'import { ' + widths.map(bits => "AES_" + bits + "_KW_KEK_LENGTH").join(", ") + ' } from "./primitiveWidths.js";',
     'import { ReallyMeCryptoError } from "../errors.js";',
     'import { requireTrustedReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";',
     'import { aesKwOperations } from "../aesKw.js";', "",
-    "function suite(algorithm: ReallyMeKeyWrapAlgorithm) {", "  switch (algorithm) {"];
+    "function suite(",
+    "  algorithm: ReallyMeKeyWrapAlgorithm,",
+    '  failure: "invalid-input" | "unsupported-algorithm" = "invalid-input",',
+    ") {", "  switch (algorithm) {"];
   for (const bits of widths) {
     lines.push(`    case "AES-${bits}-KW":`,
       `      return { length: AES_${bits}_KW_KEK_LENGTH, wrap: "aes${bits}KwWrapKey", unwrap: "aes${bits}KwUnwrapKey" } as const;`);
   }
-  lines.push('    default: throw new ReallyMeCryptoError("invalid-input");', "  }", "}", "",
+  lines.push('    default: throw new ReallyMeCryptoError(failure);', "  }", "}", "",
     "export type AesKwSuite = ReturnType<typeof suite>;", "",
     "export const ReallyMeAesKw = Object.freeze({");
+  const bound = [
+    "export function bindKeyWrap(resolve: () => ReallyMeWasmProvider):",
+    '  Pick<SymmetricOperations, "wrapKey" | "unwrapKey"> {',
+    "  return {",
+  ];
   for (const action of ["wrap", "unwrap"]) {
     const fields = views[action].inputs.map(name => name.replace(/_([a-z])/gu, (_, c) => c.toUpperCase()));
+    // Admission precedes provider resolution on the facade. The explicit
+    // provider overload authenticates its caller-supplied provider first.
+    bound.push("    " + action + "Key(algorithm, " + fields.join(", ") + ") {",
+      '      const selected = suite(algorithm, "unsupported-algorithm");',
+      "      const provider = requireTrustedReallyMeWasmProvider(resolve());",
+      "      return aesKwOperations." + action + "(selected, " + fields.join(", ") + ", provider);",
+      "    },");
     for (const injected of [false, true]) {
       lines.push("  " + action + (injected ? "KeyWithProvider" : "Key") + "(",
         "    algorithm: ReallyMeKeyWrapAlgorithm,", ...(injected ? ["    provider: ReallyMeWasmProvider,"] : []),
@@ -231,5 +247,5 @@ export function typescriptKeyWrap(document, views) {
         "  },");
     }
   }
-  return [...lines, "});", ""].join("\n");
+  return [...lines, "});", "", ...bound, "  };", "}", ""].join("\n");
 }

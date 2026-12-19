@@ -8,7 +8,7 @@
 import type { ReallyMeCryptoFacade } from "./operations.js";
 import type { ReallyMeWasmProvider } from "./wasmProviderBindings.js";
 import { createReallyMeAsymmetricFacade } from "./cryptoFacadeAsymmetric.js";
-import { createReallyMeSymmetricFacade } from "../cryptoFacadeSymmetric.js";
+import { createReallyMeSymmetricFacade } from "./cryptoFacadeSymmetric.js";
 import { configuredProviderResolver } from "../cryptoFacade.js";
 import { requireReallyMeWasmProvider, wasmHost } from "../wasmProvider.js";
 

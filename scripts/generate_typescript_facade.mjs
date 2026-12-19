@@ -35,9 +35,11 @@ export function typescriptFacade(document) {
   const symmetric = transports.map(([method, input]) =>
     "  " + method + ": (" + input + ": Uint8Array) => Uint8Array;");
   const asymmetric = [];
+  const providers = new Set(["...bindOperationResponses(resolveWasmProvider)"]);
   const bindings = [];
   for (const {name, key, params, family, result} of sdkOperations(document)) {
     const target = ["Signature", "KeyAgreement", "Kem", "Hpke"].includes(family) ? asymmetric : symmetric;
+    if (target === symmetric) providers.add(symmetricBinding(key, name, family));
     const args = params.map(([field, type]) => {
       const selected = parameter(key, type);
       if (field === "algorithm" || field === "suite") algorithms.add(selected);
@@ -74,7 +76,7 @@ export function typescriptFacade(document) {
     'import type { ReallyMeCryptoFacade } from "./operations.js";',
     'import type { ReallyMeWasmProvider } from "./wasmProviderBindings.js";',
     'import { createReallyMeAsymmetricFacade } from "./cryptoFacadeAsymmetric.js";',
-    'import { createReallyMeSymmetricFacade } from "../cryptoFacadeSymmetric.js";',
+    'import { createReallyMeSymmetricFacade } from "./cryptoFacadeSymmetric.js";',
     'import { configuredProviderResolver } from "../cryptoFacade.js";',
     'import { requireReallyMeWasmProvider, wasmHost } from "../wasmProvider.js";', "",
     "/** Bind an initialized package module without changing the global provider. */",
@@ -95,7 +97,38 @@ export function typescriptFacade(document) {
     "export const ReallyMeCrypto = createReallyMeCryptoFacade(requireReallyMeWasmProvider);", "",
   ].join("\n");
   return new Map([["operations.ts", operations], ["cryptoFacade.ts", facade],
+    ["cryptoFacadeSymmetric.ts", symmetricFacade(providers)],
     ["cryptoFacadeAsymmetric.ts", asymmetricFacade(document)]]);
+}
+
+function symmetricBinding(key, name, family) {
+  if (family === "Aead" || family === "KeyWrap") return "...bind" + family + "(resolveWasmProvider)";
+  if (family === "Mac") return name + ": ReallyMeHmac." + name;
+  if (key === "hkdf_derive") return name + ": ReallyMeHkdf." + name;
+  if (key === "argon2id_derive") return name + ": bindArgon2id(resolveWasmProvider)";
+  if (key === "kmac256_derive") return name + ": bindKmac(resolveWasmProvider)";
+  if (["hash", "kdf_derive_key", "jwa_concat_kdf_sha256_derive"].includes(key)) return name;
+  throw new TypeError("unreviewed symmetric provider " + key);
+}
+
+function symmetricFacade(providers) {
+  return [...header, "",
+    'import type { SymmetricOperations } from "./operations.js";',
+    'import type { ReallyMeWasmProvider } from "./wasmProviderBindings.js";',
+    'import { bindAead } from "./aead.js";',
+    'import { bindArgon2id } from "./argon2id.js";',
+    'import { hash } from "./digest.js";',
+    'import { ReallyMeHkdf } from "../hkdf.js";',
+    'import { ReallyMeHmac } from "../hmac.js";',
+    'import { deriveJwaConcatKdfSha256 } from "./jwaConcatKdf.js";',
+    'import { bindKeyWrap } from "./keyWrap.js";',
+    'import { bindKmac } from "./kmac.js";',
+    'import { bindOperationResponses } from "./operationResponse.js";',
+    'import { deriveKey } from "./pbkdf2.js";', "",
+    "export const createReallyMeSymmetricFacade = (",
+    "  resolveWasmProvider: () => ReallyMeWasmProvider,",
+    "): SymmetricOperations => ({",
+    ...Array.from(providers, binding => "  " + binding + ","), "});", ""].join("\n");
 }
 
 // Use the same reviewed selector pairs as Kotlin. Unsupported requests must

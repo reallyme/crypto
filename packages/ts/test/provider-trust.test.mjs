@@ -359,3 +359,21 @@ test("a module getter cannot install a provider inside a failed installation", (
   installReallyMeWasmProvider(wasmProviderModule);
   assertError(() => installReallyMeWasmProvider(wasmProviderModule), "provider-failure");
 });
+
+test("AES key wrap rejects unknown selectors before provider resolution", () => {
+  let resolutions = 0;
+  const api = createReallyMeCryptoFacade(() => {
+    resolutions += 1;
+    return trustedProvider;
+  });
+  for (const method of ["wrapKey", "unwrapKey"]) {
+    for (const unknown of ["AES-512-KW", "__proto__", null, 0]) {
+      assertError(() => api[method](unknown, empty, empty), "unsupported-algorithm");
+      assertError(() => ReallyMeAesKw[method](unknown, empty, empty), "invalid-input");
+    }
+    assert.equal(resolutions, 0);
+  }
+  const untrusted = createReallyMeCryptoFacade(() => ({}));
+  assertError(() => untrusted.wrapKey("AES-128-KW", empty, empty), "provider-failure");
+  assertError(() => untrusted.unwrapKey("AES-128-KW", empty, empty), "provider-failure");
+});

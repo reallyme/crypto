@@ -1117,7 +1117,7 @@ assertContains("packages/ts/src/gen/cryptoFacade.ts", "createReallyMeCrypto");
 assertContains("packages/ts/src/gen/cryptoFacade.ts", "ReallyMeCryptoProviders");
 assertContains("packages/ts/src/gen/cryptoFacade.ts", "resolveWasmProvider");
 assertContains("packages/ts/src/cryptoFacade.ts", "requireTrustedReallyMeWasmProvider(configuredProvider)");
-assertContains("packages/ts/src/cryptoFacadeSymmetric.ts", "deriveArgon2id");
+assertContains("packages/ts/src/gen/cryptoFacadeSymmetric.ts", "deriveArgon2id");
 assertContains("packages/ts/src/gen/cryptoFacadeAsymmetric.ts", "deriveKemKeyPair");
 assertContains("packages/ts/src/index.ts", "createReallyMeCrypto");
 assertContains("packages/ts/src/index.ts", "createReallyMeWasmProvider");
@@ -1975,15 +1975,15 @@ assertContains(
   "deriveKey: (algorithm: ReallyMePbkdf2Algorithm,",
 );
 assertContains(
-  "packages/ts/src/cryptoFacadeSymmetric.ts",
+  "packages/ts/src/gen/cryptoFacadeSymmetric.ts",
   "): SymmetricOperations => ({",
 );
 assertContains(
-  "packages/ts/src/cryptoFacadeSymmetric.ts",
+  "packages/ts/src/gen/cryptoFacadeSymmetric.ts",
   "deriveArgon2id: bindArgon2id(resolveWasmProvider)",
 );
 assertNotContains(
-  "packages/ts/src/cryptoFacadeSymmetric.ts",
+  "packages/ts/src/gen/cryptoFacadeSymmetric.ts",
   'case "Argon2id":\n        throw new ReallyMeCryptoError("unsupported-algorithm")',
 );
 assertContains(

@@ -77,6 +77,12 @@ function delegatedArguments(api, root, file) {
             assert.equal(callback.body.arguments.length, 1);
             assert.equal(callback.body.arguments[0].getText(), callback.parameters[1].name.getText());
             add(name, callback.parameters.slice(1));
+          } else if (binding === "bindKeyWrap") {
+            const call = property.body.statements.find(ts.isReturnStatement).expression;
+            assert.equal(call.expression.getText(), "aesKwOperations." + name.replace(/Key$/u, ""));
+            assert.deepEqual(call.arguments.map(arg => arg.getText()),
+              ["selected", ...property.parameters.slice(1).map(arg => arg.name.getText()), "provider"]);
+            add(name, property.parameters);
           } else if (binding === "bindAead") {
             const call = property.body.statements.find(ts.isReturnStatement).expression;
             assert.equal(call.expression.getText(), name);
@@ -147,7 +153,7 @@ test("provider methods bind each buffer to the generated argument position", con
   const expected = signatures(api, "gen/operations.ts");
   assert.ok(expected.size > 0);
   const actual = new Map();
-  for (const file of ["cryptoFacadeSymmetric.ts", "gen/cryptoFacadeAsymmetric.ts"]) {
+  for (const file of ["gen/cryptoFacadeSymmetric.ts", "gen/cryptoFacadeAsymmetric.ts"]) {
     for (const [name, args] of signatures(api, file, root => delegatedArguments(api, root, file))) {
       assert.equal(actual.has(name), false, name);
       actual.set(name, args);
