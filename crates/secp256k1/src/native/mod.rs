@@ -4,6 +4,7 @@
 
 mod encoding;
 mod key_agreement;
+#[path = "../gen/keypair.rs"]
 mod keypair;
 mod schnorr;
 mod schnorr_encode;

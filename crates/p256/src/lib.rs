@@ -19,11 +19,6 @@ pub use constants::{P256_SECRET_KEY_LEN, P256_SHA256_DIGEST_LEN, P256_SIGNATURE_
 #[cfg(feature = "native")]
 mod import_pem;
 
-#[cfg(any(feature = "native", feature = "wasm"))]
-mod import_secret_key;
-
-#[cfg(any(feature = "native", feature = "wasm"))]
-pub use import_secret_key::generate_p256_keypair_from_secret_key;
 pub use jose_signature::{
     p256_ecdsa_der_to_jose_signature, p256_ecdsa_jose_signature_to_der,
     P256_ECDSA_JOSE_SIGNATURE_LEN,
@@ -46,9 +41,9 @@ pub use import_pem::{
 #[cfg(any(feature = "native", feature = "wasm"))]
 pub use native::{
     compress_public_key, decompress_public_key, derive_p256_shared_secret, generate_p256_keypair,
-    sign_p256_sha256_digest_low_s_der, sign_p256_sha256_message_der,
-    sign_p256_sha256_message_low_s_der, verify_p256_sha256_digest_low_s_der,
-    verify_p256_sha256_message_der_interoperable,
+    generate_p256_keypair_from_secret_key, sign_p256_sha256_digest_low_s_der,
+    sign_p256_sha256_message_der, sign_p256_sha256_message_low_s_der,
+    verify_p256_sha256_digest_low_s_der, verify_p256_sha256_message_der_interoperable,
 };
 
 #[cfg(any(feature = "native", feature = "wasm"))]

@@ -7,6 +7,7 @@ import test from "node:test";
 import { bip340Operations, bip340Provider } from "./generate_bip340_bindings.mjs";
 import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
+import { curveKeypairs } from "./generate_curve_keypairs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
@@ -49,5 +50,26 @@ test("BIP-340 preserves native argument order and rejects changes to fixed width
     module.constants.find(item => item.nativeName === width).unsignedValue = "31";
     const metadata = parseContractConstantsDescriptor(changed);
     assert.throws(() => bip340Provider(views, metadata.modules), /invalid BIP-340 width/u);
+  }
+});
+
+test("SEC1 keypair imports require consistent scalar and compressed widths", () => {
+  for (const curve of ["p256", "p384", "p521", "secp256k1"]) {
+    const changed = structuredClone(descriptor);
+    const modules = changed.file.flatMap(file => file.options?.["[reallyme.crypto.contract.v1.constant_registry]"]?.modules ?? []);
+    const module = modules.find(item => item.nativeModule === curve);
+    const scalar = module.constants.find(item => item.nativeName === curve.toUpperCase() + "_SECRET_KEY_LEN");
+    scalar.unsignedValue = String(Number(scalar.unsignedValue) + 1);
+    assert.throws(() => curveKeypairs(descriptor, changed, curve), /inconsistent SEC1 keypair sizes/u);
+  }
+});
+
+test("SEC1 keypair providers preserve stack clearing for generation and import", () => {
+  for (const curve of ["p256", "p384", "p521"]) {
+    const binding = curveKeypairs(descriptor, descriptor, curve);
+    const stack = curve === "p256" ? "with_sensitive_stack" : "with_sensitive_large_stack";
+    assert.equal(binding.split("crypto_core::" + stack + "(||").length, 3);
+    assert.equal(binding.split("secret.to_bytes()").length, 2);
+    assert.ok(!binding.includes(".to_vec()"));
   }
 });

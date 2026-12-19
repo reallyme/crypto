@@ -16,6 +16,7 @@ mod derive_shared_secret;
 #[cfg(feature = "native")]
 mod encoding;
 #[cfg(feature = "native")]
+#[path = "gen/keypair.rs"]
 mod keypair;
 #[cfg(feature = "native")]
 mod sign;

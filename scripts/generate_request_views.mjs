@@ -11,6 +11,7 @@ import { bufferProjections, hashProfiles } from "./generate_buffer_bindings.mjs"
 import { latticeFacades, latticeProviders, slhProviders, xWingBindings } from "./generate_lattice_widths.mjs";
 import { keyWrapFacade } from "./generate_key_wrap_views.mjs";
 import { ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec1Provider, x448Bindings } from "./generate_curve_widths.mjs";
+import { curveKeypairs } from "./generate_curve_keypairs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { jwkTransforms, multikeyRoutes } from "./generate_jwk_views.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
@@ -284,6 +285,9 @@ export function requestViews(document, pkg) {
   const identities = ["ed25519", "x25519", "secp256k1"].filter(target => !pkg || pkg === target);
   if (selectors.length || transforms.length || curves.length || identities.length || pkg === "crypto/core") {
     const metadata = sdkMetadata();
+    for (const curve of [...curves, ...identities.filter(id => id === "secp256k1")]) {
+      generatedFiles.set(outputRoot(curve) + "keypair.rs", curveKeypairs(document, metadata, curve));
+    }
     if (identities.includes("secp256k1")) {
       generatedFiles.set(outputRoot("secp256k1") + "schnorr.rs",
         bip340Provider(bufferProjections(document), parseContractConstantsDescriptor(metadata).modules));
