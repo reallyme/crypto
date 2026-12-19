@@ -14,6 +14,7 @@ import {
 } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { swiftChaChaRoute, swiftFacadeBinds, swiftProviderNames } from "./swift_provider_routes.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const MAX_SOURCE_FILE_BYTES = 1_048_576;
@@ -384,9 +385,8 @@ for (const laneName of requiredLanes) {
     }
   }
   const approvedExtras = approvedCatalogOnlyProviders[laneName];
-  const catalogProviders = quotedStrings(
-    laneCatalogPaths[laneName].map((path) => readText(path)).join("\n"),
-  );
+  const catalog = laneCatalogPaths[laneName].map(readText).join("\n");
+  const catalogProviders = laneName === "swift" ? swiftProviderNames(catalog, fail) : quotedStrings(catalog);
   const expectedCatalog = new Set([...manifestProviders, ...approvedExtras]);
   assertEqualSets(`${laneName} provider catalog`, catalogProviders, expectedCatalog);
 }
@@ -511,6 +511,10 @@ const nativeFacadeProvider = (algorithmId, lane, api, owner) => {
     const member = route.slice("ReallyMeCrypto.".length);
     const signature = ts ? member + ": (algorithm:" : (swift ? "public func " : "public fun ") + member + "(";
     assertContains(label, facade[0].source, signature);
+    if (swift) {
+      if (!swiftFacadeBinds(facade[0].source, owner, member)) fail(label + " invalid Swift binding for " + member);
+      continue;
+    }
     const call = owner + "." + member;
     const binding = ts ? member + ": " + call + "," : call + "(algorithm,";
     const adapters = files.filter(file => file.source.includes(binding));
@@ -546,10 +550,13 @@ const assertNativePackageRoute = (algorithmId, laneName, api) => {
       continue;
     }
     for (const file of declarationFiles) {
+      const implementation = laneName === "swift" && owner === "ReallyMeChaCha20Poly1305"
+        ? swiftChaChaRoute(file.source, sourceFiles, fail)
+        : file.source;
       for (const marker of forbiddenRustRouteMarkers[laneName]) {
         assertNotContains(
           `${algorithmId}/${laneName} native package route ${owner} in ${file.path}`,
-          file.source,
+          implementation,
           marker,
         );
       }
