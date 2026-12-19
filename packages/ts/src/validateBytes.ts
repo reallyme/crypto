@@ -75,15 +75,18 @@ export function ensureByteArray(value: unknown): asserts value is Uint8Array {
   validatedLength(value);
 }
 
+// Return the checked intrinsic length so callers never need to consult a
+// potentially shadowed length property again for alignment or output sizing.
 export const ensureByteArrayInRange = (
   value: Uint8Array,
   minimumLength: number,
   maximumLength: number,
-): void => {
+): number => {
   const length = validatedLength(value);
   if (length < minimumLength || length > maximumLength) {
     throw new ReallyMeCryptoError("invalid-input");
   }
+  return length;
 };
 
 export const ensureByteArrayAtMost = (value: Uint8Array, maximumLength: number): void => {

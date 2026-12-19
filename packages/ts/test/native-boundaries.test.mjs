@@ -726,3 +726,22 @@ test("ECDSA rejects aliased digests and signatures without clearing caller stora
     assert.deepEqual(key, new Uint8Array(32).fill(2));
   }
 });
+
+test("ECDSA verifies the public key snapshot admitted before hashing", () => {
+  const key = new Uint8Array(33).fill(2);
+  const digest = new Uint8Array(32).fill(4);
+  const hash = Object.assign(() => {
+    key.fill(0);
+    return digest;
+  }, { outputLen: 32 });
+  let admitted;
+  const api = bindPrimeSignature({
+    Point: { fromBytes(value) { admitted = value; } },
+    verify(_signature, _digest, publicKey) {
+      return publicKey === admitted && publicKey.every(byte => byte === 2);
+    },
+  }, hash, { secret: 32, compressed: 33, uncompressed: 65, derMax: 72 });
+  api.verify(Uint8Array.of(0x30, 6, 2, 1, 1, 2, 1, 1), Uint8Array.of(1), key);
+  assert.notEqual(admitted.buffer, key.buffer);
+  assert.deepEqual(digest, new Uint8Array(32));
+});

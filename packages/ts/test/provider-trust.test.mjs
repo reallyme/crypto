@@ -427,3 +427,28 @@ test("a module getter cannot replace the provider during registration", () => {
   assert.ok(Object.isFrozen(provider));
   assertError(() => createReallyMeCrypto({ wasmProvider: substitute }));
 });
+
+test("AES key wrap and RSA validate each input length once before dispatch", async () => {
+  const { aesKwOperations } = await import("../dist/aesKw.js");
+  const { verifyRsa } = await import("../dist/rsa.js");
+  function singleRead(length) {
+    let reads = 0;
+    return Object.defineProperty(bytes(length), "length", {
+      get() {
+        assert.equal(++reads, 1);
+        return length;
+      },
+    });
+  }
+  const suite = { length: 16, wrap: "aes128KwWrapKey", unwrap: "aes128KwUnwrapKey" };
+  const provider = {
+    aes128KwWrapKey: () => bytes(24),
+    aes128KwUnwrapKey: () => bytes(16),
+    rsaVerifyPkcs1v15: () => undefined,
+  };
+  assert.equal(aesKwOperations.wrap(suite, bytes(16), singleRead(16), provider).length, 24);
+  assert.equal(aesKwOperations.unwrap(suite, bytes(16), singleRead(24), provider).length, 16);
+  verifyRsa(() => provider, "RSA-PKCS1v15-SHA256", singleRead(256), empty, singleRead(256), "SPKI");
+  assertError(() => aesKwOperations.wrap(suite, bytes(16), singleRead(17), provider), "invalid-input");
+  assertError(() => verifyRsa(() => provider, "RSA-PKCS1v15-SHA256", singleRead(0), empty, bytes(256), "SPKI"), "invalid-input");
+});

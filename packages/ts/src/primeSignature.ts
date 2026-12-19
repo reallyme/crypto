@@ -11,11 +11,30 @@ import {
   bestEffortClear,
   ensureByteArray,
   ensureByteArrayAtMost,
+  ensureByteArrayInRange,
   ensureBytes,
   readIndependentProviderBytes,
   readIndependentProviderBytesInRange,
 } from "./validateBytes.js";
-import { ensureStandardSec1PublicKey } from "./validateSec1PublicKey.js";
+
+const SEC1_COMPRESSED_EVEN_PREFIX = 0x02;
+const SEC1_COMPRESSED_ODD_PREFIX = 0x03;
+const SEC1_UNCOMPRESSED_PREFIX = 0x04;
+
+// Point validation and signature verification must see the same SEC1 bytes,
+// even when the caller can mutate the original view during message hashing.
+function readPublicKey(curve: typeof p256, value: Uint8Array, compressed: number, uncompressed: number): Uint8Array {
+  ensureByteArrayInRange(value, compressed, uncompressed);
+  const key = new Uint8Array(value);
+  const prefix = key[0];
+  const standard = key.length === compressed &&
+    (prefix === SEC1_COMPRESSED_EVEN_PREFIX || prefix === SEC1_COMPRESSED_ODD_PREFIX);
+  if (!standard && !(key.length === uncompressed && prefix === SEC1_UNCOMPRESSED_PREFIX)) {
+    throw new ReallyMeCryptoError("invalid-input");
+  }
+  curve.Point.fromBytes(key);
+  return key;
+}
 
 // Match the Rust vectors. Hash once and leave low-S conversion to callers
 // whose protocol requires it.
@@ -79,10 +98,10 @@ export function bindPrimeSignature(
 
     verify(signature: Uint8Array, message: Uint8Array, publicKey: Uint8Array): void {
       ensureByteArray(message);
-      ensureStandardSec1PublicKey(publicKey, widths.compressed, widths.uncompressed);
+      let key: Uint8Array;
       let compact: Uint8Array;
       try {
-        curve.Point.fromBytes(publicKey);
+        key = readPublicKey(curve, publicKey, widths.compressed, widths.uncompressed);
         compact = decodeEcdsaDerSignature(signature, widths.secret, widths.derMax);
       } catch {
         throw new ReallyMeCryptoError("invalid-input");
@@ -90,7 +109,7 @@ export function bindPrimeSignature(
       const digest = hashMessage(message, [signature, publicKey]);
       let valid: boolean;
       try {
-        valid = curve.verify(compact, digest, publicKey, options);
+        valid = curve.verify(compact, digest, key, options);
       } catch {
         throw new ReallyMeCryptoError("invalid-signature");
       } finally {

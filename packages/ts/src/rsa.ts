@@ -7,7 +7,7 @@ import { rsaDerEncodings, type ReallyMeRsaPublicKeyDerEncoding } from "./gen/ope
 import type { ReallyMeCryptoFacade } from "./gen/operations.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import {
-  ensureByteArray,
+  ensureByteArrayInRange,
   ensureByteArrayAtMost,
 } from "./validateBytes.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
@@ -17,13 +17,6 @@ import {
   RSA_SIGNATURE_MAX_LENGTH,
   rsaSuite,
 } from "./gen/rsaParameters.js";
-
-const validateBytes = (bytes: Uint8Array, maxLength: number): void => {
-  ensureByteArray(bytes);
-  if (bytes.length === 0 || bytes.length > maxLength) {
-    throw new ReallyMeCryptoError("invalid-input");
-  }
-};
 
 const encodingId = (encoding: ReallyMeRsaPublicKeyDerEncoding): number => {
   if (typeof encoding !== "string" || !Object.hasOwn(rsaDerEncodings, encoding)) {
@@ -44,8 +37,8 @@ export const verifyRsa = (
 ): void => {
   const suite = rsaSuite(algorithm);
 
-  validateBytes(publicKeyDer, RSA_PUBLIC_KEY_DER_MAX_LENGTH);
-  validateBytes(signature, RSA_SIGNATURE_MAX_LENGTH);
+  ensureByteArrayInRange(publicKeyDer, 1, RSA_PUBLIC_KEY_DER_MAX_LENGTH);
+  ensureByteArrayInRange(signature, 1, RSA_SIGNATURE_MAX_LENGTH);
   ensureByteArrayAtMost(message, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   const encoding = encodingId(publicKeyEncoding);
   if ("hashSuite" in suite) {
