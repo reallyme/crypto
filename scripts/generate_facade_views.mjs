@@ -11,6 +11,8 @@ import { jwkValueAdapters, kotlinBoundaryAdapters, kotlinKeyAdapters, kotlinValu
 // must receive an explicit projection decision before appearing in a client.
 const contracts = {
   AndroidPlatformKeyPolicy: "requested_security_level:PlatformKeySecurityLevel user_authentication_required:BOOL user_authentication_timeout_seconds:UINT32 allow_biometric_strong:BOOL allow_device_credential:BOOL invalidated_by_biometric_enrollment:BOOL user_confirmation_required:BOOL unlocked_device_required:BOOL attestation_challenge:BYTES",
+  CryptoPlatformKeyGenerateRequest: "provider:PlatformKeyProvider purpose:PlatformKeyPurpose algorithm:CryptoAlgorithmIdentifier application_tag:BYTES policy:PlatformKeyPolicy overwrite_existing:BOOL requested_security_level:PlatformKeySecurityLevel",
+  CryptoPlatformKeyGenerateResult: "private_key_handle:CryptoPlatformPrivateKeyHandle",
   CryptoPlatformPrivateKeyHandle: "provider:PlatformKeyProvider purpose:PlatformKeyPurpose algorithm:CryptoAlgorithmIdentifier opaque_handle:BYTES public_key:BYTES actual_security_level:PlatformKeySecurityLevel requested_security_level:PlatformKeySecurityLevel",
   CryptoPlatformKeyAttestationCertificate: "certificate_der:BYTES",
   CryptoPlatformKeyAttestResult: "certificate_chain:*CryptoPlatformKeyAttestationCertificate actual_security_level:PlatformKeySecurityLevel",
@@ -288,6 +290,28 @@ export function facadeViews(document, metadata, header) {
     'import type { CryptoAlgorithmIdentifier, CryptoAlgorithmFamily, CryptoErrorReason } from "../proto/generated/reallyme/crypto/v1/crypto_pb.js";\n',
   ];
   ts.push(...providerStatusProjection(document));
+  const tag = records.get("CryptoPlatformKeyGenerateRequest").find(field => field.name === "application_tag");
+  swift.push("extension ReallyMeP256SecureEnclaveEcdhKeyReference: CustomStringConvertible,",
+    "  CustomDebugStringConvertible, CustomReflectable", "{",
+    "  public var description: String {",
+    '    "ReallyMeP256SecureEnclaveEcdhKeyReference(' + tag.key + ': <redacted>)"', "  }", "",
+    "  public var debugDescription: String { description }", "",
+    "  public var customMirror: Mirror {",
+    '    Mirror(self, children: ["description": description], displayStyle: .struct)', "  }", "}", "");
+  const handle = records.get("CryptoPlatformKeyGenerateResult")[0];
+  const publicKeyField = records.get(handle.kind).find(field => field.name === "public_key");
+  for (const [family, purpose] of [["KeyAgreement", "Ecdh"], ["Signature", "Ecdsa"]]) {
+    // Keep the opaque handle out of reflection and diagnostic descriptions.
+    swift.push(swiftModel(family + "HandleKeyPair",
+      [[publicKeyField.key, "[UInt8]"], [handle.key, "[UInt8]"]], handle.key, false));
+    swift.push("extension ReallyMeP256SecureEnclave" + purpose + " {",
+      "  static let handleCodec = SecureEnclaveHandleCodec(",
+      "    prefix: handlePrefix, tagLengths: minTagLength...maxTagLength, storagePrefix: storageTagPrefix", "  )", "",
+      "  public static func encodePrivateKeyHandle(tag: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {",
+      "    try handleCodec.encode(tag)", "  }", "",
+      "  public static func decodePrivateKeyHandle(_ privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError)",
+      "    -> [UInt8]", "  {", "    try handleCodec.decode(privateKeyHandle)", "  }", "}", "");
+  }
   const imports = new Set();
   const keyMethods = [];
   const keyImports = new Set();

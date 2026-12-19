@@ -7,11 +7,6 @@ import Foundation
 import LocalAuthentication
 import Security
 
-public struct ReallyMeSignatureHandleKeyPair: Sendable {
-  public let publicKey: [UInt8]
-  public let privateKeyHandle: [UInt8]
-}
-
 /// P-256 ECDSA with the private key held by Secure Enclave / Keychain.
 ///
 /// This API is intentionally handle-backed and separate from
@@ -22,30 +17,12 @@ public struct ReallyMeSignatureHandleKeyPair: Sendable {
 public enum ReallyMeP256SecureEnclaveEcdsa {
   private static let lifecycleLock = NSLock()
 
-  public static func encodePrivateKeyHandle(tag: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
-    try validateTag(tag)
-    return handlePrefix + tag
-  }
-
-  public static func decodePrivateKeyHandle(_ privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError)
-    -> [UInt8]
-  {
-    guard privateKeyHandle.count > handlePrefix.count,
-      privateKeyHandle.starts(with: handlePrefix)
-    else {
-      throw ReallyMeCryptoError.invalidInput
-    }
-    let tag = Array(privateKeyHandle.dropFirst(handlePrefix.count))
-    try validateTag(tag)
-    return tag
-  }
-
   public static func generateKeyPair(
     tag: [UInt8],
     accessControl: ReallyMeSecureEnclaveAccessControl = .userPresence,
     overwriteExisting: Bool = false
   ) throws(ReallyMeCryptoError) -> ReallyMeSignatureHandleKeyPair {
-    try validateTag(tag)
+    try handleCodec.validate(tag)
     guard supportsSecureEnclaveSigning else {
       throw ReallyMeCryptoError.unsupportedPlatform
     }
@@ -175,17 +152,11 @@ public enum ReallyMeP256SecureEnclaveEcdsa {
     #endif
   }
 
-  private static func validateTag(_ tag: [UInt8]) throws(ReallyMeCryptoError) {
-    guard (minTagLength...maxTagLength).contains(tag.count) else {
-      throw ReallyMeCryptoError.invalidInput
-    }
-  }
-
   private static func createPrivateKey(
     tag: [UInt8],
     accessControl: ReallyMeSecureEnclaveAccessControl
   ) throws(ReallyMeCryptoError) -> SecKey {
-    let keychainTag = storageTag(for: tag)
+    let keychainTag = handleCodec.storageTag(for: tag)
     var accessError: Unmanaged<CFError>?
     guard
       let access = SecAccessControlCreateWithFlags(
@@ -220,7 +191,7 @@ public enum ReallyMeP256SecureEnclaveEcdsa {
     authenticationPrompt: String?
   ) throws(ReallyMeCryptoError) -> SecKey {
     let tag = try decodePrivateKeyHandle(privateKeyHandle)
-    let keychainTag = storageTag(for: tag)
+    let keychainTag = handleCodec.storageTag(for: tag)
     let authenticationContext: LAContext?
     if let authenticationPrompt {
       let context = LAContext()
@@ -262,8 +233,8 @@ public enum ReallyMeP256SecureEnclaveEcdsa {
   }
 
   private static func deleteKey(tag: [UInt8]) throws(ReallyMeCryptoError) {
-    try validateTag(tag)
-    let keychainTag = storageTag(for: tag)
+    try handleCodec.validate(tag)
+    let keychainTag = handleCodec.storageTag(for: tag)
     let query: [String: Any] = [
       kSecClass as String: kSecClassKey,
       kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
@@ -277,7 +248,7 @@ public enum ReallyMeP256SecureEnclaveEcdsa {
   }
 
   private static func privateKeyExists(tag: [UInt8]) throws(ReallyMeCryptoError) -> Bool {
-    let keychainTag = storageTag(for: tag)
+    let keychainTag = handleCodec.storageTag(for: tag)
     let query: [String: Any] = [
       kSecClass as String: kSecClassKey,
       kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
@@ -293,12 +264,6 @@ public enum ReallyMeP256SecureEnclaveEcdsa {
       return false
     }
     throw mapSecurityStatus(status)
-  }
-
-  private static func storageTag(for tag: [UInt8]) -> [UInt8] {
-    // The Keychain identifier binds the cryptographic purpose even when an
-    // application deliberately reuses the same public tag across APIs.
-    storageTagPrefix + Array(SHA256.hash(data: Data(tag)))
   }
 
   private static func compressedPublicKey(for privateKey: SecKey) throws(ReallyMeCryptoError)

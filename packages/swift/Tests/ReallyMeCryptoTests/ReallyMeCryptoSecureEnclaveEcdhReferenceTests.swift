@@ -7,6 +7,32 @@ import Security
 import XCTest
 
 extension ReallyMeCryptoTests {
+  func testSecureEnclaveHandleLimitsAndRedaction() throws {
+    let tag = [UInt8](repeating: 0x41, count: 256)
+    let agreement = try ReallyMeP256SecureEnclaveEcdh.encodePrivateKeyHandle(tag: tag)
+    let signing = try ReallyMeP256SecureEnclaveEcdsa.encodePrivateKeyHandle(tag: tag)
+    XCTAssertEqual(try ReallyMeP256SecureEnclaveEcdh.decodePrivateKeyHandle(agreement), tag)
+    XCTAssertEqual(try ReallyMeP256SecureEnclaveEcdsa.decodePrivateKeyHandle(signing), tag)
+    for handle in [agreement + [0], signing + [0], Array("SE:".utf8), Array("SES:".utf8)] {
+      XCTAssertThrowsError(try ReallyMeP256SecureEnclaveEcdh.decodePrivateKeyHandle(handle)) {
+        XCTAssertEqual($0 as? ReallyMeCryptoError, .invalidInput)
+      }
+      XCTAssertThrowsError(try ReallyMeP256SecureEnclaveEcdsa.decodePrivateKeyHandle(handle)) {
+        XCTAssertEqual($0 as? ReallyMeCryptoError, .invalidInput)
+      }
+    }
+
+    let reference = try ReallyMeP256SecureEnclaveEcdhKeyReference(applicationTag: tag)
+    XCTAssertTrue(String(reflecting: reference).contains("applicationTag: <redacted>"))
+    XCTAssertEqual(Mirror(reflecting: reference).children.compactMap { $0.label }, ["description"])
+    let pair = ReallyMeKeyAgreementHandleKeyPair(publicKey: [], privateKeyHandle: agreement)
+    let signer = ReallyMeSignatureHandleKeyPair(publicKey: [], privateKeyHandle: signing)
+    for value in [pair as Any, signer as Any] {
+      XCTAssertTrue(String(reflecting: value).contains("privateKeyHandle: <redacted>"))
+      XCTAssertEqual(Mirror(reflecting: value).children.compactMap { $0.label }, ["description"])
+    }
+  }
+
   func testSecureEnclavePolicyPairs() {
     let signing: [(ReallyMeSecureEnclaveAccessControl, SecAccessControlCreateFlags)] = [
       (.privateKeyUsage, [.privateKeyUsage]),
@@ -32,7 +58,9 @@ extension ReallyMeCryptoTests {
     XCTAssertEqual(ReallyMeP256SecureEnclaveEcdh.storageTagPrefix, agreement)
     XCTAssertEqual(ReallyMeP256SecureEnclaveEcdsa.storageTagPrefix, signing)
     for prefix in [agreement, signing] {
-      XCTAssertThrowsError(try ReallyMeP256SecureEnclaveEcdhKeyReference(applicationTag: prefix + [1])) {
+      XCTAssertThrowsError(
+        try ReallyMeP256SecureEnclaveEcdhKeyReference(applicationTag: prefix + [1])
+      ) {
         XCTAssertEqual($0 as? ReallyMeCryptoError, .invalidInput)
       }
     }

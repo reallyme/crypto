@@ -7,14 +7,9 @@ import Foundation
 import LocalAuthentication
 import Security
 
-public struct ReallyMeKeyAgreementHandleKeyPair: Sendable {
-  public let publicKey: [UInt8]
-  public let privateKeyHandle: [UInt8]
-}
-
 /// Installation-local reference to an existing or newly generated Secure Enclave key.
 ///
-/// The reference is deliberately not `Codable`, printable, or a private-key handle. It lets a
+/// The reference redacts its tag from diagnostics and has no `Codable` conformance. It lets a
 /// higher-level protocol retain its established Keychain application-tag namespace while
 /// ReallyMe Crypto remains the sole owner of Security.framework key creation and use.
 public struct ReallyMeP256SecureEnclaveEcdhKeyReference: Sendable {
@@ -54,30 +49,12 @@ public struct ReallyMeP256SecureEnclaveEcdhKeyReference: Sendable {
 public enum ReallyMeP256SecureEnclaveEcdh {
   private static let lifecycleLock = NSLock()
 
-  public static func encodePrivateKeyHandle(tag: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
-    try validateTag(tag)
-    return handlePrefix + tag
-  }
-
-  public static func decodePrivateKeyHandle(_ privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError)
-    -> [UInt8]
-  {
-    guard privateKeyHandle.count > handlePrefix.count,
-      privateKeyHandle.starts(with: handlePrefix)
-    else {
-      throw ReallyMeCryptoError.invalidInput
-    }
-    let tag = Array(privateKeyHandle.dropFirst(handlePrefix.count))
-    try validateTag(tag)
-    return tag
-  }
-
   public static func generateKeyPair(
     tag: [UInt8],
     accessPolicy: ReallyMeSecureEnclaveEcdhAccessPolicy = .backgroundWhenUnlocked,
     overwriteExisting: Bool = false
   ) throws(ReallyMeCryptoError) -> ReallyMeKeyAgreementHandleKeyPair {
-    try validateTag(tag)
+    try handleCodec.validate(tag)
     guard supportsSecureEnclaveKeyAgreement else {
       throw ReallyMeCryptoError.unsupportedPlatform
     }
@@ -89,7 +66,7 @@ public enum ReallyMeP256SecureEnclaveEcdh {
       throw ReallyMeCryptoError.invalidInput
     }
     let publicKey = try generateKeyLocked(
-      applicationTag: storageTag(for: tag),
+      applicationTag: handleCodec.storageTag(for: tag),
       accessPolicy: accessPolicy
     )
     return ReallyMeKeyAgreementHandleKeyPair(
@@ -150,7 +127,8 @@ public enum ReallyMeP256SecureEnclaveEcdh {
     -> [UInt8]
   {
     let tag = try decodePrivateKeyHandle(privateKeyHandle)
-    let reference = ReallyMeP256SecureEnclaveEcdhKeyReference(storageTag: storageTag(for: tag))
+    let reference = ReallyMeP256SecureEnclaveEcdhKeyReference(
+      storageTag: handleCodec.storageTag(for: tag))
     return try derivePublicKey(reference: reference)
   }
 
@@ -175,7 +153,8 @@ public enum ReallyMeP256SecureEnclaveEcdh {
     authenticationContext: LAContext? = nil
   ) throws(ReallyMeCryptoError) -> [UInt8] {
     let tag = try decodePrivateKeyHandle(privateKeyHandle)
-    let reference = ReallyMeP256SecureEnclaveEcdhKeyReference(storageTag: storageTag(for: tag))
+    let reference = ReallyMeP256SecureEnclaveEcdhKeyReference(
+      storageTag: handleCodec.storageTag(for: tag))
     return try deriveSharedSecret(
       publicKey: publicKey,
       reference: reference,
@@ -220,7 +199,8 @@ public enum ReallyMeP256SecureEnclaveEcdh {
 
   public static func deleteKey(privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError) {
     let tag = try decodePrivateKeyHandle(privateKeyHandle)
-    let reference = ReallyMeP256SecureEnclaveEcdhKeyReference(storageTag: storageTag(for: tag))
+    let reference = ReallyMeP256SecureEnclaveEcdhKeyReference(
+      storageTag: handleCodec.storageTag(for: tag))
     try deleteKey(reference: reference)
   }
 
@@ -238,12 +218,6 @@ public enum ReallyMeP256SecureEnclaveEcdh {
     #else
       return true
     #endif
-  }
-
-  private static func validateTag(_ tag: [UInt8]) throws(ReallyMeCryptoError) {
-    guard (minTagLength...maxTagLength).contains(tag.count) else {
-      throw ReallyMeCryptoError.invalidInput
-    }
   }
 
   private static func createPrivateKey(
@@ -327,8 +301,8 @@ public enum ReallyMeP256SecureEnclaveEcdh {
   }
 
   private static func deleteKey(tag: [UInt8]) throws(ReallyMeCryptoError) {
-    try validateTag(tag)
-    try deleteKey(applicationTag: storageTag(for: tag))
+    try handleCodec.validate(tag)
+    try deleteKey(applicationTag: handleCodec.storageTag(for: tag))
   }
 
   private static func privateKeyExists(applicationTag: [UInt8]) throws(ReallyMeCryptoError) -> Bool
@@ -351,14 +325,8 @@ public enum ReallyMeP256SecureEnclaveEcdh {
   }
 
   private static func privateKeyExists(tag: [UInt8]) throws(ReallyMeCryptoError) -> Bool {
-    try validateTag(tag)
-    return try privateKeyExists(applicationTag: storageTag(for: tag))
-  }
-
-  private static func storageTag(for tag: [UInt8]) -> [UInt8] {
-    // The Keychain identifier binds the cryptographic purpose even when an
-    // application deliberately reuses the same public tag across APIs.
-    storageTagPrefix + Array(SHA256.hash(data: Data(tag)))
+    try handleCodec.validate(tag)
+    return try privateKeyExists(applicationTag: handleCodec.storageTag(for: tag))
   }
 
   private static func compressedPublicKey(for privateKey: SecKey) throws(ReallyMeCryptoError)

@@ -10,6 +10,86 @@ public enum ReallyMeArgon2idKdfVersion: UInt32, Sendable {
   case v2 = 2
 }
 
+extension ReallyMeP256SecureEnclaveEcdhKeyReference: CustomStringConvertible,
+  CustomDebugStringConvertible, CustomReflectable
+{
+  public var description: String {
+    "ReallyMeP256SecureEnclaveEcdhKeyReference(applicationTag: <redacted>)"
+  }
+
+  public var debugDescription: String { description }
+
+  public var customMirror: Mirror {
+    Mirror(self, children: ["description": description], displayStyle: .struct)
+  }
+}
+
+public struct ReallyMeKeyAgreementHandleKeyPair: Sendable, CustomStringConvertible,
+  CustomDebugStringConvertible, CustomReflectable
+{
+  public let publicKey: [UInt8]
+  public let privateKeyHandle: [UInt8]
+
+  public var description: String {
+    "ReallyMeKeyAgreementHandleKeyPair(publicKeyLength: \(publicKey.count), privateKeyHandle: <redacted>)"
+  }
+
+  public var debugDescription: String { description }
+
+  public var customMirror: Mirror {
+    Mirror(self, children: ["description": description], displayStyle: .struct)
+  }
+}
+
+extension ReallyMeP256SecureEnclaveEcdh {
+  static let handleCodec = SecureEnclaveHandleCodec(
+    prefix: handlePrefix, tagLengths: minTagLength...maxTagLength, storagePrefix: storageTagPrefix
+  )
+
+  public static func encodePrivateKeyHandle(tag: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
+    try handleCodec.encode(tag)
+  }
+
+  public static func decodePrivateKeyHandle(_ privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError)
+    -> [UInt8]
+  {
+    try handleCodec.decode(privateKeyHandle)
+  }
+}
+
+public struct ReallyMeSignatureHandleKeyPair: Sendable, CustomStringConvertible,
+  CustomDebugStringConvertible, CustomReflectable
+{
+  public let publicKey: [UInt8]
+  public let privateKeyHandle: [UInt8]
+
+  public var description: String {
+    "ReallyMeSignatureHandleKeyPair(publicKeyLength: \(publicKey.count), privateKeyHandle: <redacted>)"
+  }
+
+  public var debugDescription: String { description }
+
+  public var customMirror: Mirror {
+    Mirror(self, children: ["description": description], displayStyle: .struct)
+  }
+}
+
+extension ReallyMeP256SecureEnclaveEcdsa {
+  static let handleCodec = SecureEnclaveHandleCodec(
+    prefix: handlePrefix, tagLengths: minTagLength...maxTagLength, storagePrefix: storageTagPrefix
+  )
+
+  public static func encodePrivateKeyHandle(tag: [UInt8]) throws(ReallyMeCryptoError) -> [UInt8] {
+    try handleCodec.encode(tag)
+  }
+
+  public static func decodePrivateKeyHandle(_ privateKeyHandle: [UInt8]) throws(ReallyMeCryptoError)
+    -> [UInt8]
+  {
+    try handleCodec.decode(privateKeyHandle)
+  }
+}
+
 public struct ReallyMeSignatureKeyPair: Sendable, CustomStringConvertible,
   CustomDebugStringConvertible, CustomReflectable
 {
