@@ -3,20 +3,20 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { checkedList } from "./validateList.js";
-import type { DescEnum } from "@bufbuild/protobuf";
+import { reflect } from "@bufbuild/protobuf/reflect";
+import { create, type DescEnum } from "@bufbuild/protobuf";
 import { ReallyMeCryptoError } from "./errors.js";
-import { consistentVerification, matchesFamily } from "./gen/providerFamily.js";
-import { validatedWireError } from "./gen/wireErrors.js";
+import { matchesFamily } from "./gen/providerFamily.js";
 import {
   CryptoAlgorithmIdentifierSchema,
   HpkeAeadIdSchema,
   HpkeKdfIdSchema,
   HpkeKemIdSchema,
+  HpkeSuiteIdentifierSchema,
 } from "./proto/generated/reallyme/crypto/v1/crypto_pb.js";
 import type {
   CryptoAlgorithmIdentifier,
   CryptoProviderCapability,
-  CryptoVerificationResult,
 } from "./proto/generated/reallyme/crypto/v1/crypto_pb.js";
 
 import type { ReallyMeProviderCapability } from "./gen/sdk-models.js";
@@ -28,32 +28,32 @@ const declaredSelector = (schema: DescEnum, code: unknown): boolean =>
 export const requireIdentifier = (
   identifier: CryptoAlgorithmIdentifier | undefined,
 ): CryptoAlgorithmIdentifier => {
-  const selected = identifier?.algorithm;
-  if (identifier !== undefined && selected?.case !== undefined) {
-    if (selected.case === "hpkeSuite") {
-      const suite = selected.value;
-      if (declaredSelector(HpkeKemIdSchema, suite?.kem) &&
-          declaredSelector(HpkeKdfIdSchema, suite?.kdf) &&
-          declaredSelector(HpkeAeadIdSchema, suite?.aead)) {
-        return identifier;
+  // Never return the caller's mutable oneof after checking its discriminator.
+  try {
+    const selected = identifier?.algorithm;
+    if (!selected || identifier?.$unknown?.length) throw new ReallyMeCryptoError("invalid-input");
+    const { case: kind, value } = selected;
+    if (kind === "hpkeSuite") {
+      const { kem, kdf, aead, $unknown } = value;
+      if (!$unknown?.length && declaredSelector(HpkeKemIdSchema, kem) &&
+          declaredSelector(HpkeKdfIdSchema, kdf) && declaredSelector(HpkeAeadIdSchema, aead)) {
+        return create(CryptoAlgorithmIdentifierSchema, {
+          algorithm: { case: kind, value: create(HpkeSuiteIdentifierSchema, { kem, kdf, aead }) },
+        });
       }
-    } else {
-      const field = CryptoAlgorithmIdentifierSchema.fields.find((item) => item.localName === selected.case);
-      if (field?.fieldKind === "enum" && declaredSelector(field.enum, selected.value)) {
-        return identifier;
+    } else if (kind !== undefined) {
+      const field = CryptoAlgorithmIdentifierSchema.fields.find((item) => item.localName === kind);
+      if (field?.fieldKind === "enum" && declaredSelector(field.enum, value)) {
+        const snapshot = create(CryptoAlgorithmIdentifierSchema);
+        reflect(CryptoAlgorithmIdentifierSchema, snapshot).set(field, value);
+        return snapshot;
       }
     }
-  }
-  throw new ReallyMeCryptoError("invalid-input");
-};
-
-export const validateVerification = (value: CryptoVerificationResult): CryptoVerificationResult => {
-  if (value == null || !consistentVerification(value)) throw new ReallyMeCryptoError("invalid-input");
-  requireIdentifier(value.algorithm);
-  if (value.error !== undefined && (value.error === null || validatedWireError(value.error) === undefined)) {
+  } catch {
+    // Accessors and malformed messages cannot expose arbitrary exception text.
     throw new ReallyMeCryptoError("invalid-input");
   }
-  return value;
+  throw new ReallyMeCryptoError("invalid-input");
 };
 
 // Both directions accept JavaScript callers. Check before copying so strings

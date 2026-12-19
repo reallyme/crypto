@@ -232,10 +232,11 @@ ${branches.map(({name, rust}) => `    case "${name}":
 // cases to the same public error.
 export const validatedWireError = (value: CryptoError): ReallyMeCryptoWireError | undefined => {
   const selected = value.error;
-  if (!selected?.value || value.$unknown?.length || selected.value.$unknown?.length) {
+  const detail = selected?.value;
+  if (!detail || value.$unknown?.length || detail.$unknown?.length) {
     return undefined;
   }
-  const result = cryptoWireErrorTryNew(selected.case, selected.value.reason);
+  const result = cryptoWireErrorTryNew(selected.case, detail.reason);
   return result.ok ? result.value : undefined;
 };
 

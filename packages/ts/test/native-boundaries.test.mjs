@@ -34,6 +34,7 @@ import {
   cryptoWireErrorFromProtoBytes,
   cryptoWireErrorToProtoBytes,
   CryptoProviderSupportStatus,
+  CryptoVerificationStatus,
   providerCapabilityFromProto,
   providerCapabilitySetFromProto,
   providerCapabilitySetToProto,
@@ -44,6 +45,7 @@ import {
   signatureKeyPairToProtoBytes,
   verificationErrorToProto,
   verificationResultFromProtoBytes,
+  verificationResultToProto,
   verificationResultToProtoBytes,
 } from "../dist/proto.js";
 
@@ -484,5 +486,44 @@ test("identity key generation clears rejected secrets without wiping imported ke
       assert.throws(() => keys.deriveKeyPair(input), ReallyMeCryptoError);
       assert.deepEqual(input, new Uint8Array(32).fill(9));
     }
+  }
+});
+
+test("verification serializes only the admitted status and selector snapshot", () => {
+  const { algorithm } = signatureKeyPairToProto("Ed25519", { publicKey: bytes, secretKey: bytes });
+  const result = verificationResultToProto(algorithm, false);
+  const original = algorithm.algorithm.value;
+  algorithm.algorithm.value = 0;
+  assert.equal(result.algorithm.algorithm.value, original);
+  let statusReads = 0;
+  let selectorReads = 0;
+  Object.defineProperty(result, "status", {
+    get: () => ++statusReads === 1 ? CryptoVerificationStatus.INVALID : CryptoVerificationStatus.VALID,
+  });
+  Object.defineProperty(result.algorithm.algorithm, "value", {
+    get: () => ++selectorReads === 1 ? original : 0,
+  });
+  const received = verificationResultFromProtoBytes(verificationResultToProtoBytes(result));
+  assert.equal(received.status, CryptoVerificationStatus.INVALID);
+  assert.equal(received.algorithm.algorithm.value, original);
+  assert.equal(statusReads, 1);
+  assert.equal(selectorReads, 1);
+});
+
+test("verification snapshots nested errors and rejects unreviewed fields", () => {
+  const { algorithm } = signatureKeyPairToProto("Ed25519", { publicKey: bytes, secretKey: bytes });
+  const result = verificationErrorToProto(algorithm, new ReallyMeCryptoError("invalid-input"));
+  const expected = result.error.error.value.reason;
+  let reads = 0;
+  Object.defineProperty(result.error.error.value, "reason", {
+    get: () => ++reads === 1 ? expected : CryptoErrorReason.PROVIDER_UNAVAILABLE,
+  });
+  const received = verificationResultFromProtoBytes(verificationResultToProtoBytes(result));
+  assert.equal(received.error.error.value.reason, expected);
+  assert.equal(reads, 1);
+  for (const target of [received, received.algorithm, received.error, received.error.error.value]) {
+    target.$unknown = [{ no: 999, wireType: 0, data: Uint8Array.of(1) }];
+    assert.throws(() => verificationResultToProtoBytes(received), invalidInput);
+    delete target.$unknown;
   }
 });

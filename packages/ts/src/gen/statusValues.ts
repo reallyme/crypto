@@ -9,8 +9,9 @@ import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { ReallyMeCryptoError } from "../errors.js";
 import { ensureByteArrayAtMost, MAX_CRYPTO_INPUT_LENGTH } from "../validateBytes.js";
 import { checkedList } from "../validateList.js";
-import { capabilityFields, requireIdentifier, validateVerification } from "../protoValues.js";
-import { cryptoErrorToProto } from "./wireErrors.js";
+import { capabilityFields, requireIdentifier } from "../protoValues.js";
+import { consistentVerification } from "./providerFamily.js";
+import { cryptoErrorToProto, cryptoWireErrorToProto, validatedWireError } from "./wireErrors.js";
 import { providerSupportStatusFromProto, providerSupportStatusToProto, type ReallyMeProviderCapability } from "./sdk-models.js";
 import {
   type CryptoAlgorithmIdentifier, CryptoVerificationStatus,
@@ -18,6 +19,22 @@ import {
   type CryptoProviderCapabilitySet, CryptoProviderCapabilitySetSchema,
   type CryptoVerificationResult, CryptoVerificationResultSchema,
 } from "../proto/generated/reallyme/crypto/v1/crypto_pb.js";
+
+// Validate and serialize one owned snapshot. Never read a caller's status twice.
+function validateVerification(value: CryptoVerificationResult): CryptoVerificationResult {
+  const { algorithm, status, error, $unknown } = value;
+  if ($unknown?.length) throw new ReallyMeCryptoError("invalid-input");
+  const result = create(CryptoVerificationResultSchema, {
+    algorithm: requireIdentifier(algorithm), status,
+  });
+  if (error !== undefined) {
+    const wire = validatedWireError(error);
+    if (!wire) throw new ReallyMeCryptoError("invalid-input");
+    result.error = cryptoWireErrorToProto(wire);
+  }
+  if (!consistentVerification(result)) throw new ReallyMeCryptoError("invalid-input");
+  return result;
+}
 
 export function verificationResultToProto(
   algorithm: CryptoAlgorithmIdentifier, valid: boolean,
