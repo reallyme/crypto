@@ -3,7 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { nativeManifestBytes } from "../contracts/native/scripts/native_manifest.mjs";
+import { nativeManifestBytes } from "./native_manifest.mjs";
 import { hashBoundedFile } from "./read_bounded_file.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";

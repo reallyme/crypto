@@ -3072,7 +3072,7 @@ assertContains("packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/WireError
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/proto/WireError.kt", "tryNew");
 assertContains("scripts/stage_kotlin_native_resource.mjs", '["me", "really", "crypto", "native"]');
 assertContains("scripts/write_native_manifest.mjs", "nativeManifestBytes");
-assertContains("contracts/native/scripts/native_manifest.mjs", "reallyme-crypto-native");
+assertContains("scripts/native_manifest.mjs", "reallyme-crypto-native");
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/NativeResourceManifest.kt", "NativeManifest.parseFrom(bytes)");
 assertContains("scripts/verify_native_artifact_handoff.mjs", "NATIVE_SHA256_LINUX_X86_64");
 assertContains("scripts/verify_native_artifact_handoff.mjs", "exact expected file set");

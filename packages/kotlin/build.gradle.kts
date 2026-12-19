@@ -297,7 +297,7 @@ val writeHostNativeManifest =
         inputs.files(
             "../../scripts/write_native_manifest.mjs",
             "../../scripts/read_bounded_file.mjs",
-            "../../contracts/native/scripts/native_manifest.mjs",
+            "../../scripts/native_manifest.mjs",
             "../../contracts/native/gen/reallyme/crypto/packaging/v1/native_resources_pb.js",
             "../../contracts/native/package-lock.json",
         )

@@ -2,8 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { create, toBinary } from "@bufbuild/protobuf";
-import { NativeLibrarySchema, NativeManifestSchema } from "../gen/reallyme/crypto/packaging/v1/native_resources_pb.js";
+import { create, toBinary } from "../contracts/native/node_modules/@bufbuild/protobuf/dist/esm/index.js";
+import { NativeLibrarySchema, NativeManifestSchema } from "../contracts/native/gen/reallyme/crypto/packaging/v1/native_resources_pb.js";
 
 const resource = /^(?:(?:linux-(?:aarch64|x86_64)|arm64-v8a|armeabi-v7a|x86|x86_64)\/libcrypto_ffi\.so|macos-(?:aarch64|x86_64)\/libcrypto_ffi\.dylib|windows-x86_64\/crypto_ffi\.dll)$/u;
 

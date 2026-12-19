@@ -88,7 +88,7 @@ async function verifyNativeResources(resources, sourceSha) {
     directory(native);
   }
   const manifestPath = join(native, "native-manifest.pb");
-  const { nativeManifestBytes } = await import("../contracts/native/scripts/native_manifest.mjs");
+  const { nativeManifestBytes } = await import("./native_manifest.mjs");
   const manifest = readBoundedFile(manifestPath, MAX_MANIFEST_BYTES);
   const entries = [];
   const rootNames = readdirSync(native).sort();
