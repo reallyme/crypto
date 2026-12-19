@@ -424,7 +424,7 @@ test("P-256 normalization rejects new encodings and changed output ownership in 
 });
 
 test("prime group imports reject scalar export fields, optional encodings and generation inputs", () => {
-  for (const suffix of ["ScalarImportRequest", "Element", "ScalarGenerateRequest"]) {
+  for (const suffix of ["ScalarImportRequest", "Element", "ScalarGenerateRequest", "MultiplyRequest", "LinearCombinationRequest", "DomainRequest"]) {
     const changed = structuredClone(descriptor);
     const fields = changed.file.flatMap(file => file.messageType ?? [])
       .find(type => type.name === "CryptoPrimeGroup" + suffix).field;

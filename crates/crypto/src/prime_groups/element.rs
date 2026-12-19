@@ -5,70 +5,50 @@
 use secrecy::{ExposeSecret, SecretSlice};
 use zeroize::ZeroizeOnDrop;
 
-use super::{dh, ec, field, secret, CryptoError, PrimeGroup};
+use super::{dh, ec, field, secret, CryptoError, GroupScalar, PrimeGroup};
 
 include!("../gen/prime_group_element.rs");
 
 impl PrimeGroup {
-    /// Import an exact-width unsigned DH value or uncompressed SEC1 point.
-    /// Identity, out-of-field, off-curve and wrong-subgroup values are rejected.
-    pub fn element(self, bytes: &[u8]) -> Result<GroupElement, CryptoError> {
-        if bytes.len() != self.element_len() {
-            return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
-        }
+    fn validate_element(self, bytes: &[u8]) -> Result<(), CryptoError> {
         if self.is_elliptic_curve() {
-            ec::validate(self, bytes)?;
+            ec::validate(self, bytes)
         } else {
-            dh::validate(self, bytes)?;
+            dh::validate(self, bytes)
         }
-        Ok(GroupElement {
-            group: self,
-            bytes: secret::copy(bytes)?,
-        })
     }
 
-    /// Validated standard generator.
-    pub fn generator(self) -> Result<GroupElement, CryptoError> {
-        self.element(self.domain().generator)
-    }
-
-    /// Compute `[n] base + offset` for EC, or `base^n * offset` for DH.
-    /// The bounded big-endian integer n is reduced modulo the subgroup order;
-    /// zero is valid here, while the final identity remains forbidden.
-    pub fn linear_combination(
+    fn combine_elements(
         self,
         n: &[u8],
         base: &GroupElement,
         offset: &GroupElement,
-    ) -> Result<GroupElement, CryptoError> {
-        if base.group != self || offset.group != self {
-            return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
-        }
+    ) -> Result<SecretSlice<u8>, CryptoError> {
         let params = field::params(self.order())?;
         let reduced = field::reduce(n, &params)?;
         let scalar = field::encode(&reduced, self.scalar_len())?;
-        let bytes = if self.is_elliptic_curve() {
+        if self.is_elliptic_curve() {
             ec::combine(
                 self,
                 base.encoding(),
                 scalar.expose_secret(),
                 offset.encoding(),
-            )?
+            )
         } else {
             dh::combine(
                 self,
                 base.encoding(),
                 scalar.expose_secret(),
                 offset.encoding(),
-            )?
-        };
-        Ok(GroupElement { group: self, bytes })
+            )
+        }
     }
 }
 
 impl GroupElement {
-    /// Key-agreement encoding: fixed-width x for EC, full fixed-width DH value.
-    pub fn agreement_secret(&self) -> Result<SecretSlice<u8>, CryptoError> {
+    // Borrow the exact agreement encoding so a protobuf caller needs only
+    // the final clearing allocation. Preserve leading zeroes in both domains.
+    pub(super) fn agreement_bytes(&self) -> Result<&[u8], CryptoError> {
         let bytes = if self.group.is_elliptic_curve() {
             let end = self
                 .group
@@ -81,6 +61,10 @@ impl GroupElement {
         } else {
             self.encoding()
         };
-        secret::copy(bytes)
+        Ok(bytes)
     }
 }
+
+#[cfg(test)]
+#[path = "element_tests.rs"]
+mod tests;

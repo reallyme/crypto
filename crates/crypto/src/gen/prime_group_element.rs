@@ -11,8 +11,8 @@
 /// fn disclose(key: GroupElement) { let _ = format!("{key:?}"); }
 /// ```
 pub struct GroupElement {
-    pub(super) group: PrimeGroup,
-    pub(super) bytes: SecretSlice<u8>,
+    group: PrimeGroup,
+    bytes: SecretSlice<u8>,
 }
 impl ZeroizeOnDrop for GroupElement {}
 impl GroupElement {
@@ -25,5 +25,56 @@ impl GroupElement {
     #[must_use]
     pub fn encoding(&self) -> &[u8] {
         self.bytes.expose_secret()
+    }
+}
+impl PrimeGroup {
+    /// Import a canonical nonidentity subgroup element after domain validation.
+    pub fn element(self, encoding: &[u8]) -> Result<GroupElement, CryptoError> {
+        if encoding.len() != self.element_len() {
+            return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
+        }
+        self.validate_element(encoding)?;
+        Ok(GroupElement {
+            group: self,
+            bytes: secret::copy(encoding)?,
+        })
+    }
+    /// Validated standard generator.
+    pub fn generator(self) -> Result<GroupElement, CryptoError> {
+        self.element(self.domain().generator)
+    }
+    /// Combine a bounded coefficient and two elements in this domain. The final identity is forbidden.
+    pub fn linear_combination(
+        self,
+        coefficient: &[u8],
+        base: &GroupElement,
+        offset: &GroupElement,
+    ) -> Result<GroupElement, CryptoError> {
+        if base.group() != self || offset.group() != self {
+            return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
+        }
+        GroupElement::from_backend(self, self.combine_elements(coefficient, base, offset)?)
+    }
+}
+impl GroupScalar {
+    /// Multiply a validated base in the scalar's domain, returning the complete element.
+    pub fn multiply(&self, base: &GroupElement) -> Result<GroupElement, CryptoError> {
+        GroupElement::from_backend(self.group(), self.product(base)?)
+    }
+    /// Derive the public element with the standard generator.
+    pub fn public_element(&self) -> Result<GroupElement, CryptoError> {
+        self.multiply(&self.group().generator()?)
+    }
+}
+impl GroupElement {
+    fn from_backend(group: PrimeGroup, bytes: SecretSlice<u8>) -> Result<Self, CryptoError> {
+        if bytes.expose_secret().len() != group.element_len() {
+            return Err(CryptoError::BACKEND_INTERNAL);
+        }
+        Ok(Self { group, bytes })
+    }
+    /// Fixed-width x coordinate for EC or the complete DH encoding, in clearing storage.
+    pub fn agreement_secret(&self) -> Result<SecretSlice<u8>, CryptoError> {
+        secret::copy(self.agreement_bytes()?)
     }
 }

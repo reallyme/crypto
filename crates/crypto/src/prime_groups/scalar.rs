@@ -15,25 +15,16 @@ const MAX_RANDOM_ATTEMPTS: usize =
 include!("../gen/prime_group_scalar.rs");
 
 impl PrimeGroup {
-    /// Import a canonical fixed-width scalar in 1..q. No modular reduction of
-    /// private-key input is performed, so biased encodings cannot be accepted.
-    pub fn scalar(self, bytes: &[u8]) -> Result<GroupScalar, CryptoError> {
-        if bytes.len() != self.scalar_len() {
-            return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
-        }
+    fn validate_scalar(self, bytes: &[u8]) -> Result<(), CryptoError> {
         let order = field::params(self.order())?;
         let value = field::integer(bytes, order.bits_precision())?;
         if bool::from(value.is_zero()) || *value >= **order.modulus() {
             return Err(CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY);
         }
-        Ok(GroupScalar {
-            group: self,
-            bytes: secret::copy(bytes)?,
-        })
+        Ok(())
     }
 
-    /// Uniform bounded rejection sampling with an injected cryptographic RNG.
-    pub fn random_scalar(self, rng: &mut impl SecureRandom) -> Result<GroupScalar, CryptoError> {
+    fn sample_scalar(self, rng: &mut impl SecureRandom) -> Result<GroupScalar, CryptoError> {
         let mut candidate = secret::zeros(self.scalar_len())?;
         let leading = self
             .order()
@@ -64,25 +55,15 @@ impl PrimeGroup {
 }
 
 impl GroupScalar {
-    /// Supplied-base scalar multiplication, returning the complete point/value.
-    /// Base validation and subgroup membership cannot be bypassed by callers.
-    pub fn multiply(&self, base: &GroupElement) -> Result<GroupElement, CryptoError> {
-        if self.group != base.group {
+    // The element owner constructs the result. Scalar storage never leaves this module.
+    pub(super) fn product(&self, base: &GroupElement) -> Result<SecretSlice<u8>, CryptoError> {
+        if self.group != base.group() {
             return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
         }
-        let bytes = if self.group.is_elliptic_curve() {
-            ec::multiply(self.group, base.encoding(), self.bytes.expose_secret())?
+        if self.group.is_elliptic_curve() {
+            ec::multiply(self.group, base.encoding(), self.bytes.expose_secret())
         } else {
-            dh::multiply(self.group, base.encoding(), self.bytes.expose_secret())?
-        };
-        Ok(GroupElement {
-            group: self.group,
-            bytes,
-        })
-    }
-
-    /// The public key for this scalar and the standard generator.
-    pub fn public_element(&self) -> Result<GroupElement, CryptoError> {
-        self.multiply(&self.group.generator()?)
+            dh::multiply(self.group, base.encoding(), self.bytes.expose_secret())
+        }
     }
 }

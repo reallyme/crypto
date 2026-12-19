@@ -90,15 +90,6 @@ pub fn reduce_to_field(
 pub fn encode_field(request: &CryptoPrimeGroupFieldValue) -> Result<GroupElement, CryptoError> {
     group(request.group.as_option())?.encode_field(&request.value)
 }
-// Require a validated group element. An arbitrary secret buffer has no
-// domain identity and must never be relabelled as an agreement result.
-impl TryFrom<&GroupElement> for CryptoNativeAgreementResult {
-    type Error = CryptoError;
-
-    fn try_from(element: &GroupElement) -> Result<Self, Self::Error> {
-        crate::native_contract_support::agreement_result(element.agreement_secret()?)
-    }
-}
 /// Read only standard domain metadata; no user parameters select arithmetic.
 pub fn domain(
     request: &CryptoPrimeGroupDomainRequest,

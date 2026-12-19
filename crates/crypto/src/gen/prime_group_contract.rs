@@ -49,6 +49,14 @@ impl TryFrom<&CryptoPrimeGroupScalarImportRequest> for GroupScalar {
         group(request.group.as_option())?.scalar(&request.scalar)
     }
 }
+impl TryFrom<&GroupElement> for CryptoNativeAgreementResult {
+    type Error = CryptoError;
+    fn try_from(element: &GroupElement) -> Result<Self, Self::Error> {
+        Ok(Self {
+            shared_secret: crypto_proto::SecretBytes::try_from_slice(element.agreement_bytes()?)?,
+        })
+    }
+}
 impl TryFrom<&CryptoPrimeGroupElement> for GroupElement {
     type Error = CryptoError;
     fn try_from(request: &CryptoPrimeGroupElement) -> Result<Self, Self::Error> {

@@ -30,3 +30,20 @@ impl GroupScalar {
         self.group
     }
 }
+impl PrimeGroup {
+    /// Import an exact-width nonzero scalar below the order without reduction.
+    pub fn scalar(self, scalar: &[u8]) -> Result<GroupScalar, CryptoError> {
+        if scalar.len() != self.scalar_len() {
+            return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
+        }
+        self.validate_scalar(scalar)?;
+        Ok(GroupScalar {
+            group: self,
+            bytes: secret::copy(scalar)?,
+        })
+    }
+    /// Bounded rejection sampling with a fallible cryptographic entropy source.
+    pub fn random_scalar(self, rng: &mut impl SecureRandom) -> Result<GroupScalar, CryptoError> {
+        self.sample_scalar(rng)
+    }
+}

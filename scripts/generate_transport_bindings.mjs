@@ -348,7 +348,7 @@ function primeOwners(document, outputs, lines) {
     const record = "PrimeGroup" + kind + (scalar ? "ImportRequest" : "");
     const [group, bytes] = read(record, domain + (scalar ? " scalar" : " encoding"));
     const wire = "Crypto" + record;
-    const visibility = scalar ? "" : "pub(super) ";
+
     const doc = scalar ? "Protected nonzero private scalar, bound to one standard subgroup." :
       "Canonical, validated, nonidentity subgroup element with an erasing owner.";
     const denied = scalar ? ["key.clone()", "key.encoding()"] : [];
@@ -357,13 +357,25 @@ function primeOwners(document, outputs, lines) {
       ...denied.flatMap(expression => ["/// ```compile_fail",
         "/// use reallyme_crypto::prime_groups::" + owner + ";",
         "/// fn disclose(key: " + owner + ") { let _ = " + expression + "; }", "/// ```"]),
-      "pub struct " + owner + " {", visibility + "group: PrimeGroup,", visibility + "bytes: SecretSlice<u8>,",
+      "pub struct " + owner + " {", "group: PrimeGroup,", "bytes: SecretSlice<u8>,",
       "}", "impl ZeroizeOnDrop for " + owner + " {}", "impl " + owner + " {",
       "/// Domain identity retained across group operations.", "#[must_use]",
       "pub const fn group(&self) -> PrimeGroup { self.group }"];
     if (!scalar) storage.push("/// Borrow the canonical encoding. Intermediate elements can be secret.",
       "#[must_use]", "pub fn " + bytes.name + "(&self) -> &[u8] { self.bytes.expose_secret() }");
-    outputs.set("prime_group_" + kind.toLowerCase() + ".rs", format([...storage, "}"]));
+    const method = kind.toLowerCase();
+    storage.push("}", "impl PrimeGroup {",
+      scalar ? "/// Import an exact-width nonzero scalar below the order without reduction." :
+        "/// Import a canonical nonidentity subgroup element after domain validation.",
+      "pub fn " + method + "(self, " + bytes.name + ": &[u8]) -> Result<" + owner + ", CryptoError> {",
+      "if " + bytes.name + ".len() != self." + method + "_len() { return Err(CryptoError::PRIMITIVE_INVALID_LENGTH); }",
+      "self.validate_" + method + "(" + bytes.name + ")?;",
+      "Ok(" + owner + " { group: self, bytes: secret::copy(" + bytes.name + ")? }) }");
+    if (scalar) storage.push("/// Bounded rejection sampling with a fallible cryptographic entropy source.",
+      "pub fn random_scalar(self, rng: &mut impl SecureRandom) -> Result<GroupScalar, CryptoError> {",
+      "self.sample_scalar(rng) } }");
+    else storage.push(...elementBindings(read, domain, lines));
+    outputs.set("prime_group_" + method + ".rs", format(storage));
     lines.push("impl TryFrom<&" + wire + "> for " + owner + " {", "type Error = CryptoError;",
       "fn try_from(request: &" + wire + ") -> Result<Self, Self::Error> {",
       "group(request." + group.name + ".as_option())?." + kind.toLowerCase() + "(&request." + bytes.name + ") } }");
@@ -379,4 +391,40 @@ function primeOwners(document, outputs, lines) {
     "pub fn generate_scalar_with_rng(request: &CryptoPrimeGroupScalarGenerateRequest,",
     "rng: &mut impl crate::key_random::SecureRandom) -> Result<GroupScalar, CryptoError> {",
     "group(request." + selector.name + ".as_option())?.random_scalar(rng) }");
+}
+
+// Only the element module can construct an output. Even successful backend
+// operations must supply the exact registered width for the selected domain.
+function elementBindings(read, domain, lines) {
+  const [base] = read("PrimeGroupMultiplyRequest", "base:PrimeGroupElement");
+  const [, ...inputs] = read("PrimeGroupLinearCombinationRequest",
+    domain + " coefficient base:PrimeGroupElement offset:PrimeGroupElement");
+  read("PrimeGroupDomainRequest", domain);
+  read("NativePublicKeyRequest", "");
+  const [secret] = read("NativeAgreementResult", "shared_secret");
+  lines.push("impl TryFrom<&GroupElement> for CryptoNativeAgreementResult {", "type Error = CryptoError;",
+    "fn try_from(element: &GroupElement) -> Result<Self, Self::Error> {",
+    "Ok(Self { " + secret.name + ": crypto_proto::SecretBytes::try_from_slice(element.agreement_bytes()?)? }) } }");
+  const argumentsList = inputs.map(field => field.name + (field.typeName ? ": &GroupElement" : ": &[u8]"));
+  const checks = inputs.filter(field => field.typeName).map(field => field.name + ".group() != self");
+  return [
+    "/// Validated standard generator.",
+    "pub fn generator(self) -> Result<GroupElement, CryptoError> { self.element(self.domain().generator) }",
+    "/// Combine a bounded coefficient and two elements in this domain. The final identity is forbidden.",
+    "pub fn linear_combination(self, " + argumentsList.join(", ") + ") -> Result<GroupElement, CryptoError> {",
+    "if " + checks.join(" || ") + " { return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER); }",
+    "GroupElement::from_backend(self, self.combine_elements(" + inputs.map(field => field.name).join(", ") + ")?) } }",
+    "impl GroupScalar {",
+    "/// Multiply a validated base in the scalar's domain, returning the complete element.",
+    "pub fn multiply(&self, " + base.name + ": &GroupElement) -> Result<GroupElement, CryptoError> {",
+    "GroupElement::from_backend(self.group(), self.product(" + base.name + ")?) }",
+    "/// Derive the public element with the standard generator.",
+    "pub fn public_element(&self) -> Result<GroupElement, CryptoError> { self.multiply(&self.group().generator()?) } }",
+    "impl GroupElement {",
+    "fn from_backend(group: PrimeGroup, bytes: SecretSlice<u8>) -> Result<Self, CryptoError> {",
+    "if bytes.expose_secret().len() != group.element_len() { return Err(CryptoError::BACKEND_INTERNAL); }",
+    "Ok(Self { group, bytes }) }",
+    "/// Fixed-width x coordinate for EC or the complete DH encoding, in clearing storage.",
+    "pub fn agreement_secret(&self) -> Result<SecretSlice<u8>, CryptoError> { secret::copy(self.agreement_bytes()?) } }",
+  ];
 }
