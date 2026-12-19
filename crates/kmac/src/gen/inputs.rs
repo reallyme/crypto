@@ -60,3 +60,29 @@ impl Kmac256Key {
         Ok(&self.bytes)
     }
 }
+/// Derive KMAC256 output using SP 800-185 input X (context) and customization S.
+/// Protocols supply a deterministic context encoding. This primitive does not implement SP 800-108.
+/// Invalid output widths or oversized inputs fail before allocation.
+#[cfg(any(feature = "native", feature = "wasm"))]
+pub fn derive_kmac256(
+    key: &Kmac256Key,
+    context: &[u8],
+    customization: &[u8],
+    output_length: usize,
+) -> Result<Kmac256Output, CryptoError> {
+    if !(crypto_core::contract_constants::kmac::KMAC256_MIN_OUTPUT_LENGTH
+        ..=KMAC256_MAX_OUTPUT_LENGTH)
+        .contains(&output_length)
+    {
+        return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
+    }
+    if context.len() > KMAC256_MAX_CONTEXT_LENGTH
+        || customization.len() > KMAC256_MAX_CUSTOMIZATION_LENGTH
+    {
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
+    }
+    let key = key.checked_bytes()?;
+    let mut output = allocate_output(output_length)?;
+    compute_kmac256(key, context, customization, &mut output.bytes)?;
+    Ok(output)
+}

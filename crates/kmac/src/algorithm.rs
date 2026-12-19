@@ -35,42 +35,13 @@ pub use crypto_core::contract_constants::kmac::KMAC256_MAX_OUTPUT_LENGTH;
 
 include!("gen/inputs.rs");
 
-/// Derives `output_length` bytes with KMAC256.
-///
-/// `context` is the SP 800-185 KMAC input string `X`; `customization` is the
-/// customization string `S`. Protocols must construct and serialize their
-/// context deterministically before calling this primitive. This API is not
-/// the separately specified SP 800-108 KMAC-based key-derivation construction.
-///
-/// # Errors
-///
-/// Returns a typed KDF error for an empty or oversized output request or when
-/// the context or customization exceeds its size limit.
+// Keep the destination under its clearing owner even if computation fails.
 #[cfg(any(feature = "native", feature = "wasm"))]
-pub fn derive_kmac256(
-    key: &Kmac256Key,
-    context: &[u8],
-    customization: &[u8],
-    output_length: usize,
-) -> Result<Kmac256Output, CryptoError> {
-    if !(crypto_core::contract_constants::kmac::KMAC256_MIN_OUTPUT_LENGTH
-        ..=KMAC256_MAX_OUTPUT_LENGTH)
-        .contains(&output_length)
-    {
-        return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH);
-    }
-    if context.len() > KMAC256_MAX_CONTEXT_LENGTH
-        || customization.len() > KMAC256_MAX_CUSTOMIZATION_LENGTH
-    {
-        return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_PARAMETER);
-    }
-
-    let key = key.checked_bytes()?;
+fn allocate_output(output_length: usize) -> Result<Kmac256Output, CryptoError> {
     let mut output = Zeroizing::new(Vec::new());
     output
         .try_reserve_exact(output_length)
         .map_err(|_| CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
     output.resize(output_length, 0);
-    compute_kmac256(key, context, customization, &mut output)?;
     Ok(Kmac256Output { bytes: output })
 }

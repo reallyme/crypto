@@ -84,7 +84,7 @@ export function kdfOperations(document) {
   const keyLength = "output_length:UINT32";
   const types = {
     kdf_version: "u32", secret: "&[u8]", salt: "&[u8]", password: "&[u8]", iterations: "u32",
-    output_length: "usize", key: "&crypto_kmac::Kmac256Key", context: "&[u8]", customization: "&[u8]",
+    output_length: "usize",
     input_key_material: "&crypto_hkdf::HkdfInputKeyMaterial", pseudorandom_key: "&crypto_hkdf::HkdfSha384Prk",
     info: "&crypto_hkdf::HkdfInfo", purpose: "crypto_hkdf::DomainKeyPurpose", domain_tag: "&crypto_hkdf::DomainTag",
   };
@@ -144,9 +144,7 @@ export function kdfOperations(document) {
     "derive_modern", "Derives PBKDF2 output under the modern work-factor policy.");
   route("pbkdf2", "derive_pbkdf2_from_raw", parameters(raw), "crypto_pbkdf2::Pbkdf2Output",
     "derive_modern_from_raw", "Validates raw PBKDF2 inputs and enforces the modern work-factor policy.");
-  const kmac = fields("Kmac256DeriveRequest", selector + "key:BYTES context:BYTES customization:BYTES " + keyLength);
-  fields("Kmac256DeriveResult", output);
-  route("kmac", "derive_kmac256", parameters(kmac.slice(1)), "crypto_kmac::Kmac256Output",
+  route("kmac", "derive_kmac256", kmacParameters(document, "crypto_kmac::"), "crypto_kmac::Kmac256Output",
     "crypto_kmac::derive_kmac256", "Derives KMAC256 output keying material.");
   fields("JwaConcatKdfSha256DeriveRequest", selector +
     "shared_secret:BYTES algorithm_id:BYTES party_u_info:BYTES party_v_info:BYTES " + keyLength);
@@ -155,4 +153,34 @@ export function kdfOperations(document) {
     "crypto_concat_kdf::JwaConcatKdfOutput<N>", "crypto_concat_kdf::derive_jwa_concat_kdf_sha256",
     "Derives fixed-length JWA ECDH-ES Concat KDF output with SHA-256.");
   return new Map([["kdf_operations.rs", format(lines)]]);
+}
+
+// KMAC's context and customization are both byte strings. Bind them by
+// field name through both calls so positional drift fails generation.
+function kmacParameters(document, prefix) {
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  const fields = message(files, "CryptoKmac256DeriveRequest",
+    "algorithm:CryptoAlgorithmIdentifier key:BYTES context:BYTES customization:BYTES output_length:UINT32");
+  message(files, "CryptoKmac256DeriveResult", "algorithm:CryptoAlgorithmIdentifier derived_key:BYTES");
+  return fields.slice(1).map(({name}) => [name, name === "key" ? "&" + prefix + "Kmac256Key" :
+    name === "output_length" ? "usize" : "&[u8]"]);
+}
+
+export function kmacProvider(document) {
+  const inputs = kmacParameters(document, "");
+  const buffers = inputs.filter(([, type]) => type === "&[u8]").map(([name]) => name);
+  const limits = buffers.map(name => name + ".len() > KMAC256_MAX_" + name.toUpperCase() + "_LENGTH");
+  return [
+    "/// Derive KMAC256 output using SP 800-185 input X (context) and customization S.",
+    "/// Protocols supply a deterministic context encoding. This primitive does not implement SP 800-108.",
+    "/// Invalid output widths or oversized inputs fail before allocation.",
+    '#[cfg(any(feature = "native", feature = "wasm"))]',
+    "pub fn derive_kmac256(" + inputs.map(([name, type]) => name + ": " + type).join(", ") + ")",
+    "-> Result<Kmac256Output, CryptoError> {",
+    "if !(crypto_core::contract_constants::kmac::KMAC256_MIN_OUTPUT_LENGTH..=KMAC256_MAX_OUTPUT_LENGTH)",
+    ".contains(&output_length) { return Err(CryptoError::PRIMITIVE_INVALID_LENGTH); }",
+    "if " + limits.join(" || ") + " { return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER); }",
+    "let key = key.checked_bytes()?;", "let mut output = allocate_output(output_length)?;",
+    "compute_kmac256(key, " + buffers.join(", ") + ", &mut output.bytes)?;", "Ok(output) }",
+  ];
 }

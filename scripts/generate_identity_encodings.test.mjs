@@ -22,6 +22,7 @@ import { signingOwner } from "./generate_signing_owners.mjs";
 import { swiftAsymmetricProviders } from "./generate_swift_facade.mjs";
 import { nativeSignatures, transportBindings } from "./generate_transport_bindings.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
+import { kdfOperations, kmacProvider } from "./generate_kdf_operations.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
 const descriptor = sdkDescriptor();
@@ -415,4 +416,14 @@ test("Ed25519 identity validation requires its own operation independently of as
   const format = changed.file.flatMap(file => file.enumType ?? []).find(type => type.name === "PublicKeyFormatOperation");
   format.value = format.value.filter(entry => entry.name !== "PUBLIC_KEY_FORMAT_OPERATION_VALIDATE_IDENTITY");
   assert.throws(() => ed25519Identity(changed, descriptor), /missing Ed25519 identity/u);
+});
+
+test("KMAC primitive and facade reject a context and customization swap", () => {
+  const changed = structuredClone(descriptor);
+  const fields = changed.file.flatMap(file => file.messageType ?? [])
+    .find(type => type.name === "CryptoKmac256DeriveRequest").field;
+  [fields[2].name, fields[3].name] = [fields[3].name, fields[2].name];
+  for (const render of [kmacProvider, kdfOperations]) {
+    assert.throws(() => render(changed), /CryptoKmac256DeriveRequest/u);
+  }
 });

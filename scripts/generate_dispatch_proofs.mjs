@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { kmacProvider } from "./generate_kdf_operations.mjs";
 import { bip340Operations } from "./generate_bip340_bindings.mjs";
 import { format, header } from "./generate_rust_views.mjs";
 
@@ -324,6 +325,7 @@ export function boundedInputs(document, target) {
     const request = read("Kmac256DeriveRequest", "algorithm:AlgorithmIdentifier key context customization output_length:TYPE_UINT32");
     derivedOutput("Kmac256DeriveResult", "Kmac256Output", "from");
     owner(request[1], "Kmac256Key", "KMAC256", "PASSWORD");
+    lines.push(...kmacProvider(document));
   } else if (target === "hmac") {
     read("MacVerifyRequest", "algorithm:AlgorithmIdentifier tag key message");
     const request = read("MacAuthenticateRequest", "algorithm:AlgorithmIdentifier key message");
@@ -332,9 +334,7 @@ export function boundedInputs(document, target) {
   return format(lines);
 }
 
-// Use the same admitted payloads as the C bindings. Secret outputs must retain
-// their clearing owner across the operation boundary, even when a provider
-// changes its concrete return type.
+// Secret outputs retain their clearing owners across the C bindings.
 // The PKCS#1 route resolves a suite into its hash before entering the
 // provider. PSS instead preserves independent MGF1 and salt parameters.
 function verificationShape(fields, algorithm, prefix = "crypto_rsa::") {
