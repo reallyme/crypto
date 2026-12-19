@@ -30,15 +30,19 @@ pub fn decode_operation_request_json(
     decode_admitted_json(bytes, decode_reviewed_request)
 }
 
-fn decode_admitted_json<R>(
+fn decode_admitted_json<R: Default>(
     bytes: &[u8],
     decode: impl FnOnce(&[u8]) -> Result<R, CryptoWireError>,
 ) -> Result<R, CryptoWireError> {
-    enforce_json_operation_policy(bytes)?;
-    decode(bytes)
+    // An empty object is the default protobuf request. A present selector
+    // must still decode to a populated oneof, including after null handling.
+    match enforce_json_operation_policy(bytes)? {
+        None => Ok(R::default()),
+        Some(admitted) => decode(admitted),
+    }
 }
 
-fn enforce_json_operation_policy(bytes: &[u8]) -> Result<(), CryptoWireError> {
+fn enforce_json_operation_policy(bytes: &[u8]) -> Result<Option<&[u8]>, CryptoWireError> {
     if bytes.len() > MAX_CRYPTO_PROTO_JSON_BYTES {
         return Err(resource_limit_error());
     }
@@ -52,7 +56,7 @@ fn enforce_json_operation_policy(bytes: &[u8]) -> Result<(), CryptoWireError> {
     if bytes.get(cursor) == Some(&b'}') {
         cursor = skip_json_whitespace(bytes, cursor + 1);
         return if cursor == bytes.len() {
-            Ok(())
+            Ok(None)
         } else {
             Err(malformed_json_error())
         };
@@ -87,7 +91,8 @@ fn enforce_json_operation_policy(bytes: &[u8]) -> Result<(), CryptoWireError> {
     if bytes.get(cursor) != Some(&b':') {
         return Err(malformed_json_error());
     }
-    ensure_single_top_level_member(bytes, cursor + 1)
+    ensure_single_top_level_member(bytes, cursor + 1)?;
+    Ok(Some(bytes))
 }
 
 fn ensure_single_top_level_member(bytes: &[u8], mut cursor: usize) -> Result<(), CryptoWireError> {

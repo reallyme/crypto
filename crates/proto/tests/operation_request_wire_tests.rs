@@ -89,6 +89,21 @@ fn binary_decoder_rejects_unknown_fields() {
 }
 
 #[test]
+fn empty_object_preserves_absence_without_accepting_trailing_data() {
+    for bytes in [b"{}".as_slice(), b" \t{ \n }\r\n"] {
+        let decoded = decode_operation_request_json(bytes);
+        assert!(decoded.is_ok());
+        assert_eq!(decoded, decode_operation_request(&[]));
+    }
+    for bytes in [b"{}{}".as_slice(), b"{} null", b"{", b"null", b""] {
+        assert_primitive_error(
+            decode_operation_request_json(bytes),
+            CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_JSON,
+        );
+    }
+}
+
+#[test]
 fn proto_json_decoder_requires_a_present_operation_after_admission() {
     for selector in ALLOWED_JSON_SELECTORS {
         let input = format!(r#"{{"{selector}":null}}"#);

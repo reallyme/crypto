@@ -115,7 +115,7 @@ fn comma_inside_a_string_cannot_hide_a_second_top_level_member() {
     tail[..SINGLE_MEMBER_SUFFIX.len()].copy_from_slice(SINGLE_MEMBER_SUFFIX);
     assert_eq!(
         enforce_json_operation_policy(&request[..SINGLE_MEMBER_LEN]),
-        Ok(())
+        Ok(Some(&request[..SINGLE_MEMBER_LEN]))
     );
 
     request[STRING_END..].copy_from_slice(SECOND_MEMBER_SUFFIX);
