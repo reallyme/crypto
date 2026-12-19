@@ -13,7 +13,7 @@ import { keyWrapFacade } from "./generate_key_wrap_views.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec1Provider } from "./generate_curve_widths.mjs";
 import { compactOperations, curveKeypairs, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
-import { identityEncodings } from "./generate_identity_encodings.mjs";
+import { formatSignatures, identityEncodings } from "./generate_identity_encodings.mjs";
 import { jwkTransforms, multikeyRoutes } from "./generate_jwk_views.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { hpkeSupport, policyEnums, primitiveSelectors, rsaEnums, shakeBindings } from "./generate_policy_enums.mjs";
@@ -215,6 +215,12 @@ export function requestViews(document, pkg) {
   rsaParameters(definitions, outputs);
   operationViews(definitions, outputs);
   const generatedFiles = new Map(Array.from(outputs, ([path, source]) => [outputRoot(path.split("/")[1]) + path.split("/src/")[1], source]));
+  for (const target of ["crypto", "p256"]) {
+    if (pkg && pkg !== target) continue;
+    for (const [file, source] of formatSignatures(document, target)) {
+      generatedFiles.set(outputRoot(target) + file, source);
+    }
+  }
   if (!pkg || pkg === "crypto") {
     const buffers = bufferProjections(document);
     generatedFiles.set(outputRoot("crypto") + "ecdsa_verification.rs", ecdsaVerification(document));

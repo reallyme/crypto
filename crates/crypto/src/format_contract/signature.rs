@@ -33,7 +33,9 @@ pub fn normalize_p256_signature(
                 let value = Zeroizing::new(crypto_p256::normalize_p256_ecdsa_der_low_s(
                     &request.signature,
                 )?);
-                super::signature(&value)
+                Ok(CryptoNativeSignatureResult {
+                    signature: value.into(),
+                })
             }
             EcdsaEncoding::ECDSA_ENCODING_FIXED_WIDTH => {
                 let value = Zeroizing::new(crypto_p256::normalize_p256_ecdsa_jose_signature_low_s(
@@ -76,7 +78,9 @@ pub fn transcode_secp256k1_signature(
                 let value = Zeroizing::new(
                     crypto_secp256k1::secp256k1_ecdsa_jose_signature_to_der(&request.signature)?,
                 );
-                super::signature(&value)
+                Ok(CryptoNativeSignatureResult {
+                    signature: value.into(),
+                })
             }
             _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         }
@@ -86,3 +90,5 @@ pub fn transcode_secp256k1_signature(
         Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
+
+include!("../gen/normalization_signatures.rs");

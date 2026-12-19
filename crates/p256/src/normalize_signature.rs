@@ -87,3 +87,5 @@ fn subtract_scalar(
 #[cfg(kani)]
 #[path = "normalize_signature/proof_tests.rs"]
 mod proof_tests;
+
+include!("gen/normalization_signatures.rs");

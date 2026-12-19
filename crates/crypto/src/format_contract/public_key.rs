@@ -347,3 +347,5 @@ fn affine(x: &[u8], y: &[u8]) -> Result<CryptoPublicKeyFormatResult, CryptoError
     }
     Ok(output)
 }
+
+include!("../gen/public_key_format.rs");

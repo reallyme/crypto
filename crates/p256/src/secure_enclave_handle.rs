@@ -26,3 +26,5 @@ pub fn encode_se_handle(tag: &[u8]) -> Result<Vec<u8>, CryptoError> {
     out.extend_from_slice(tag);
     Ok(out)
 }
+
+include!("gen/handle_signatures.rs");

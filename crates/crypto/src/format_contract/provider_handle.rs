@@ -15,10 +15,9 @@ pub fn encode_p256_handle(
 ) -> Result<CryptoP256SecureEnclaveHandleEncodeResult, CryptoError> {
     #[cfg(any(feature = "p256", feature = "ecdsa-explicit"))]
     {
-        let encoded = zeroize::Zeroizing::new(crypto_p256::encode_se_handle(&request.tag)?);
-        let mut output = CryptoP256SecureEnclaveHandleEncodeResult::default();
-        crate::native_contract_support::copy_bytes(&mut output.handle, &encoded)?;
-        Ok(output)
+        Ok(CryptoP256SecureEnclaveHandleEncodeResult {
+            handle: crypto_p256::encode_se_handle(&request.tag)?.into(),
+        })
     }
     #[cfg(not(any(feature = "p256", feature = "ecdsa-explicit")))]
     {
@@ -28,18 +27,16 @@ pub fn encode_p256_handle(
 }
 
 /// Preserve non-matching versus matching-empty handle semantics. The borrowed
-/// native tag is copied only after installing its optional clearing DTO owner.
+/// tag is copied directly into its optional clearing owner.
 pub fn decode_p256_handle(
     request: &CryptoP256SecureEnclaveHandleDecodeRequest,
 ) -> Result<CryptoP256SecureEnclaveHandleDecodeResult, CryptoError> {
     #[cfg(any(feature = "p256", feature = "ecdsa-explicit"))]
     {
-        let mut output = CryptoP256SecureEnclaveHandleDecodeResult::default();
-        if let Some(tag) = crypto_p256::decode_se_handle(&request.handle) {
-            let storage = output.tag.insert(Vec::new().into());
-            crate::native_contract_support::copy_bytes(storage, tag)?;
-        }
-        Ok(output)
+        let tag = crypto_p256::decode_se_handle(&request.handle)
+            .map(crypto_proto::SecretBytes::try_from_slice)
+            .transpose()?;
+        Ok(CryptoP256SecureEnclaveHandleDecodeResult { tag })
     }
     #[cfg(not(any(feature = "p256", feature = "ecdsa-explicit")))]
     {
@@ -47,3 +44,5 @@ pub fn decode_p256_handle(
         Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
+
+include!("../gen/handle_signatures.rs");

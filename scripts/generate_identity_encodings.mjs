@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { message } from "./generate_argon_views.mjs";
 import { values } from "./generate_algorithm_views.mjs";
 import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
@@ -66,4 +67,50 @@ export function identityEncodings(document, metadata, provider) {
       "copy_encoding(&key) }");
   }
   return format(lines);
+}
+
+// The format helpers are standalone projections, outside root dispatch.
+// The decode result must distinguish an absent tag from a present empty tag.
+export function formatSignatures(document, target) {
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  const bindings = new Map();
+  const handles = [], signatures = [];
+  const proof = (method, input, output) =>
+    "const _: fn(&" + input + ") -> Result<" + output + ", CryptoError> = self::" + method + ";";
+  for (const [operation, field, result] of [["Encode", "tag", "handle"], ["Decode", "handle", "tag"]]) {
+    const name = "CryptoP256SecureEnclaveHandle" + operation;
+    const optional = operation === "Decode";
+    message(files, name + "Request", field + ":BYTES");
+    const [output] = message(files, name + "Result", result + (optional ? ":?BYTES" : ":BYTES"));
+    const action = operation.toLowerCase();
+    if (target === "p256") {
+      const type = output.proto3Optional ? "Option<&[u8]>" : "Result<Vec<u8>, CryptoError>";
+      handles.push("const _: fn(&[u8]) -> " + type + " = self::" + action + "_se_handle;");
+    } else handles.push(proof(action + "_p256_handle", name + "Request", name + "Result"));
+  }
+  bindings.set("handle_signatures.rs", format([...header, ...handles]));
+  message(files, "CryptoP256SignatureNormalizeRequest", "encoding:EcdsaEncoding signature:BYTES");
+  const encodings = values(document, "EcdsaEncoding");
+  if (encodings.size !== 2 || !encodings.has("DER") || !encodings.has("FIXED_WIDTH")) {
+    throw new TypeError("unbound ECDSA normalization encoding");
+  }
+  if (target === "p256") {
+    for (const encoding of encodings.keys()) {
+      const der = encoding === "DER";
+      signatures.push(proof("normalize_p256_ecdsa_" + (der ? "der" : "jose_signature") + "_low_s",
+        "[u8]", der ? "Vec<u8>" : "[u8; P256_ECDSA_JOSE_SIGNATURE_LEN]"));
+    }
+  } else {
+    message(files, "CryptoNativeSignatureResult", "signature:BYTES");
+    message(files, "CryptoSecp256k1SignatureTranscodeRequest",
+      "source_encoding:EcdsaEncoding target_encoding:EcdsaEncoding signature:BYTES");
+    signatures.push(proof("normalize_p256_signature", "CryptoP256SignatureNormalizeRequest", "CryptoNativeSignatureResult"),
+      proof("transcode_secp256k1_signature", "CryptoSecp256k1SignatureTranscodeRequest", "CryptoNativeSignatureResult"));
+    // Check both the encoded and affine branches before binding the operation.
+    bufferProjections(document);
+    bindings.set("public_key_format.rs", format([...header,
+      proof("transform_public_key", "CryptoPublicKeyFormatRequest", "CryptoPublicKeyFormatResult")]));
+  }
+  bindings.set("normalization_signatures.rs", format([...header, ...signatures]));
+  return bindings;
 }

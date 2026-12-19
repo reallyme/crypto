@@ -13,7 +13,7 @@ import { protectedDigest } from "./generate_hash_operations.mjs";
 import { hkdfMaterial } from "./generate_hkdf_views.mjs";
 import { hpkeBackends } from "./generate_hpke_backends.mjs";
 import { hpkeProofs } from "./generate_hpke_proofs.mjs";
-import { identityEncodings } from "./generate_identity_encodings.mjs";
+import { formatSignatures, identityEncodings } from "./generate_identity_encodings.mjs";
 import { ecdsaDomains } from "./generate_domain_views.mjs";
 import { identityProviders } from "./generate_prime_agreement.mjs";
 import { latticeSuites, slhWidths } from "./generate_lattice_widths.mjs";
@@ -304,5 +304,16 @@ test("native secp256k1 buffers must match the fixed C ABI", () => {
     const constants = modules.find(item => item.nativeModule === "secp256k1").constants;
     constants.find(item => item.nativeName === "SECP256K1_" + width).unsignedValue = "31";
     assert.throws(() => curveWidths(changed, "swift"), /libsecp256k1 buffer widths/u);
+  }
+});
+
+test("P-256 handle bindings require presence for an empty decoded tag", () => {
+  const changed = structuredClone(descriptor);
+  const decoded = changed.file.flatMap(file => file.messageType ?? []).find(type =>
+    type.name === "CryptoP256SecureEnclaveHandleDecodeResult");
+  delete decoded.field[0].proto3Optional;
+  delete decoded.field[0].oneofIndex;
+  for (const target of ["crypto", "p256"]) {
+    assert.throws(() => formatSignatures(changed, target), /HandleDecodeResult/u);
   }
 });
