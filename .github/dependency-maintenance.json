@@ -24,29 +24,6 @@
       "requirement": "=0.14.0-pre.15",
       "reason": "The X448 backend and portable Ed448 implementation use the reviewed 0.14 prerelease API. Keep this exact prerelease until a compatible stable release is reviewed.",
       "expires": "2026-12-19"
-    },
-    {
-      "path": "Cargo.toml",
-      "table": [
-        "workspace",
-        "dependencies"
-      ],
-      "dependency": "taceo-poseidon2",
-      "package": "taceo-poseidon2",
-      "requirement": "=0.3.2",
-      "reason": "The BN254 t4 implementation and its conformance vectors use this reviewed parameter set. Keep the existing exact backend version pending review of a compatible successor.",
-      "expires": "2026-12-19"
-    },
-    {
-      "path": "crates/rsa/Cargo.toml",
-      "table": [
-        "dependencies"
-      ],
-      "dependency": "rsa-backend",
-      "package": "rsa",
-      "requirement": "=0.10.0",
-      "reason": "The RSA provider uses the reviewed 0.10.0 backend with constant-time private arithmetic. Keep the existing exact requirement pending review of a compatible successor.",
-      "expires": "2026-12-19"
     }
   ],
   "rangeExceptions": [
@@ -145,82 +122,10 @@
     {
       "kind": "crate",
       "path": "Cargo.lock",
-      "name": "allocator-api2",
-      "current": "0.2.22",
-      "latest": "0.4.0",
-      "reason": "Current upstream releases require this compatibility line: hashbrown 0.17.2 (^0.2.9). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "crypto-common",
-      "current": "0.1.7",
-      "latest": "0.2.2",
-      "reason": "Current upstream releases require this compatibility line: digest 0.10.7 (^0.1.3). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "digest",
-      "current": "0.10.7",
-      "latest": "0.11.3",
-      "reason": "Current upstream releases require this compatibility line: ark-ff 0.6.0 (^0.10); ark-serialize 0.6.0 (^0.10). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "educe",
-      "current": "0.6.0",
-      "latest": "0.8.2",
-      "reason": "Current upstream releases require this compatibility line: ark-ec 0.6.0 (^0.6.0); ark-ff 0.6.0 (^0.6.0); ark-poly 0.6.0 (^0.6.0). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "foreign-types",
-      "current": "0.3.2",
-      "latest": "0.5.0",
-      "reason": "Current upstream releases require this compatibility line: openssl 0.10.82 (^0.3.1). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "foreign-types-shared",
-      "current": "0.1.1",
-      "latest": "0.3.1",
-      "reason": "Current upstream releases require this compatibility line: foreign-types 0.3.2 (^0.1). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
       "name": "generic-array",
       "current": "0.14.7",
       "latest": "0.14.9",
       "reason": "Current upstream releases require this compatibility line: crypto-common 0.1.7 (=0.14.7). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "getrandom",
-      "current": "0.2.17",
-      "latest": "0.4.4",
-      "reason": "Current upstream releases require this compatibility line: rand_core 0.6.4 (^0.2). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "itertools",
-      "current": "0.14.0",
-      "latest": "0.15.0",
-      "reason": "Current upstream releases require this compatibility line: ark-ec 0.6.0 (^0.14). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     },
     {
@@ -243,164 +148,11 @@
     },
     {
       "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "num-bigint",
-      "current": "0.4.8",
-      "latest": "0.5.1",
-      "reason": "Current upstream releases require this compatibility line: ark-ec 0.6.0 (^0.4); ark-ff 0.6.0 (^0.4); ark-ff-macros 0.6.0 (^0.4). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "rand_chacha",
-      "current": "0.3.1",
-      "latest": "0.10.0",
-      "reason": "Current upstream releases require this compatibility line: rand 0.8.8 (^0.3.0). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "rand_core",
-      "current": "0.6.4",
-      "latest": "0.10.1",
-      "reason": "Current upstream releases require this compatibility line: rand 0.8.8 (^0.6.0); rand_chacha 0.3.1 (^0.6.0). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "requirement",
-      "path": "crates/poseidon2/Cargo.toml",
-      "name": "getrandom",
-      "current": "^0.2.17",
-      "latest": "0.4.4",
-      "reason": "Arkworks 0.6 uses rand 0.8 and getrandom 0.2; this target dependency enables that dependency graph's WASM entropy backend.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "syn",
-      "current": "2.0.119",
-      "latest": "3.0.10",
-      "reason": "Current upstream releases require this compatibility line: ark-ff-asm 0.6.0 (^2.0); ark-ff-macros 0.6.0 (^2.0); ark-serialize-derive 0.6.0 (^2.0). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "Cargo.lock",
-      "name": "wasi",
-      "current": "0.11.1+wasi-snapshot-preview1",
-      "latest": "0.14.7+wasi-0.2.4",
-      "reason": "Current upstream releases require this compatibility line: getrandom 0.2.17 (^0.11). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "allocator-api2",
-      "current": "0.2.22",
-      "latest": "0.4.0",
-      "reason": "Current upstream releases require this compatibility line: hashbrown 0.17.2 (^0.2.9). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "crypto-common",
-      "current": "0.1.7",
-      "latest": "0.2.2",
-      "reason": "Current upstream releases require this compatibility line: digest 0.10.7 (^0.1.3). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "digest",
-      "current": "0.10.7",
-      "latest": "0.11.3",
-      "reason": "Current upstream releases require this compatibility line: ark-ff 0.6.0 (^0.10); ark-serialize 0.6.0 (^0.10). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "educe",
-      "current": "0.6.0",
-      "latest": "0.8.2",
-      "reason": "Current upstream releases require this compatibility line: ark-ec 0.6.0 (^0.6.0); ark-ff 0.6.0 (^0.6.0); ark-poly 0.6.0 (^0.6.0). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
       "path": "fuzz/Cargo.lock",
       "name": "generic-array",
       "current": "0.14.7",
       "latest": "0.14.9",
       "reason": "Current upstream releases require this compatibility line: crypto-common 0.1.7 (=0.14.7). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "getrandom",
-      "current": "0.2.17",
-      "latest": "0.4.4",
-      "reason": "Current upstream releases require this compatibility line: rand_core 0.6.4 (^0.2). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "itertools",
-      "current": "0.14.0",
-      "latest": "0.15.0",
-      "reason": "Current upstream releases require this compatibility line: ark-ec 0.6.0 (^0.14). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "num-bigint",
-      "current": "0.4.8",
-      "latest": "0.5.1",
-      "reason": "Current upstream releases require this compatibility line: ark-ec 0.6.0 (^0.4); ark-ff 0.6.0 (^0.4); ark-ff-macros 0.6.0 (^0.4). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "rand_chacha",
-      "current": "0.3.1",
-      "latest": "0.10.0",
-      "reason": "Current upstream releases require this compatibility line: rand 0.8.8 (^0.3.0). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "rand_core",
-      "current": "0.6.4",
-      "latest": "0.10.1",
-      "reason": "Current upstream releases require this compatibility line: rand 0.8.8 (^0.6.0); rand_chacha 0.3.1 (^0.6.0). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "syn",
-      "current": "2.0.119",
-      "latest": "3.0.10",
-      "reason": "Current upstream releases require this compatibility line: ark-ff-asm 0.6.0 (^2.0); ark-ff-macros 0.6.0 (^2.0); ark-serialize-derive 0.6.0 (^2.0). Updating it requires an upstream dependency migration.",
-      "expires": "2026-12-19"
-    },
-    {
-      "kind": "crate",
-      "path": "fuzz/Cargo.lock",
-      "name": "wasi",
-      "current": "0.11.1+wasi-snapshot-preview1",
-      "latest": "0.14.7+wasi-0.2.4",
-      "reason": "Current upstream releases require this compatibility line: getrandom 0.2.17 (^0.11). Updating it requires an upstream dependency migration.",
       "expires": "2026-12-19"
     }
   ]

@@ -124,13 +124,13 @@ bp256 = { version = "^0.14.0", default-features = false, features = ["arithmetic
 bp384 = { version = "^0.14.0", default-features = false, features = ["arithmetic", "ecdsa", "sha384"] }
 ed448-goldilocks = { version = "=0.14.0-pre.15", default-features = false }
 # Only explicitly selected native Brainpool/Ed448 providers use this dependency.
-openssl = { version = "^0.10.82", default-features = false }
+openssl = { version = "^0.10.83", default-features = false }
 openssl-src = "=400.0.3"
 crypto-bigint = { version = "^0.7.12", features = ["alloc"] }
 const-oid = { version = "^0.10.3", features = ["db"] }
 ark-bn254 = "^0.6.0"
 ark-ff = "^0.6.0"
-taceo-poseidon2 = { version = "=0.3.2", default-features = false, features = ["bn254", "t4"] }
+taceo-poseidon2 = { version = "^0.3.2", default-features = false, features = ["bn254", "t4"] }
 spki = "^0.8.1"
 # Post-quantum
 ml-dsa = { version = "^0.1.3", default-features = false }
