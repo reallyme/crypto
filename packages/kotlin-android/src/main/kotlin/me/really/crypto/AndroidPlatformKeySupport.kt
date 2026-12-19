@@ -63,8 +63,8 @@ internal fun generateKeyPair(
     policy: ReallyMeAndroidPlatformKeyPolicy,
     overwriteExisting: Boolean,
 ): ReallyMeAndroidPlatformKeyPair =
-    synchronized(ReallyMeAndroidPlatformKeys) {
-        // deleteKey is synchronized on the facade singleton. Share that monitor
+    synchronized(AndroidPlatformKeyProvider) {
+        // deleteKey is synchronized on the provider singleton. Share that monitor
         // so generation and deletion cannot race on the same Keystore alias.
         generateKeyPairUnderLock(purpose, applicationTag, policy, overwriteExisting)
     }

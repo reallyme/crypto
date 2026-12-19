@@ -17,7 +17,7 @@ import { formatSignatures, identityEncodings } from "./generate_identity_encodin
 import { ecdsaDomains } from "./generate_domain_views.mjs";
 import { identityProviders } from "./generate_prime_agreement.mjs";
 import { latticeSuites, slhWidths } from "./generate_lattice_widths.mjs";
-import { swiftPlatformHandles } from "./generate_platform_handles.mjs";
+import { androidPlatformHandles, swiftPlatformHandles } from "./generate_platform_handles.mjs";
 import { nativeSignatures } from "./generate_transport_bindings.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
@@ -280,6 +280,10 @@ test("platform handles reject drift in secret output policy and authentication p
   const policies = changed["[reallyme.crypto.sdk.v1.platform_key_contract]"];
   policies.find(item => item.operation.endsWith("_DERIVE_SHARED_SECRET")).producesSecretMaterial = false;
   assert.throws(() => swiftPlatformHandles(descriptor, changed), /incompatible platform handle policy/u);
+  assert.throws(() => androidPlatformHandles(descriptor, changed), /incompatible platform handle policy/u);
+  const android = androidPlatformHandles(descriptor, options);
+  assert.match(android, /generateKeyPair\(ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT,/u);
+  assert.match(android, /generateKeyPair\(ReallyMeAndroidPlatformKeyPurpose.SIGNING,/u);
   const drift = structuredClone(descriptor);
   const sign = drift.file.flatMap(file => file.messageType ?? []).find(item => item.name === "CryptoPlatformSignatureSignRequest");
   sign.field.find(field => field.name === "authentication_prompt").type = "TYPE_BYTES";

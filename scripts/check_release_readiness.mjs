@@ -1712,7 +1712,7 @@ assertContains(
   "return withMappedPlatformErrors {",
 );
 assertContains(
-  "packages/kotlin-android/src/main/kotlin/me/really/crypto/AndroidPlatformKeys.kt",
+  "packages/kotlin-android/src/main/kotlin/me/really/crypto/gen/AndroidPlatformHandles.kt",
   "public fun newKeyAgreementOperation(privateKeyHandle: ByteArray): KeyAgreement",
 );
 assertNotContains(

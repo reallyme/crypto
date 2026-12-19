@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "6ed203fc060feb77f09afe900428a772833672d1f3eabda1ab16b8f9672d59f2";
+  "415c9974b747a51247ba11f70c4ab3753c00d5b3417aee17b5e403199b69280c";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -33,7 +33,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_hpke_constants.mjs", "4f49b5d7a4f3009a9a66f7c6c796b43636383b5f1e45aaa9f711bc3a54232aee"],
   ["scripts/generate_argon_views.mjs", "57893fdc34a07a52f4e7138e773838bd0d5662d901b4c924cc006dd3a27784e8"],
   ["scripts/generate_concat_views.mjs", "3a8f925d0fe77e3a0cc5964a29f555488587f93eac5d01e5ad794d88d5a7cd3c"],
-  ["scripts/generate_sdk_views.mjs", "cf080a39e158e39b3e50f1f3ed867d274659a9aa1dacf20507fced00038e6ce6"],
+  ["scripts/generate_sdk_views.mjs", "c4ef9944c2f57f2e5f7f2f785c0abacb30b75b7fb983ef88fc64a2d9de524b90"],
   ["scripts/generate_vector_views.mjs", "d4a0fbdeb14d2d8b9e2a14556adc0463056cb0c2bd5fec0eeabd9b8f79e10376"],
   ["scripts/redact_sdk_proto_debug.mjs", "f94f96df2d58f333d9a0a52808d2a8fd25d154c161fc20b7ae1ff9f843a60691"],
   ["scripts/generate_compare_views.mjs", "6bd922152f670865dc5b5bef1f0a5bc7c1764b134134f40acd97b4cdc43d2ec5"],
@@ -69,7 +69,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_hpke_backends.mjs", "afc87f49bad81d619c40ea7dbbac39c9bc725553a13586586c07caa05fea88b9"],
   ["scripts/generate_x448_bindings.mjs", "00cdab1e23a8226b072aaa4c7843b9b068c48f011d305c36b2f73675e21fb581"],
   ["scripts/generate_signing_owners.mjs", "b144cffd5379bb76896da9ded74002c32e5caccbd6a295c59718627b7fd9713e"],
-  ["scripts/generate_platform_handles.mjs", "36f95928904e40ae14d1d78e2635c3b7058a02e1bf1cbc9764cee81d1f6a16fd"],
+  ["scripts/generate_platform_handles.mjs", "882942a1f04a507e59f301b46e0fc3daa5e974192bc36e72f85a7e7b05fc9d38"],
   ["scripts/generate_wire_error_owners.mjs", "854f3ce058a3fcca000a806876076afb28592a95713576f3d4c52cf4466dbe92"],
   ["scripts/generate_lattice_widths.mjs", "a45fc26801109254328e10cd50a3693fbbc0267347b4217021a9370a358fffb7"],
   ["scripts/generate_json_admission.mjs", "d6a000fef055e0748a62f6d54a0cf8e416077b6a93dd440b3dfbd058d6a22305"],

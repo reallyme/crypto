@@ -4,35 +4,9 @@
 
 package me.really.crypto
 
-import android.annotation.TargetApi
-import android.content.Context
-import android.os.Build
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyInfo
-import android.security.keystore.KeyPermanentlyInvalidatedException
-import android.security.keystore.KeyProperties
-import android.security.keystore.UserNotAuthenticatedException
-import me.really.crypto.v1.CryptoPlatformKeyCapabilitiesResult
 import me.really.crypto.v1.CryptoPlatformKeyGetPublicKeyRequest
 import me.really.crypto.v1.CryptoPlatformKeyGetPublicKeyResult
-import org.bouncycastle.asn1.sec.SECNamedCurves
-import java.math.BigInteger
-import java.security.AlgorithmParameters
-import java.security.GeneralSecurityException
-import java.security.InvalidKeyException
-import java.security.KeyFactory
-import java.security.KeyPairGenerator
-import java.security.KeyStore
-import java.security.NoSuchAlgorithmException
-import java.security.NoSuchProviderException
-import java.security.PrivateKey
-import java.security.ProviderException
 import java.security.Signature
-import java.security.interfaces.ECPublicKey
-import java.security.spec.ECGenParameterSpec
-import java.security.spec.ECParameterSpec
-import java.security.spec.ECPoint
-import java.security.spec.ECPublicKeySpec
 import javax.crypto.KeyAgreement
 
 /**
@@ -44,39 +18,9 @@ import javax.crypto.KeyAgreement
  * operation revalidates the handle purpose and the key's hardware residency;
  * raw-key facade methods are never used as a fallback.
  */
-public object ReallyMeAndroidPlatformKeys {
-    /**
-     * Reads device-reported TEE and StrongBox capabilities without accessing a
-     * key or prompting the user. Key operations still validate hardware residency.
-     */
-    public fun getCapabilities(context: Context): CryptoPlatformKeyCapabilitiesResult =
-        androidPlatformKeyCapabilities(Build.VERSION.SDK_INT, context.packageManager::hasSystemFeature)
-
-    public fun generateSigningKeyPair(
-        applicationTag: ByteArray,
-        policy: ReallyMeAndroidPlatformKeyPolicy = ReallyMeAndroidPlatformKeyPolicy(),
-        overwriteExisting: Boolean = false,
-    ): ReallyMeAndroidPlatformKeyPair =
-        generateKeyPair(
-            purpose = ReallyMeAndroidPlatformKeyPurpose.SIGNING,
-            applicationTag = applicationTag,
-            policy = policy,
-            overwriteExisting = overwriteExisting,
-        )
-
-    public fun generateKeyAgreementKeyPair(
-        applicationTag: ByteArray,
-        policy: ReallyMeAndroidPlatformKeyPolicy = ReallyMeAndroidPlatformKeyPolicy(),
-        overwriteExisting: Boolean = false,
-    ): ReallyMeAndroidPlatformKeyPair =
-        generateKeyPair(
-            purpose = ReallyMeAndroidPlatformKeyPurpose.KEY_AGREEMENT,
-            applicationTag = applicationTag,
-            policy = policy,
-            overwriteExisting = overwriteExisting,
-        )
-
-    public fun getPublicKey(privateKeyHandle: ByteArray): ByteArray {
+internal object AndroidPlatformKeyProvider {
+    @Synchronized
+    internal fun getPublicKey(privateKeyHandle: ByteArray): ByteArray {
         requirePlatformKeyApi()
         val resolved = resolveHandle(privateKeyHandle)
         return withMappedPlatformErrors {
@@ -96,7 +40,7 @@ public object ReallyMeAndroidPlatformKeys {
      * A lookup does not establish the validity or freshness of an attestation.
      */
     @Synchronized
-    public fun getPublicKey(request: CryptoPlatformKeyGetPublicKeyRequest): CryptoPlatformKeyGetPublicKeyResult {
+    internal fun getPublicKey(request: CryptoPlatformKeyGetPublicKeyRequest): CryptoPlatformKeyGetPublicKeyResult {
         requirePlatformKeyApi()
         val handle = request.privateKeyHandle
         val resolved = resolvePublicKeyHandle(handle)
@@ -107,7 +51,8 @@ public object ReallyMeAndroidPlatformKeys {
         }
     }
 
-    public fun actualSecurityLevel(privateKeyHandle: ByteArray): ReallyMeAndroidPlatformKeySecurityLevel {
+    @Synchronized
+    internal fun actualSecurityLevel(privateKeyHandle: ByteArray): ReallyMeAndroidPlatformKeySecurityLevel {
         requirePlatformKeyApi()
         val resolved = resolveHandle(privateKeyHandle)
         return withMappedPlatformErrors {
@@ -120,7 +65,7 @@ public object ReallyMeAndroidPlatformKeys {
         }
     }
 
-    public fun sign(message: ByteArray, privateKeyHandle: ByteArray): ByteArray {
+    internal fun sign(message: ByteArray, privateKeyHandle: ByteArray): ByteArray {
         val signature = newSigningOperation(privateKeyHandle)
         return withMappedPlatformErrors {
             signature.update(message)
@@ -129,7 +74,11 @@ public object ReallyMeAndroidPlatformKeys {
                 encoded.fill(0)
                 throw ReallyMeCryptoException.ProviderFailure()
             }
-            ReallyMeP256Ecdsa.normalizeDerSignatureLowS(encoded)
+            try {
+                normalizeSigningResult(encoded)
+            } finally {
+                encoded.fill(0)
+            }
         }
     }
 
@@ -137,7 +86,7 @@ public object ReallyMeAndroidPlatformKeys {
      * Creates an initialized signing primitive for direct use or wrapping in a
      * biometric prompt's CryptoObject. No prompt or activity is retained here.
      */
-    public fun newSigningOperation(privateKeyHandle: ByteArray): Signature {
+    internal fun newSigningOperation(privateKeyHandle: ByteArray): Signature {
         requirePlatformKeyApi()
         val resolved = resolveHandle(privateKeyHandle, ReallyMeAndroidPlatformKeyPurpose.SIGNING)
         return withMappedPlatformErrors {
@@ -157,14 +106,14 @@ public object ReallyMeAndroidPlatformKeys {
      * Normalizes a signature completed through [newSigningOperation] after a
      * biometric prompt or another caller-managed Android Keystore flow.
      */
-    public fun normalizeSigningResult(signature: ByteArray): ByteArray =
+    internal fun normalizeSigningResult(signature: ByteArray): ByteArray =
         ReallyMeP256Ecdsa.normalizeDerSignatureLowS(signature)
 
-    public fun verify(signature: ByteArray, message: ByteArray, publicKey: ByteArray) {
+    internal fun verify(signature: ByteArray, message: ByteArray, publicKey: ByteArray) {
         ReallyMeP256Ecdsa.verify(signature, message, publicKey)
     }
 
-    public fun deriveSharedSecret(peerPublicKey: ByteArray, privateKeyHandle: ByteArray): ByteArray {
+    internal fun deriveSharedSecret(peerPublicKey: ByteArray, privateKeyHandle: ByteArray): ByteArray {
         val agreement = newKeyAgreementOperation(privateKeyHandle)
         return completeKeyAgreementOperation(agreement, peerPublicKey)
     }
@@ -177,7 +126,7 @@ public object ReallyMeAndroidPlatformKeys {
      * SEC1 validation, platform-key conversion, ECDH, and output bounds remain
      * owned by ReallyMe Crypto instead of being copied into each SDK.
      */
-    public fun completeKeyAgreementOperation(agreement: KeyAgreement, peerPublicKey: ByteArray): ByteArray {
+    internal fun completeKeyAgreementOperation(agreement: KeyAgreement, peerPublicKey: ByteArray): ByteArray {
         // Only an Android Keystore operation can carry the non-exportable key
         // across BiometricPrompt. A software JCA agreement is not equivalent.
         if (agreement.provider.name != ANDROID_KEYSTORE) {
@@ -205,7 +154,7 @@ public object ReallyMeAndroidPlatformKeys {
      * object cannot enforce the SDK's compressed peer-key validation once it is
      * returned to the caller.
      */
-    public fun newKeyAgreementOperation(privateKeyHandle: ByteArray): KeyAgreement {
+    internal fun newKeyAgreementOperation(privateKeyHandle: ByteArray): KeyAgreement {
         requirePlatformKeyApi()
         val resolved =
             resolveHandle(
@@ -226,7 +175,7 @@ public object ReallyMeAndroidPlatformKeys {
     }
 
     @Synchronized
-    public fun deleteKey(privateKeyHandle: ByteArray) {
+    internal fun deleteKey(privateKeyHandle: ByteArray) {
         requirePlatformKeyApi()
         val resolved = resolveHandle(privateKeyHandle)
         withMappedPlatformErrors {
@@ -243,7 +192,7 @@ public object ReallyMeAndroidPlatformKeys {
      * revocation state, and authorization extension in their trust domain.
      */
     @Synchronized
-    public fun attest(privateKeyHandle: ByteArray): ReallyMeAndroidPlatformKeyAttestation {
+    internal fun attest(privateKeyHandle: ByteArray): ReallyMeAndroidPlatformKeyAttestation {
         requirePlatformKeyApi()
         val resolved = resolveHandle(privateKeyHandle)
         return withMappedPlatformErrors {

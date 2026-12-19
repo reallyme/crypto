@@ -10,16 +10,14 @@ import { header } from "./generate_rust_views.mjs";
 const handle = "private_key_handle:CryptoPlatformPrivateKeyHandle";
 const algorithm = "algorithm:CryptoAlgorithmIdentifier";
 
-// A Keychain application tag identifies an existing P-256 namespace. The
-// CryptoKit PQ factories return native keys and never accept this handle.
-export function swiftPlatformHandles(document, options) {
+function platformContract(document, options, provider) {
   const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
   const record = (name, shape) => message(files, "CryptoPlatform" + name, shape);
   const keys = values(document, "PlatformKeyOperation");
   const purposes = values(document, "PlatformKeyPurpose");
   const capabilities = values(document, "PlatformKeyCapabilityOperation");
   const policies = options["[reallyme.crypto.sdk.v1.platform_key_contract]"];
-  if (!values(document, "PlatformKeyProvider").has("APPLE_KEYCHAIN")) throw new TypeError("missing Apple provider");
+  if (!values(document, "PlatformKeyProvider").has(provider)) throw new TypeError("missing platform provider");
   const generate = record("KeyGenerateRequest", "provider:PlatformKeyProvider purpose:PlatformKeyPurpose " +
     algorithm + " application_tag:BYTES policy:PlatformKeyPolicy overwrite_existing:BOOL requested_security_level:PlatformKeySecurityLevel");
   record("KeyGenerateResult", handle);
@@ -34,6 +32,26 @@ export function swiftPlatformHandles(document, options) {
   const verify = record("SignatureVerifyRequest", algorithm + " signature:BYTES message:BYTES public_key:BYTES");
   const agree = record("KeyAgreementDeriveSharedSecretRequest", handle + " peer_public_key:BYTES");
   record("KeyAgreementDeriveSharedSecretResult", algorithm + " shared_secret:BYTES");
+  function validate(family, operation) {
+    const signing = family === "Signature";
+    const purpose = signing ? "SIGNING" : "KEY_AGREEMENT";
+    const suite = signing ? "ECDSA_P256_SHA256" : "P256_ECDH";
+    const policy = policies.filter(item => item.operation === "PLATFORM_KEY_OPERATION_" + operation);
+    if (!keys.has(operation) || !purposes.has(purpose) || !capabilities.has("P256_" + purpose) ||
+        !values(document, family + "Algorithm").has(suite) || policy.length !== 1 ||
+        policy[0].requiresExistingKey !== (operation !== "GENERATE") ||
+        policy[0].producesSecretMaterial !== (operation === "DERIVE_SHARED_SECRET")) {
+      throw new TypeError("incompatible platform handle policy " + operation);
+    }
+    return {purpose, suite};
+  }
+  return {generate, lookup, remove, sign, verify, agree, validate, record};
+}
+
+// A Keychain application tag identifies an existing P-256 namespace. The
+// CryptoKit PQ factories return native keys and never accept this handle.
+export function swiftPlatformHandles(document, options) {
+  const {generate, lookup, remove, sign, verify, agree, validate} = platformContract(document, options, "APPLE_KEYCHAIN");
   const lines = [...header, "", "import LocalAuthentication", "", "extension ReallyMeCrypto {"];
   const fixed = new Map([
     ["Signature", ["/// P-256 ECDSA with a non-exportable Keychain key. Signatures can vary between calls.",
@@ -50,15 +68,7 @@ export function swiftPlatformHandles(document, options) {
   };
   function emit(family, operation, name, method, inputs, result) {
     const signing = family === "Signature";
-    const purpose = signing ? "SIGNING" : "KEY_AGREEMENT";
-    const suite = signing ? "ECDSA_P256_SHA256" : "P256_ECDH";
-    const policy = policies.filter(item => item.operation === "PLATFORM_KEY_OPERATION_" + operation);
-    if (!keys.has(operation) || !purposes.has(purpose) || !capabilities.has("P256_" + purpose) ||
-        !values(document, family + "Algorithm").has(suite) || policy.length !== 1 ||
-        policy[0].requiresExistingKey !== (operation !== "GENERATE") ||
-        policy[0].producesSecretMaterial !== (operation === "DERIVE_SHARED_SECRET")) {
-      throw new TypeError("incompatible platform handle policy " + operation);
-    }
+    const {suite} = validate(family, operation);
     const args = inputs.map(field => {
       if (!Object.hasOwn(parameters, field.name)) throw new TypeError("unbound platform argument");
       if (!signing && field.name === "policy") {
@@ -98,4 +108,64 @@ export function swiftPlatformHandles(document, options) {
   lines.push("}", "");
   for (const group of fixed.values()) lines.push(...group.slice(0, -1), "}", "");
   return lines.join("\n");
+}
+
+// Android's Signature and KeyAgreement carry live, biometric-authorized
+// operations. Only the handle and operation bytes have protobuf fields.
+export function androidPlatformHandles(document, options) {
+  const {generate, lookup, remove, sign, verify, agree, validate, record} =
+    platformContract(document, options, "ANDROID_KEYSTORE");
+  const attest = record("KeyAttestRequest", handle + " challenge:BYTES");
+  record("KeyCapabilitiesRequest", "");
+  const lines = [...header, "", "package me.really.crypto", "",
+    "import android.content.Context", "import android.os.Build",
+    ...["CapabilitiesResult", "GetPublicKeyRequest", "GetPublicKeyResult"].map(type =>
+      "import me.really.crypto.v1.CryptoPlatformKey" + type),
+    "import java.security.Signature", "import javax.crypto.KeyAgreement", "",
+    "/** Hardware-backed P-256 operations. Handles bind the purpose and hardware level. */",
+    "public object ReallyMeAndroidPlatformKeys {",
+    "    /** Device-reported capabilities. Each private operation checks the actual key. */",
+    "    public fun getCapabilities(context: Context): CryptoPlatformKeyCapabilitiesResult =",
+    "        androidPlatformKeyCapabilities(Build.VERSION.SDK_INT, context.packageManager::hasSystemFeature)", ""];
+  const args = {
+    application_tag: "applicationTag: ByteArray",
+    policy: "policy: ReallyMeAndroidPlatformKeyPolicy = ReallyMeAndroidPlatformKeyPolicy()",
+    overwrite_existing: "overwriteExisting: Boolean = false",
+    private_key_handle: "privateKeyHandle: ByteArray", signature: "signature: ByteArray",
+    public_key: "publicKey: ByteArray", message: "message: ByteArray", peer_public_key: "peerPublicKey: ByteArray",
+  };
+  for (const [family, suffix] of [["Signature", "Signing"], ["KeyAgreement", "KeyAgreement"]]) {
+    const {purpose} = validate(family, "GENERATE");
+    lines.push("    public fun generate" + suffix + "KeyPair(",
+      ...generate.slice(3, 6).map(field => "        " + args[field.name] + ","),
+      "    ): ReallyMeAndroidPlatformKeyPair =",
+      "        generateKeyPair(ReallyMeAndroidPlatformKeyPurpose." + purpose + ", applicationTag, policy, overwriteExisting)", "");
+  }
+  function emit(operation, method, inputs, result, note) {
+    const family = operation === "DERIVE_SHARED_SECRET" ? "KeyAgreement" : "Signature";
+    validate(family, operation);
+    const declarations = inputs.map(field => typeof field === "string" ? field : args[field.name]);
+    if (declarations.some(value => !value)) throw new TypeError("unknown Android platform parameter");
+    const labels = declarations.map(value => value.split(":")[0]);
+    if (note) lines.push("    /** " + note + " */");
+    lines.push("    public fun " + method + "(" + declarations.join(", ") + "): " + result + " =",
+      "        AndroidPlatformKeyProvider." + method + "(" + labels.join(", ") + ")", "");
+  }
+  emit("GET_PUBLIC_KEY", "getPublicKey", lookup, "ByteArray");
+  emit("GET_PUBLIC_KEY", "getPublicKey", ["request: CryptoPlatformKeyGetPublicKeyRequest"], "CryptoPlatformKeyGetPublicKeyResult",
+    "Resolve the retained key and its SPKI. This lookup does not verify attestation freshness.");
+  emit("GET_PUBLIC_KEY", "actualSecurityLevel", lookup, "ReallyMeAndroidPlatformKeySecurityLevel");
+  emit("SIGN", "sign", [sign[1], sign[0]], "ByteArray");
+  emit("SIGN", "newSigningOperation", [sign[0]], "Signature", "Initialize a Keystore signature for a biometric prompt.");
+  emit("SIGN", "normalizeSigningResult", [verify[1]], "ByteArray", "Normalize a signature completed after a biometric prompt.");
+  emit("VERIFY", "verify", verify.slice(1), "Unit");
+  emit("DERIVE_SHARED_SECRET", "deriveSharedSecret", agree.toReversed(), "ByteArray");
+  emit("DERIVE_SHARED_SECRET", "completeKeyAgreementOperation", ["agreement: KeyAgreement", agree[1]], "ByteArray",
+    "Complete an initialized Keystore agreement after validating the compressed peer key.");
+  emit("DERIVE_SHARED_SECRET", "newKeyAgreementOperation", [agree[0]], "KeyAgreement",
+    "For biometric prompts only. Use completeKeyAgreementOperation to enforce peer validation.");
+  emit("DELETE", "deleteKey", remove, "Unit");
+  emit("ATTEST", "attest", [attest[0]], "ReallyMeAndroidPlatformKeyAttestation",
+    "Read the generation-time chain. Validate its trust anchors and original challenge before use.");
+  return [...lines.slice(0, -1), "}", ""].join("\n");
 }

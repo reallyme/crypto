@@ -10,7 +10,7 @@ import { label } from "./generate_algorithm_views.mjs";
 import { sdkOperations } from "./generate_sdk_operations.mjs";
 import { byteReader, kotlinStatus, pbkdf2Limits, primitiveWidths, swiftStatus } from "./generate_sdk_widths.mjs";
 import { kotlinFacade, kotlinFixedSignatures, kotlinPostQuantum } from "./generate_kotlin_facade.mjs";
-import { swiftPlatformHandles } from "./generate_platform_handles.mjs";
+import { androidPlatformHandles, swiftPlatformHandles } from "./generate_platform_handles.mjs";
 import { swiftFacade, swiftSecp256k1 } from "./generate_swift_facade.mjs";
 import { swiftBip340, typescriptBip340 } from "./generate_bip340_bindings.mjs";
 import { kotlinArgon, swiftArgon, typescriptArgon } from "./generate_argon_views.mjs";
@@ -57,6 +57,7 @@ export function sdkViews(document, lane) {
   if (lane === "swift") files.set("Argon2id.swift", swiftArgon(document));
   if (lane === "swift") files.set("Bip340Schnorr.swift", swiftBip340(bufferProjections(document)));
   if (lane === "swift") files.set("SecureEnclavePostQuantum.swift", enclaveFactories(options));
+  if (lane === "android") files.set("AndroidPlatformHandles.kt", androidPlatformHandles(document, options));
   if (lane === "android") files.set("HardwareProfiles.kt", hardwareProfiles(options, metadata));
   if (lane === "android") files.set("AndroidPlatformKeyTypes.kt", androidKeystore(document, metadata));
   for (const [file, source] of sdkErrorViews(document, metadata, lane)) files.set(file, source);
