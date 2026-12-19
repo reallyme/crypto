@@ -2383,9 +2383,9 @@ assertContains("packages/ts/src/proto.ts", "ReallyMeCryptoWireError");
 assertNotContains("packages/ts/src/proto.ts", "ReallyMeCryptoProtoResult");
 assertNotContains("packages/ts/src/proto.ts", "cryptoProtoResult");
 assertNotContains("packages/ts/src/proto.ts", "cryptoProtoErrorResult");
-assertContains("packages/swift/Sources/ReallyMeCryptoProtoAdapters/ProtoAdapters.swift", "ReallyMeCryptoWireError");
-assertNotContains("packages/swift/Sources/ReallyMeCryptoProtoAdapters/ProtoAdapters.swift", "ReallyMeCryptoProtoResult");
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/proto/ProtoModels.kt", "ReallyMeCryptoWireError");
+assertContains("packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/WireError.swift", "ReallyMeCryptoWireError");
+assertNotContains("packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/WireError.swift", "ReallyMeCryptoProtoResult");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/proto/WireError.kt", "ReallyMeCryptoWireError");
 assertNotContains("packages/kotlin/src/main/kotlin/me/really/crypto/proto/ProtoAdapters.kt", "ReallyMeCryptoProtoResult");
 if (readdirSync("gen/java/me/really/crypto/v1").some((name) => name.startsWith("CryptoProtoResult"))) {
   fail("retired Java result-envelope bindings must remain absent");
@@ -2394,7 +2394,7 @@ if (readdirSync("gen/kotlin/me/really/crypto/v1").some((name) => name.startsWith
   fail("retired Kotlin result-envelope bindings must remain absent");
 }
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/proto/WireErrorAdapters.kt", "wireErrorFromNativeStatus");
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/proto/ProtoErrorAdapters.kt", "nativeStatusError");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/proto/WireError.kt", "nativeStatusError");
 assertContains("buf.yaml", "modules:");
 assertContains("buf.yaml", "- path: crates/proto/proto");
 assertContains(".github/workflows/protobuf-ci.yml", `BUFFA_VERSION: ${buffaVersion}`);
@@ -3054,8 +3054,8 @@ assertContains(
   "opaque_result_envelope_is_absent_from_the_v03_schema",
 );
 assertContains("packages/ts/src/proto.ts", "cryptoWireErrorTryNew");
-assertContains("packages/swift/Sources/ReallyMeCryptoProtoAdapters/ProtoAdapters.swift", "tryNew");
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/proto/ProtoModels.kt", "tryNew");
+assertContains("packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/WireError.swift", "tryNew");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/proto/WireError.kt", "tryNew");
 assertContains("scripts/stage_kotlin_native_resource.mjs", '["me", "really", "crypto", "native"]');
 assertContains("scripts/write_native_manifest.mjs", "nativeManifestBytes");
 assertContains("contracts/native/scripts/native_manifest.mjs", "reallyme-crypto-native");

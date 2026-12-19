@@ -63,58 +63,25 @@ internal fun facadeErrorForReason(value: CryptoErrorReason): ReallyMeCryptoExcep
 internal fun canonicalWireError(value: ReallyMeCryptoException): ReallyMeCryptoWireError =
     when (value) {
         is ReallyMeCryptoException.InvalidInput ->
-            ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PRIMITIVE,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_PARAMETER,
-            )
+            ReallyMeCryptoWireError.PRIMITIVE_INVALID_PARAMETER
         is ReallyMeCryptoException.InvalidSignature ->
-            ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PRIMITIVE,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SIGNATURE,
-            )
+            ReallyMeCryptoWireError.PRIMITIVE_INVALID_SIGNATURE
         is ReallyMeCryptoException.AuthenticationFailed ->
-            ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PRIMITIVE,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_AUTHENTICATION_FAILED,
-            )
+            ReallyMeCryptoWireError.PRIMITIVE_AUTHENTICATION_FAILED
         is ReallyMeCryptoException.UnsupportedAlgorithm ->
-            ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PROVIDER,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_ALGORITHM,
-            )
+            ReallyMeCryptoWireError.PROVIDER_UNSUPPORTED_ALGORITHM
         is ReallyMeCryptoException.UnsupportedPlatform ->
-            ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PROVIDER,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_UNSUPPORTED_BACKEND,
-            )
+            ReallyMeCryptoWireError.PROVIDER_UNSUPPORTED_BACKEND
         is ReallyMeCryptoException.PlatformKeyAlreadyExists ->
-            ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PROVIDER,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_KEY_EXISTS,
-            )
+            ReallyMeCryptoWireError.PROVIDER_KEY_EXISTS
         is ReallyMeCryptoException.PlatformKeyNotFound ->
-            ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PROVIDER,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_KEY_NOT_FOUND,
-            )
+            ReallyMeCryptoWireError.PROVIDER_KEY_NOT_FOUND
         is ReallyMeCryptoException.PlatformAuthenticationRequired ->
-            ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PROVIDER,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_USER_AUTHENTICATION_REQUIRED,
-            )
+            ReallyMeCryptoWireError.PROVIDER_USER_AUTHENTICATION_REQUIRED
         is ReallyMeCryptoException.HardwareUnavailable ->
-            ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PROVIDER,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_HARDWARE_UNAVAILABLE,
-            )
+            ReallyMeCryptoWireError.PROVIDER_HARDWARE_UNAVAILABLE
         is ReallyMeCryptoException.HardwareRejectedKey ->
-            ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.PROVIDER,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_PROVIDER_HARDWARE_REJECTED_KEY,
-            )
+            ReallyMeCryptoWireError.PROVIDER_HARDWARE_REJECTED_KEY
         is ReallyMeCryptoException.ProviderFailure ->
-            ReallyMeCryptoWireError.unchecked(
-                ReallyMeCryptoWireErrorBranch.BACKEND,
-                CryptoErrorReason.CRYPTO_ERROR_REASON_BACKEND_INTERNAL,
-            )
+            ReallyMeCryptoWireError.BACKEND_INTERNAL
     }

@@ -60,17 +60,17 @@ extension ReallyMeCryptoProtoAdapters {
   static func canonicalWireError(_ value: ReallyMeCryptoError) -> ReallyMeCryptoWireError {
     switch value {
     case .invalidInput:
-      return .init(uncheckedBranch: .primitive, reason: .primitiveInvalidParameter)
+      return .primitiveInvalidParameter
     case .invalidSignature:
-      return .init(uncheckedBranch: .primitive, reason: .primitiveInvalidSignature)
+      return .primitiveInvalidSignature
     case .authenticationFailed:
-      return .init(uncheckedBranch: .primitive, reason: .primitiveAuthenticationFailed)
+      return .primitiveAuthenticationFailed
     case .unsupportedAlgorithm:
-      return .init(uncheckedBranch: .provider, reason: .providerUnsupportedAlgorithm)
+      return .providerUnsupportedAlgorithm
     case .providerFailure, .dynamicLibraryNotFound, .dynamicLibraryLoadFailed, .symbolNotFound:
-      return .init(uncheckedBranch: .backend, reason: .backendInternal)
+      return .backendInternal
     case .unsupportedPlatform:
-      return .init(uncheckedBranch: .provider, reason: .providerUnsupportedBackend)
+      return .providerUnsupportedBackend
     }
   }
 }

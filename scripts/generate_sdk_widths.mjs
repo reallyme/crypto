@@ -128,7 +128,7 @@ export function primitiveWidths(metadata, lane) {
 
 // JNI uses nonnegative status codes. The C ABI uses negative failures.
 // Neither transport may silently treat a failure as a success.
-function nativeStatuses(metadata, moduleName, prefix, direction) {
+export function nativeStatuses(metadata, moduleName, prefix, direction) {
   const fields = parseContractConstantsDescriptor(metadata).modules.find(module => module.name === moduleName)?.constants;
   const codes = new Set(), entries = new Map();
   for (const {name, value, type, unit} of fields ?? []) {

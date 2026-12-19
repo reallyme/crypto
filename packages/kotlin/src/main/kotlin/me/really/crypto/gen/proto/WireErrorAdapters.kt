@@ -13,7 +13,6 @@ import me.really.crypto.ReallyMeCryptoException
 import me.really.crypto.ReallyMeNativeStatus
 import me.really.crypto.v1.CryptoBackendError
 import me.really.crypto.v1.CryptoError
-import me.really.crypto.v1.CryptoErrorReason
 import me.really.crypto.v1.CryptoPrimitiveError
 import me.really.crypto.v1.CryptoProviderError
 
@@ -53,10 +52,7 @@ public interface ReallyMeCryptoProtoErrorAdapters {
     public fun toProtoBytes(value: ReallyMeCryptoException): ByteArray = toProto(value).toByteArray()
 
     private fun malformedCryptoErrorEnvelope(): ReallyMeCryptoWireError =
-        ReallyMeCryptoWireError.unchecked(
-            ReallyMeCryptoWireErrorBranch.PRIMITIVE,
-            CryptoErrorReason.CRYPTO_ERROR_REASON_PRIMITIVE_MALFORMED_PROTOBUF,
-        )
+        ReallyMeCryptoWireError.PRIMITIVE_MALFORMED_PROTOBUF
 }
 
 internal fun validatedWireError(value: CryptoError): ReallyMeCryptoWireError? {

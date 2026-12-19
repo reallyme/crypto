@@ -126,6 +126,6 @@ extension ReallyMeCryptoProtoAdapters {
   }
 
   private static func malformedCryptoErrorEnvelope() -> ReallyMeCryptoWireError {
-    ReallyMeCryptoWireError(uncheckedBranch: .primitive, reason: .primitiveMalformedProtobuf)
+    .primitiveMalformedProtobuf
   }
 }

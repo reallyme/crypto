@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { parseErrorDescriptorDocument } from "./generate_error_contract.mjs";
+import { kotlinWireOwner, swiftWireOwner } from "./generate_wire_error_owners.mjs";
 import { header } from "./generate_rust_views.mjs";
 
 const camel = value => value[0].toLowerCase() + value.slice(1);
@@ -117,10 +118,7 @@ function kotlin(rows) {
       "    when (value) {",
       ...rows.flatMap(({name, canonical}) => [
         "        is ReallyMeCryptoException." + name + " ->",
-        "            ReallyMeCryptoWireError.unchecked(",
-        "                ReallyMeCryptoWireErrorBranch." + canonical.branch.name.toUpperCase() + ",",
-        "                CryptoErrorReason." + canonical.name + ",",
-        "            )",
+        "            ReallyMeCryptoWireError." + canonical.suffix,
       ]), "    }",
     ])],
   ];
@@ -152,7 +150,7 @@ function swift(rows, lane) {
     "    switch value {",
     ...rows.flatMap(({name, loaders, canonical}) => [
       "    case ." + [camel(name), ...loaders].join(", .") + ":",
-      "      return .init(uncheckedBranch: ." + canonical.branch.name + ", reason: ." + camel(canonical.alias) + ")",
+      "      return ." + camel(canonical.alias),
     ]), "    }", "  }", "}",
   ])]];
 }
@@ -181,9 +179,12 @@ export function sdkErrorViews(document, metadata, lane) {
   const {branches, reasons} = parseErrorDescriptorDocument(document);
   const malformed = reasons.find(reason => reason.suffix === "PRIMITIVE_MALFORMED_PROTOBUF");
   if (!malformed?.branch) throw new TypeError("missing malformed envelope reason");
-  if (lane === "kotlin") return [...kotlin(rows), ["proto/WireErrorAdapters.kt", kotlinWire(branches, malformed)]];
+  const canonical = [...rows.map(row => row.canonical), malformed];
+  if (lane === "kotlin") return [...kotlin(rows),
+    ["proto/WireError.kt", kotlinWireOwner(canonical, reasons, metadata)], ["proto/WireErrorAdapters.kt", kotlinWire(branches, malformed)]];
   if (lane === "typescript") return [...typescript(rows), ["wireErrors.ts", typescriptWire(branches, malformed)]];
-  if (lane === "swift-adapters") return [...swift(rows, lane), ["WireErrorAdapters.swift", swiftWire(branches, malformed)]];
+  if (lane === "swift-adapters") return [...swift(rows, lane), ["WireError.swift", swiftWireOwner(canonical)],
+    ["WireErrorAdapters.swift", swiftWire(branches, malformed)]];
   return swift(rows, lane);
 }
 
@@ -409,7 +410,7 @@ ${branches.map(({name, rust}) => `    case .${name}:
   }
 
   private static func malformedCryptoErrorEnvelope() -> ReallyMeCryptoWireError {
-    ReallyMeCryptoWireError(uncheckedBranch: .${malformed.branch.name}, reason: .${camel(malformed.alias)})
+    .${camel(malformed.alias)}
   }
 }`]);
 }
@@ -420,7 +421,7 @@ function kotlinWire(branches, malformed) {
 import com.google.protobuf.InvalidProtocolBufferException
 import me.really.crypto.ReallyMeCryptoException
 import me.really.crypto.ReallyMeNativeStatus
-${[...branches.map(({rust}) => "Crypto" + rust + "Error"), "CryptoError", "CryptoErrorReason"]
+${[...branches.map(({rust}) => "Crypto" + rust + "Error"), "CryptoError"]
     .sort().map(type => "import me.really.crypto.v1." + type).join("\n")}
 
 public interface ReallyMeCryptoProtoErrorAdapters {
@@ -459,10 +460,7 @@ public interface ReallyMeCryptoProtoErrorAdapters {
     public fun toProtoBytes(value: ReallyMeCryptoException): ByteArray = toProto(value).toByteArray()
 
     private fun malformedCryptoErrorEnvelope(): ReallyMeCryptoWireError =
-        ReallyMeCryptoWireError.unchecked(
-            ReallyMeCryptoWireErrorBranch.${malformed.branch.name.toUpperCase()},
-            CryptoErrorReason.${malformed.name},
-        )
+        ReallyMeCryptoWireError.${malformed.suffix}
 }
 
 internal fun validatedWireError(value: CryptoError): ReallyMeCryptoWireError? {

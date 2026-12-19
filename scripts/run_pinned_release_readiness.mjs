@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "440ab7b0ed1272f8269aa0ed1b21aad652ccd0164e5944a3a88aacf0aae1a6e9";
+  "d38a0a45fe7a206563577ffff125ea07f9de4b7de4ca6f6bd109482860384076";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -54,7 +54,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_swift_facade.mjs", "1e2ad307edf82422fca5fe1d96e06f8bc42bf6ed1317c20436da2895f69baa9c"],
   ["scripts/generate_typescript_facade.mjs", "c9d1ba908ed9a4939feaaf571be43e5d8e3315cb5ce9387af01317a0e8d58939"],
   ["scripts/generate_transport_bindings.mjs", "8929d51bcb541e0f54801da3d056e497c7442c897821a0d9b0e9a930f3ce2af7"],
-  ["scripts/generate_sdk_errors.mjs", "ff69edc7cefa59f8e3e629930645a8ab74f4769b48ffe989f3ad73bc7674dd29"],
+  ["scripts/generate_sdk_errors.mjs", "8cd210b28f6deecc53b9870371b4d757badee4adc7d768cee5220aea2a359767"],
   ["scripts/generate_hpke_proofs.mjs", "8da8640950befd32e91810a0f2806b003c6237447540901755c28525f8e5cca4"],
   ["scripts/generate_prime_agreement.mjs", "2e757a30c72ea54f8fbd2b201b814877ff014920dda1b64697c0f56da309254c"],
   ["scripts/generate_hkdf_views.mjs", "2bbb5a2fa4c3403fc1e39ec937e94f64786f5195d568df9b72e92e0694d6e522"],
@@ -70,10 +70,11 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_x448_bindings.mjs", "00cdab1e23a8226b072aaa4c7843b9b068c48f011d305c36b2f73675e21fb581"],
   ["scripts/generate_signing_owners.mjs", "b144cffd5379bb76896da9ded74002c32e5caccbd6a295c59718627b7fd9713e"],
   ["scripts/generate_platform_handles.mjs", "6190540b69e5329a528941fb55cf9e924dadd454037494ebe9ac646b8a1a9b60"],
+  ["scripts/generate_wire_error_owners.mjs", "854f3ce058a3fcca000a806876076afb28592a95713576f3d4c52cf4466dbe92"],
   ["scripts/generate_lattice_widths.mjs", "a45fc26801109254328e10cd50a3693fbbc0267347b4217021a9370a358fffb7"],
   ["scripts/generate_json_admission.mjs", "d6a000fef055e0748a62f6d54a0cf8e416077b6a93dd440b3dfbd058d6a22305"],
   ["scripts/generate_curve_widths.mjs", "8475bc8264eb04985e2d9c8eb28d0a99a2f1dc908317a4ced68c2ee702ef8185"],
-  ["scripts/generate_sdk_widths.mjs", "d3481a051a905db34ac66f2dd1d070054697b9c30aa1c9523fa4601f4999167c"],
+  ["scripts/generate_sdk_widths.mjs", "e73d99250bb42599cba35d94f369fc0837d2cf845ec11bff4c7fc48dd3263219"],
   ["scripts/generate_wire_limits.mjs", "0489a3a4c41545453e1890aac89170bf967560cb11fab45cf1d9d7d5576d6e90"],
   ["scripts/generate_jwk_identifiers.mjs", "f4dd0a58777035b7cb68980db92fbed0499086de2462ff43e4caf9593b1e7acb"],
   ["scripts/generate_aead_bindings.mjs", "7edc1fd55a536d52f7e1bdf975e11e08b347c3b02e8ba9568dab9f6b8abf88af"],
