@@ -136,14 +136,20 @@ export function argonViews(document) {
 
 // The generic facade and direct methods have the same version admission,
 // byte bounds and output ownership, including when a provider is injected.
-export function typescriptArgon(document) {
+function argonContract(document) {
   const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
-  const versions = profileVersions(files).map(({variant}) => "Argon2idKdfVersion." + variant);
+  const versions = profileVersions(files).map(({variant}) => variant);
   const fields = message(files, "CryptoArgon2idDeriveRequest",
     "algorithm:CryptoAlgorithmIdentifier kdf_version:Argon2idKdfVersion secret:BYTES salt:BYTES");
   message(files, "CryptoKdfDeriveKeyResult", "algorithm:CryptoAlgorithmIdentifier derived_key:BYTES");
   const inputs = fields.slice(2).map(field => field.name);
   const limits = inputs.flatMap(name => ["MIN", "MAX"].map(bound => "ARGON2ID_" + name.toUpperCase() + "_" + bound + "_LENGTH"));
+  return { versions, inputs, limits };
+}
+
+export function typescriptArgon(document) {
+  const { versions: variants, inputs, limits } = argonContract(document);
+  const versions = variants.map(variant => "Argon2idKdfVersion." + variant);
   const args = ["kdfVersion", ...inputs].join(", ");
   const checks = inputs.map(name => {
     const prefix = "ARGON2ID_" + name.toUpperCase();
@@ -169,4 +175,125 @@ export function typescriptArgon(document) {
     "  deriveKey: bindArgon2id(requireReallyMeWasmProvider),",
     "  deriveKeyWithProvider(provider: ReallyMeWasmProvider, ...args: Parameters<Derive>): Uint8Array {",
     "    return bindArgon2id(() => provider)(...args);", "  },", "});", ""].join("\n");
+}
+
+export function kotlinArgon(document) {
+  const { versions, inputs, limits } = argonContract(document);
+  const constants = ["ARGON2ID_DERIVED_KEY_LENGTH", ...limits].map(name =>
+    "    public const val " + name.slice("ARGON2ID_".length) + ": Int = PrimitiveWidths." + name).join("\n");
+  const params = inputs.map(input => input + ": ByteArray").join(", ");
+  const checks = inputs.map(input => {
+    const prefix = input.toUpperCase();
+    return "            " + input + ".size !in " + prefix + "_MIN_LENGTH.." + prefix + "_MAX_LENGTH";
+  }).join(" ||\n");
+  const profiles = versions.map(v => "        Argon2idKdfVersion.ARGON2ID_KDF_VERSION_" + v + ",").join("\n");
+  return header.join("\n") + "\n\n" + `package me.really.crypto
+
+import me.really.crypto.v1.Argon2idKdfVersion
+
+/** Fixed-cost Argon2id profiles backed by the Rust native provider. */
+public object ReallyMeArgon2id {
+${constants}
+
+    public fun deriveKey(kdfVersion: Argon2idKdfVersion, ${params}): ByteArray {
+        if (
+            kdfVersion !in supportedVersions ||
+${checks}
+        ) {
+            throw ReallyMeCryptoException.InvalidInput()
+        }
+        ReallyMeRustNativeProvider.requireLoaded()
+        return try {
+            val key = requireRustNativeBytes(deriveKeyNative(kdfVersion.number, ${inputs.join(", ")}))
+            if (key.size != DERIVED_KEY_LENGTH) {
+                key.fill(0)
+                throw ReallyMeCryptoException.ProviderFailure()
+            }
+            key
+        } catch (error: ReallyMeCryptoException) {
+            throw error
+        } catch (_: LinkageError) {
+            throw ReallyMeCryptoException.ProviderFailure()
+        } catch (_: RuntimeException) {
+            throw ReallyMeCryptoException.ProviderFailure()
+        }
+    }
+
+    private val supportedVersions = setOf(
+${profiles}
+    )
+
+    @JvmStatic
+    private external fun deriveKeyNative(kdfVersion: Int, ${params}): ByteArray?
+}
+`;
+}
+
+export function swiftArgon(document) {
+  const { inputs } = argonContract(document);
+  const params = inputs.map(input => input + ": [UInt8]").join(", ");
+  const checks = inputs.map(input => {
+    const prefix = "PrimitiveWidths.argon2id" + input[0].toUpperCase() + input.slice(1);
+    return "      (" + prefix + "MinLength..." + prefix + "MaxLength).contains(" + input + ".count)";
+  }).join(",\n");
+  return header.join("\n") + "\n\n" + `/// Argon2id key derivation backed by the ReallyMe Rust C ABI.
+///
+/// Argon2id uses versioned fixed-cost profiles in Rust rather than arbitrary
+/// caller-supplied iteration/output parameters. The Swift facade preserves
+/// that contract so package callers do not accidentally weaken unlock costs.
+public struct ReallyMeRustCAbiArgon2id: Sendable {
+  private let deriveKeyFunction: Argon2idDeriveKeyFunction
+
+  public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {
+    deriveKeyFunction = try library.loadArgon2idDeriveKey()
+  }
+
+  public func deriveKey(kdfVersion: ReallyMeArgon2idKdfVersion, ${params})
+    throws(ReallyMeCryptoError) -> [UInt8]
+  {
+    guard
+${checks}
+    else {
+      throw ReallyMeCryptoError.invalidInput
+    }
+
+    var derivedKey = [UInt8](repeating: 0, count: PrimitiveWidths.argon2idDerivedKeyLength)
+    let outputCapacity = derivedKey.count
+    let status = secret.withUnsafeBufferPointer { secretBuffer in
+      salt.withUnsafeBufferPointer { saltBuffer in
+        derivedKey.withUnsafeMutableBufferPointer { outputBuffer in
+          deriveKeyFunction(
+            kdfVersion.rawValue,
+            secretBuffer.baseAddress,
+            secret.count,
+            saltBuffer.baseAddress,
+            salt.count,
+            outputBuffer.baseAddress,
+            outputCapacity
+          )
+        }
+      }
+    }
+
+    do {
+      try ReallyMeRustCAbiStatus.throwIfError(status)
+    } catch {
+      ReallyMeCryptoMemory.bestEffortClear(&derivedKey)
+      throw error
+    }
+    return derivedKey
+  }
+}
+
+extension ReallyMeCrypto {
+  public static func deriveArgon2idKey(
+    kdfVersion: ReallyMeArgon2idKdfVersion,
+    ${params},
+    rustCAbiLibrary: ReallyMeRustCAbiLibrary
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
+    try ReallyMeRustCAbiArgon2id(library: rustCAbiLibrary)
+      .deriveKey(kdfVersion: kdfVersion, ${inputs.map(input => input + ": " + input).join(", ")})
+  }
+}
+`;
 }

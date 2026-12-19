@@ -634,6 +634,19 @@ class ReallyMeCryptoSymmetricTest : ReallyMeCryptoTestSupport() {
     }
 
     @Test
+    fun argon2idRejectsOutOfRangeInputsBeforeProviderLoading() {
+        for ((secretSize, saltSize) in listOf(0 to 16, 1_048_577 to 16, 1 to 15, 1 to 33)) {
+            assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+                ReallyMeArgon2id.deriveKey(
+                    Argon2idKdfVersion.ARGON2ID_KDF_VERSION_V1,
+                    ByteArray(secretSize),
+                    ByteArray(saltSize),
+                )
+            }
+        }
+    }
+
+    @Test
     fun argon2idRustNativeProviderKnownAnswerWhenLoaded() {
         loadCryptoProviderForTest()
         val secret = "password".toByteArray()

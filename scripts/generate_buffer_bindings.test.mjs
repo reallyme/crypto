@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { typescriptArgon } from "./generate_argon_views.mjs";
+import { kotlinArgon, swiftArgon, typescriptArgon } from "./generate_argon_views.mjs";
 import { latticeApi, typescriptFacade, typescriptResponses } from "./generate_typescript_facade.mjs";
 import { wasmDeclarations } from "./generate_wasm_declarations.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
@@ -115,7 +115,7 @@ test("JNI protocol methods preserve selector and buffer order across JVM and Rus
   };
   const owners = new Map([
     ["ProtocolConformance", "ProtocolConformance"], ["RustProtocols", "RustProtocols"],
-    ["Argon2id", "Argon2id"], ["Kmac", "gen/KmacApi"], ["CryptoOperationResponseNative", "OperationResponse"],
+    ["Argon2id", "gen/Argon2id"], ["Kmac", "gen/KmacApi"], ["CryptoOperationResponseNative", "OperationResponse"],
   ]);
   const pattern = /fn Java_me_really_crypto_ReallyMe(\w+)_(\w+)Native<[^>]*>\(([^)]*)\) -> jbyteArray/gu;
   let inspected = 0;
@@ -713,13 +713,13 @@ test("Argon2id SDK bindings reject unknown profiles and swapped secret and salt 
   const altered = structuredClone(document);
   const versions = altered.file.flatMap(file => file.enumType ?? []).find(type => type.name === "Argon2idKdfVersion");
   versions.value.push({name: "ARGON2ID_KDF_VERSION_V3", number: 3});
-  assert.throws(() => typescriptArgon(altered), /review Argon2 profile versions/u);
+  for (const render of [kotlinArgon, swiftArgon, typescriptArgon]) assert.throws(() => render(altered), /review Argon2 profile versions/u);
   const swapped = structuredClone(document);
   const request = swapped.file.flatMap(file => file.messageType ?? []).find(type => type.name === "CryptoArgon2idDeriveRequest");
   const secret = request.field.find(field => field.name === "secret");
   const salt = request.field.find(field => field.name === "salt");
   [secret.name, salt.name] = [salt.name, secret.name];
-  assert.throws(() => typescriptArgon(swapped), /incompatible native message/u);
+  for (const render of [kotlinArgon, swiftArgon, typescriptArgon]) assert.throws(() => render(swapped), /incompatible native message/u);
 });
 
 test("provider catalog rejects missing, ambiguous and unsafe registrations", () => {

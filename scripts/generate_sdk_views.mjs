@@ -11,7 +11,7 @@ import { sdkOperations } from "./generate_sdk_operations.mjs";
 import { byteReader, kotlinStatus, pbkdf2Limits, primitiveWidths, swiftStatus } from "./generate_sdk_widths.mjs";
 import { kotlinFacade, kotlinFixedSignatures, kotlinPostQuantum } from "./generate_kotlin_facade.mjs";
 import { swiftFacade } from "./generate_swift_facade.mjs";
-import { typescriptArgon } from "./generate_argon_views.mjs";
+import { kotlinArgon, swiftArgon, typescriptArgon } from "./generate_argon_views.mjs";
 import { latticeApi, typescriptFacade, typescriptResponses } from "./generate_typescript_facade.mjs";
 import { kotlinAead, platformGcm, swiftAead } from "./generate_aead_bindings.mjs";
 import { bufferProjections, hashProfiles, nativeBufferBindings } from "./generate_buffer_bindings.mjs";
@@ -47,9 +47,11 @@ export function sdkViews(document, lane) {
   }
   const options = metadata.file.find(file => file.name === "reallyme/crypto/sdk/v1/selectors.proto").options;
   if (lane === "kotlin") {
+    files.set("Argon2id.kt", kotlinArgon(document));
     files.set("PostQuantum.kt", kotlinPostQuantum(document));
     files.set("FixedSignatures.kt", kotlinFixedSignatures(document));
   }
+  if (lane === "swift") files.set("Argon2id.swift", swiftArgon(document));
   if (lane === "swift") files.set("SecureEnclavePostQuantum.swift", enclaveFactories(options));
   if (lane === "android") files.set("HardwareProfiles.kt", hardwareProfiles(options, metadata));
   if (lane === "android") files.set("AndroidPlatformKeyTypes.kt", androidKeystore(document, metadata));

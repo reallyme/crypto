@@ -1370,7 +1370,7 @@ assertContains(
 );
 assertContains("packages/swift/Sources/ReallyMeCrypto/SealHpkeWithRustCAbi.swift", "withAuthenticatedPlaintext");
 assertContains("packages/swift/Sources/ReallyMeCrypto/WrapAesKwWithRustCAbi.swift", "bestEffortClear(&output)");
-assertContains("packages/swift/Sources/ReallyMeCrypto/DeriveArgon2idWithRustCAbi.swift", "bestEffortClear(&derivedKey)");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/Argon2id.swift", "bestEffortClear(&derivedKey)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/GenerateRustKeyPair.swift", "bestEffortClear(&secretKey)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/PrimeSignatureProvider.swift", "bestEffortClear(&secretKey)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/PrimeSignatureProvider.swift", "bestEffortClear(&returnedSecretKey)");
@@ -1559,7 +1559,7 @@ assertContains(
   "ByteArray(ReallyMeAesGcm.TAG_LENGTH - 1)",
 );
 assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/RustAead.kt", "requireRustNativeBytes");
-assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/Argon2id.kt", "requireRustNativeBytes");
+assertContains("packages/kotlin/src/main/kotlin/me/really/crypto/gen/Argon2id.kt", "requireRustNativeBytes");
 assertContains("crates/ffi/src/kotlin_result.rs", "status_from_crypto_status");
 for (const module of ["aead", "argon2id", "hpke", "key_agreement", "kmac", "post_quantum", "proto"]) {
   const file = `kotlin_${module}.rs`;

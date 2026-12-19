@@ -38,6 +38,7 @@ enum PrimitiveWidths {
   static let argon2idSaltMinLength = 16
   static let argon2idSaltMaxLength = 32
   static let argon2idSecretMaxLength = 1048576
+  static let argon2idSecretMinLength = 1
   static let xWingSecretKeyLength = 32
   static let xWingSharedSecretLength = 32
   static let xWing768PublicKeyLength = 1216

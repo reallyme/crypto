@@ -174,6 +174,17 @@ extension ReallyMeCryptoRustCAbiTests {
     let secret = Array("password".utf8)
     let salt = Array("somesaltvalue1234".utf8)
 
+    let provider = try ReallyMeRustCAbiArgon2id(library: library)
+    for (input, inputSalt) in [
+      ([UInt8](repeating: 0, count: 1_048_577), salt),
+      (secret, [UInt8](repeating: 0, count: 15)),
+      (secret, [UInt8](repeating: 0, count: 33)),
+    ] {
+      XCTAssertThrowsError(try provider.deriveKey(kdfVersion: .v1, secret: input, salt: inputSalt)) { error in
+        XCTAssertEqual(error as? ReallyMeCryptoError, .invalidInput)
+      }
+    }
+
     XCTAssertEqual(
       try ReallyMeCrypto.deriveArgon2idKey(
         kdfVersion: .v1,

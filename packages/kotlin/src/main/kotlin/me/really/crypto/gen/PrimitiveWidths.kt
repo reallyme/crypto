@@ -41,6 +41,7 @@ internal object PrimitiveWidths {
     const val ARGON2ID_SALT_MIN_LENGTH: Int = 16
     const val ARGON2ID_SALT_MAX_LENGTH: Int = 32
     const val ARGON2ID_SECRET_MAX_LENGTH: Int = 1048576
+    const val ARGON2ID_SECRET_MIN_LENGTH: Int = 1
     const val X_WING_SECRET_KEY_LENGTH: Int = 32
     const val X_WING_SHARED_SECRET_LENGTH: Int = 32
     const val X_WING_768_PUBLIC_KEY_LENGTH: Int = 1216
