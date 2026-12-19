@@ -141,20 +141,32 @@ message PlatformKeyContract {
   reallyme.crypto.v1.PlatformKeyOperation operation = 1;
   optional bool requires_existing_key = 2;
   optional bool produces_secret_material = 3;
+  // A local reference is never an encoded private key handle. Only the
+  // public-key lookup permits an existence-only query.
+  optional AppleEcdhReferenceBinding apple_ecdh_reference = 4;
+}
+
+enum AppleEcdhReferenceBinding {
+  APPLE_ECDH_REFERENCE_BINDING_UNSPECIFIED = 0;
+  APPLE_ECDH_REFERENCE_BINDING_DIRECT = 1;
+  APPLE_ECDH_REFERENCE_BINDING_LOOKUP_AND_EXISTENCE = 2;
 }
 
 option (platform_key_contract) = {
   operation: PLATFORM_KEY_OPERATION_GENERATE
+  apple_ecdh_reference: APPLE_ECDH_REFERENCE_BINDING_DIRECT
   requires_existing_key: false
   produces_secret_material: false
 };
 option (platform_key_contract) = {
   operation: PLATFORM_KEY_OPERATION_GET_PUBLIC_KEY
+  apple_ecdh_reference: APPLE_ECDH_REFERENCE_BINDING_LOOKUP_AND_EXISTENCE
   requires_existing_key: true
   produces_secret_material: false
 };
 option (platform_key_contract) = {
   operation: PLATFORM_KEY_OPERATION_DELETE
+  apple_ecdh_reference: APPLE_ECDH_REFERENCE_BINDING_DIRECT
   requires_existing_key: true
   produces_secret_material: false
 };
@@ -170,6 +182,7 @@ option (platform_key_contract) = {
 };
 option (platform_key_contract) = {
   operation: PLATFORM_KEY_OPERATION_DERIVE_SHARED_SECRET
+  apple_ecdh_reference: APPLE_ECDH_REFERENCE_BINDING_DIRECT
   requires_existing_key: true
   produces_secret_material: true
 };

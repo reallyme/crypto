@@ -315,8 +315,8 @@ test("platform handles reject drift in secret output policy and authentication p
   const options = descriptor.file.find(file => file.name.endsWith("/selectors.proto")).options;
   const changed = structuredClone(options);
   const source = swiftPlatformHandles(descriptor, options);
-  assert.equal(source.match(/accessPolicy: accessPolicy/gu)?.length, 2);
-  assert.equal(source.match(/authenticationContext: authenticationContext/gu)?.length, 2);
+  assert.equal(source.match(/accessPolicy: accessPolicy/gu)?.length, 3);
+  assert.equal(source.match(/authenticationContext: authenticationContext/gu)?.length, 3);
   const policies = changed["[reallyme.crypto.sdk.v1.platform_key_contract]"];
   policies.find(item => item.operation.endsWith("_DERIVE_SHARED_SECRET")).producesSecretMaterial = false;
   assert.throws(() => swiftPlatformHandles(descriptor, changed), /incompatible platform handle policy/u);
@@ -571,5 +571,19 @@ test("explicit DH parameters retain their wire order and optional presence", () 
       field.name = name === "p" ? "g" : "p";
     }
     assert.throws(() => nativeSignatures(drift, descriptor), /incompatible native message/u);
+  }
+});
+
+test("Apple ECDH local references cannot acquire signing or arbitrary existence probes", () => {
+  const options = descriptor.file.find(file => file.name.endsWith("/selectors.proto")).options;
+  const source = swiftPlatformHandles(descriptor, options);
+  assert.equal(source.match(/public static func keyExists/gu)?.length, 1);
+  assert.doesNotMatch(source, /init\(storageTag:/u);
+  for (const operation of ["SIGN", "DELETE", "GET_PUBLIC_KEY"]) {
+    const changed = structuredClone(options);
+    const rows = changed["[reallyme.crypto.sdk.v1.platform_key_contract]"];
+    rows.find(row => row.operation === "PLATFORM_KEY_OPERATION_" + operation).appleEcdhReference =
+      "APPLE_ECDH_REFERENCE_BINDING_" + (operation === "DELETE" ? "LOOKUP_AND_EXISTENCE" : "DIRECT");
+    assert.throws(() => swiftPlatformHandles(descriptor, changed), /Apple ECDH reference policy/u);
   }
 });

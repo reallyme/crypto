@@ -126,6 +126,15 @@ extension ReallyMeCrypto {
   }
 }
 
+/// Installation-local Keychain namespace. Reserved handle prefixes are rejected.
+public struct ReallyMeP256SecureEnclaveEcdhKeyReference: Sendable {
+  fileprivate let tag: EnclaveAgreementTag
+
+  public init(applicationTag: [UInt8]) throws(ReallyMeCryptoError) {
+    tag = try EnclaveAgreementTag(applicationTag: applicationTag)
+  }
+}
+
 /// P-256 ECDSA with a non-exportable Keychain key. Signatures can vary between calls.
 public enum ReallyMeP256SecureEnclaveEcdsa {
   public static func generateKeyPair(
@@ -196,11 +205,31 @@ public enum ReallyMeP256SecureEnclaveEcdh {
     )
   }
 
+  public static func generateKey(
+    reference: ReallyMeP256SecureEnclaveEcdhKeyReference,
+    accessPolicy: ReallyMeSecureEnclaveEcdhAccessPolicy = .backgroundWhenUnlocked,
+    overwriteExisting: Bool = false
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
+    try performGenerateKey(
+      reference: reference.tag,
+      accessPolicy: accessPolicy,
+      overwriteExisting: overwriteExisting
+    )
+  }
+
   public static func deleteKey(
     privateKeyHandle: [UInt8]
   ) throws(ReallyMeCryptoError) {
     try performDeleteKey(
       privateKeyHandle: privateKeyHandle
+    )
+  }
+
+  public static func deleteKey(
+    reference: ReallyMeP256SecureEnclaveEcdhKeyReference
+  ) throws(ReallyMeCryptoError) {
+    try performDeleteKey(
+      reference: reference.tag
     )
   }
 
@@ -212,6 +241,19 @@ public enum ReallyMeP256SecureEnclaveEcdh {
     )
   }
 
+  public static func derivePublicKey(
+    reference: ReallyMeP256SecureEnclaveEcdhKeyReference
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
+    try performDerivePublicKey(
+      reference: reference.tag
+    )
+  }
+
+  /// Check for an existing key without returning or using its private material.
+  public static func keyExists(reference: ReallyMeP256SecureEnclaveEcdhKeyReference) throws(ReallyMeCryptoError) -> Bool {
+    try performKeyExists(reference: reference.tag)
+  }
+
   public static func deriveSharedSecret(
     publicKey: [UInt8],
     privateKeyHandle: [UInt8],
@@ -220,6 +262,18 @@ public enum ReallyMeP256SecureEnclaveEcdh {
     try performDeriveSharedSecret(
       publicKey: publicKey,
       privateKeyHandle: privateKeyHandle,
+      authenticationContext: authenticationContext
+    )
+  }
+
+  public static func deriveSharedSecret(
+    publicKey: [UInt8],
+    reference: ReallyMeP256SecureEnclaveEcdhKeyReference,
+    authenticationContext: LAContext? = nil
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
+    try performDeriveSharedSecret(
+      publicKey: publicKey,
+      reference: reference.tag,
       authenticationContext: authenticationContext
     )
   }

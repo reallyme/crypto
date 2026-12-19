@@ -64,6 +64,9 @@ export function swiftPlatformHandles(document, options) {
     "  public static func platformKeyCapabilities() -> ReallyMeProtoCryptoPlatformKeyCapabilitiesResult {",
     "    platformKeyCapabilities(secureEnclaveAvailable: SecureEnclave.isAvailable)",
     "  }", ""];
+  const references = options["[reallyme.crypto.sdk.v1.platform_key_contract]"]
+    .filter(entry => entry.appleEcdhReference !== undefined);
+  if (references.length !== 4) throw new TypeError("incomplete Apple ECDH reference policy");
   const fixed = new Map([
     ["Signature", ["/// P-256 ECDSA with a non-exportable Keychain key. Signatures can vary between calls.",
       "public enum ReallyMeP256SecureEnclaveEcdsa {"]],
@@ -96,6 +99,29 @@ export function swiftPlatformHandles(document, options) {
     const implementation = "perform" + method[0].toUpperCase() + method.slice(1);
     fixed.get(family).push("  public static func " + method + "(", declarations, signature,
       "    try " + implementation + "(", call, "    )", "  }", "");
+    if (!signing) {
+      const binding = references.find(entry => entry.operation === "PLATFORM_KEY_OPERATION_" + operation);
+      const lookup = operation === "GET_PUBLIC_KEY";
+      const expected = "APPLE_ECDH_REFERENCE_BINDING_" + (lookup ? "LOOKUP_AND_EXISTENCE" : "DIRECT");
+      if (binding?.appleEcdhReference !== expected) throw new TypeError("invalid Apple ECDH reference policy");
+      const creation = operation === "GENERATE";
+      const reference = "reference: ReallyMeP256SecureEnclaveEcdhKeyReference";
+      const local = args.map((arg, index) =>
+        inputs[index]?.name === (creation ? "application_tag" : "private_key_handle") ? reference : arg);
+      if (local.filter(arg => arg === reference).length !== 1) throw new TypeError("invalid local reference input");
+      const forwarded = local.map(arg => {
+        const label = arg.split(":")[0];
+        return "      " + label + ": " + label + (arg === reference ? ".tag" : "");
+      });
+      const methods = fixed.get(family);
+      methods.push("  public static func " + (creation ? "generateKey" : method) + "(",
+        local.map(arg => "    " + arg).join(",\n"), creation ? "  ) throws(ReallyMeCryptoError) -> [UInt8] {" : signature,
+        "    try " + (creation ? "performGenerateKey" : implementation) + "(",
+        forwarded.join(",\n"), "    )", "  }", "");
+      if (lookup) methods.push("  /// Check for an existing key without returning or using its private material.",
+        "  public static func keyExists(" + reference + ") throws(ReallyMeCryptoError) -> Bool {",
+        "    try performKeyExists(reference: reference.tag)", "  }", "");
+    }
     lines.push("  public static func " + name + "(",
       "    _ algorithm: ReallyMe" + family + "Algorithm,", declarations,
       signature,
@@ -117,6 +143,11 @@ export function swiftPlatformHandles(document, options) {
     agree.toReversed(), "[UInt8]");
   lines.pop();
   lines.push("}", "");
+  lines.push("/// Installation-local Keychain namespace. Reserved handle prefixes are rejected.",
+    "public struct ReallyMeP256SecureEnclaveEcdhKeyReference: Sendable {",
+    "  fileprivate let tag: EnclaveAgreementTag", "",
+    "  public init(applicationTag: [UInt8]) throws(ReallyMeCryptoError) {",
+    "    tag = try EnclaveAgreementTag(applicationTag: applicationTag)", "  }", "}", "");
   for (const group of fixed.values()) lines.push(...group.slice(0, -1), "}", "");
   return lines.join("\n");
 }
