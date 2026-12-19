@@ -14,19 +14,4 @@ use super::{
     operation_secret_material_policy, random_fill_secret_material_policy, SecretMaterialOperation,
 };
 
-/// Report the exact policy already enforced by this semantic operation.
-pub fn operation_policy(
-    request: &CryptoMaterialPolicyQueryRequest,
-) -> Result<OperationSecretMaterialPolicy, CryptoError> {
-    Ok(
-        operation_secret_material_policy(SecretMaterialOperation::try_from(request.operation)?)
-            .into(),
-    )
-}
-
-/// Report purpose-specific random fill policy without selecting an RNG provider.
-pub fn random_fill_policy(
-    request: &CryptoRandomFillPolicyQueryRequest,
-) -> Result<OperationSecretMaterialPolicy, CryptoError> {
-    Ok(random_fill_secret_material_policy(RngOutputKind::try_from(request.purpose)?).into())
-}
+include!("../gen/secret_material/queries.rs");

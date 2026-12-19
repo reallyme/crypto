@@ -40,3 +40,15 @@ test("C and OS fixed entry points exclude secret key and seed generators", () =>
   const source = randomOperations(document).get("random_operations.rs");
   assert.deepEqual([...source.matchAll(/pub fn generate_(\w+)/gu)].map(m => m[1].toUpperCase()), allowed.slice(1));
 });
+
+test("material queries bind exact selectors and reject caller policy overrides", () => {
+  for (const name of ["CryptoMaterialPolicyQueryRequest", "CryptoRandomFillPolicyQueryRequest"]) {
+    const changed = structuredClone(document);
+    const fields = changed.file.flatMap(file => file.messageType ?? []).find(item => item.name === name).field;
+    fields.push({ ...fields[0], number: 2, name: "override" });
+    assert.throws(() => randomOperations(changed), /incompatible native message/u);
+    fields.pop();
+    fields[0].typeName = ".reallyme.crypto.v1.HashAlgorithm";
+    assert.throws(() => randomOperations(changed), /incompatible native message/u);
+  }
+});

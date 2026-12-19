@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { message } from "./generate_argon_views.mjs";
 import { nativeName, values } from "./generate_algorithm_views.mjs";
 import { format, header, origin } from "./generate_rust_views.mjs";
 
@@ -89,7 +90,38 @@ export function randomOperations(document) {
       "let _policy = bind_operation_policy(SecretMaterialOperation::" + policy + ");",
       "crypto_csprng::" + method + "(&mut crypto_csprng::OsSecureRandom).map_err(|_| randomness_unavailable()) }");
   }
-  return new Map([["random_operations.rs", format(lines)]]);
+  return new Map([["random_operations.rs", format(lines)], ...materialQueries(document)]);
+}
+
+// A purpose's owner classification also determines what the policy query
+// reports. Keep generic buffers and individual seed components secret.
+function materialQueries(document) {
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  const result = "OperationSecretMaterialPolicy";
+  message(files, result, "input:MaterialPolicy output:MaterialPolicy request_wire:MaterialPolicy response_wire:MaterialPolicy output_material:OutputMaterial");
+  const policy = [...header];
+  const queries = [...header];
+  for (const [request, field, selector, name] of [
+    ["CryptoMaterialPolicyQueryRequest", "operation", "SecretMaterialOperation", "operation"],
+    ["CryptoRandomFillPolicyQueryRequest", "purpose", "RngOutputKind", "random_fill"],
+  ]) {
+    const [input] = message(files, request, field + ":" + selector);
+    if (input.type !== "TYPE_ENUM") throw new TypeError("invalid policy selector");
+    const operation = name + "_secret_material_policy";
+    if (name === "operation") policy.push("const _: fn(" + selector + ") -> " + result + " = self::" + operation + ";");
+    queries.push("/// Report the enforced policy without accepting caller overrides.",
+      "pub fn " + name + "_policy(request: &" + request + ") -> Result<" + result + ", CryptoError> {",
+      "Ok(" + operation + "(" + selector + "::try_from(request." + input.name + ")?).into()) }");
+  }
+  policy.push("/// Return the caller-owned policy for this random purpose.", "#[must_use]",
+    "pub const fn random_fill_secret_material_policy(kind: RngOutputKind) -> " + result + " {", "match kind {");
+  for (const [kind, sensitivity] of [["nonce", "public"], ["salt", "sensitive"]]) {
+    const names = [...products].filter(([, group]) => group === kind).map(([key]) => "RngOutputKind::" + nativeName(key));
+    policy.push(names.join(" | ") + " => caller_owned_" + sensitivity + "_output(),");
+  }
+  policy.push("// Generic fills, keys, seed components and any future purposes are secret.",
+    "_ => caller_owned_secret_output(),", "}", "}");
+  return [["secret_material/queries.rs", format(queries)], ["secret_material/random_policy.rs", format(policy)]];
 }
 
 // Keep the purpose and admitted length private. Both borrowed fills and

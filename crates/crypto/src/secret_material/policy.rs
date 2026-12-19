@@ -60,28 +60,7 @@ pub const fn operation_secret_material_policy(
     }
 }
 
-/// Return the reviewed caller-owned output policy for one random purpose.
-#[must_use]
-pub const fn random_fill_secret_material_policy(
-    kind: RngOutputKind,
-) -> OperationSecretMaterialPolicy {
-    match kind {
-        RngOutputKind::AeadNonce12 => caller_owned_public_output(),
-        RngOutputKind::Argon2Salt16 | RngOutputKind::Argon2Salt32 => {
-            caller_owned_sensitive_output()
-        }
-        RngOutputKind::Generic
-        | RngOutputKind::Aes256GcmKey
-        | RngOutputKind::MlKem1024Seed
-        | RngOutputKind::MlDsa87Seed
-        | RngOutputKind::Ed25519Seed
-        | RngOutputKind::SlhDsaSha2_128sSeed
-        | RngOutputKind::SlhDsaSeed16
-        | RngOutputKind::SlhDsaSeed24
-        | RngOutputKind::SlhDsaSeed32 => caller_owned_secret_output(),
-        _ => caller_owned_secret_output(),
-    }
-}
+include!("../gen/secret_material/random_policy.rs");
 
 /// Bind a reviewed policy in production code without retaining runtime data.
 ///

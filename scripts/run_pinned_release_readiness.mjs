@@ -49,7 +49,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_policy_enums.mjs", "8fffc299aa4ecd1a5b144de92efa32264fa17132f366b937c371747c1ccc59ad"],
   ["scripts/generate_jni_bindings.mjs", "df6c0636e4eb585a3d481ba798c6fba9b0610fad1cc99ede1bff192b7123fd9a"],
   ["scripts/generate_kotlin_facade.mjs", "089ed386b88ce42658f5431d8f67babac15f362bc9345c1e5afcdb1c674d2065"],
-  ["scripts/generate_random_views.mjs", "d9cf7de2fa945648e39a04f1f143da375adbc6e060b792e4b5a7b0a063fc60ae"],
+  ["scripts/generate_random_views.mjs", "32b3a6453e65ceca608d3cf3132dc6a69a7fb02da6faf855c7a9d5e620c37df1"],
   ["scripts/generate_sdk_operations.mjs", "2fae7fee6186361acf4e858ff138af64e13549c4dd046a5c632c7d38a45ab87a"],
   ["scripts/generate_swift_facade.mjs", "21e950db82eed4238f79a7420e81f3e852e3b588369db10ec8261255059c546c"],
   ["scripts/generate_typescript_facade.mjs", "129af8cdfa1511342d873a2427e54f6e67c59c1c9c2e0a29a71f3846a5d159dd"],
