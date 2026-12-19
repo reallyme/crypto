@@ -7,7 +7,7 @@
 //! Input: 33-byte compressed SEC1 public key
 //! Output: EC JWK (secp256k1)
 
-use crate::{EcJwk, JwkOptions, JwtError};
+use crate::{CryptoError, EcJwk, JwkOptions};
 use crypto_core::sec1_encodings;
 
 const SECP256K1_PUBLIC_KEY_COMPRESSED_LEN: usize =
@@ -20,18 +20,18 @@ use codec_base64url::bytes_to_base64url;
 #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
 use crypto_secp256k1::decompress_secp256k1_public_key;
 
-fn coordinates(compressed_sec1: &[u8]) -> Result<(String, String), JwtError> {
+fn coordinates(compressed_sec1: &[u8]) -> Result<(String, String), CryptoError> {
     // Length alone also admits the backend's compact (0x05) extension, which
     // would assign the same public key a second accepted byte representation.
     if compressed_sec1.len() != SECP256K1_PUBLIC_KEY_COMPRESSED_LEN
         || !sec1_encodings::secp256k1(compressed_sec1)
     {
-        return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
     }
 
     #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
     {
-        return Err(JwtError::PROVIDER_UNSUPPORTED_BACKEND);
+        return Err(CryptoError::PROVIDER_UNSUPPORTED_BACKEND);
     }
 
     #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]

@@ -12,7 +12,7 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 #[cfg(feature = "proto")]
 use envelopes_jwk::proto_options::ProtectedJwk;
-use envelopes_jwk::{AkpJwk, Jwk, JwtError};
+use envelopes_jwk::{AkpJwk, CryptoError, Jwk};
 
 const CASES: [(&str, usize, KeyAlgorithm); 12] = [
     (
@@ -87,7 +87,7 @@ fn akp(alg: &str, public_key: &[u8], usage: Option<&str>) -> AkpJwk {
     }
 }
 
-fn assert_rejected(akp: AkpJwk, error: JwtError, context: &str) {
+fn assert_rejected(akp: AkpJwk, error: CryptoError, context: &str) {
     let jwk = Jwk::Akp(akp);
     assert_eq!(jwk.public_key_bytes(), Err(error), "{context}");
     #[cfg(feature = "proto")]
@@ -96,7 +96,8 @@ fn assert_rejected(akp: AkpJwk, error: JwtError, context: &str) {
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn all_pure_labels_admit_exact_public_keys_with_optional_signature_use() -> Result<(), JwtError> {
+fn all_pure_labels_admit_exact_public_keys_with_optional_signature_use() -> Result<(), CryptoError>
+{
     for (alg, length, _) in CASES {
         let public_key = vec![0xfb; length];
         for usage in [None, Some("sig")] {
@@ -121,12 +122,12 @@ fn slh_dsa_jwks_reject_invalid_type_label_and_usage() {
         let public_key = vec![0; length];
         let mut wrong_type = akp(alg, &public_key, Some("sig"));
         wrong_type.kty = "OKP".to_owned();
-        assert_rejected(wrong_type, JwtError::PRIMITIVE_INVALID_PARAMETER, alg);
+        assert_rejected(wrong_type, CryptoError::PRIMITIVE_INVALID_PARAMETER, alg);
 
         for usage in ["enc", "SIG", ""] {
             assert_rejected(
                 akp(alg, &public_key, Some(usage)),
-                JwtError::PRIMITIVE_INVALID_PARAMETER,
+                CryptoError::PRIMITIVE_INVALID_PARAMETER,
                 alg,
             );
         }
@@ -140,7 +141,7 @@ fn slh_dsa_jwks_reject_invalid_type_label_and_usage() {
     ] {
         assert_rejected(
             akp(alg, &[0; 32], Some("sig")),
-            JwtError::PROVIDER_UNSUPPORTED_ALGORITHM,
+            CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM,
             alg,
         );
     }
@@ -154,7 +155,7 @@ fn slh_dsa_jwks_reject_wrong_lengths_and_noncanonical_base64url() {
             if invalid_length != length {
                 assert_rejected(
                     akp(alg, &vec![0; invalid_length], None),
-                    JwtError::PRIMITIVE_INVALID_PUBLIC_KEY,
+                    CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY,
                     alg,
                 );
             }
@@ -164,20 +165,20 @@ fn slh_dsa_jwks_reject_wrong_lengths_and_noncanonical_base64url() {
         for invalid_symbol in ["+", "/", "=", " "] {
             let mut invalid = valid.clone();
             invalid.public_key.replace_range(..1, invalid_symbol);
-            assert_rejected(invalid, JwtError::PRIMITIVE_INVALID_PUBLIC_KEY, alg);
+            assert_rejected(invalid, CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY, alg);
         }
         if !length.is_multiple_of(3) {
             let mut padded = valid.clone();
             let padding = if length % 3 == 1 { "==" } else { "=" };
             padded.public_key.push_str(padding);
-            assert_rejected(padded, JwtError::PRIMITIVE_INVALID_PUBLIC_KEY, alg);
+            assert_rejected(padded, CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY, alg);
 
             // The final sextet of the all-zero fixture has unused bits. An
             // alias that sets one of those bits would decode to the same key.
             let mut invalid = valid;
             assert_eq!(invalid.public_key.pop(), Some('A'));
             invalid.public_key.push('B');
-            assert_rejected(invalid, JwtError::PRIMITIVE_INVALID_PUBLIC_KEY, alg);
+            assert_rejected(invalid, CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY, alg);
         }
     }
 }
@@ -185,7 +186,7 @@ fn slh_dsa_jwks_reject_wrong_lengths_and_noncanonical_base64url() {
 #[cfg(feature = "proto")]
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn typed_slh_dsa_jwks_preserve_parameter_sets_and_validate_members() -> Result<(), JwtError> {
+fn typed_slh_dsa_jwks_preserve_parameter_sets_and_validate_members() -> Result<(), CryptoError> {
     for (alg, length, identity) in CASES {
         let public_key = vec![0xfb; length];
         let encoded = bytes_to_base64url(&public_key).into_bytes();
@@ -208,19 +209,19 @@ fn typed_slh_dsa_jwks_preserve_parameter_sets_and_validate_members() -> Result<(
         for invalid in [vec![b'+'; encoded.len()], vec![b'A'; 4_096]] {
             assert_eq!(
                 ProtectedJwk::try_from(&wire_key(invalid, Some(b"sig"))).err(),
-                Some(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY),
+                Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY),
                 "{alg}"
             );
         }
 
         assert_eq!(
             ProtectedJwk::try_from(&wire_key(vec![0xff; encoded.len()], None)).err(),
-            Some(JwtError::PRIMITIVE_INVALID_ENCODING),
+            Some(CryptoError::PRIMITIVE_INVALID_ENCODING),
             "{alg}"
         );
         assert_eq!(
             ProtectedJwk::try_from(&wire_key(encoded, Some(b"enc"))).err(),
-            Some(JwtError::PRIMITIVE_INVALID_PARAMETER),
+            Some(CryptoError::PRIMITIVE_INVALID_PARAMETER),
             "{alg}"
         );
     }

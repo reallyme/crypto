@@ -8,11 +8,10 @@
 #[cfg(feature = "proto")]
 pub mod proto_transforms;
 
-mod error;
 mod to_jwk;
 mod to_multikey;
 
-pub use error::JwkMultikeyError;
+pub use crypto_core::CryptoError;
 
 pub use to_jwk::multikey_to_jwk;
 pub use to_multikey::jwk_to_multikey;

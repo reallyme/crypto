@@ -7,7 +7,7 @@
 use codec_base64url::{base64url_to_bytes, bytes_to_base64url};
 use envelopes_jwk::{
     ed25519_public_key_to_jwk, p256::p256_public_key_to_jwk, secp256k1_public_key_to_jwk,
-    x25519_public_key_to_jwk, Jwk, JwkOptions, JwtError,
+    x25519_public_key_to_jwk, CryptoError, Jwk, JwkOptions,
 };
 use serde_json::json;
 
@@ -50,7 +50,7 @@ fn okp_jwk_rejects_conflicting_alg_and_use_when_present() {
     let jwk: Jwk = serde_json::from_value(ed25519_as_x25519).expect("OKP shape parses");
     assert_eq!(
         jwk.public_key_bytes(),
-        Err(JwtError::PRIMITIVE_INVALID_PARAMETER)
+        Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
     );
 
     let mut ed25519_wrong_use =
@@ -59,7 +59,7 @@ fn okp_jwk_rejects_conflicting_alg_and_use_when_present() {
     let jwk: Jwk = serde_json::from_value(ed25519_wrong_use).expect("OKP shape parses");
     assert_eq!(
         jwk.public_key_bytes(),
-        Err(JwtError::PRIMITIVE_INVALID_PARAMETER)
+        Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
     );
 
     let x25519 =
@@ -69,7 +69,7 @@ fn okp_jwk_rejects_conflicting_alg_and_use_when_present() {
     let jwk: Jwk = serde_json::from_value(x25519_as_ed25519).expect("OKP shape parses");
     assert_eq!(
         jwk.public_key_bytes(),
-        Err(JwtError::PRIMITIVE_INVALID_PARAMETER)
+        Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
     );
 
     let mut x25519_wrong_use = serde_json::to_value(&x25519).expect("JWK serializes for mutation");
@@ -77,7 +77,7 @@ fn okp_jwk_rejects_conflicting_alg_and_use_when_present() {
     let jwk: Jwk = serde_json::from_value(x25519_wrong_use).expect("OKP shape parses");
     assert_eq!(
         jwk.public_key_bytes(),
-        Err(JwtError::PRIMITIVE_INVALID_PARAMETER)
+        Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
     );
 }
 
@@ -117,7 +117,7 @@ fn ed25519_jwk_rejects_torsion_and_noncanonical_point_aliases() {
     for invalid in [identity, aliased_identity, [0_u8; 32]] {
         assert_eq!(
             ed25519_public_key_to_jwk(&invalid, JwkOptions::default()).err(),
-            Some(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+            Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
         );
         let jwk = Jwk::Okp(envelopes_jwk::OkpJwk {
             kty: "OKP".to_owned(),
@@ -129,7 +129,7 @@ fn ed25519_jwk_rejects_torsion_and_noncanonical_point_aliases() {
         });
         assert_eq!(
             jwk.public_key_bytes(),
-            Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+            Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
         );
     }
 }
@@ -140,7 +140,7 @@ fn x25519_jwk_rejects_masked_high_bit_alias() {
     aliased[31] |= 0x80;
     assert_eq!(
         x25519_public_key_to_jwk(&aliased, JwkOptions::default()).err(),
-        Some(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+        Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
     );
 
     let jwk = Jwk::Okp(envelopes_jwk::OkpJwk {
@@ -153,7 +153,7 @@ fn x25519_jwk_rejects_masked_high_bit_alias() {
     });
     assert_eq!(
         jwk.public_key_bytes(),
-        Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+        Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
     );
 }
 
@@ -168,7 +168,7 @@ fn x25519_jwk_rejects_noncanonical_field_aliases() {
         public_key[0] = low_byte;
         assert_eq!(
             x25519_public_key_to_jwk(&public_key, JwkOptions::default()).err(),
-            Some(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+            Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
         );
         let jwk = Jwk::Okp(envelopes_jwk::OkpJwk {
             kty: "OKP".to_owned(),
@@ -180,7 +180,7 @@ fn x25519_jwk_rejects_noncanonical_field_aliases() {
         });
         assert_eq!(
             jwk.public_key_bytes(),
-            Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+            Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
         );
     }
 }
@@ -199,7 +199,7 @@ fn akp_jwk_rejects_public_key_use_conflicts() {
         });
         assert_eq!(
             jwk.public_key_bytes(),
-            Err(JwtError::PRIMITIVE_INVALID_PARAMETER)
+            Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
         );
     }
 }
@@ -283,7 +283,7 @@ fn public_key_extraction_rejects_oversized_members_before_decode() {
 
     assert_eq!(
         jwk.public_key_bytes(),
-        Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+        Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
     );
 }
 
@@ -321,12 +321,12 @@ fn assert_ec_wrong_y_rejected(curve: CurveCase, mutation: YMutation) {
     match curve {
         CurveCase::P256 => assert_eq!(
             jwk.public_key_bytes(),
-            Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+            Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
         ),
         CurveCase::Secp256k1 => {
             assert_eq!(
                 jwk.public_key_bytes(),
-                Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+                Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
             );
         }
     }

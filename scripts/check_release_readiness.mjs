@@ -1909,7 +1909,7 @@ assertContains("fuzz/fuzz_targets/jwk_multikey.rs", "Jwk::from_json_bytes(data)"
 assertContains("fuzz/fuzz_targets/jwk_multikey.rs", "Jwks::from_json_bytes(data)");
 assertContains("fuzz/fuzz_targets/jwk_multikey.rs", "multikey_to_jwk(input, JwkOptions::default())");
 assertNotContains("crates/jwk/src/jwk.rs", "serde(untagged)");
-assertContains("crates/jwk/src/jwk/deserialize.rs", "JwtError::PRIMITIVE_MALFORMED_JSON");
+assertContains("crates/jwk/src/jwk/deserialize.rs", "CryptoError::PRIMITIVE_MALFORMED_JSON");
 assertContains("crates/jwk/src/jwk/deserialize.rs", "MAX_JWK_MEMBER_COUNT");
 assertContains("crates/jwk-multikey/src/to_multikey.rs", ".public_key_bytes()");
 assertContains("crates/jwk/tests/public_jwk_envelope_tests.rs", "mismatched_same_parity_y_coordinates");
@@ -2152,10 +2152,13 @@ for (const role of ["signer", "verifier"]) {
 }
 // Native areas expose the same validated schema error; independent error
 // enums would recreate the vocabulary and lossy-conversion drift.
+for (const crate of ["jwk", "jwk-multikey"]) {
+  const root = "crates/" + crate + "/src/lib.rs";
+  assertContains(root, "pub use crypto_core::CryptoError;");
+  assertNotContains(root, "CryptoError as ");
+}
 for (const [path, alias] of [
   ["crates/crypto/dispatch/src/error.rs", "AlgorithmError"],
-  ["crates/jwk/src/error.rs", "JwtError"],
-  ["crates/jwk-multikey/src/error.rs", "JwkMultikeyError"],
   ["crates/hpke/src/error.rs", "HpkeError"],
 ]) {
   assertContains(path, `pub use crypto_core::CryptoError as ${alias};`);

@@ -141,7 +141,7 @@ export function jwkViews(document, header, metadata = sdkDescriptor()) {
   lines.push("/// Public key choice from `PublicJwk`.", "#[derive(Debug, Clone, serde::Serialize)]", "#[serde(untagged)]", "pub enum Jwk {");
   for (const [type,native] of variants) lines.push("/// " + type + " public key.", type + "(" + native + "),");
   lines.push("}", "impl Jwk {", "/// Validate the selected public key and return its canonical bytes.",
-    "pub fn public_key_bytes(&self) -> Result<Vec<u8>, JwtError> { match self {",
+    "pub fn public_key_bytes(&self) -> Result<Vec<u8>, CryptoError> { match self {",
     ...variants.map(([type]) => "Self::" + type + "(value) => public_key::" + type.toLowerCase() + "_public_key_bytes(value),"),
     "}}");
   lines.push("}", "impl zeroize::Zeroize for Jwk { fn zeroize(&mut self) { match self {");
@@ -154,8 +154,8 @@ export function jwkViews(document, header, metadata = sdkDescriptor()) {
     ...publicKeys.map(name => "impl Sealed for super::" + name + " {}"),
     "}",
     "pub(crate) trait PublicKeyJson: public_key_json::Sealed + serde::Serialize {",
-    "fn write_json(&self, output: impl std::io::Write) -> Result<(), JwtError> {",
-    "serde_json::to_writer(output, self).map_err(|_| JwtError::BACKEND_INTERNAL) } }",
+    "fn write_json(&self, output: impl std::io::Write) -> Result<(), CryptoError> {",
+    "serde_json::to_writer(output, self).map_err(|_| CryptoError::BACKEND_INTERNAL) } }",
     "impl<T: public_key_json::Sealed + serde::Serialize> PublicKeyJson for T {}");
   const [keys] = fields("PublicJwks");
   if (fields("PublicJwks").length !== 1 || keys.name !== "keys" || keys.number !== 1 || keys.type !== "TYPE_MESSAGE" || keys.label !== "LABEL_REPEATED" || keys.typeName !== ".reallyme.crypto.v1.PublicJwk") throw new TypeError("invalid public key set");
@@ -163,14 +163,14 @@ export function jwkViews(document, header, metadata = sdkDescriptor()) {
   // No mutable vector escapes while the set can still be serialized.
   lines.push("impl Jwks {",
     "/// Construct a public set within the schema key count limit.",
-    "pub fn new(keys: Vec<Jwk>) -> Result<Self, JwtError> {",
+    "pub fn new(keys: Vec<Jwk>) -> Result<Self, CryptoError> {",
     "Self::check_count(keys.len())?; Ok(Self { keys }) }",
     "/// Borrow the ordered keys without allowing the set to grow.",
     "pub fn keys(&self) -> &[Jwk] { &self.keys }",
     "/// Transfer the clearing keys out of the bounded set.",
     "pub fn into_keys(mut self) -> Vec<Jwk> { core::mem::take(&mut self.keys) }",
-    "pub(crate) fn check_count(count: usize) -> Result<(), JwtError> {",
-    "if count > MAX_JWKS_KEYS { return Err(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED); } Ok(()) }",
+    "pub(crate) fn check_count(count: usize) -> Result<(), CryptoError> {",
+    "if count > MAX_JWKS_KEYS { return Err(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED); } Ok(()) }",
     "}");
   // Member admission and serialization must agree even when a protobuf
   // field has a separate JSON spelling. AKP still requires its algorithm
@@ -257,16 +257,16 @@ function publicKeyReaders(readers) {
       "fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {",
       "match read_key(d, Some(" + tag + "))? {",
       "Jwk::" + type + "(key) => Ok(key),",
-      "_ => Err(serde::de::Error::custom(JwtError::PRIMITIVE_INVALID_PARAMETER)), } } }");
+      "_ => Err(serde::de::Error::custom(CryptoError::PRIMITIVE_INVALID_PARAMETER)), } } }");
   }
   return ["pub(crate) enum BorrowedJwk<'a> {", ...shapes, "}",
     "impl<'a> BorrowedJwk<'a> {",
-    "fn project(fields: &'a crypto_proto::generated::proto::reallyme::crypto::v1::PublicJwkJsonFields) -> Result<Self, JwtError> {",
-    "fn required(value: &Option<crypto_proto::SecretString>) -> Result<&str, JwtError> {",
-    "value.as_deref().ok_or(JwtError::PRIMITIVE_MALFORMED_JSON) }",
+    "fn project(fields: &'a crypto_proto::generated::proto::reallyme::crypto::v1::PublicJwkJsonFields) -> Result<Self, CryptoError> {",
+    "fn required(value: &Option<crypto_proto::SecretString>) -> Result<&str, CryptoError> {",
+    "value.as_deref().ok_or(CryptoError::PRIMITIVE_MALFORMED_JSON) }",
     "match required(&fields.kty)? {", ...projections,
-    "_ => Err(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM), } }",
-    "pub(crate) fn into_native(self) -> Result<Jwk, JwtError> { match self {", ...conversions, "} } }",
+    "_ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM), } }",
+    "pub(crate) fn into_native(self) -> Result<Jwk, CryptoError> { match self {", ...conversions, "} } }",
     "impl<'de> serde::Deserialize<'de> for Jwk {",
     "fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {",
     "read_key(d, None) } }", ...concrete];
@@ -435,13 +435,13 @@ function rustJwkEncoders(profiles, banner) {
     const lines = modules.get(module) ?? [...banner, "// source: reallyme/crypto/sdk/v1/jwk.proto"];
     const encode = stem + "_public_key_to_jwk";
     lines.push("/// Encode a " + name + " public key as a public " + kty + " JWK.",
-      "pub fn " + encode + "(key: &[u8], mut options: JwkOptions) -> Result<" + native + ", JwtError> {");
+      "pub fn " + encode + "(key: &[u8], mut options: JwkOptions) -> Result<" + native + ", CryptoError> {");
     if (kty === "EC") {
       lines.push("let (x, y) = coordinates(key)?;");
     } else if (kty === "OKP") {
       lines.push("validate_identity(key)?;");
     } else {
-      lines.push("if key.len() != " + length + " { return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY); }");
+      lines.push("if key.len() != " + length + " { return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY); }");
     }
     const usage = JSON.stringify(use) + ".to_owned()";
     // X25519 envelopes have always carried enc, including default options.
@@ -457,7 +457,7 @@ function rustJwkEncoders(profiles, banner) {
     }
     lines.push("use_: " + includeUse + ", kid: options.kid.take(), }) }",
       "/// Encode the same " + name + " public JWK in RFC 8785 canonical form.",
-      "pub fn " + encode + "_jcs(key: &[u8], options: JwkOptions) -> Result<String, JwtError> {",
+      "pub fn " + encode + "_jcs(key: &[u8], options: JwkOptions) -> Result<String, CryptoError> {",
       "canonicalize_jwk(&" + encode + "(key, options)?) }");
     modules.set(module, lines);
   }
@@ -468,10 +468,10 @@ function rustJwkEncoders(profiles, banner) {
 // Match Codec's canonical name, never a display label or a JOSE alias.
 export function multikeyRoutes(document, metadata) {
   const codecs = new Map(publicCodecs(document).map(({id, text}) => [id, text]));
-  const encode = [...rustHeader, "type JwkToMultikeyResult = Result<String, JwkMultikeyError>;",
+  const encode = [...rustHeader, "type JwkToMultikeyResult = Result<String, CryptoError>;",
     "const _: fn(&Jwk) -> JwkToMultikeyResult = self::jwk_to_multikey;",
-    "fn codec_name(jwk: &Jwk) -> Result<&'static str, JwkMultikeyError> { match jwk {"];
-  const decode = [...rustHeader, "type MultikeyToJwkResult = Result<Jwk, JwkMultikeyError>;",
+    "fn codec_name(jwk: &Jwk) -> Result<&'static str, CryptoError> { match jwk {"];
+  const decode = [...rustHeader, "type MultikeyToJwkResult = Result<Jwk, CryptoError>;",
     "const _: fn(&str, JwkOptions) -> MultikeyToJwkResult = self::multikey_to_jwk;",
     "fn decode_key(codec: &str, key: &[u8], options: JwkOptions) -> MultikeyToJwkResult { match codec {"];
   for (const {id, kty, name} of jwkProfiles(document, metadata)) {
@@ -486,6 +486,6 @@ export function multikeyRoutes(document, metadata) {
     decode.push(...guard, JSON.stringify(codec) + " => Ok(Jwk::" + variant + "(envelopes_jwk::" + jwkStem(id) +
       "_public_key_to_jwk(key, options)?" + into + ")),");
   }
-  const end = "_ => Err(JwkMultikeyError::PROVIDER_UNSUPPORTED_ALGORITHM), }}";
+  const end = "_ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM), }}";
   return new Map([["encode_key.rs", format([...encode, end])], ["decode_key.rs", format([...decode, end])]]);
 }

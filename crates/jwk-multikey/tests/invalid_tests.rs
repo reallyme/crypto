@@ -6,7 +6,7 @@
 
 use codec_base64url::bytes_to_base64url;
 use envelopes_jwk::{EcJwk, Jwk, JwkOptions, OkpJwk};
-use envelopes_jwk_multikey::{jwk_to_multikey, multikey_to_jwk, JwkMultikeyError};
+use envelopes_jwk_multikey::{jwk_to_multikey, multikey_to_jwk, CryptoError};
 
 #[test]
 fn rejects_unknown_multikey() {
@@ -38,12 +38,12 @@ fn rejects_wrong_length_ec_coordinates() {
     #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
     assert_eq!(
         jwk_to_multikey(&jwk),
-        Err(JwkMultikeyError::PRIMITIVE_INVALID_PUBLIC_KEY)
+        Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
     );
     #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
     assert_eq!(
         jwk_to_multikey(&jwk),
-        Err(JwkMultikeyError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
 }
 
@@ -62,13 +62,13 @@ fn rejects_coordinates_that_are_not_a_curve_point() {
     #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
     assert_eq!(
         jwk_to_multikey(&jwk),
-        Err(JwkMultikeyError::PRIMITIVE_INVALID_PUBLIC_KEY)
+        Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
     );
 
     #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
     assert_eq!(
         jwk_to_multikey(&jwk),
-        Err(JwkMultikeyError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
 }
 
@@ -85,7 +85,7 @@ fn rejects_jwk_metadata_that_conflicts_with_public_key_type() {
 
     assert_eq!(
         jwk_to_multikey(&jwk),
-        Err(JwkMultikeyError::PRIMITIVE_INVALID_PARAMETER)
+        Err(CryptoError::PRIMITIVE_INVALID_PARAMETER)
     );
 }
 
@@ -114,12 +114,12 @@ fn rejects_mismatched_ec_coordinates_through_shared_jwk_validator() {
     #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
     assert_eq!(
         jwk_to_multikey(&jwk),
-        Err(JwkMultikeyError::PRIMITIVE_INVALID_PUBLIC_KEY)
+        Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
     );
 
     #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
     assert_eq!(
         jwk_to_multikey(&jwk),
-        Err(JwkMultikeyError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
 }

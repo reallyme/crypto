@@ -13,39 +13,39 @@ use zeroize::Zeroizing;
 
 use super::{AkpJwk, EcJwk, OkpJwk};
 use crate::pq::slh_dsa_algorithm;
-use crate::JwtError;
+use crate::CryptoError;
 
 include!("../gen/key_profiles.rs");
 
 const BASE64URL_LEN_32_BYTES: usize = 43;
 
-pub(super) fn akp_public_key_bytes(akp: &AkpJwk) -> Result<Vec<u8>, JwtError> {
+pub(super) fn akp_public_key_bytes(akp: &AkpJwk) -> Result<Vec<u8>, CryptoError> {
     if akp.kty != "AKP" {
-        return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
     decode_akp_public_key(&akp.alg, akp.use_.as_deref(), &akp.public_key)
 }
 
-pub(super) fn okp_public_key_bytes(okp: &OkpJwk) -> Result<Vec<u8>, JwtError> {
+pub(super) fn okp_public_key_bytes(okp: &OkpJwk) -> Result<Vec<u8>, CryptoError> {
     if okp.kty != "OKP" {
-        return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
-    let invalid_error = JwtError::PRIMITIVE_INVALID_PUBLIC_KEY;
+    let invalid_error = CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY;
     let (expected_alg, expected_use) =
-        okp_profile(&okp.crv).ok_or(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
+        okp_profile(&okp.crv).ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     if okp
         .alg
         .as_deref()
         .is_some_and(|value| value != expected_alg)
     {
-        return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
     if okp
         .use_
         .as_deref()
         .is_some_and(|value| value != expected_use)
     {
-        return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
     let mut public_key = Zeroizing::new(decode_fixed_public_key(
         &okp.x,
@@ -58,27 +58,27 @@ pub(super) fn okp_public_key_bytes(okp: &OkpJwk) -> Result<Vec<u8>, JwtError> {
             .map_err(crate::error::public_key_error)?;
     }
     if okp.crv == "X25519" && !crate::x25519::is_canonical_identity(&public_key) {
-        return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
     }
     Ok(core::mem::take(&mut *public_key))
 }
 
-pub(super) fn ec_public_key_bytes(ec: &EcJwk) -> Result<Vec<u8>, JwtError> {
+pub(super) fn ec_public_key_bytes(ec: &EcJwk) -> Result<Vec<u8>, CryptoError> {
     if ec.kty != "EC" {
-        return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
-    let invalid_error = JwtError::PRIMITIVE_INVALID_PUBLIC_KEY;
+    let invalid_error = CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY;
     let (alg, expected_use) =
-        ec_profile(&ec.crv).ok_or(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
+        ec_profile(&ec.crv).ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     if ec.alg.as_deref().is_some_and(|value| value != alg) {
-        return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
     if ec
         .use_
         .as_deref()
         .is_some_and(|value| value != expected_use)
     {
-        return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
     let x = Zeroizing::new(decode_fixed_public_key(
         &ec.x,
@@ -101,7 +101,7 @@ pub(super) fn ec_public_key_bytes(ec: &EcJwk) -> Result<Vec<u8>, JwtError> {
     #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
     {
         let _ = compressed;
-        return Err(JwtError::PROVIDER_UNSUPPORTED_BACKEND);
+        return Err(CryptoError::PROVIDER_UNSUPPORTED_BACKEND);
     }
 
     #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
@@ -130,7 +130,7 @@ pub(super) fn ec_public_key_bytes(ec: &EcJwk) -> Result<Vec<u8>, JwtError> {
                     return Err(invalid_error);
                 }
             }
-            _ => return Err(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM),
+            _ => return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         };
         Ok(core::mem::take(&mut *compressed))
     }
@@ -140,28 +140,28 @@ pub(crate) fn decode_akp_public_key(
     alg: &str,
     usage: Option<&str>,
     encoded: &str,
-) -> Result<Vec<u8>, JwtError> {
+) -> Result<Vec<u8>, CryptoError> {
     let (expected_len, expected_use) = akp_profile(alg)
         .or_else(|| {
             slh_dsa_algorithm(alg)
                 .and_then(crypto_core::Algorithm::slh_dsa_sizes)
                 .map(|sizes| (sizes.public_key, "sig"))
         })
-        .ok_or(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
+        .ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     if usage.is_some_and(|value| value != expected_use) {
-        return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
     // Unpadded base64url takes ceil(4 * bytes / 3) characters.
     let expected_encoded_len = expected_len
         .checked_mul(4)
         .and_then(|len| len.checked_add(2))
-        .ok_or(JwtError::PRIMITIVE_INVALID_LENGTH)?
+        .ok_or(CryptoError::PRIMITIVE_INVALID_LENGTH)?
         / 3;
     decode_fixed_public_key(
         encoded,
         expected_encoded_len,
         expected_len,
-        JwtError::PRIMITIVE_INVALID_PUBLIC_KEY,
+        CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY,
     )
 }
 
@@ -169,8 +169,8 @@ fn decode_fixed_public_key(
     encoded: &str,
     expected_encoded_len: usize,
     expected_decoded_len: usize,
-    invalid_error: JwtError,
-) -> Result<Vec<u8>, JwtError> {
+    invalid_error: CryptoError,
+) -> Result<Vec<u8>, CryptoError> {
     // Reject before decoding so an oversized public member cannot trigger a
     // second attacker-proportional allocation in the codec boundary.
     if encoded.len() != expected_encoded_len {

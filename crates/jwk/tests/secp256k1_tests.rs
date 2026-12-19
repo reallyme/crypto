@@ -5,7 +5,7 @@
 #![allow(clippy::unwrap_used, missing_docs)]
 
 use envelopes_jwk::{
-    secp256k1_public_key_to_jwk, secp256k1_public_key_to_jwk_jcs, JwkOptions, JwtError,
+    secp256k1_public_key_to_jwk, secp256k1_public_key_to_jwk_jcs, CryptoError, JwkOptions,
 };
 
 #[test]
@@ -42,11 +42,11 @@ fn secp256k1_jwk_rejects_nonstandard_compressed_prefixes() {
         invalid[0] = prefix;
         assert_eq!(
             secp256k1_public_key_to_jwk(&invalid, JwkOptions::default()).err(),
-            Some(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY),
+            Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY),
         );
         assert_eq!(
             secp256k1_public_key_to_jwk_jcs(&invalid, JwkOptions::default()).err(),
-            Some(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY),
+            Some(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY),
         );
     }
 }

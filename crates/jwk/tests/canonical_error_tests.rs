@@ -5,14 +5,15 @@
 #![allow(clippy::expect_used, missing_docs)]
 
 use crypto_core::CryptoError;
-use envelopes_jwk::{Jwk, JwkOptions, JwtError, OkpJwk};
+use envelopes_jwk::{Jwk, JwkOptions, OkpJwk};
 use serde_json::json;
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn public_error_name_is_the_canonical_error_type() {
-    let error: CryptoError = JwtError::PRIMITIVE_INVALID_PUBLIC_KEY;
-    assert_eq!(error, CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
+fn bounded_reader_returns_the_canonical_error_type() {
+    let result: Result<Jwk, envelopes_jwk::CryptoError> = Jwk::from_json_bytes(b"{");
+    let error: CryptoError = result.expect_err("incomplete JSON");
+    assert_eq!(error, CryptoError::PRIMITIVE_MALFORMED_JSON);
 }
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]

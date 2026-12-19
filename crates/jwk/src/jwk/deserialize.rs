@@ -17,7 +17,7 @@ use serde::{
 };
 
 use super::{BorrowedJwk, MAX_JWK_MEMBER_COUNT};
-use crate::JwtError;
+use crate::CryptoError;
 
 // This is a parser adapter, not another wire record. Its value is immediately
 // moved into a generated field or the bounded duplicate-member set.
@@ -33,30 +33,30 @@ impl<'de> Deserialize<'de> for Text {
 macro_rules! reject_scalar_values {
     () => {
         fn visit_str<E: SerdeError>(self, _: &str) -> Result<Self::Value, E> {
-            Err(E::custom(JwtError::PRIMITIVE_MALFORMED_JSON))
+            Err(E::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))
         }
         fn visit_string<E: SerdeError>(self, value: String) -> Result<Self::Value, E> {
             let _value = zeroize::Zeroizing::new(value);
-            Err(E::custom(JwtError::PRIMITIVE_MALFORMED_JSON))
+            Err(E::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))
         }
         fn visit_bool<E: SerdeError>(self, value: bool) -> Result<Self::Value, E> {
             let _value = zeroize::Zeroizing::new(value);
-            Err(E::custom(JwtError::PRIMITIVE_MALFORMED_JSON))
+            Err(E::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))
         }
         fn visit_i64<E: SerdeError>(self, value: i64) -> Result<Self::Value, E> {
             let _value = zeroize::Zeroizing::new(value);
-            Err(E::custom(JwtError::PRIMITIVE_MALFORMED_JSON))
+            Err(E::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))
         }
         fn visit_u64<E: SerdeError>(self, value: u64) -> Result<Self::Value, E> {
             let _value = zeroize::Zeroizing::new(value);
-            Err(E::custom(JwtError::PRIMITIVE_MALFORMED_JSON))
+            Err(E::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))
         }
         fn visit_f64<E: SerdeError>(self, value: f64) -> Result<Self::Value, E> {
             let _value = zeroize::Zeroizing::new(value);
-            Err(E::custom(JwtError::PRIMITIVE_MALFORMED_JSON))
+            Err(E::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))
         }
         fn visit_unit<E: SerdeError>(self) -> Result<Self::Value, E> {
-            Err(E::custom(JwtError::PRIMITIVE_MALFORMED_JSON))
+            Err(E::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))
         }
     };
 }
@@ -67,7 +67,7 @@ fn member_names<E: SerdeError>() -> Result<Vec<SecretString>, E> {
     let mut names = Vec::new();
     names
         .try_reserve_exact(MAX_JWK_MEMBER_COUNT)
-        .map_err(|_| E::custom(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;
+        .map_err(|_| E::custom(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;
     Ok(names)
 }
 
@@ -76,10 +76,10 @@ fn record_member<E: SerdeError>(
     name: SecretString,
 ) -> Result<(), E> {
     if names.len() >= MAX_JWK_MEMBER_COUNT {
-        return Err(E::custom(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED));
+        return Err(E::custom(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED));
     }
     if names.contains(&name) {
-        return Err(E::custom(JwtError::PRIMITIVE_MALFORMED_JSON));
+        return Err(E::custom(CryptoError::PRIMITIVE_MALFORMED_JSON));
     }
     names.push(name);
     Ok(())
@@ -101,19 +101,19 @@ impl<'de> Visitor<'de> for JwkVisitor {
             if super::is_private_member(&name) {
                 // Reject before visiting even null or syntactically invalid
                 // values. Private material must never enter an admission tree.
-                return Err(M::Error::custom(JwtError::PRIMITIVE_INVALID_PARAMETER));
+                return Err(M::Error::custom(CryptoError::PRIMITIVE_INVALID_PARAMETER));
             }
             let target = super::jwk_member(&mut fields, name.as_str());
             record_member::<M::Error>(&mut seen, name)?;
             if let Some((slot, optional)) = target {
                 *slot = if optional {
                     map.next_value::<Option<Text>>()
-                        .map_err(|_| M::Error::custom(JwtError::PRIMITIVE_MALFORMED_JSON))?
+                        .map_err(|_| M::Error::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))?
                         .map(|value| value.0)
                 } else {
                     Some(
                         map.next_value::<Text>()
-                            .map_err(|_| M::Error::custom(JwtError::PRIMITIVE_MALFORMED_JSON))?
+                            .map_err(|_| M::Error::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))?
                             .0,
                     )
                 };
@@ -123,7 +123,7 @@ impl<'de> Visitor<'de> for JwkVisitor {
                 // partially retained extension strings on parse failure.
                 let _value = map
                     .next_value::<buffa_types::sensitive::Value>()
-                    .map_err(|_| M::Error::custom(JwtError::PRIMITIVE_MALFORMED_JSON))?;
+                    .map_err(|_| M::Error::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))?;
             }
         }
         validate(&fields, &seen, self.expected).map_err(M::Error::custom)?;
@@ -135,20 +135,20 @@ fn validate<'a>(
     fields: &'a PublicJwkJsonFields,
     names: &[SecretString],
     expected: Option<&str>,
-) -> Result<BorrowedJwk<'a>, JwtError> {
+) -> Result<BorrowedJwk<'a>, CryptoError> {
     let kty = fields
         .kty
         .as_deref()
-        .ok_or(JwtError::PRIMITIVE_MALFORMED_JSON)?;
+        .ok_or(CryptoError::PRIMITIVE_MALFORMED_JSON)?;
     if expected.is_some_and(|expected| expected != kty) {
-        return Err(JwtError::PRIMITIVE_INVALID_PARAMETER);
+        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
     }
-    let allowed = super::jwk_members(kty).ok_or(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
+    let allowed = super::jwk_members(kty).ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
     if names
         .iter()
         .any(|name| !allowed.contains(&name.as_str()) && !name.starts_with("x-"))
     {
-        return Err(JwtError::PRIMITIVE_MALFORMED_JSON);
+        return Err(CryptoError::PRIMITIVE_MALFORMED_JSON);
     }
     BorrowedJwk::project(fields)
 }
@@ -164,7 +164,7 @@ impl<'de> serde::de::DeserializeSeed<'de> for NextKey {
     fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
         if self.count >= super::MAX_JWKS_KEYS {
             return Err(D::Error::custom(
-                JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
+                CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
             ));
         }
         deserializer.deserialize_map(JwkVisitor { expected: None })
@@ -217,6 +217,6 @@ impl<'de> Visitor<'de> for SetVisitor {
                 let _value = map.next_value::<buffa_types::sensitive::Value>()?;
             }
         }
-        set.ok_or_else(|| M::Error::custom(JwtError::PRIMITIVE_MALFORMED_JSON))
+        set.ok_or_else(|| M::Error::custom(CryptoError::PRIMITIVE_MALFORMED_JSON))
     }
 }

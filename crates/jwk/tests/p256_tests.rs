@@ -8,7 +8,7 @@
 mod common;
 
 use envelopes_jwk::{
-    p256::p256_public_key_to_jwk, p256::p256_public_key_to_jwk_jcs, JwkOptions, JwtError,
+    p256::p256_public_key_to_jwk, p256::p256_public_key_to_jwk_jcs, CryptoError, JwkOptions,
 };
 
 const P256_GENERATOR_COMPRESSED: [u8; 33] = [
@@ -44,6 +44,6 @@ fn p256_rejects_uncompressed_off_curve_point() {
     invalid[0] = 0x04;
     assert!(matches!(
         p256_public_key_to_jwk(&invalid, JwkOptions::default()),
-        Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+        Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
     ));
 }

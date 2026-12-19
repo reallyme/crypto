@@ -33,5 +33,5 @@ pub use jwk::{AkpJwk, EcJwk, Jwk, JwkOptions, Jwks, OkpJwk};
 
 include!("gen/exports.rs");
 
-pub mod error;
-pub use error::JwtError;
+mod error;
+pub use crypto_core::CryptoError;

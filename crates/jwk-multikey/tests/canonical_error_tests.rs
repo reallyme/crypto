@@ -5,15 +5,21 @@
 #![allow(clippy::expect_used, missing_docs)]
 
 use crypto_core::CryptoError;
-use envelopes_jwk::{JwkOptions, JwtError};
-use envelopes_jwk_multikey::{multikey_to_jwk, JwkMultikeyError};
+use envelopes_jwk::JwkOptions;
+use envelopes_jwk_multikey::multikey_to_jwk;
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
-fn envelope_adapter_error_names_share_the_canonical_type() {
-    let source: JwtError = CryptoError::BACKEND_INTERNAL;
-    let adapter: JwkMultikeyError = source;
-    assert_eq!(adapter, CryptoError::BACKEND_INTERNAL);
+fn envelope_adapters_preserve_every_canonical_reason() -> Result<(), CryptoError> {
+    for &reason in crypto_core::CryptoErrorReason::VALUES {
+        if reason.code() == 0 {
+            continue;
+        }
+        let source: envelopes_jwk::CryptoError = CryptoError::try_new(reason)?;
+        let adapter: envelopes_jwk_multikey::CryptoError = source;
+        assert_eq!(adapter, CryptoError::try_new(reason)?);
+    }
+    Ok(())
 }
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]

@@ -27,7 +27,7 @@
 //! }
 //! ```
 
-use crate::{JwkOptions, JwtError};
+use crate::{CryptoError, JwkOptions};
 
 use crate::canonicalize_jwk::canonicalize_jwk;
 use codec_base64url::bytes_to_base64url;

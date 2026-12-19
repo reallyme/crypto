@@ -370,7 +370,7 @@ pub enum Jwk {
 }
 impl Jwk {
     /// Validate the selected public key and return its canonical bytes.
-    pub fn public_key_bytes(&self) -> Result<Vec<u8>, JwtError> {
+    pub fn public_key_bytes(&self) -> Result<Vec<u8>, CryptoError> {
         match self {
             Self::Ec(value) => public_key::ec_public_key_bytes(value),
             Self::Okp(value) => public_key::okp_public_key_bytes(value),
@@ -400,8 +400,8 @@ mod public_key_json {
     impl Sealed for super::MlKem1024Jwk {}
 }
 pub(crate) trait PublicKeyJson: public_key_json::Sealed + serde::Serialize {
-    fn write_json(&self, output: impl std::io::Write) -> Result<(), JwtError> {
-        serde_json::to_writer(output, self).map_err(|_| JwtError::BACKEND_INTERNAL)
+    fn write_json(&self, output: impl std::io::Write) -> Result<(), CryptoError> {
+        serde_json::to_writer(output, self).map_err(|_| CryptoError::BACKEND_INTERNAL)
     }
 }
 impl<T: public_key_json::Sealed + serde::Serialize> PublicKeyJson for T {}
@@ -429,7 +429,7 @@ impl Drop for Jwks {
 impl zeroize::ZeroizeOnDrop for Jwks {}
 impl Jwks {
     /// Construct a public set within the schema key count limit.
-    pub fn new(keys: Vec<Jwk>) -> Result<Self, JwtError> {
+    pub fn new(keys: Vec<Jwk>) -> Result<Self, CryptoError> {
         Self::check_count(keys.len())?;
         Ok(Self { keys })
     }
@@ -441,9 +441,9 @@ impl Jwks {
     pub fn into_keys(mut self) -> Vec<Jwk> {
         core::mem::take(&mut self.keys)
     }
-    pub(crate) fn check_count(count: usize) -> Result<(), JwtError> {
+    pub(crate) fn check_count(count: usize) -> Result<(), CryptoError> {
         if count > MAX_JWKS_KEYS {
-            return Err(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
+            return Err(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
         }
         Ok(())
     }

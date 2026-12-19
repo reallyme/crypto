@@ -9,9 +9,9 @@
 pub fn mlkem1024_public_key_to_jwk(
     key: &[u8],
     mut options: JwkOptions,
-) -> Result<MlKem1024Jwk, JwtError> {
+) -> Result<MlKem1024Jwk, CryptoError> {
     if key.len() != 1568 {
-        return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
     }
     Ok(MlKem1024Jwk {
         kty: "AKP",
@@ -25,6 +25,6 @@ pub fn mlkem1024_public_key_to_jwk(
 pub fn mlkem1024_public_key_to_jwk_jcs(
     key: &[u8],
     options: JwkOptions,
-) -> Result<String, JwtError> {
+) -> Result<String, CryptoError> {
     canonicalize_jwk(&mlkem1024_public_key_to_jwk(key, options)?)
 }

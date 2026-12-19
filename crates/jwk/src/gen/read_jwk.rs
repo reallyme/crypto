@@ -30,9 +30,11 @@ pub(crate) enum BorrowedJwk<'a> {
 impl<'a> BorrowedJwk<'a> {
     fn project(
         fields: &'a crypto_proto::generated::proto::reallyme::crypto::v1::PublicJwkJsonFields,
-    ) -> Result<Self, JwtError> {
-        fn required(value: &Option<crypto_proto::SecretString>) -> Result<&str, JwtError> {
-            value.as_deref().ok_or(JwtError::PRIMITIVE_MALFORMED_JSON)
+    ) -> Result<Self, CryptoError> {
+        fn required(value: &Option<crypto_proto::SecretString>) -> Result<&str, CryptoError> {
+            value
+                .as_deref()
+                .ok_or(CryptoError::PRIMITIVE_MALFORMED_JSON)
         }
         match required(&fields.kty)? {
             "EC" => Ok(Self::Ec {
@@ -56,10 +58,10 @@ impl<'a> BorrowedJwk<'a> {
                 use_: fields.usage.as_deref(),
                 kid: fields.kid.as_deref(),
             }),
-            _ => Err(JwtError::PROVIDER_UNSUPPORTED_ALGORITHM),
+            _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         }
     }
-    pub(crate) fn into_native(self) -> Result<Jwk, JwtError> {
+    pub(crate) fn into_native(self) -> Result<Jwk, CryptoError> {
         match self {
             Self::Ec {
                 crv,
@@ -143,7 +145,7 @@ impl<'de> serde::Deserialize<'de> for EcJwk {
         match read_key(d, Some("EC"))? {
             Jwk::Ec(key) => Ok(key),
             _ => Err(serde::de::Error::custom(
-                JwtError::PRIMITIVE_INVALID_PARAMETER,
+                CryptoError::PRIMITIVE_INVALID_PARAMETER,
             )),
         }
     }
@@ -153,7 +155,7 @@ impl<'de> serde::Deserialize<'de> for OkpJwk {
         match read_key(d, Some("OKP"))? {
             Jwk::Okp(key) => Ok(key),
             _ => Err(serde::de::Error::custom(
-                JwtError::PRIMITIVE_INVALID_PARAMETER,
+                CryptoError::PRIMITIVE_INVALID_PARAMETER,
             )),
         }
     }
@@ -163,7 +165,7 @@ impl<'de> serde::Deserialize<'de> for AkpJwk {
         match read_key(d, Some("AKP"))? {
             Jwk::Akp(key) => Ok(key),
             _ => Err(serde::de::Error::custom(
-                JwtError::PRIMITIVE_INVALID_PARAMETER,
+                CryptoError::PRIMITIVE_INVALID_PARAMETER,
             )),
         }
     }
@@ -173,22 +175,22 @@ impl Jwk {
     /// Parse one public JWK document, counting whitespace toward the schema byte limit.
     /// Use this entry point for untrusted bytes. A generic Serde deserializer
     /// cannot report the original document size.
-    pub fn from_json_bytes(input: &[u8]) -> Result<Self, JwtError> {
+    pub fn from_json_bytes(input: &[u8]) -> Result<Self, CryptoError> {
         if input.len() > MAX_JWK_JSON_INPUT_BYTES {
-            return Err(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
+            return Err(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
         }
-        serde_json::from_slice(input).map_err(|_| JwtError::PRIMITIVE_MALFORMED_JSON)
+        serde_json::from_slice(input).map_err(|_| CryptoError::PRIMITIVE_MALFORMED_JSON)
     }
 }
 impl Jwks {
     /// Parse one public JWKS document, counting whitespace toward the schema byte limit.
     /// Use this entry point for untrusted bytes. A generic Serde deserializer
     /// cannot report the original document size.
-    pub fn from_json_bytes(input: &[u8]) -> Result<Self, JwtError> {
+    pub fn from_json_bytes(input: &[u8]) -> Result<Self, CryptoError> {
         if input.len() > MAX_JWK_JSON_INPUT_BYTES {
-            return Err(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
+            return Err(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
         }
-        serde_json::from_slice(input).map_err(|_| JwtError::PRIMITIVE_MALFORMED_JSON)
+        serde_json::from_slice(input).map_err(|_| CryptoError::PRIMITIVE_MALFORMED_JSON)
     }
 }
 fn read_key<'de, D: serde::Deserializer<'de>>(
@@ -205,8 +207,9 @@ impl<'de> serde::Deserialize<'de> for Jwks {
         let fields = deserializer.deserialize_any(deserialize::SetVisitor)?;
         let admitted = &fields.keys;
         let mut keys = Vec::new();
-        keys.try_reserve_exact(admitted.len())
-            .map_err(|_| serde::de::Error::custom(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;
+        keys.try_reserve_exact(admitted.len()).map_err(|_| {
+            serde::de::Error::custom(CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)
+        })?;
         for key in admitted {
             keys.push(
                 BorrowedJwk::project(key)

@@ -9,9 +9,9 @@
 pub fn mldsa87_public_key_to_jwk(
     key: &[u8],
     mut options: JwkOptions,
-) -> Result<MlDsa87Jwk, JwtError> {
+) -> Result<MlDsa87Jwk, CryptoError> {
     if key.len() != 2592 {
-        return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
     }
     Ok(MlDsa87Jwk {
         kty: "AKP",
@@ -22,6 +22,9 @@ pub fn mldsa87_public_key_to_jwk(
     })
 }
 /// Encode the same ML-DSA-87 public JWK in RFC 8785 canonical form.
-pub fn mldsa87_public_key_to_jwk_jcs(key: &[u8], options: JwkOptions) -> Result<String, JwtError> {
+pub fn mldsa87_public_key_to_jwk_jcs(
+    key: &[u8],
+    options: JwkOptions,
+) -> Result<String, CryptoError> {
     canonicalize_jwk(&mldsa87_public_key_to_jwk(key, options)?)
 }

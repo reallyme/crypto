@@ -6,7 +6,7 @@ use codec_multikey::encode_multikey;
 use envelopes_jwk::Jwk;
 use zeroize::Zeroizing;
 
-use crate::JwkMultikeyError;
+use crate::CryptoError;
 
 include!("gen/encode_key.rs");
 
@@ -21,5 +21,5 @@ pub fn jwk_to_multikey(jwk: &Jwk) -> JwkToMultikeyResult {
     let public_key = Zeroizing::new(jwk.public_key_bytes()?);
     // The codec receives a fixed reviewed name and already validated public
     // bytes. A rejection here is a trusted table/output invariant failure.
-    encode_multikey(codec_name, &public_key).map_err(|_| JwkMultikeyError::BACKEND_INTERNAL)
+    encode_multikey(codec_name, &public_key).map_err(|_| CryptoError::BACKEND_INTERNAL)
 }

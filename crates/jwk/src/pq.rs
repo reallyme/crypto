@@ -5,7 +5,7 @@
 //! ReallyMe's intentionally ratified AKP JWK encodings for PQ public keys.
 
 use crate::canonicalize_jwk::canonicalize_jwk;
-use crate::{AkpJwk, JwkOptions, JwtError};
+use crate::{AkpJwk, CryptoError, JwkOptions};
 use codec_base64url::bytes_to_base64url;
 use crypto_core::Algorithm;
 

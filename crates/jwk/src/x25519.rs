@@ -23,7 +23,7 @@
 //! }
 //! ```
 
-use crate::{JwkOptions, JwtError};
+use crate::{CryptoError, JwkOptions};
 
 use crate::canonicalize_jwk::canonicalize_jwk;
 use codec_base64url::bytes_to_base64url;
@@ -45,11 +45,11 @@ pub(crate) fn is_canonical_identity(public_key: &[u8]) -> bool {
         || public_key[0] < FIELD_PRIME_LOW_BYTE
 }
 
-fn validate_identity(public_key: &[u8]) -> Result<(), JwtError> {
+fn validate_identity(public_key: &[u8]) -> Result<(), CryptoError> {
     if is_canonical_identity(public_key) {
         Ok(())
     } else {
-        Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+        Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
     }
 }
 

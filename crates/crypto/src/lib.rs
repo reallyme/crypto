@@ -80,8 +80,8 @@ pub mod secret_material;
 #[cfg(feature = "jwk")]
 pub mod jwk {
     pub use envelopes_jwk::{
-        ed25519, error, jwk, mldsa87, mlkem1024, p256, pq, secp256k1, x25519, AkpJwk, EcJwk, Jwk,
-        JwkOptions, Jwks, JwtError, OkpJwk,
+        ed25519, jwk, mldsa87, mlkem1024, p256, pq, secp256k1, x25519, AkpJwk, CryptoError, EcJwk,
+        Jwk, JwkOptions, Jwks, OkpJwk,
     };
     #[cfg(feature = "operation-response")]
     pub use envelopes_jwk::{proto_options, proto_transforms};
@@ -93,7 +93,7 @@ pub mod jwk {
 pub mod jwk_multikey {
     #[cfg(feature = "operation-response")]
     pub use envelopes_jwk_multikey::proto_transforms;
-    pub use envelopes_jwk_multikey::{jwk_to_multikey, multikey_to_jwk, JwkMultikeyError};
+    pub use envelopes_jwk_multikey::{jwk_to_multikey, multikey_to_jwk, CryptoError};
 }
 
 /// Algorithm-selected dispatch: keygen, sign/verify, key agreement, KEM, AEAD,

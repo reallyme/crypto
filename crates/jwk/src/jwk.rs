@@ -4,7 +4,7 @@
 
 //! Shared JWK data structures.
 
-use crate::JwtError;
+use crate::CryptoError;
 
 pub(crate) mod copy_text;
 mod deserialize;

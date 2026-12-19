@@ -12,7 +12,7 @@
 //! - RFC 7517 EC JWK (P-256)
 //! - Compatible with WebCrypto, Go, Swift CryptoKit, EUDI Wallets
 
-use crate::{EcJwk, JwkOptions, JwtError};
+use crate::{CryptoError, EcJwk, JwkOptions};
 
 use crate::canonicalize_jwk::canonicalize_jwk;
 #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
@@ -22,11 +22,11 @@ use crypto_p256::compress_public_key;
 #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
 use crypto_p256::decompress_public_key;
 
-fn coordinates(public_key_sec1: &[u8]) -> Result<(String, String), JwtError> {
+fn coordinates(public_key_sec1: &[u8]) -> Result<(String, String), CryptoError> {
     #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
     return {
         let _ = public_key_sec1;
-        Err(JwtError::PROVIDER_UNSUPPORTED_BACKEND)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_BACKEND)
     };
 
     #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
@@ -53,13 +53,13 @@ fn coordinates(public_key_sec1: &[u8]) -> Result<(String, String), JwtError> {
                 );
                 public_key_sec1
             }
-            _ => return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY),
+            _ => return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY),
         };
         let [0x04, coordinates @ ..] = uncompressed else {
-            return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+            return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
         };
         if uncompressed.len() != P256_PUBLIC_KEY_UNCOMPRESSED_LEN {
-            return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+            return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
         }
         let (x, y) = coordinates.split_at(coordinates.len() / 2);
         Ok((bytes_to_base64url(x), bytes_to_base64url(y)))

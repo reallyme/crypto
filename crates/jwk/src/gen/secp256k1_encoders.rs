@@ -6,7 +6,10 @@
 // source: reallyme/crypto/v1/crypto.proto
 // source: reallyme/crypto/sdk/v1/jwk.proto
 /// Encode a secp256k1 public key as a public EC JWK.
-pub fn secp256k1_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Result<EcJwk, JwtError> {
+pub fn secp256k1_public_key_to_jwk(
+    key: &[u8],
+    mut options: JwkOptions,
+) -> Result<EcJwk, CryptoError> {
     let (x, y) = coordinates(key)?;
     Ok(EcJwk {
         kty: "EC".to_owned(),
@@ -22,6 +25,6 @@ pub fn secp256k1_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Resul
 pub fn secp256k1_public_key_to_jwk_jcs(
     key: &[u8],
     options: JwkOptions,
-) -> Result<String, JwtError> {
+) -> Result<String, CryptoError> {
     canonicalize_jwk(&secp256k1_public_key_to_jwk(key, options)?)
 }

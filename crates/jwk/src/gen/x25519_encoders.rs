@@ -9,7 +9,7 @@
 pub fn x25519_public_key_to_jwk(
     key: &[u8],
     mut options: JwkOptions,
-) -> Result<X25519Jwk, JwtError> {
+) -> Result<X25519Jwk, CryptoError> {
     validate_identity(key)?;
     Ok(X25519Jwk {
         kty: "OKP",
@@ -21,6 +21,9 @@ pub fn x25519_public_key_to_jwk(
     })
 }
 /// Encode the same X25519 public JWK in RFC 8785 canonical form.
-pub fn x25519_public_key_to_jwk_jcs(key: &[u8], options: JwkOptions) -> Result<String, JwtError> {
+pub fn x25519_public_key_to_jwk_jcs(
+    key: &[u8],
+    options: JwkOptions,
+) -> Result<String, CryptoError> {
     canonicalize_jwk(&x25519_public_key_to_jwk(key, options)?)
 }

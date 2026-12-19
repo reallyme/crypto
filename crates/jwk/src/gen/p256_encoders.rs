@@ -6,7 +6,7 @@
 // source: reallyme/crypto/v1/crypto.proto
 // source: reallyme/crypto/sdk/v1/jwk.proto
 /// Encode a P-256 public key as a public EC JWK.
-pub fn p256_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Result<EcJwk, JwtError> {
+pub fn p256_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Result<EcJwk, CryptoError> {
     let (x, y) = coordinates(key)?;
     Ok(EcJwk {
         kty: "EC".to_owned(),
@@ -19,6 +19,6 @@ pub fn p256_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Result<EcJ
     })
 }
 /// Encode the same P-256 public JWK in RFC 8785 canonical form.
-pub fn p256_public_key_to_jwk_jcs(key: &[u8], options: JwkOptions) -> Result<String, JwtError> {
+pub fn p256_public_key_to_jwk_jcs(key: &[u8], options: JwkOptions) -> Result<String, CryptoError> {
     canonicalize_jwk(&p256_public_key_to_jwk(key, options)?)
 }

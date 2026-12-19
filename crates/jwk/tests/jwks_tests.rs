@@ -4,7 +4,7 @@
 
 #![allow(clippy::unwrap_used, missing_docs)]
 
-use envelopes_jwk::{ed25519_public_key_to_jwk, Jwk, JwkOptions, Jwks, JwtError};
+use envelopes_jwk::{ed25519_public_key_to_jwk, CryptoError, Jwk, JwkOptions, Jwks};
 
 #[test]
 fn jwks_wraps_public_keys() {
@@ -32,7 +32,7 @@ fn public_key_extractor_rejects_malformed_akp_key() {
 
     assert_eq!(
         jwk.public_key_bytes(),
-        Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+        Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
     );
 }
 
@@ -47,7 +47,7 @@ fn public_key_extractor_rejects_wrong_ed25519_length() {
 
     assert_eq!(
         jwk.public_key_bytes(),
-        Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY)
+        Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)
     );
 }
 
@@ -127,7 +127,7 @@ fn private_member_is_rejected_before_its_value_is_deserialized() {
     let error = serde_json::from_str::<Jwk>(r#"{"d":"\u0041"#).unwrap_err();
     assert!(error
         .to_string()
-        .starts_with(&JwtError::PRIMITIVE_INVALID_PARAMETER.to_string()));
+        .starts_with(&CryptoError::PRIMITIVE_INVALID_PARAMETER.to_string()));
 }
 
 #[test]
@@ -143,7 +143,7 @@ fn jwks_rejects_the_first_excess_key_before_reading_its_data() {
     over_limit.push(serde_json::from_str::<Jwk>(key).unwrap());
     assert_eq!(
         Jwks::new(over_limit).unwrap_err(),
-        JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED
+        CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED
     );
     let excess = format!(r#"{{"keys":[{keys},{key}]}}"#);
     assert!(serde_json::from_str::<Jwks>(&excess).is_err());
@@ -152,5 +152,5 @@ fn jwks_rejects_the_first_excess_key_before_reading_its_data() {
     let error = serde_json::from_str::<Jwks>(&truncated).unwrap_err();
     assert!(error
         .to_string()
-        .starts_with(&JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED.to_string()));
+        .starts_with(&CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED.to_string()));
 }

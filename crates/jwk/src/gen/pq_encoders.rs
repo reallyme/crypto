@@ -6,9 +6,12 @@
 // source: reallyme/crypto/v1/crypto.proto
 // source: reallyme/crypto/sdk/v1/jwk.proto
 /// Encode a ML-DSA-44 public key as a public AKP JWK.
-pub fn mldsa44_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Result<AkpJwk, JwtError> {
+pub fn mldsa44_public_key_to_jwk(
+    key: &[u8],
+    mut options: JwkOptions,
+) -> Result<AkpJwk, CryptoError> {
     if key.len() != 1312 {
-        return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
     }
     Ok(AkpJwk {
         kty: "AKP".to_owned(),
@@ -19,13 +22,19 @@ pub fn mldsa44_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Result<
     })
 }
 /// Encode the same ML-DSA-44 public JWK in RFC 8785 canonical form.
-pub fn mldsa44_public_key_to_jwk_jcs(key: &[u8], options: JwkOptions) -> Result<String, JwtError> {
+pub fn mldsa44_public_key_to_jwk_jcs(
+    key: &[u8],
+    options: JwkOptions,
+) -> Result<String, CryptoError> {
     canonicalize_jwk(&mldsa44_public_key_to_jwk(key, options)?)
 }
 /// Encode a ML-DSA-65 public key as a public AKP JWK.
-pub fn mldsa65_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Result<AkpJwk, JwtError> {
+pub fn mldsa65_public_key_to_jwk(
+    key: &[u8],
+    mut options: JwkOptions,
+) -> Result<AkpJwk, CryptoError> {
     if key.len() != 1952 {
-        return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
     }
     Ok(AkpJwk {
         kty: "AKP".to_owned(),
@@ -36,13 +45,19 @@ pub fn mldsa65_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Result<
     })
 }
 /// Encode the same ML-DSA-65 public JWK in RFC 8785 canonical form.
-pub fn mldsa65_public_key_to_jwk_jcs(key: &[u8], options: JwkOptions) -> Result<String, JwtError> {
+pub fn mldsa65_public_key_to_jwk_jcs(
+    key: &[u8],
+    options: JwkOptions,
+) -> Result<String, CryptoError> {
     canonicalize_jwk(&mldsa65_public_key_to_jwk(key, options)?)
 }
 /// Encode a ML-KEM-512 public key as a public AKP JWK.
-pub fn mlkem512_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Result<AkpJwk, JwtError> {
+pub fn mlkem512_public_key_to_jwk(
+    key: &[u8],
+    mut options: JwkOptions,
+) -> Result<AkpJwk, CryptoError> {
     if key.len() != 800 {
-        return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
     }
     Ok(AkpJwk {
         kty: "AKP".to_owned(),
@@ -53,13 +68,19 @@ pub fn mlkem512_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Result
     })
 }
 /// Encode the same ML-KEM-512 public JWK in RFC 8785 canonical form.
-pub fn mlkem512_public_key_to_jwk_jcs(key: &[u8], options: JwkOptions) -> Result<String, JwtError> {
+pub fn mlkem512_public_key_to_jwk_jcs(
+    key: &[u8],
+    options: JwkOptions,
+) -> Result<String, CryptoError> {
     canonicalize_jwk(&mlkem512_public_key_to_jwk(key, options)?)
 }
 /// Encode a ML-KEM-768 public key as a public AKP JWK.
-pub fn mlkem768_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Result<AkpJwk, JwtError> {
+pub fn mlkem768_public_key_to_jwk(
+    key: &[u8],
+    mut options: JwkOptions,
+) -> Result<AkpJwk, CryptoError> {
     if key.len() != 1184 {
-        return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
     }
     Ok(AkpJwk {
         kty: "AKP".to_owned(),
@@ -70,16 +91,19 @@ pub fn mlkem768_public_key_to_jwk(key: &[u8], mut options: JwkOptions) -> Result
     })
 }
 /// Encode the same ML-KEM-768 public JWK in RFC 8785 canonical form.
-pub fn mlkem768_public_key_to_jwk_jcs(key: &[u8], options: JwkOptions) -> Result<String, JwtError> {
+pub fn mlkem768_public_key_to_jwk_jcs(
+    key: &[u8],
+    options: JwkOptions,
+) -> Result<String, CryptoError> {
     canonicalize_jwk(&mlkem768_public_key_to_jwk(key, options)?)
 }
 /// Encode a SLH-DSA-SHA2-128s public key as a public AKP JWK.
 pub fn slh_dsa_sha2_128s_public_key_to_jwk(
     key: &[u8],
     mut options: JwkOptions,
-) -> Result<AkpJwk, JwtError> {
+) -> Result<AkpJwk, CryptoError> {
     if key.len() != 32 {
-        return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
     }
     Ok(AkpJwk {
         kty: "AKP".to_owned(),
@@ -93,16 +117,16 @@ pub fn slh_dsa_sha2_128s_public_key_to_jwk(
 pub fn slh_dsa_sha2_128s_public_key_to_jwk_jcs(
     key: &[u8],
     options: JwkOptions,
-) -> Result<String, JwtError> {
+) -> Result<String, CryptoError> {
     canonicalize_jwk(&slh_dsa_sha2_128s_public_key_to_jwk(key, options)?)
 }
 /// Encode a X-Wing-768 public key as a public AKP JWK.
 pub fn x_wing_768_public_key_to_jwk(
     key: &[u8],
     mut options: JwkOptions,
-) -> Result<AkpJwk, JwtError> {
+) -> Result<AkpJwk, CryptoError> {
     if key.len() != 1216 {
-        return Err(JwtError::PRIMITIVE_INVALID_PUBLIC_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);
     }
     Ok(AkpJwk {
         kty: "AKP".to_owned(),
@@ -116,6 +140,6 @@ pub fn x_wing_768_public_key_to_jwk(
 pub fn x_wing_768_public_key_to_jwk_jcs(
     key: &[u8],
     options: JwkOptions,
-) -> Result<String, JwtError> {
+) -> Result<String, CryptoError> {
     canonicalize_jwk(&x_wing_768_public_key_to_jwk(key, options)?)
 }

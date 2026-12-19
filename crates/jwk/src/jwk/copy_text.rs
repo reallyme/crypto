@@ -4,30 +4,30 @@
 
 //! Install text in the final clearing owner before any fallible copies.
 
-use crate::JwtError;
+use crate::CryptoError;
 
-pub(crate) fn check_length(value: &[u8]) -> Result<(), JwtError> {
+pub(crate) fn check_length(value: &[u8]) -> Result<(), CryptoError> {
     u32::try_from(value.len())
         .map(|_| ())
-        .map_err(|_| JwtError::PRIMITIVE_INVALID_LENGTH)
+        .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)
 }
-pub(crate) fn copy_string(output: &mut String, value: &str) -> Result<(), JwtError> {
+pub(crate) fn copy_string(output: &mut String, value: &str) -> Result<(), CryptoError> {
     check_length(value.as_bytes())?;
     if !output.is_empty() {
-        return Err(JwtError::BACKEND_INVALID_STATE);
+        return Err(CryptoError::BACKEND_INVALID_STATE);
     }
     output
         .try_reserve_exact(value.len())
-        .map_err(|_| JwtError::BACKEND_INTERNAL)?;
+        .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
     output.push_str(value);
     Ok(())
 }
 pub(crate) fn copy_optional_string(
     output: &mut Option<String>,
     value: Option<&str>,
-) -> Result<(), JwtError> {
+) -> Result<(), CryptoError> {
     if output.is_some() {
-        return Err(JwtError::BACKEND_INVALID_STATE);
+        return Err(CryptoError::BACKEND_INVALID_STATE);
     }
     if let Some(value) = value {
         let field = output.get_or_insert_with(String::new);
