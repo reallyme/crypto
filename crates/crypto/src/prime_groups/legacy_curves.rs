@@ -40,8 +40,7 @@ macro_rules! define_legacy_curve {
                 generator: GENERATOR_BYTES,
             };
 
-        #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd)]
-        pub struct $curve;
+        pub(in crate::prime_groups) use crate::brainpool_parameters::$curve;
         impl Curve for $curve {
             type FieldBytesSize = $bytes;
             type Uint = $uint;

@@ -11,7 +11,7 @@ import { bufferProjections, hashProfiles } from "./generate_buffer_bindings.mjs"
 import { latticeFacades, latticeProviders, slhProviders, xWingBindings } from "./generate_lattice_widths.mjs";
 import { keyWrapFacade } from "./generate_key_wrap_views.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
-import { ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec1Provider } from "./generate_curve_widths.mjs";
+import { curveMarkerTypes, ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec1Provider } from "./generate_curve_widths.mjs";
 import { compactOperations, curveKeypairs, primeDerBindings, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode, stackBindings } from "./generate_curve_keypairs.mjs";
 import { ed25519Identity, formatSignatures, identityEncodings } from "./generate_identity_encodings.mjs";
 import { jwkTransforms, multikeyRoutes } from "./generate_jwk_views.mjs";
@@ -223,6 +223,7 @@ export function requestViews(document, pkg) {
   }
   if (!pkg || pkg === "crypto") {
     const buffers = bufferProjections(document);
+    generatedFiles.set(outputRoot("crypto") + "curve_markers.rs", curveMarkerTypes(document));
     generatedFiles.set(outputRoot("crypto") + "ecdsa_verification.rs", ecdsaVerification(document));
     generatedFiles.set(outputRoot("crypto") + "slh_facade.rs", slhProviders(document, true));
     generatedFiles.set(outputRoot("crypto") + "dispatch_requests.rs", dispatchAdapters(buffers));

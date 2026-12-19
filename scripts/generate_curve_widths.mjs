@@ -472,3 +472,26 @@ export function ecdsaVerification(document) {
     "const _: fn(" + parameters([...key, ...verify.slice(1)]) + ") -> VerificationResult = self::verify;",
   ]);
 }
+
+// Private curve marker types satisfy RustCrypto's `scalar_impls!` macro
+// visibility constraint while staying unexported behind a private module.
+export function curveMarkerTypes(document) {
+  const curves = values(document, "EcdsaCurve");
+  const groups = values(document, "PrimeGroup");
+  const lines = [...header];
+  for (const [id, name, legacyOnly] of [
+    ["BRAINPOOL_P320R1", "BrainpoolP320r1", false],
+    ["BRAINPOOL_P512R1", "BrainpoolP512r1", false],
+    ["BRAINPOOL_P192R1", "BrainpoolP192r1", true],
+    ["BRAINPOOL_P224R1", "BrainpoolP224r1", true],
+    ["NIST_P192", "NistP192", true],
+  ]) {
+    if (!groups.has(id) || (!legacyOnly && !curves.has(id))) {
+      throw new TypeError("missing curve marker selector " + id);
+    }
+    if (legacyOnly) lines.push('#[cfg(feature = "prime-groups")]');
+    lines.push("#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd)]",
+      "pub struct " + name + ";");
+  }
+  return format(lines);
+}

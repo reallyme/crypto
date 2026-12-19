@@ -16,8 +16,7 @@ use primeorder::{mul_backend, point_arithmetic, PrimeCurveParams};
 use scalar::Scalar;
 
 const ORDER_HEX: &str = "aadd9db8dbe9c48b3fd4e6ae33c9fc07cb308db3b3c9d20ed6639cca70330870553e5c414ca92619418661197fac10471db1d381085ddaddb58796829ca90069";
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd)]
-pub struct BrainpoolP512r1;
+pub(crate) use crate::brainpool_parameters::BrainpoolP512r1;
 impl Curve for BrainpoolP512r1 {
     type FieldBytesSize = U64;
     type Uint = U512;

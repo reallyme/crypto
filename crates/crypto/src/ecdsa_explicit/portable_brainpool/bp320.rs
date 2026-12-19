@@ -20,8 +20,7 @@ use scalar::Scalar;
 const ORDER_HEX: &str =
     "d35e472036bc4fb7e13c785ed201e065f98fcfa5b68f12a32d482ec7ee8658e98691555b44c59311";
 const ORDER_STORAGE_HEX: &str = "0000000000000000d35e472036bc4fb7e13c785ed201e065f98fcfa5b68f12a32d482ec7ee8658e98691555b44c59311";
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd)]
-pub struct BrainpoolP320r1;
+pub(crate) use crate::brainpool_parameters::BrainpoolP320r1;
 impl Curve for BrainpoolP320r1 {
     type FieldBytesSize = U40;
     type Uint = U384;
