@@ -48,5 +48,3 @@ pub use base_p256_recipient::{
 };
 #[cfg(feature = "backend-native")]
 pub use content::{sender_seal_public_result, HpkeReceiverOpenRequest, HpkeSenderSealRequest};
-#[cfg(feature = "backend-native")]
-pub use setup::receiver_setup_public_result;

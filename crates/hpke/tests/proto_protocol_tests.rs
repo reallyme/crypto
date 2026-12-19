@@ -168,10 +168,11 @@ mod runtime {
     };
     use crypto_proto::generated::proto::reallyme::crypto::v1::{
         __buffa::oneof::crypto_algorithm_identifier::Algorithm, CryptoAlgorithmIdentifier,
-        CryptoHpkePskReceiverSetupRequest, CryptoHpkePskSenderSetupRequest,
-        CryptoHpkePskSenderSetupResult, CryptoHpkeReceiverOpenRequest,
-        CryptoHpkeReceiverOpenResult, CryptoHpkeSealRequest, CryptoHpkeSenderExportRequest,
-        CryptoHpkeSenderSealRequest, HashAlgorithm, HpkeSuiteIdentifier,
+        CryptoHpkePskReceiverSetupRequest, CryptoHpkePskReceiverSetupResult,
+        CryptoHpkePskSenderSetupRequest, CryptoHpkePskSenderSetupResult,
+        CryptoHpkeReceiverOpenRequest, CryptoHpkeReceiverOpenResult, CryptoHpkeSealRequest,
+        CryptoHpkeSenderExportRequest, CryptoHpkeSenderSealRequest, HashAlgorithm,
+        HpkeSuiteIdentifier,
     };
     use zeroize::ZeroizeOnDrop;
     const INFO: &[u8] = b"info\0\xff";
@@ -207,7 +208,7 @@ mod runtime {
         assert_eq!(returned.psk_id, PSK_ID);
         assert!(core::ptr::eq(inputs.psk.as_slice(), &sender_wire.psk[..]));
         let mut setup = crypto_hpke::setup_sender_psk(&inputs).expect("sender setup");
-        let public = CryptoHpkePskSenderSetupResult::from(&setup);
+        let public = CryptoHpkePskSenderSetupResult::try_from(&setup).expect("public result");
         assert_eq!(public.encapsulated_key, setup.encapsulated_key);
         let receiver_request = CryptoHpkePskReceiverSetupRequest {
             suite: MessageField::some(HpkeSuiteIdentifier::try_from(suite()).expect("suite")),
@@ -221,11 +222,9 @@ mod runtime {
             .expect("receiver inputs");
         let mut receiver =
             crypto_hpke::setup_receiver_psk(&receiver_inputs).expect("receiver setup");
-        assert!(
-            crypto_hpke::proto_protocol::receiver_setup_public_result(&receiver)
-                .encode_to_vec()
-                .is_empty()
-        );
+        assert!(CryptoHpkePskReceiverSetupResult::from(&receiver)
+            .encode_to_vec()
+            .is_empty());
         for plaintext in [b"first\0\xff".as_slice(), b"second\0\xfe".as_slice()] {
             let wire = CryptoHpkeSenderSealRequest {
                 aad: AAD.to_vec().into(),

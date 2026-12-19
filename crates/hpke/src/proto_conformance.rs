@@ -16,54 +16,8 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoHpkePskSenderSetupResult, CryptoHpkeSealedMessage,
     CryptoHpkeSenderExportConformanceRequest, CryptoHpkeSenderExportResult, HpkeSuiteIdentifier,
 };
-use zeroize::Zeroizing;
 
-impl<'a> TryFrom<&'a CryptoHpkeBaseSealConformanceRequest> for HpkeDerandSealRequest<'a> {
-    type Error = HpkeError;
-    fn try_from(value: &'a CryptoHpkeBaseSealConformanceRequest) -> Result<Self, Self::Error> {
-        Ok(Self {
-            suite: suite(value.suite.as_option())?,
-            recipient_public_key: &value.recipient_public_key,
-            encapsulation_randomness: &value.encapsulation_randomness,
-            info: &value.info,
-            aad: &value.aad,
-            plaintext: &value.plaintext,
-        })
-    }
-}
-impl<'a> TryFrom<&'a CryptoHpkeSenderExportConformanceRequest>
-    for HpkeDerandSenderExportRequest<'a>
-{
-    type Error = HpkeError;
-    fn try_from(value: &'a CryptoHpkeSenderExportConformanceRequest) -> Result<Self, Self::Error> {
-        Ok(Self {
-            suite: suite(value.suite.as_option())?,
-            recipient_public_key: &value.recipient_public_key,
-            encapsulation_randomness: &value.encapsulation_randomness,
-            info: &value.info,
-            exporter_context: &value.exporter_context,
-            output_length: usize::try_from(value.output_length)
-                .map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?,
-        })
-    }
-}
-impl<'a> TryFrom<&'a CryptoHpkePskSenderSetupConformanceRequest>
-    for HpkeDerandPskSenderSetupRequest<'a>
-{
-    type Error = HpkeError;
-    fn try_from(
-        value: &'a CryptoHpkePskSenderSetupConformanceRequest,
-    ) -> Result<Self, Self::Error> {
-        Ok(Self {
-            suite: suite(value.suite.as_option())?,
-            recipient_public_key: &value.recipient_public_key,
-            encapsulation_randomness: &value.encapsulation_randomness,
-            info: &value.info,
-            psk: HpkePskRef::new(&value.psk)?,
-            psk_id: HpkePskIdRef::new(&value.psk_id)?,
-        })
-    }
-}
+include!("gen/proto_conformance_signatures.rs");
 
 /// Seal with exactly the supplied KEM randomness and complete suite identity.
 /// Empty/binary info, AAD and plaintext remain unchanged.
@@ -72,36 +26,26 @@ pub fn seal_base(
 ) -> Result<CryptoHpkeSealedMessage, HpkeError> {
     let native = HpkeDerandSealRequest::try_from(request)?;
     let sealed = crate::seal_base_derand(&native)?;
-    // Move existing allocations directly into clearing owners before the first
-    // fallible output construction. No intermediate byte copy is introduced.
-    let encapsulated = Zeroizing::new(sealed.encapsulated_key);
-    let ciphertext = Zeroizing::new(sealed.ciphertext);
-    let mut output = CryptoHpkeSealedMessage {
+    // Transfer both allocations to wiping fields before the fallible suite conversion.
+    Ok(CryptoHpkeSealedMessage {
+        encapsulated_key: sealed.encapsulated_key.into(),
+        ciphertext: sealed.ciphertext.into(),
         algorithm: MessageField::some(identifier(native.suite)?),
-        encapsulated_key: Vec::new().into(),
-        ciphertext: Vec::new().into(),
-    };
-    copy_into(&mut output.encapsulated_key, &encapsulated)?;
-    copy_into(&mut output.ciphertext, &ciphertext)?;
-    Ok(output)
+    })
 }
 
 /// Export with exact caller-provided setup randomness and exporter context.
-/// The native secret stays guarded while copying into the clearing DTO.
+/// The exporter allocation moves directly into the guarded result.
 pub fn sender_export(
     request: &CryptoHpkeSenderExportConformanceRequest,
 ) -> Result<CryptoHpkeSenderExportResult, HpkeError> {
     let native = HpkeDerandSenderExportRequest::try_from(request)?;
     let mut exported = crate::sender_export_derand(&native)?;
-    let encapsulated = Zeroizing::new(core::mem::take(&mut exported.encapsulated_key));
-    let mut output = CryptoHpkeSenderExportResult {
+    Ok(CryptoHpkeSenderExportResult {
+        encapsulated_key: core::mem::take(&mut exported.encapsulated_key).into(),
+        exporter_secret: exported.into_exporter_secret().into(),
         algorithm: MessageField::some(identifier(native.suite)?),
-        encapsulated_key: Vec::new().into(),
-        exporter_secret: Vec::new().into(),
-    };
-    copy_into(&mut output.encapsulated_key, &encapsulated)?;
-    copy_into(&mut output.exporter_secret, exported.exporter_secret())?;
-    Ok(output)
+    })
 }
 
 /// Return the existing non-serializable sender context and its public descriptor.
@@ -111,9 +55,9 @@ pub fn setup_sender_psk(
 ) -> Result<(HpkeSenderContext, CryptoHpkePskSenderSetupResult), HpkeError> {
     let native = HpkeDerandPskSenderSetupRequest::try_from(request)?;
     let setup = crate::setup_sender_psk_derand(&native)?;
-    let encapsulated = Zeroizing::new(setup.encapsulated_key);
-    let mut output = CryptoHpkePskSenderSetupResult::default();
-    copy_into(&mut output.encapsulated_key, &encapsulated)?;
+    let output = CryptoHpkePskSenderSetupResult {
+        encapsulated_key: setup.encapsulated_key.into(),
+    };
     Ok((setup.context, output))
 }
 
@@ -126,12 +70,4 @@ fn identifier(value: HpkeSuite) -> Result<CryptoAlgorithmIdentifier, HpkeError> 
             HpkeSuiteIdentifier::try_from(value)?,
         ))),
     })
-}
-fn copy_into(output: &mut crypto_proto::SecretBytes, value: &[u8]) -> Result<(), HpkeError> {
-    if !output.is_empty() {
-        return Err(HpkeError::BACKEND_INVALID_STATE);
-    }
-    output
-        .extend_from_slice(value)
-        .map_err(|_| HpkeError::BACKEND_INTERNAL)
 }

@@ -202,6 +202,12 @@ export function hpkeProofs(document, target) {
     }
   }
   read("HpkeExactWidthDeriveKeyPairRequest", "suite:.reallyme.crypto.v1.HpkeSuiteIdentifier input_key_material");
+  if (!facade) {
+    read("HpkePublicKeyDescriptor", "suite:.reallyme.crypto.v1.HpkeSuiteIdentifier public_key");
+    const pair = "(HpkeKeyPair, CryptoHpkePublicKeyDescriptor)";
+    bind("proto_key_material", "derive_keypair_from_ikm", "&CryptoHpkeDeriveKeyPairRequest", pair);
+    bind("proto_key_material", "derive_keypair_exact", "&CryptoHpkeExactWidthDeriveKeyPairRequest", pair);
+  }
   bind("keypair", "derive_keypair", "HpkeSuite, &[u8]", "HpkeKeyPair");
   const qualify = facade ? "crypto_hpke::" : "";
   for (const [role, result] of [["Sender", "HpkePskSenderSetupOutput"], ["Receiver", "HpkeReceiverContext"]]) {
@@ -217,8 +223,15 @@ export function hpkeProofs(document, target) {
   ]) {
     if (facade && operation === "PskSenderSetup") continue;
     const input = "CryptoHpke" + (operation === "Seal" ? "BaseSeal" : operation) + "ConformanceRequest";
-    if (!schema.get(input)?.some(f => f.name === "encapsulation_randomness" && f.type === "TYPE_BYTES")) {
-      throw new TypeError("missing deterministic HPKE input");
+    const projection = conformanceProjection(read, operation, input);
+    if (!facade) {
+      const wire = {
+        Seal: "CryptoHpkeSealedMessage",
+        SenderExport: "CryptoHpkeSenderExportResult",
+        PskSenderSetup: "(HpkeSenderContext, CryptoHpkePskSenderSetupResult)",
+      }[operation];
+      bind("proto_conformance", fn, "&" + input, wire);
+      outputs.get("proto_conformance_signatures.rs").push(...projection);
     }
     bind(module, fn + "_derand", "&" + qualify + "HpkeDerand" + operation + "Request<'_>", result, true);
   }
@@ -287,4 +300,29 @@ function contentCalls(read) {
     }
   }
   return lines;
+}
+
+// Test-only adapters borrow the same fields as their native projections.
+// Refuse new inputs instead of dropping a modifier from a deterministic test.
+function conformanceProjection(read, operation, input) {
+  const tail = {
+    Seal: "aad plaintext",
+    SenderExport: "exporter_context output_length:TYPE_UINT32",
+    PskSenderSetup: "psk psk_id",
+  }[operation];
+  const fields = read(input.slice(6), "suite:.reallyme.crypto.v1.HpkeSuiteIdentifier " +
+    "recipient_public_key encapsulation_randomness info " + tail);
+  const native = "HpkeDerand" + operation + "Request";
+  return ["impl<'a> TryFrom<&'a " + input + "> for " + native + "<'a> {",
+    "type Error = HpkeError;",
+    "fn try_from(value: &'a " + input + ") -> Result<Self, Self::Error> { Ok(Self {",
+    ...fields.map(({name}) => {
+      const expression = {
+        suite: "suite(value.suite.as_option())?",
+        output_length: "usize::try_from(value.output_length).map_err(|_| HpkeError::PRIMITIVE_INVALID_LENGTH)?",
+        psk: "HpkePskRef::new(&value.psk)?",
+        psk_id: "HpkePskIdRef::new(&value.psk_id)?",
+      }[name] ?? "&value." + name;
+      return name + ": " + expression + ",";
+    }), "}) } }"];
 }

@@ -14,6 +14,8 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 };
 use zeroize::Zeroize;
 
+include!("gen/proto_key_material_signatures.rs");
+
 /// Reuse the existing flexible-IKM request and existing minimum 32-byte API.
 /// Return its native private owner separately from the public descriptor.
 pub fn derive_keypair_from_ikm(

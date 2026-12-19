@@ -40,11 +40,12 @@ impl<'a> TryFrom<&'a CryptoHpkePskSenderSetupRequest> for HpkePskSenderSetupRequ
         })
     }
 }
-impl From<&HpkePskSenderSetupOutput> for CryptoHpkePskSenderSetupResult {
-    fn from(value: &HpkePskSenderSetupOutput) -> Self {
-        Self {
-            encapsulated_key: value.encapsulated_key.to_vec().into(),
-        }
+impl TryFrom<&HpkePskSenderSetupOutput> for CryptoHpkePskSenderSetupResult {
+    type Error = HpkeError;
+    fn try_from(value: &HpkePskSenderSetupOutput) -> Result<Self, Self::Error> {
+        let mut output = Self::default();
+        copy_into(&mut output.encapsulated_key, &value.encapsulated_key)?;
+        Ok(output)
     }
 }
 
@@ -75,11 +76,11 @@ impl<'a> TryFrom<&'a CryptoHpkePskReceiverSetupRequest> for HpkePskReceiverSetup
     }
 }
 
-/// Produces public acknowledgement without exporting any live receiver state.
-pub fn receiver_setup_public_result(
-    _context: &HpkeReceiverContext,
-) -> CryptoHpkePskReceiverSetupResult {
-    CryptoHpkePskReceiverSetupResult::default()
+/// Acknowledge setup without exporting the live receiver state.
+impl From<&HpkeReceiverContext> for CryptoHpkePskReceiverSetupResult {
+    fn from(_: &HpkeReceiverContext) -> Self {
+        Self {}
+    }
 }
 
 impl TryFrom<&HpkePskSenderSetupRequest<'_>> for CryptoHpkePskSenderSetupRequest {

@@ -9,6 +9,7 @@ import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { curveKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { protectedDigest } from "./generate_hash_operations.mjs";
+import { hpkeProofs } from "./generate_hpke_proofs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { ecdsaDomains } from "./generate_domain_views.mjs";
 import { identityProviders } from "./generate_prime_agreement.mjs";
@@ -181,4 +182,18 @@ test("protected digests reject width drift and keep the circuit encoding output-
   const result = changed.file.flatMap(file => file.messageType ?? []).find(item => item.name === "CryptoPoseidon2HashResult");
   result.field[0].type = "TYPE_STRING";
   assert.throws(() => protectedDigest(changed, modules, "poseidon2"), /incompatible native message/u);
+});
+
+test("HPKE protobuf adapters reject changed deterministic inputs and private descriptor fields", () => {
+  for (const [message, member] of [
+    ["BaseSealConformanceRequest", "aad"],
+    ["SenderExportConformanceRequest", "output_length"],
+    ["PskSenderSetupConformanceRequest", "psk_id"],
+    ["PublicKeyDescriptor", "public_key"],
+  ]) {
+    const changed = structuredClone(descriptor);
+    const record = changed.file.flatMap(file => file.messageType ?? []).find(item => item.name === "CryptoHpke" + message);
+    record.field.find(item => item.name === member).name = "private_key";
+    assert.throws(() => hpkeProofs(changed, "hpke"), /changed dispatch message/u);
+  }
 });
