@@ -14,6 +14,52 @@ pub struct RsaSigningPublicKey {
     /// Minimal unsigned big-endian exponent without a DER sign octet.
     pub exponent: Vec<u8>,
 }
-const _: fn(&[u8]) -> Result<RsaSigningKey, CryptoError> = RsaSigningKey::from_pkcs8_der;
-const _: fn(&RsaSigningKey) -> Result<RsaSigningPublicKey, CryptoError> = RsaSigningKey::public_key;
-const _: fn(&RsaSigningKey, &[u8]) -> Result<Vec<u8>, CryptoError> = RsaSigningKey::sign_rs256;
+/// Imported PKCS#8 signing key. Private components are cleared on drop.
+/// Construct through validated import even when no provider is enabled.
+/// ```compile_fail
+/// let _ = crypto_rsa::RsaSigningKey {};
+/// ```
+pub struct RsaSigningKey {
+    #[cfg(any(feature = "native", feature = "wasm"))]
+    key: SecretBox<PrivateRsaKey>,
+    #[cfg(not(any(feature = "native", feature = "wasm")))]
+    _unavailable: core::convert::Infallible,
+}
+impl zeroize::ZeroizeOnDrop for RsaSigningKey {}
+impl RsaSigningKey {
+    /// Validate a complete PKCS#8 key and its private/public consistency.
+    pub fn from_pkcs8_der(der: &[u8]) -> Result<Self, CryptoError> {
+        #[cfg(any(feature = "native", feature = "wasm"))]
+        {
+            Self::import_pkcs8(der)
+        }
+        #[cfg(not(any(feature = "native", feature = "wasm")))]
+        {
+            let _ = der;
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        }
+    }
+    /// Export only the public components for SPKI and JWK publication.
+    pub fn public_key(&self) -> Result<RsaSigningPublicKey, CryptoError> {
+        #[cfg(any(feature = "native", feature = "wasm"))]
+        {
+            self.public_components()
+        }
+        #[cfg(not(any(feature = "native", feature = "wasm")))]
+        {
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        }
+    }
+    /// Sign the exact message using RS256. OS entropy failure aborts without an unblinded retry.
+    pub fn sign_rs256(&self, message: &[u8]) -> Result<Vec<u8>, CryptoError> {
+        #[cfg(any(feature = "native", feature = "wasm"))]
+        {
+            self.sign_with_rng(message, &mut getrandom::SysRng)
+        }
+        #[cfg(not(any(feature = "native", feature = "wasm")))]
+        {
+            let _ = message;
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        }
+    }
+}

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { rsaSigningOwner } from "./generate_signing_owners.mjs";
 import { ecdsaDomains, groupDomains } from "./generate_domain_views.mjs";
 import { hkdfProvider } from "./generate_hkdf_views.mjs";
 import { contract, rsaVerificationShapes } from "./generate_dispatch_proofs.mjs";
@@ -343,6 +344,10 @@ export function shakeBindings(document) {
 // Native RSA callers need clearing, non-serializable owners even without
 // the protobuf runtime. Bind their positional arguments to the checked
 // request fields, retaining independent hash parameters and exact DER.
+export function rsaSigningFacade(document) {
+  return new Map([["rsa_signing.rs", format([...header, ...rsaSigningOwner(contract(document), true)])]]);
+}
+
 export function rsaOwners(document) {
   const read = contract(document);
   const prefix = "public_key_der public_key_encoding:.reallyme.crypto.v1.RsaPublicKeyDerEncoding ";
@@ -449,9 +454,7 @@ function signingViews(read) {
       name === "public_key_spki_der" ? "/// DER SubjectPublicKeyInfo with rsaEncryption and a NULL parameter." :
         "/// Minimal unsigned big-endian " + name + " without a DER sign octet.",
       "pub " + field(name) + ": Vec<u8>,"]),
-    "}", "const _: fn(&[u8]) -> Result<RsaSigningKey, CryptoError> = RsaSigningKey::from_pkcs8_der;",
-    "const _: fn(&RsaSigningKey) -> Result<RsaSigningPublicKey, CryptoError> = RsaSigningKey::public_key;",
-    "const _: fn(&RsaSigningKey, &[u8]) -> Result<Vec<u8>, CryptoError> = RsaSigningKey::sign_rs256;"];
+    "}", ...rsaSigningOwner(read, false)];
   const signing = [...header,
     "impl TryFrom<&CryptoRsaSigningKeyImportRequest> for RsaSigningKey {",
     "type Error = CryptoError;",

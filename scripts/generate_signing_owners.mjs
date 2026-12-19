@@ -137,3 +137,45 @@ function opaqueSigner(family, publicKey, callback, args, result) {
   if (ed) lines.push("const _: fn(Ed448Operation) -> Result<(), CryptoError> = self::require_support;");
   return format(lines);
 }
+
+// Project the same import and signing surface in the standalone crate and
+// policy facade. The backend never yields private components to the caller.
+export function rsaSigningOwner(read, facade) {
+  const [key] = read("RsaSigningKeyImportRequest", "secret_key");
+  read("RsaSigningKeyImportResult", "public_key_spki_der modulus exponent");
+  const [, input] = read("RsaPkcs1v15Sha256SignRequest", key.name + " message");
+  read("RsaPkcs1v15Sha256SignResult", "signature");
+  const enabled = 'any(feature = "native", feature = "wasm")';
+  const lines = ["/// Imported PKCS#8 signing key. Private components are cleared on drop.",
+    "/// Construct through validated import even when no provider is enabled.",
+    "/// ```compile_fail",
+    "/// let _ = " + (facade ? "reallyme_crypto::rsa" : "crypto_rsa") + "::RsaSigningKey {};",
+    "/// ```"];
+  if (facade) lines.push("pub struct RsaSigningKey(crypto_rsa::RsaSigningKey);");
+  else lines.push("pub struct RsaSigningKey {", "#[cfg(" + enabled + ")] key: SecretBox<PrivateRsaKey>,",
+    "#[cfg(not(" + enabled + "))] _unavailable: core::convert::Infallible, }");
+  lines.push("impl zeroize::ZeroizeOnDrop for RsaSigningKey {}", "impl RsaSigningKey {");
+  function method(doc, signature, policy, call, provider, argument) {
+    lines.push("/// " + doc, "pub fn " + signature + " {");
+    if (facade) {
+      if (policy) lines.push("let _policy = crate::secret_material::bind_operation_policy(" +
+        "crate::secret_material::SecretMaterialOperation::" + policy + ");");
+      lines.push(call);
+    } else {
+      lines.push("#[cfg(" + enabled + ")] { " + provider + " }",
+        "#[cfg(not(" + enabled + "))] {", ...(argument ? ["let _ = " + argument + ";"] : []),
+        "Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM) }");
+    }
+    lines.push("}");
+  }
+  method("Validate a complete PKCS#8 key and its private/public consistency.",
+    "from_pkcs8_der(der: &[u8]) -> Result<Self, CryptoError>", "SignatureKeyDerivation",
+    "crypto_rsa::RsaSigningKey::from_pkcs8_der(der).map(Self)", "Self::import_pkcs8(der)", "der");
+  method("Export only the public components for SPKI and JWK publication.",
+    "public_key(&self) -> Result<RsaSigningPublicKey, CryptoError>", null,
+    "self.0.public_key()", "self.public_components()");
+  method("Sign the exact message using RS256. OS entropy failure aborts without an unblinded retry.",
+    "sign_rs256(&self, " + input.name + ": &[u8]) -> Result<Vec<u8>, CryptoError>", "SignatureSign",
+    "self.0.sign_rs256(" + input.name + ")", "self.sign_with_rng(" + input.name + ", &mut getrandom::SysRng)", input.name);
+  return [...lines, "}"];
+}
