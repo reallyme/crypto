@@ -69,13 +69,13 @@ fn limit_rejection_does_not_absorb_any_rejected_bytes() {
     context.update(b"x").unwrap();
     assert_eq!(context.processed_bytes(), SHA3_256_MAX_INPUT_BYTES);
     use sha3::digest::common::hazmat::SerializableState;
-    let state = context.state.as_ref().unwrap().serialize();
+    let state = context.backend.state.as_ref().unwrap().serialize();
     assert_eq!(
         context.update(b"rejected"),
         Err(CryptoError::PRIMITIVE_INVALID_LENGTH)
     );
     assert_eq!(context.processed_bytes(), SHA3_256_MAX_INPUT_BYTES);
-    assert_eq!(context.state.as_ref().unwrap().serialize(), state);
+    assert_eq!(context.backend.state.as_ref().unwrap().serialize(), state);
     context.update(&[]).unwrap();
 }
 
@@ -84,5 +84,5 @@ fn explicit_cleanup_drops_the_backend_owner() {
     let mut context = Sha3_256Hasher::new();
     context.update(&[0x5a; 149]).unwrap();
     context.zeroize();
-    assert!(context.state.is_none());
+    assert!(context.backend.state.is_none());
 }

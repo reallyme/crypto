@@ -22,6 +22,7 @@ const pinnedInputs = [
   { path: "scripts/generate_protobuf.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_facade_views.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_jwk_views.mjs", maximumBytes: 524_288 },
+  { path: "scripts/generate_hash_operations.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_request_views.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_key_wrap_views.mjs", maximumBytes: 524_288 },
   { path: "packages/ts/scripts/protoc-gen-crypto-views.mjs", maximumBytes: 524_288 },

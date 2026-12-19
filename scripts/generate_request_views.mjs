@@ -21,6 +21,7 @@ import { byteReader } from "./generate_sdk_widths.mjs";
 import { algorithmViews, hmacProviders, label, values } from "./generate_algorithm_views.mjs";
 import { compareOperations, compareViews } from "./generate_compare_views.mjs";
 import { concatViews } from "./generate_concat_views.mjs";
+import { digestBindings, incrementalBindings } from "./generate_hash_operations.mjs";
 import { kdfOperations, pbkdf2Provider } from "./generate_kdf_operations.mjs";
 import { argonViews } from "./generate_argon_views.mjs";
 import { format, header as nativeHeader, origin, verifyMessage } from "./generate_rust_views.mjs";
@@ -268,6 +269,9 @@ export function requestViews(document, pkg) {
         generatedFiles.set(outputRoot("crypto") + family + "_facade.rs", format([...nativeHeader, ...aliases]));
       }
     }
+    for (const [target, lines] of incrementalBindings(document)) {
+      if (!pkg || pkg === target) generatedFiles.set(outputRoot(target) + "incremental.rs", format(lines));
+    }
     for (const [target, lines] of digestBindings(document)) {
       if (!pkg || pkg === target) {
         const name = target === "crypto" ? "hash_operations.rs" : "digest.rs";
@@ -440,58 +444,4 @@ export function openRecordBindings(document, metadata) {
       "crate::authenticate_record::authenticate_record(record, authenticate)", "}");
   }
   return format(lines);
-}
-
-function digestBindings(document) {
-  const {hash} = bufferProjections(document);
-  const input = hash.inputs[0];
-  const outputs = new Map();
-  const routes = [...nativeHeader];
-  const dispatch = [];
-  for (const {key, id, family, module, variant, operation} of hashProfiles(document)) {
-    const pkg = module.replace("_", "-");
-    const name = variant + "Digest";
-    const width = key + "_DIGEST_LENGTH";
-    const bits = key.split("_")[1];
-    const title = label(key).replace("SHA2-", "SHA-");
-    const cfg = 'feature = "' + family + '"';
-    const lines = outputs.get(pkg) ?? [...nativeHeader, "", "use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};"];
-    const visibility = bits === "256" ? "pub(crate) " : "";
-    lines.push("", "/// Length of a " + title + " digest in bytes.",
-      "pub use crypto_proto::contract_constants::" + module + "::" + width + ";",
-      "/// " + title + " digest. Clones own separately wiped storage.",
-      "#[derive(Clone, PartialEq, Eq, Zeroize, ZeroizeOnDrop)]",
-      "pub struct " + name + " { " + visibility + "bytes: [u8; " + width + "] }",
-      "impl " + name + " {", "/// Borrow the fixed-size digest.",
-      "pub fn as_bytes(&self) -> &[u8; " + width + "] { &self.bytes }",
-      "/// Export the digest into a clearing array owner.",
-      "pub fn into_bytes(self) -> Zeroizing<[u8; " + width + "]> { Zeroizing::new(self.bytes) } }",
-      "impl core::fmt::Debug for " + name + " {",
-      "fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {",
-      'write!(f, "' + name + '(len={})", ' + width + ') } }',
-      "/// Compute " + title + " directly into its clearing owner.",
-      "pub fn " + operation + "(message: &[u8]) -> " + name + " {",
-      "let mut digest = " + name + " { bytes: [0; " + width + "] };");
-    if (family === "sha2") {
-      const initial = bits === "256" ? "" : "crate::hash_message::SHA" + bits + "_INITIAL_STATE, ";
-      lines.push("crate::hash_message::hash(message, " + initial + "&mut digest.bytes);");
-    } else {
-      lines.push("use sha3::Digest;", "let mut hasher = sha3::" + variant + "::new();",
-        "hasher.update(message);", "hasher.finalize_into((&mut digest.bytes).into());");
-    }
-    lines.push("digest }");
-    outputs.set(pkg, lines);
-    routes.push("", "#[cfg(" + cfg + ")]", "/// Compute " + title + " in a fixed-size owner.", "#[must_use]",
-      "pub fn " + id + "(" + input + ": &[u8]) -> crypto_" + module + "::" + name + " {",
-      "let _policy = bind_operation_policy(SecretMaterialOperation::Hash);",
-      "crypto_" + module + "::" + operation + "(" + input + ") }");
-    dispatch.push("#[cfg(" + cfg + ")]", "HashAlgorithm::" + variant + " => guarded_digest(" + id + "(input).as_bytes()),",
-      "#[cfg(not(" + cfg + "))]", "HashAlgorithm::" + variant + " => Err(OperationError::PROVIDER_UNSUPPORTED_ALGORITHM),");
-  }
-  routes.push("", "/// Compute a selected digest and retain its clearing owner.",
-    "pub fn digest(algorithm: HashAlgorithm, input: &[u8]) -> Result<zeroize::Zeroizing<Vec<u8>>, OperationError> {",
-    '#[cfg(not(any(feature = "sha2", feature = "sha3")))] let _ = input;',
-    "match algorithm {", ...dispatch, "} }");
-  outputs.set("crypto", routes);
-  return outputs;
 }

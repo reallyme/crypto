@@ -28,6 +28,7 @@ import { digestBindings, providerCatalog, sdkViews } from "./generate_sdk_views.
 import { keyWrapBindings } from "./generate_key_wrap_views.mjs";
 import { nativeSignatures, responseSignatures, swiftBufferBindings, swiftSymbolRegistry } from "./generate_transport_bindings.mjs";
 import { kotlinFixedSignatures } from "./generate_kotlin_facade.mjs";
+import { incrementalBindings } from "./generate_hash_operations.mjs";
 import { boundedInputs, operationProofs } from "./generate_dispatch_proofs.mjs";
 import { bufferProjections, nativeBufferBindings } from "./generate_buffer_bindings.mjs";
 
@@ -741,5 +742,21 @@ test("variable-width derived keys require guarded byte fields and transfer owner
     const message = changed.file.flatMap(file => file.messageType ?? []).find(type => type.name === result);
     message.field.find(field => field.name === "derived_key").type = "TYPE_STRING";
     assert.throws(() => boundedInputs(changed, target), /changed dispatch message/u);
+  }
+});
+
+test("incremental hash owners reject selector, input, counter and lifecycle drift", () => {
+  assert.deepEqual([...incrementalBindings(document).keys()].sort(), ["sha2-256", "sha3-256"]);
+  for (const [name, mutate] of [
+    ["IncrementalHashStartRequest", fields => { fields[0].typeName = ".reallyme.crypto.v1.KdfAlgorithm"; }],
+    ["IncrementalHashUpdateRequest", fields => { fields[0].type = "TYPE_STRING"; }],
+    ["IncrementalHashUpdateResult", fields => { fields[0].type = "TYPE_UINT32"; }],
+    ["IncrementalHashFinalizeRequest", fields => { fields.push({name: "state", number: 1, type: "TYPE_BYTES", label: "LABEL_OPTIONAL"}); }],
+    ["HashResult", fields => { fields[1].number = 3; }],
+  ]) {
+    const changed = structuredClone(document);
+    const record = changed.file.flatMap(file => file.messageType ?? []).find(type => type.name === "Crypto" + name);
+    mutate(record.field ??= []);
+    assert.throws(() => incrementalBindings(changed), /incompatible native message/u);
   }
 });

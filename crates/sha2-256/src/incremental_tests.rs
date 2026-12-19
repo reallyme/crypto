@@ -68,15 +68,15 @@ fn limit_rejection_does_not_absorb_any_rejected_bytes() {
     context.processed_bytes = SHA2_256_MAX_INPUT_BYTES.checked_sub(1).unwrap();
     context.update(b"x").unwrap();
     assert_eq!(context.processed_bytes(), SHA2_256_MAX_INPUT_BYTES);
-    let state = *context.state;
-    let buffered = context.buffer.get_data().to_vec();
+    let state = *context.backend.state;
+    let buffered = context.backend.buffer.get_data().to_vec();
     assert_eq!(
         context.update(b"rejected"),
         Err(CryptoError::PRIMITIVE_INVALID_LENGTH)
     );
     assert_eq!(context.processed_bytes(), SHA2_256_MAX_INPUT_BYTES);
-    assert_eq!(*context.state, state);
-    assert_eq!(context.buffer.get_data(), buffered);
+    assert_eq!(*context.backend.state, state);
+    assert_eq!(context.backend.buffer.get_data(), buffered);
     context.update(&[]).unwrap();
 }
 
@@ -85,7 +85,7 @@ fn explicit_cleanup_erases_compression_state_and_partial_block() {
     let mut context = Sha2_256Hasher::new();
     context.update(&[0x5a; 79]).unwrap();
     context.zeroize();
-    assert_eq!(*context.state, [0; 8]);
-    assert!(context.buffer.get_data().is_empty());
-    assert!(!context.active);
+    assert_eq!(*context.backend.state, [0; 8]);
+    assert!(context.backend.buffer.get_data().is_empty());
+    assert!(!context.backend.active);
 }
