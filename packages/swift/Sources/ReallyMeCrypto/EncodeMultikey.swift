@@ -5,11 +5,11 @@
 import Foundation
 import ReallyMeCodec
 
-public enum ReallyMeMultikey {
-  public static func encode(
-    _ algorithm: ReallyMeMulticodecKeyAlgorithm,
-    publicKey: [UInt8]
-  ) throws(ReallyMeCryptoError) -> String {
+enum MultikeyProvider {
+  static func validate(_ algorithm: ReallyMeMulticodecKeyAlgorithm, _ publicKey: [UInt8]) throws(ReallyMeCryptoError) {
+    if let width = ReallyMeMulticodec.expectedPublicKeyLength(for: algorithm), publicKey.count != width {
+      throw ReallyMeCryptoError.invalidInput
+    }
     if algorithm == .ed25519PublicKey {
       try ReallyMeEd25519Identity.validate(publicKey)
     }
@@ -18,6 +18,12 @@ public enum ReallyMeMultikey {
     {
       throw ReallyMeCryptoError.invalidInput
     }
+  }
+
+  static func encode(
+    _ algorithm: ReallyMeMulticodecKeyAlgorithm,
+    publicKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> String {
     do {
       return
         try ReallyMeCryptoCodecProvider
@@ -29,7 +35,7 @@ public enum ReallyMeMultikey {
     }
   }
 
-  public static func parse(_ multikey: String) throws(ReallyMeCryptoError) -> ReallyMeParsedMultikey
+  static func parse(_ multikey: String) throws(ReallyMeCryptoError) -> ReallyMeParsedMultikey
   {
     let codec = try ReallyMeCryptoCodecProvider.requireCodec()
     do {
@@ -37,23 +43,10 @@ public enum ReallyMeMultikey {
       guard let algorithm = ReallyMeMulticodecKeyAlgorithm(rawValue: parsed.codecName) else {
         throw ReallyMeCryptoError.invalidInput
       }
-      if algorithm == .x25519PublicKey
-        && !ReallyMeX25519Identity.isCanonical(parsed.publicKey)
-      {
-        throw ReallyMeCryptoError.invalidInput
-      }
-      if algorithm == .ed25519PublicKey {
-        try ReallyMeEd25519Identity.validate(parsed.publicKey)
-      }
-      let expectedPublicKeyLength: Int?
-      if let codecExpectedLength = parsed.expectedPublicKeyLength {
-        guard let convertedLength = Int(exactly: codecExpectedLength) else {
-          throw ReallyMeCryptoError.invalidInput
-        }
-        expectedPublicKeyLength = convertedLength
-      } else {
-        expectedPublicKeyLength = nil
-      }
+      let expectedPublicKeyLength = ReallyMeMulticodec.expectedPublicKeyLength(for: algorithm)
+      guard parsed.algorithmName == ReallyMeMulticodec.algorithmName(for: algorithm),
+        parsed.expectedPublicKeyLength.map(Int64.init) == expectedPublicKeyLength.map(Int64.init)
+      else { throw ReallyMeCryptoError.providerFailure }
 
       return ReallyMeParsedMultikey(
         algorithm: algorithm,

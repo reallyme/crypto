@@ -599,6 +599,11 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
         val algorithms = ReallyMeMulticodec.publicKeyAlgorithms
         assertEquals(14, algorithms.size)
         for (algorithm in algorithms) {
+            algorithm.expectedPublicKeyLength?.let { width ->
+                assertFailsWith<ReallyMeCryptoException.InvalidInput> {
+                    ReallyMeMultikey.encode(algorithm, ByteArray(width + 1))
+                }
+            }
             val name = ReallyMeMulticodec.codecName(algorithm)
             val metadata = ReallyMeCodec.multicodecPrefixForName(name)
             assertEquals(ReallyMeKeyMaterialKind.PUBLIC_KEY, metadata.keyMaterialKind)

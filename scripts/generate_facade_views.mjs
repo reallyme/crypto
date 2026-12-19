@@ -31,6 +31,7 @@ const contracts = {
   CryptoProviderCapabilitySet: "capabilities:*CryptoProviderCapability",
   CryptoProviderCapability: "algorithm:CryptoAlgorithmIdentifier family:CryptoAlgorithmFamily status:CryptoProviderSupportStatus provider_names:*STRING uses_rust:BOOL",
   CryptoPublicKeyToMultikeyRequest: "algorithm:CryptoKeyAlgorithmIdentifier public_key:BYTES",
+  CryptoPublicKeyToMultikeyResult: "multikey:BYTES",
   JsonWebKey: "algorithm:CryptoAlgorithmIdentifier public_key:BYTES canonical_jcs:BYTES",
   JsonWebKeySet: "keys:*JsonWebKey",
 };
@@ -413,6 +414,36 @@ export function facadeViews(document, metadata, header) {
     [key.key, sw ? "[UInt8]" : "ByteArray"], [extra[1].jsonName, "Int?"]];
   swift.push(swiftModel("ParsedMultikey", multikey(true), undefined, false));
   kotlin.push(kotlinModel("ParsedMultikey", multikey(false), multikeyMethods));
+  const [text] = records.get("CryptoPublicKeyToMultikeyResult");
+  const selector = multikey(true)[0][1];
+  const swiftMultikey = `public enum ReallyMeMultikey {
+  public static func encode(_ ${algorithm.key}: ${selector}, ${key.key}: [UInt8]) throws(ReallyMeCryptoError) -> String {
+    try MultikeyProvider.validate(${algorithm.key}, ${key.key})
+    return try MultikeyProvider.encode(${algorithm.key}, publicKey: ${key.key})
+  }
+
+  public static func parse(_ ${text.key}: String) throws(ReallyMeCryptoError) -> ReallyMeParsedMultikey {
+    let parsed = try MultikeyProvider.parse(${text.key})
+    try MultikeyProvider.validate(parsed.${algorithm.key}, parsed.${key.key})
+    return parsed
+  }
+}
+`;
+  const kotlinMultikey = `package me.really.crypto
+
+public object ReallyMeMultikey {
+    public fun encode(${algorithm.key}: ${selector}, ${key.key}: ByteArray): String {
+        val checked = MultikeyProvider.checkedInput(${algorithm.key}, ${key.key})
+        return MultikeyProvider.encode(${algorithm.key}, checked)
+    }
+
+    public fun parse(${text.key}: String): ReallyMeParsedMultikey {
+        val parsed = MultikeyProvider.parse(${text.key})
+        MultikeyProvider.validate(parsed.${algorithm.key}, parsed.${key.key})
+        return parsed
+    }
+}
+`;
   swiftAdapters.push(...swiftJwkAdapters(records));
   const statuses = values(document, "CryptoVerificationStatus");
   const checks = selectorChecks(records, document, statuses);
@@ -425,6 +456,8 @@ export function facadeViews(document, metadata, header) {
         "import me.really.crypto.v1.CryptoAlgorithmIdentifier", "import me.really.crypto.v1.CryptoVerificationResult",
         "import me.really.crypto.v1.CryptoVerificationStatus", "", ...checks.kt].join("\n")],
     ["packages/swift/Sources/ReallyMeCryptoProtoAdapters/DeclaredIdentifier.swift", prefix + checks.swift.join("\n")],
+    [packagePath + "MultikeyOperations.kt", prefix + kotlinMultikey],
+    ["packages/swift/Sources/ReallyMeCrypto/MultikeyOperations.swift", prefix + swiftMultikey],
     [packagePath + "CryptoFacadeModels.kt", prefix + kotlin.join("\n")],
     [packagePath + "proto/ProtoValueAdapters.kt", prefix + kotlinBoundaryAdapters(records, statuses)],
     [packagePath + "proto/ProtoKeyAdapters.kt", prefix + kotlinKeyAdapters(keyImports, keyMethods)],

@@ -13,6 +13,11 @@ extension ReallyMeCryptoTests {
     let algorithms = ReallyMeMulticodec.publicKeyAlgorithms
     XCTAssertEqual(algorithms.count, 14)
     for algorithm in algorithms {
+      if let width = ReallyMeMulticodec.expectedPublicKeyLength(for: algorithm) {
+        XCTAssertThrowsError(try ReallyMeMultikey.encode(algorithm, publicKey: [UInt8](repeating: 0, count: width + 1))) {
+          XCTAssertEqual($0 as? ReallyMeCryptoError, .invalidInput)
+        }
+      }
       let name = ReallyMeMulticodec.codecName(for: algorithm)
       let metadata = try codec.multicodecPrefixForName(name)
       XCTAssertEqual(metadata.keyMaterialKind, .publicKey)

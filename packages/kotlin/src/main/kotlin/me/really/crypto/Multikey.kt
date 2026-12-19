@@ -7,8 +7,18 @@ package me.really.crypto
 import me.really.codec.ReallyMeCodec
 import me.really.codec.ReallyMeCodecException
 
-public object ReallyMeMultikey {
-    public fun encode(algorithm: ReallyMeMulticodecKeyAlgorithm, publicKey: ByteArray): String {
+internal object MultikeyProvider {
+    internal fun checkedInput(algorithm: ReallyMeMulticodecKeyAlgorithm, publicKey: ByteArray): ByteArray {
+        // Check the fixed width before copying. Identity validation and Codec
+        // must see the same bytes even if the caller mutates its array.
+        val width = algorithm.expectedPublicKeyLength ?: return publicKey
+        if (publicKey.size != width) throw ReallyMeCryptoException.InvalidInput()
+        return publicKey.copyOf().also { validate(algorithm, it) }
+    }
+
+    internal fun validate(algorithm: ReallyMeMulticodecKeyAlgorithm, publicKey: ByteArray) {
+        val width = algorithm.expectedPublicKeyLength
+        if (width != null && publicKey.size != width) throw ReallyMeCryptoException.InvalidInput()
         if (algorithm == ReallyMeMulticodecKeyAlgorithm.ED25519_PUBLIC_KEY) {
             Ed25519Provider.validatePublicKeyIdentity(publicKey)
         }
@@ -18,10 +28,13 @@ public object ReallyMeMultikey {
         ) {
             throw ReallyMeCryptoException.InvalidInput()
         }
+    }
+
+    internal fun encode(algorithm: ReallyMeMulticodecKeyAlgorithm, publicKey: ByteArray): String {
         return codecOperation { ReallyMeCodec.multikeyEncode(algorithm.codecName, publicKey) }
     }
 
-    public fun parse(multikey: String): ReallyMeParsedMultikey {
+    internal fun parse(multikey: String): ReallyMeParsedMultikey {
         val parsed =
             codecOperation {
                 ReallyMeCodec.multikeyParse(multikey)
@@ -32,30 +45,17 @@ public object ReallyMeMultikey {
             } catch (_: ReallyMeCryptoException.UnsupportedAlgorithm) {
                 throw ReallyMeCryptoException.InvalidInput()
             }
-        val publicKey = parsed.publicKey()
-        if (algorithm == ReallyMeMulticodecKeyAlgorithm.ED25519_PUBLIC_KEY) {
-            Ed25519Provider.validatePublicKeyIdentity(publicKey)
-        }
+        val expectedPublicKeyLength = algorithm.expectedPublicKeyLength
         if (
-            algorithm == ReallyMeMulticodecKeyAlgorithm.X25519_PUBLIC_KEY &&
-            !isCanonicalX25519Identity(publicKey)
+            parsed.algorithmName != algorithm.algorithmName ||
+            parsed.expectedPublicKeyLength != expectedPublicKeyLength?.toLong()
         ) {
-            throw ReallyMeCryptoException.InvalidInput()
+            throw ReallyMeCryptoException.ProviderFailure()
         }
-        val expectedPublicKeyLength =
-            parsed.expectedPublicKeyLength?.let { length ->
-                if (length < 0 || length > Int.MAX_VALUE.toLong()) {
-                    throw ReallyMeCryptoException.ProviderFailure()
-                }
-                // The explicit range check above makes the SDK-width conversion
-                // deterministic and prevents a future codec value from wrapping.
-                length.toInt()
-            }
-
         return ReallyMeParsedMultikey(
             algorithm = algorithm,
             algorithmName = parsed.algorithmName,
-            publicKey = publicKey,
+            publicKey = parsed.publicKey(),
             expectedPublicKeyLength = expectedPublicKeyLength,
         )
     }
