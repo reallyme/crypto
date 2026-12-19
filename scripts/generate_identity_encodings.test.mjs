@@ -8,6 +8,7 @@ import { bip340Operations, bip340Provider } from "./generate_bip340_bindings.mjs
 import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { curveKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
+import { protectedDigest } from "./generate_hash_operations.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { ecdsaDomains } from "./generate_domain_views.mjs";
 import { identityProviders } from "./generate_prime_agreement.mjs";
@@ -161,4 +162,23 @@ test("JWKS admission and serialization must use the same repeated field", async 
     Object.assign(set.field[0], patch);
     assert.throws(() => jwkViews(changed, "", descriptor), /invalid JWKS staging field/u);
   }
+});
+
+test("protected digests reject width drift and keep the circuit encoding output-only", () => {
+  const {modules} = parseContractConstantsDescriptor(descriptor);
+  const output = protectedDigest(descriptor, modules, "poseidon2").join("\n");
+  assert.doesNotMatch(output, /pub fn (?:new|try_from_slice|into_bytes)|pub bytes:/u);
+  for (const [target, family, width] of [
+    ["p256", "sha2_256", "SHA2_256_DIGEST_LENGTH"],
+    ["p256", "p256", "P256_SHA256_DIGEST_LEN"],
+    ["poseidon2", "poseidon2", "DIGEST_BYTES"],
+  ]) {
+    const changed = structuredClone(modules);
+    changed.find(item => item.name === family).constants.find(item => item.name === width).value = 31;
+    assert.throws(() => protectedDigest(descriptor, changed, target), /digest|encoding width/u);
+  }
+  const changed = structuredClone(descriptor);
+  const result = changed.file.flatMap(file => file.messageType ?? []).find(item => item.name === "CryptoPoseidon2HashResult");
+  result.field[0].type = "TYPE_STRING";
+  assert.throws(() => protectedDigest(changed, modules, "poseidon2"), /incompatible native message/u);
 });

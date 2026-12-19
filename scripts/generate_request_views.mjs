@@ -24,7 +24,7 @@ import { byteReader } from "./generate_sdk_widths.mjs";
 import { algorithmViews, hmacProviders, label, values } from "./generate_algorithm_views.mjs";
 import { compareOperations, compareViews } from "./generate_compare_views.mjs";
 import { concatViews } from "./generate_concat_views.mjs";
-import { digestBindings, incrementalBindings } from "./generate_hash_operations.mjs";
+import { digestBindings, incrementalBindings, protectedDigest } from "./generate_hash_operations.mjs";
 import { kdfOperations, pbkdf2Provider } from "./generate_kdf_operations.mjs";
 import { argonViews } from "./generate_argon_views.mjs";
 import { format, header as nativeHeader, origin, verifyMessage } from "./generate_rust_views.mjs";
@@ -278,6 +278,11 @@ export function requestViews(document, pkg) {
         generatedFiles.set(outputRoot(target) + name, format(lines));
       }
     }
+  }
+  for (const target of ["p256", "poseidon2"]) {
+    if (pkg && pkg !== target) continue;
+    const modules = parseContractConstantsDescriptor(sdkMetadata()).modules;
+    generatedFiles.set(outputRoot(target) + "digest.rs", format(protectedDigest(document, modules, target)));
   }
   const selectors = ["hkdf", "pbkdf2", "crypto"].filter(target => !pkg || target === pkg);
   const transforms = ["jwk", "jwk-multikey"].filter(target => !pkg || target === pkg);

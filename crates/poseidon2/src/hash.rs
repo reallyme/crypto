@@ -16,18 +16,7 @@ const DIGEST_BYTES: usize = crypto_core::contract_constants::poseidon2::DIGEST_B
 const LIMB_BYTES: usize = core::mem::size_of::<u64>();
 const LENGTH_DOMAIN_SHIFT: u32 = 64;
 
-/// A canonical, big-endian BN254 field element returned by Poseidon2.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct Poseidon2Digest {
-    bytes: [u8; DIGEST_BYTES],
-}
-
-impl Poseidon2Digest {
-    /// Borrow the canonical field-element encoding.
-    pub fn as_bytes(&self) -> &[u8; DIGEST_BYTES] {
-        &self.bytes
-    }
-}
+include!("gen/digest.rs");
 
 /// Hash a byte preimage exactly as `poseidon2_bounded` does in ReallyMe ZK.
 ///
@@ -68,8 +57,11 @@ pub fn hash_bytes(input: &[u8]) -> Result<Poseidon2Digest, CryptoError> {
     absorb_block(&mut state, &cache, cache_length);
 
     let mut limbs = Zeroizing::new(state[0].into_bigint().0);
-    let mut bytes = [0_u8; DIGEST_BYTES];
-    for (chunk, limb) in bytes
+    let mut digest = Poseidon2Digest {
+        bytes: [0_u8; DIGEST_BYTES],
+    };
+    for (chunk, limb) in digest
+        .bytes
         .as_chunks_mut::<LIMB_BYTES>()
         .0
         .iter_mut()
@@ -78,7 +70,7 @@ pub fn hash_bytes(input: &[u8]) -> Result<Poseidon2Digest, CryptoError> {
         chunk.copy_from_slice(&limb.to_be_bytes());
     }
     limbs.zeroize();
-    Ok(Poseidon2Digest { bytes })
+    Ok(digest)
 }
 
 fn absorb_block(state: &mut [Fr; WIDTH], cache: &[Fr; RATE], cache_length: usize) {

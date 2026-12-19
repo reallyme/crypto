@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { byteReader } from "./generate_sdk_widths.mjs";
 import { label } from "./generate_algorithm_views.mjs";
 import { message } from "./generate_argon_views.mjs";
 import { bufferProjections, hashProfiles } from "./generate_buffer_bindings.mjs";
@@ -99,4 +100,50 @@ export function digestBindings(document) {
     "match algorithm {", ...dispatch, "} }");
   outputs.set("crypto", routes);
   return outputs;
+}
+
+// A signing input may be imported. A circuit output is minted only by the
+// sponge, even though both storage owners happen to have the same width.
+export function protectedDigest(document, modules, target) {
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  const signing = target === "p256";
+  const width = signing ? "P256_SHA256_DIGEST_LEN" : "DIGEST_BYTES";
+  const name = signing ? "P256Sha256Digest" : "Poseidon2Digest";
+  const lines = [...nativeHeader];
+  const read = byteReader(modules, target);
+  if (signing) {
+    message(files, "CryptoP256LowSVerifyRequest", "signature_der:BYTES sha256_digest:BYTES public_key_sec1:BYTES");
+    if (read(width) !== byteReader(modules, "sha2_256")("SHA2_256_DIGEST_LENGTH") || read(width) !== 32) {
+      throw new TypeError("inconsistent P-256 signing digest");
+    }
+    lines.push("/// An owned SHA-256 digest for P-256 ECDSA. Distinct from a message,",
+      "/// it cannot be cloned or formatted and its storage is cleared on drop.");
+    for (const trait of ["Clone", "Debug", "Display"]) {
+      const path = trait === "Clone" ? trait : "core::fmt::" + trait;
+      lines.push("///", "/// ```compile_fail", "/// fn require<T: " + path + ">() {}",
+        "/// require::<crypto_p256::" + name + ">();", "/// ```");
+    }
+  } else if (target === "poseidon2") {
+    message(files, "CryptoPoseidon2HashRequest", "input:BYTES");
+    message(files, "CryptoPoseidon2HashResult", "digest:BYTES");
+    if (read(width) !== 32) throw new TypeError("invalid BN254 field encoding width");
+    read("MAX_INPUT_BYTES");
+    lines.push("const _: fn(&[u8]) -> Result<Poseidon2Digest, CryptoError> = self::hash_bytes;",
+      "/// A canonical, big-endian BN254 field element returned by Poseidon2.");
+  } else {
+    throw new TypeError("unknown protected digest");
+  }
+  lines.push("#[derive(Zeroize, ZeroizeOnDrop)]", "pub struct " + name + " { bytes: [u8; " + width + "] }",
+    "impl " + name + " {", "/// Borrow the fixed-width digest without copying.",
+    "pub fn as_bytes(&self) -> &[u8; " + width + "] { &self.bytes }");
+  if (signing) {
+    lines.push("/// Take ownership of an exactly sized SHA-256 digest.",
+      "pub fn new(bytes: [u8; " + width + "]) -> Self { Self { bytes } }",
+      "/// Copy a digest into protected storage. The caller must clear the source.",
+      "pub fn try_from_slice(bytes: &[u8]) -> Result<Self, CryptoError> {",
+      "let source: &[u8; " + width + "] = bytes.try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;",
+      "Ok(Self::new(*source)) }");
+  }
+  lines.push("}");
+  return lines;
 }

@@ -615,6 +615,10 @@ plugins:
     strategy: all
     opt: [requests=p256]
   - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/poseidon2/src/gen
+    strategy: all
+    opt: [requests=poseidon2]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
     out: crates/p384/src/gen
     strategy: all
     opt: [requests=p384]
