@@ -10,6 +10,7 @@ import { bufferProjections, hashProfiles } from "./generate_buffer_bindings.mjs"
 import { latticeFacades, latticeProviders, slhProviders, xWingBindings } from "./generate_lattice_widths.mjs";
 import { keyWrapFacade } from "./generate_key_wrap_views.mjs";
 import { ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec1Provider, x448Bindings } from "./generate_curve_widths.mjs";
+import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { jwkTransforms, multikeyRoutes } from "./generate_jwk_views.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { hpkeSupport, policyEnums, primitiveSelectors, rsaEnums, shakeBindings } from "./generate_policy_enums.mjs";
@@ -279,8 +280,12 @@ export function requestViews(document, pkg) {
   const selectors = ["hkdf", "pbkdf2", "crypto"].filter(target => !pkg || target === pkg);
   const transforms = ["jwk", "jwk-multikey"].filter(target => !pkg || target === pkg);
   const curves = ["p256", "p384", "p521"].filter(target => !pkg || pkg === target);
-  if (selectors.length || transforms.length || curves.length || pkg === "crypto/core") {
+  const identities = ["ed25519", "x25519", "secp256k1"].filter(target => !pkg || pkg === target);
+  if (selectors.length || transforms.length || curves.length || identities.length || pkg === "crypto/core") {
     const metadata = sdkMetadata();
+    for (const provider of identities) {
+      generatedFiles.set(outputRoot(provider) + "encoding.rs", identityEncodings(document, metadata, provider));
+    }
     for (const curve of curves) {
       generatedFiles.set(outputRoot(curve) + "sec1.rs", sec1Provider(document, metadata, curve));
     }

@@ -106,6 +106,7 @@ export function assertNativeBuffaReadiness(context, policy) {
       "crates/hkdf/src/gen",
       "crates/hpke/src/gen",
       "crates/x-wing/src/gen",
+      "crates/ed25519/src/gen", "crates/x25519/src/gen", "crates/secp256k1/src/gen",
       "crates/p256/src/gen", "crates/p384/src/gen", "crates/p521/src/gen",
       "crates/pbkdf2/src/gen",
       "crates/rsa/src/gen",

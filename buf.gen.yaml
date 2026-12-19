@@ -599,6 +599,18 @@ plugins:
     strategy: all
     opt: [requests=crypto]
   - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/ed25519/src/gen
+    strategy: all
+    opt: [requests=ed25519]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/x25519/src/gen
+    strategy: all
+    opt: [requests=x25519]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/secp256k1/src/gen
+    strategy: all
+    opt: [requests=secp256k1]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
     out: crates/p256/src/gen
     strategy: all
     opt: [requests=p256]

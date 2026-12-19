@@ -14,14 +14,13 @@ const FIELD_PRIME_LE: [u8; X25519_PUBLIC_KEY_LEN] = [
     0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f,
 ];
 
-/// Validate that a value is a 32-byte X25519 public key.
-pub fn assert_public_key(pubkey: &[u8]) -> Result<&[u8], CryptoError> {
+fn validate_encoding(pubkey: &[u8]) -> Result<(), CryptoError> {
     let encoded: &[u8; X25519_PUBLIC_KEY_LEN] = pubkey
         .try_into()
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
     for index in (0..X25519_PUBLIC_KEY_LEN).rev() {
         match encoded[index].cmp(&FIELD_PRIME_LE[index]) {
-            core::cmp::Ordering::Less => return Ok(pubkey),
+            core::cmp::Ordering::Less => return Ok(()),
             core::cmp::Ordering::Greater => return Err(CryptoError::PRIMITIVE_INVALID_KEY),
             core::cmp::Ordering::Equal => {}
         }
@@ -29,12 +28,4 @@ pub fn assert_public_key(pubkey: &[u8]) -> Result<&[u8], CryptoError> {
     Err(CryptoError::PRIMITIVE_INVALID_KEY)
 }
 
-/// Identity encoder.
-pub fn encode_public_key(pubkey: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    Ok(assert_public_key(pubkey)?.to_vec())
-}
-
-/// Identity decoder.
-pub fn decode_public_key(pubkey: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    Ok(assert_public_key(pubkey)?.to_vec())
-}
+include!("../gen/encoding.rs");

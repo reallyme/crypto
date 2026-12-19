@@ -204,15 +204,9 @@ fn ed25519(
     public_key: &[u8],
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
     match operation {
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE => {
-            let value = zeroize::Zeroizing::new(crypto_ed25519::encode_public_key(public_key)?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
-            let value = zeroize::Zeroizing::new(crypto_ed25519::decode_public_key(public_key)?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => {
+        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => {
             super::encoded(crypto_ed25519::assert_public_key(public_key)?)
         }
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
@@ -225,15 +219,9 @@ fn x25519(
     public_key: &[u8],
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
     match operation {
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE => {
-            let value = zeroize::Zeroizing::new(crypto_x25519::encode_public_key(public_key)?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
-            let value = zeroize::Zeroizing::new(crypto_x25519::decode_public_key(public_key)?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => {
+        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => {
             super::encoded(crypto_x25519::assert_public_key(public_key)?)
         }
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
@@ -300,17 +288,9 @@ fn secp256k1(
     public_key: &[u8],
 ) -> Result<CryptoPublicKeyFormatResult, CryptoError> {
     match operation {
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE => {
-            let value =
-                zeroize::Zeroizing::new(crypto_secp256k1::encode_secp256k1_public_key(public_key)?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE => {
-            let value =
-                zeroize::Zeroizing::new(crypto_secp256k1::decode_secp256k1_public_key(public_key)?);
-            super::encoded(&value)
-        }
-        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => {
+        PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ENCODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_DECODE
+        | PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_ASSERT => {
             super::encoded(crypto_secp256k1::assert_secp256k1_public_key(public_key)?)
         }
         PublicKeyFormatOperation::PUBLIC_KEY_FORMAT_OPERATION_BIP340_ENCODE => {
