@@ -10,7 +10,8 @@ import { randomOperations, randomPolicy, randomProducts } from "./generate_rando
 import { bufferProjections, hashProfiles } from "./generate_buffer_bindings.mjs";
 import { latticeFacades, latticeProviders, slhProviders, xWingBindings } from "./generate_lattice_widths.mjs";
 import { keyWrapFacade } from "./generate_key_wrap_views.mjs";
-import { ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec1Provider, x448Bindings } from "./generate_curve_widths.mjs";
+import { x448Bindings } from "./generate_x448_bindings.mjs";
+import { ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec1Provider } from "./generate_curve_widths.mjs";
 import { compactOperations, curveKeypairs, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { jwkTransforms, multikeyRoutes } from "./generate_jwk_views.mjs";
@@ -253,7 +254,7 @@ export function requestViews(document, pkg) {
     if (pkg && target !== pkg) continue;
     for (const [name, source] of p256Containers(document, target)) generatedFiles.set(outputRoot(target) + name, source);
   }
-  for (const [target, render] of [["crypto", responseSignatures], ["pbkdf2", pbkdf2Provider], ["x448", x448Bindings], ["hmac", doc => hmacProviders(doc, bufferProjections(doc), byteReader(parseContractConstantsDescriptor(sdkMetadata()).modules, "hmac"))], ["hpke", hpkeSupport], ["rsa", rsaEnums], ["crypto", doc => policyEnums(doc, sdkMetadata())], ["crypto", latticeFacades], ["crypto", aeadFacades], ["crypto", doc => primeFacades(doc, sdkMetadata())], ["crypto", keyWrapFacade], ["crypto", keyEncodingBindings], ["crypto", keyPairOperations], ["crypto", randomOperations], ["argon2id", argonViews], ["concat-kdf", concatViews], ["constant-time", compareViews], ["crypto", compareOperations], ["crypto", kdfOperations], ["hkdf", hkdfMaterial], ["crypto/core", algorithmViews], ["crypto/core", randomPolicy], ["csprng", randomProducts], ["crypto/dispatch", providerViews], ["crypto/signer", signerViews]]) {
+  for (const [target, render] of [["crypto", responseSignatures], ["pbkdf2", pbkdf2Provider], ["x448", doc => x448Bindings(doc, sdkMetadata())], ["hmac", doc => hmacProviders(doc, bufferProjections(doc), byteReader(parseContractConstantsDescriptor(sdkMetadata()).modules, "hmac"))], ["hpke", hpkeSupport], ["rsa", rsaEnums], ["crypto", doc => policyEnums(doc, sdkMetadata())], ["crypto", latticeFacades], ["crypto", aeadFacades], ["crypto", doc => primeFacades(doc, sdkMetadata())], ["crypto", keyWrapFacade], ["crypto", keyEncodingBindings], ["crypto", keyPairOperations], ["crypto", randomOperations], ["argon2id", argonViews], ["concat-kdf", concatViews], ["constant-time", compareViews], ["crypto", compareOperations], ["crypto", kdfOperations], ["hkdf", hkdfMaterial], ["crypto/core", algorithmViews], ["crypto/core", randomPolicy], ["csprng", randomProducts], ["crypto/dispatch", providerViews], ["crypto/signer", signerViews]]) {
     if (pkg && target !== pkg) continue;
     for (const [name, content] of render(document)) generatedFiles.set(outputRoot(target) + name, content);
   }

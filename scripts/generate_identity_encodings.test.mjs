@@ -15,6 +15,7 @@ import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { ecdsaDomains } from "./generate_domain_views.mjs";
 import { identityProviders } from "./generate_prime_agreement.mjs";
 import { latticeSuites, slhWidths } from "./generate_lattice_widths.mjs";
+import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
 const descriptor = sdkDescriptor();
@@ -237,5 +238,15 @@ test("compact operations require the reviewed signature and agreement payloads",
     const message = changed.file.flatMap(file => file.messageType ?? []).find(item => item.name === name);
     message.field.find(item => item.name === field).type = "TYPE_STRING";
     assert.throws(() => compactOperations(changed, descriptor, provider), /invalid native/u);
+  }
+});
+
+test("X448 material rejects independent drift of each RFC 7748 width", () => {
+  for (const width of ["X448_PRIVATE_KEY_LEN", "X448_PUBLIC_KEY_LEN", "X448_SHARED_SECRET_LEN"]) {
+    const changed = structuredClone(descriptor);
+    const modules = changed.file.flatMap(file => file.options?.["[reallyme.crypto.contract.v1.constant_registry]"]?.modules ?? []);
+    const module = modules.find(item => item.nativeModule === "x448");
+    module.constants.find(item => item.nativeName === width).unsignedValue = "55";
+    assert.throws(() => x448Bindings(descriptor, changed), /inconsistent RFC 7748 width/u);
   }
 });

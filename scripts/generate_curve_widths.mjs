@@ -416,51 +416,6 @@ export function androidKeystore(document, metadata) {
     "}", ""].join("\n");
 }
 
-// X448's native return types must retain the clearing private and shared-secret
-// owners. Only the explicit agreement_result conversion copies a secret to wire
-// storage. Unknown modifiers on the empty requests require a new review.
-export function x448Bindings(document) {
-  const read = contract(document);
-  const message = (name, shape) => {
-    read(name, shape);
-    return "Crypto" + name;
-  };
-  const generate = message("NativeKeyGenerateRequest", "");
-  const publicRequest = message("NativePublicKeyRequest", "");
-  const input = message("X448PrivateKeyInput", "scalar");
-  const publicKey = message("X448PublicKey", "u_coordinate");
-  const descriptor = message("X448KeyDescriptor", "public_key:X448PublicKey capabilities:NativeKeyCapabilities");
-  const agreement = message("X448AgreementRequest", "peer_public_key:X448PublicKey");
-  const result = message("NativeAgreementResult", "shared_secret");
-  const owner = "&X448PrivateKey";
-  const pair = "(X448PrivateKey, X448PublicKey)";
-  const secret = "X448SharedSecret";
-  const files = new Map();
-  function check(module, operations) {
-    const lines = [...header];
-    for (const [name, parameters, output] of operations) {
-      const alias = name.split("_").map(part => part[0].toUpperCase() + part.slice(1)).join("") + "Fn";
-      lines.push("type " + alias + " = fn(" + parameters.join(", ") + ") -> Result<" + output + ", CryptoError>;",
-        "const _: " + alias + " = self::" + name + ";");
-    }
-    files.set(module + ".rs", format(lines));
-  }
-  check("keypair", [
-    ["generate_x448_keypair", [], pair],
-    ["generate_x448_keypair_from_seed", ["&[u8; X448_PRIVATE_KEY_LEN]"], pair],
-  ]);
-  check("agreement", [["derive_x448_shared_secret", [owner, "X448PublicKey"], secret]]);
-  check("contract", [
-    ["generate", ["&" + generate], pair],
-    ["generate_from_seed", ["&" + input], pair],
-    ["public_key", [owner, "&" + publicRequest], publicKey],
-    ["describe", [owner], descriptor],
-    ["agree", [owner, "&" + agreement], secret],
-    ["agreement_result", ["&" + secret], result],
-  ]);
-  return files;
-}
-
 // The raw verifier flattens the public key, but keeps the message/prehash
 // oneof intact. A digest must never be routed through the message hash path.
 export function ecdsaVerification(document) {

@@ -14,7 +14,8 @@ import { abiWidths, byteReader, kotlinStatus, pbkdf2Limits } from "./generate_sd
 import { hpkeSupport, platformKeyPolicy, rsaOwners, shakeBindings } from "./generate_policy_enums.mjs";
 import { jsonAdmission } from "./generate_json_admission.mjs";
 import { jwkSdkViews, jwkViews } from "./generate_jwk_views.mjs";
-import { ecdsaVerification, x448Bindings } from "./generate_curve_widths.mjs";
+import { ecdsaVerification } from "./generate_curve_widths.mjs";
+import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { hmacProviders } from "./generate_algorithm_views.mjs";
 import { latticeSuites, slhProviders } from "./generate_lattice_widths.mjs";
 import { hpkeProofs } from "./generate_hpke_proofs.mjs";
@@ -609,14 +610,13 @@ test("HMAC requires a reviewed digest for each MAC selector and storage width", 
   mac.value = mac.value.filter(item => item.name !== "MAC_ALGORITHM_HMAC_SHA384");
   assert.throws(() => hmacProviders(changed, views, readWidth), /review HMAC provider/u);
 });
-
 test("X448 native owners reject new generation modifiers and private scalar fields in agreement", () => {
   for (const name of ["NativeKeyGenerateRequest", "NativePublicKeyRequest", "X448AgreementRequest", "X448KeyDescriptor"]) {
     const changed = structuredClone(document);
     const record = changed.file.flatMap(file => file.messageType ?? []).find(type => type.name === "Crypto" + name);
     const fields = record.field ??= [];
     fields.push({name: "scalar", number: fields.length + 1, type: "TYPE_BYTES", label: "LABEL_OPTIONAL"});
-    assert.throws(() => x448Bindings(changed), /changed dispatch message/u);
+    assert.throws(() => x448Bindings(changed, document), /changed dispatch message/u);
   }
 });
 
