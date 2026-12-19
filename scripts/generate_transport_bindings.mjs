@@ -374,9 +374,9 @@ function primeOwners(document, outputs, lines) {
   }
   lines.push("/// Generate a scalar in protected storage using OS entropy.",
     "pub fn generate_scalar(request: &CryptoPrimeGroupScalarGenerateRequest) -> Result<GroupScalar, CryptoError> {",
-    "generate_scalar_with_rng(request, &mut crate::key_random::SystemKeyRng) }",
+    "generate_scalar_with_rng(request, &mut crate::key_random::OsSecureRandom) }",
     "/// Generate with an injected cryptographic entropy source.",
     "pub fn generate_scalar_with_rng(request: &CryptoPrimeGroupScalarGenerateRequest,",
-    "rng: &mut impl crate::key_random::KeyRng) -> Result<GroupScalar, CryptoError> {",
+    "rng: &mut impl crate::key_random::SecureRandom) -> Result<GroupScalar, CryptoError> {",
     "group(request." + selector.name + ".as_option())?.random_scalar(rng) }");
 }

@@ -5,7 +5,7 @@
 use secrecy::{ExposeSecret, ExposeSecretMut, SecretSlice};
 use zeroize::ZeroizeOnDrop;
 
-use crate::key_random::KeyRng;
+use crate::key_random::SecureRandom;
 
 use super::{dh, ec, field, secret, CryptoError, GroupElement, PrimeGroup};
 
@@ -33,7 +33,7 @@ impl PrimeGroup {
     }
 
     /// Uniform bounded rejection sampling with an injected cryptographic RNG.
-    pub fn random_scalar(self, rng: &mut impl KeyRng) -> Result<GroupScalar, CryptoError> {
+    pub fn random_scalar(self, rng: &mut impl SecureRandom) -> Result<GroupScalar, CryptoError> {
         let mut candidate = secret::zeros(self.scalar_len())?;
         let leading = self
             .order()
@@ -44,7 +44,10 @@ impl PrimeGroup {
             .checked_shr(leading)
             .ok_or(CryptoError::BACKEND_INTERNAL)?;
         for _ in 0..MAX_RANDOM_ATTEMPTS {
-            rng.fill(candidate.expose_secret_mut())?;
+            rng.fill_secure(
+                candidate.expose_secret_mut(),
+                crypto_core::RngOutputKind::Generic,
+            )?;
             let first = candidate
                 .expose_secret_mut()
                 .first_mut()

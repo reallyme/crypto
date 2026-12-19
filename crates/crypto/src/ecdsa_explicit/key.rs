@@ -10,7 +10,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 use super::{
     digest::with_digest, encode::encode, CryptoError, EcdsaCurve, EcdsaEncoding, EcdsaInput,
 };
-use crate::key_random::{KeyRng, SystemKeyRng};
+use crate::key_random::{OsSecureRandom, SecureRandom};
 
 const MAX_SCALAR_LEN: usize = crypto_core::contract_constants::p521::P521_SECRET_KEY_LEN;
 const GENERATION_ATTEMPTS: usize =
@@ -64,11 +64,11 @@ impl EcdsaKey {
 
     /// Generate with an injected cryptographic entropy source. Partially
     /// filled or rejected candidate scalars remain in clearing storage.
-    fn sample(curve: EcdsaCurve, rng: &mut impl KeyRng) -> Result<Self, CryptoError> {
+    fn sample(curve: EcdsaCurve, rng: &mut impl SecureRandom) -> Result<Self, CryptoError> {
         let length = curve.scalar_len()?;
         let mut scalar = Zeroizing::new([0; MAX_SCALAR_LEN]);
         for _ in 0..GENERATION_ATTEMPTS {
-            rng.fill(&mut scalar[..length])?;
+            rng.fill_secure(&mut scalar[..length], crypto_core::RngOutputKind::Generic)?;
             if curve == EcdsaCurve::P521 {
                 scalar[0] &= P521_HIGH_BYTE_MASK;
             }

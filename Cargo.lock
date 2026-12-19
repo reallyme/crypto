@@ -1808,7 +1808,6 @@ dependencies = [
  "ecdsa",
  "ed448-goldilocks",
  "elliptic-curve",
- "getrandom 0.4.4",
  "hex",
  "hex-literal",
  "openssl",

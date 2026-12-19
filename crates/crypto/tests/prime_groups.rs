@@ -11,7 +11,7 @@
 
 use crypto_core::CryptoError;
 use reallyme_crypto::{
-    key_random::KeyRng,
+    key_random::SecureRandom,
     prime_groups::{GroupScalar, PrimeGroup},
 };
 use secrecy::ExposeSecret;
@@ -483,8 +483,13 @@ struct FixedRng {
     value: u8,
     fail: bool,
 }
-impl KeyRng for FixedRng {
-    fn fill(&mut self, destination: &mut [u8]) -> Result<(), CryptoError> {
+impl SecureRandom for FixedRng {
+    fn fill_secure(
+        &mut self,
+        destination: &mut [u8],
+        kind: crypto_core::RngOutputKind,
+    ) -> Result<(), CryptoError> {
+        assert_eq!(kind, crypto_core::RngOutputKind::Generic);
         self.calls += 1;
         destination.fill(0);
         if self.fail {
@@ -550,8 +555,13 @@ fn secret_owners_have_destruction_contracts() {
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn canonical_entropy_errors_are_not_collapsed() {
     struct Failure;
-    impl KeyRng for Failure {
-        fn fill(&mut self, destination: &mut [u8]) -> Result<(), CryptoError> {
+    impl SecureRandom for Failure {
+        fn fill_secure(
+            &mut self,
+            destination: &mut [u8],
+            kind: crypto_core::RngOutputKind,
+        ) -> Result<(), CryptoError> {
+            assert_eq!(kind, crypto_core::RngOutputKind::Generic);
             destination.fill(0xa5);
             Err(CryptoError::BACKEND_INVALID_STATE)
         }

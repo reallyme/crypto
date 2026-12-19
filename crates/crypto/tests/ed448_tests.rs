@@ -7,7 +7,7 @@
 
 use crypto_core::CryptoError;
 use reallyme_crypto::ed448::{require_support, verify, Ed448Key, Ed448Operation};
-use reallyme_crypto::key_random::KeyRng;
+use reallyme_crypto::key_random::SecureRandom;
 use serde_json::Value;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -184,15 +184,25 @@ fn malformed_points_and_all_truncated_signatures_are_rejected() {
 }
 
 struct FixedEntropy(u8);
-impl KeyRng for FixedEntropy {
-    fn fill(&mut self, destination: &mut [u8]) -> Result<(), CryptoError> {
+impl SecureRandom for FixedEntropy {
+    fn fill_secure(
+        &mut self,
+        destination: &mut [u8],
+        kind: crypto_core::RngOutputKind,
+    ) -> Result<(), CryptoError> {
+        assert_eq!(kind, crypto_core::RngOutputKind::Generic);
         destination.fill(self.0);
         Ok(())
     }
 }
 struct PartialFailure;
-impl KeyRng for PartialFailure {
-    fn fill(&mut self, destination: &mut [u8]) -> Result<(), CryptoError> {
+impl SecureRandom for PartialFailure {
+    fn fill_secure(
+        &mut self,
+        destination: &mut [u8],
+        kind: crypto_core::RngOutputKind,
+    ) -> Result<(), CryptoError> {
+        assert_eq!(kind, crypto_core::RngOutputKind::Generic);
         destination[..17].fill(0xa5);
         Err(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     }
@@ -430,8 +440,13 @@ mod native {
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn canonical_entropy_errors_are_not_collapsed() {
     struct Failure;
-    impl KeyRng for Failure {
-        fn fill(&mut self, destination: &mut [u8]) -> Result<(), CryptoError> {
+    impl SecureRandom for Failure {
+        fn fill_secure(
+            &mut self,
+            destination: &mut [u8],
+            kind: crypto_core::RngOutputKind,
+        ) -> Result<(), CryptoError> {
+            assert_eq!(kind, crypto_core::RngOutputKind::Generic);
             destination.fill(0xa5);
             Err(CryptoError::BACKEND_INVALID_STATE)
         }

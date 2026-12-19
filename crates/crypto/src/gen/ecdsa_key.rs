@@ -36,12 +36,12 @@ impl EcdsaKey {
     }
     /// Generate with operating-system entropy and the same validation as imported keys.
     pub fn generate(curve: EcdsaCurve) -> Result<Self, CryptoError> {
-        Self::generate_with_rng(curve, &mut SystemKeyRng)
+        Self::generate_with_rng(curve, &mut OsSecureRandom)
     }
     /// A partially filled candidate remains in clearing storage on failure.
     pub fn generate_with_rng(
         curve: EcdsaCurve,
-        rng: &mut impl KeyRng,
+        rng: &mut impl SecureRandom,
     ) -> Result<Self, CryptoError> {
         Self::sample(curve, rng)
     }

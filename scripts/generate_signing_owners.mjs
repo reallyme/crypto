@@ -66,10 +66,10 @@ export function signingOwner(document, service, owner, outputs) {
     "Ok(Self { " + key + (ed ? "destroyed: false, seed" : "destroyed: false, private") +
       ": secret_copy(" + secret + ")?, public })" + (ed ? "" : " })") + " }",
     "/// Generate with operating-system entropy and the same validation as imported keys.",
-    "pub fn generate(" + args + ") -> Result<Self, CryptoError> { Self::generate_with_rng(" + key + "&mut SystemKeyRng) }",
+    "pub fn generate(" + args + ") -> Result<Self, CryptoError> { Self::generate_with_rng(" + key + "&mut OsSecureRandom) }",
     "/// A partially filled candidate remains in clearing storage on failure.",
-    "pub fn generate_with_rng(" + prefix + "rng: &mut impl KeyRng) -> Result<Self, CryptoError> {"];
-  if (ed) lines.push("let mut seed = Zeroizing::new([0; SEED_LEN]); rng.fill(seed.as_mut())?; Self::import(seed.as_ref()) }");
+    "pub fn generate_with_rng(" + prefix + "rng: &mut impl SecureRandom) -> Result<Self, CryptoError> {"];
+  if (ed) lines.push("let mut seed = Zeroizing::new([0; SEED_LEN]); rng.fill_secure(seed.as_mut(), crypto_core::RngOutputKind::Generic)?; Self::import(seed.as_ref()) }");
   else lines.push("Self::sample(curve, rng) }", "/// Domain selected by the validated scalar.",
     "pub fn curve(&self) -> EcdsaCurve { self.curve }");
   lines.push(ed ? "/// RFC 8032 compressed public key." : "/// Uncompressed SEC1 point.",
@@ -87,10 +87,10 @@ export function signingOwner(document, service, owner, outputs) {
 
   const adapter = [...header, "/// Generate a non-exporting owner from operating-system entropy.",
     "pub fn generate(request: &Crypto" + generate + ") -> Result<" + owner + ", CryptoError> {",
-    "generate_with_rng(request, &mut crate::key_random::SystemKeyRng) }",
+    "generate_with_rng(request, &mut crate::key_random::OsSecureRandom) }",
     "/// Use the same admission path for injected entropy.",
     "pub fn generate_with_rng(" + (ed ? "_" : "request") + ": &Crypto" + generate +
-      ", rng: &mut impl crate::key_random::KeyRng) -> Result<" + owner + ", CryptoError> {",
+      ", rng: &mut impl crate::key_random::SecureRandom) -> Result<" + owner + ", CryptoError> {",
     ed ? "super::require_support(Ed448Operation::SoftwareKeyGeneration)?;" :
       "let curve = EcdsaCurve::try_from(request.curve.as_option().ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?)?;",
     owner + "::generate_with_rng(" + key + "rng) }"];

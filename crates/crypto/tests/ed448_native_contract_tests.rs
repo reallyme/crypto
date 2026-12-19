@@ -13,7 +13,7 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoNativeKeyGenerateRequest, Ed448Operation as ProtoOperation,
 };
 use reallyme_crypto::ed448::{contract, Ed448Key, Ed448Operation, OpaqueEd448Signer};
-use reallyme_crypto::key_random::KeyRng;
+use reallyme_crypto::key_random::SecureRandom;
 
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(target_arch = "wasm32"), test)]
@@ -78,8 +78,13 @@ fn all_ordinary_rfc8032_cases_pass_through_protected_adapters() -> Result<(), Cr
 }
 
 struct FailingRng;
-impl KeyRng for FailingRng {
-    fn fill(&mut self, destination: &mut [u8]) -> Result<(), CryptoError> {
+impl SecureRandom for FailingRng {
+    fn fill_secure(
+        &mut self,
+        destination: &mut [u8],
+        kind: crypto_core::RngOutputKind,
+    ) -> Result<(), CryptoError> {
+        assert_eq!(kind, crypto_core::RngOutputKind::Generic);
         destination.fill(9);
         Err(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     }

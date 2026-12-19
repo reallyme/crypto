@@ -7,7 +7,7 @@ use secrecy::{ExposeSecret, SecretSlice};
 use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use super::{scalar, transcript, CryptoError, PUBLIC_KEY_LEN, SEED_LEN, SIGNATURE_LEN};
-use crate::key_random::{KeyRng, SystemKeyRng};
+use crate::key_random::{OsSecureRandom, SecureRandom};
 
 use crate::key_storage::secret_copy;
 include!("../gen/ed448_key.rs");

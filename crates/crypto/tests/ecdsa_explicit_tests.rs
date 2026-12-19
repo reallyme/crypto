@@ -238,15 +238,25 @@ fn every_enabled_curve_and_hash_executes_independent_known_answers() {
 }
 
 struct PartialEntropyFailure;
-impl reallyme_crypto::key_random::KeyRng for PartialEntropyFailure {
-    fn fill(&mut self, destination: &mut [u8]) -> Result<(), CryptoError> {
+impl reallyme_crypto::key_random::SecureRandom for PartialEntropyFailure {
+    fn fill_secure(
+        &mut self,
+        destination: &mut [u8],
+        kind: crypto_core::RngOutputKind,
+    ) -> Result<(), CryptoError> {
+        assert_eq!(kind, crypto_core::RngOutputKind::Generic);
         destination.fill(0xa5);
         Err(CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     }
 }
 struct ZeroEntropy;
-impl reallyme_crypto::key_random::KeyRng for ZeroEntropy {
-    fn fill(&mut self, destination: &mut [u8]) -> Result<(), CryptoError> {
+impl reallyme_crypto::key_random::SecureRandom for ZeroEntropy {
+    fn fill_secure(
+        &mut self,
+        destination: &mut [u8],
+        kind: crypto_core::RngOutputKind,
+    ) -> Result<(), CryptoError> {
+        assert_eq!(kind, crypto_core::RngOutputKind::Generic);
         destination.fill(0);
         Ok(())
     }
@@ -669,8 +679,13 @@ fn absent_brainpool_provider_reports_unsupported_for_every_operation() {
 #[cfg_attr(not(target_arch = "wasm32"), test)]
 fn canonical_entropy_errors_are_not_collapsed() {
     struct Failure;
-    impl reallyme_crypto::key_random::KeyRng for Failure {
-        fn fill(&mut self, destination: &mut [u8]) -> Result<(), CryptoError> {
+    impl reallyme_crypto::key_random::SecureRandom for Failure {
+        fn fill_secure(
+            &mut self,
+            destination: &mut [u8],
+            kind: crypto_core::RngOutputKind,
+        ) -> Result<(), CryptoError> {
+            assert_eq!(kind, crypto_core::RngOutputKind::Generic);
             destination.fill(0xa5);
             Err(CryptoError::BACKEND_INVALID_STATE)
         }

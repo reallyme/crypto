@@ -1387,7 +1387,6 @@ dependencies = [
  "ecdsa",
  "ed448-goldilocks",
  "elliptic-curve",
- "getrandom 0.4.4",
  "p256",
  "p384",
  "p521",

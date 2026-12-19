@@ -31,12 +31,12 @@ impl Ed448Key {
     }
     /// Generate with operating-system entropy and the same validation as imported keys.
     pub fn generate() -> Result<Self, CryptoError> {
-        Self::generate_with_rng(&mut SystemKeyRng)
+        Self::generate_with_rng(&mut OsSecureRandom)
     }
     /// A partially filled candidate remains in clearing storage on failure.
-    pub fn generate_with_rng(rng: &mut impl KeyRng) -> Result<Self, CryptoError> {
+    pub fn generate_with_rng(rng: &mut impl SecureRandom) -> Result<Self, CryptoError> {
         let mut seed = Zeroizing::new([0; SEED_LEN]);
-        rng.fill(seed.as_mut())?;
+        rng.fill_secure(seed.as_mut(), crypto_core::RngOutputKind::Generic)?;
         Self::import(seed.as_ref())
     }
     /// RFC 8032 compressed public key.

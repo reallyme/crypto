@@ -6,12 +6,12 @@
 // source: reallyme/crypto/v1/crypto.proto
 /// Generate a non-exporting owner from operating-system entropy.
 pub fn generate(request: &CryptoEcdsaKeyGenerateRequest) -> Result<EcdsaKey, CryptoError> {
-    generate_with_rng(request, &mut crate::key_random::SystemKeyRng)
+    generate_with_rng(request, &mut crate::key_random::OsSecureRandom)
 }
 /// Use the same admission path for injected entropy.
 pub fn generate_with_rng(
     request: &CryptoEcdsaKeyGenerateRequest,
-    rng: &mut impl crate::key_random::KeyRng,
+    rng: &mut impl crate::key_random::SecureRandom,
 ) -> Result<EcdsaKey, CryptoError> {
     let curve = EcdsaCurve::try_from(
         request

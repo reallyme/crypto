@@ -77,7 +77,6 @@ p384 = { workspace = true, features = ["ecdh", "ecdsa"], optional = true }
 p521 = { workspace = true, features = ["ecdh", "ecdsa"], optional = true }
 secrecy = { workspace = true, optional = true }
 sha1 = { workspace = true, features = ["zeroize"], optional = true }
-getrandom = { workspace = true, features = ["wasm_js"], optional = true }
 
 [features]
 default = [
@@ -127,8 +126,10 @@ messaging-primitives = [
 ]
 
 # Additive contracts: these do not alter existing algorithms or provider routes.
-ecdsa-explicit = ["dep:codec-der", "dep:ecdsa", "dep:p256", "dep:p384", "dep:p521", "dep:secrecy", "dep:getrandom", "dep:crypto-p256", "sha2"]
-ed448 = ["dep:ed448-goldilocks", "dep:shake", "dep:crypto-bigint", "dep:secrecy", "dep:getrandom"]
+# Preserve the JS entropy backend for standalone key features without enabling
+# the umbrella random-byte operations.
+ecdsa-explicit = ["dep:codec-der", "dep:ecdsa", "dep:p256", "dep:p384", "dep:p521", "dep:secrecy", "dep:crypto-csprng", "crypto-csprng/wasm", "dep:crypto-p256", "sha2"]
+ed448 = ["dep:ed448-goldilocks", "dep:shake", "dep:crypto-bigint", "dep:secrecy", "dep:crypto-csprng", "crypto-csprng/wasm"]
 ed448-openssl = ["ed448", "dep:openssl"]
 key-identifier-sha1 = ["dep:sha1"]
 brainpool-openssl = ["brainpool", "dep:openssl"]
