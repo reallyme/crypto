@@ -25,9 +25,9 @@ mod validate_number;
 mod x_wing;
 
 pub use aead::{
-    aes_256_gcm_open, aes_256_gcm_seal, aes_256_gcm_siv_open, aes_256_gcm_siv_seal,
-    chacha20_poly1305_open, chacha20_poly1305_seal, xchacha20_poly1305_open,
-    xchacha20_poly1305_seal,
+    aes_128_gcm_open, aes_128_gcm_seal, aes_192_gcm_open, aes_192_gcm_seal, aes_256_gcm_open,
+    aes_256_gcm_seal, aes_256_gcm_siv_open, aes_256_gcm_siv_seal, chacha20_poly1305_open,
+    chacha20_poly1305_seal, xchacha20_poly1305_open, xchacha20_poly1305_seal,
 };
 pub use argon2id::argon2id_derive_key;
 #[cfg(feature = "test-vectors")]

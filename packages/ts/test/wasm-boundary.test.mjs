@@ -24,6 +24,10 @@ import { createWasmProviderFromModule } from "../dist/wasmProvider.js";
 import {
   CryptoOperationRequestSchema,
   CryptoOperationResponseSchema,
+  HpkeAeadId,
+  HpkeKdfId,
+  HpkeKemId,
+  KdfAlgorithm,
   KeyAgreementAlgorithm,
   SignatureAlgorithm,
 } from "../dist/proto.js";
@@ -238,6 +242,123 @@ test("structured WASM operations compile classical derivation without semantic h
   assert.deepEqual(x25519KeyPair.secretKey, secretKey);
   x25519KeyPair.secretKey.fill(0);
   secretKey.fill(0);
+});
+
+test("structured WASM operations dispatch HPKE, KMAC, PBKDF2, and JWA Concat KDF", () => {
+  const hpkeAlgorithm = {
+    algorithm: {
+      case: "hpkeSuite",
+      value: {
+        kem: HpkeKemId.DHKEM_X25519_HKDF_SHA256,
+        kdf: HpkeKdfId.HKDF_SHA256,
+        aead: HpkeAeadId.AES_256_GCM,
+      },
+    },
+  };
+  const hpkeKeyPair = processOperation(
+    {
+      case: "hpkeGenerateKeyPair",
+      value: { algorithm: hpkeAlgorithm },
+    },
+    "hpkeGenerateKeyPair",
+  );
+  assert.equal(hpkeKeyPair.publicKey.length, 32);
+  assert.equal(hpkeKeyPair.secretKey.length, 32);
+
+  const plaintext = new Uint8Array([1, 2, 3, 4]);
+  const info = new Uint8Array([9, 8]);
+  const aad = new Uint8Array([7]);
+  const sealed = processOperation(
+    {
+      case: "hpkeSeal",
+      value: {
+        algorithm: hpkeAlgorithm,
+        recipientPublicKey: hpkeKeyPair.publicKey,
+        info,
+        aad,
+        plaintext,
+      },
+    },
+    "hpkeSeal",
+  );
+  const opened = processOperation(
+    {
+      case: "hpkeOpen",
+      value: {
+        algorithm: hpkeAlgorithm,
+        recipientSecretKey: hpkeKeyPair.secretKey,
+        encapsulatedKey: sealed.encapsulatedKey,
+        info,
+        aad,
+        ciphertext: sealed.ciphertext,
+      },
+    },
+    "hpkeOpen",
+  );
+  assert.deepEqual(opened.plaintext, plaintext);
+  opened.plaintext.fill(0);
+  hpkeKeyPair.secretKey.fill(0);
+
+  const kmacKey = new Uint8Array(32).fill(0x2a);
+  const kmacResult = processOperation(
+    {
+      case: "kmac256Derive",
+      value: {
+        algorithm: { algorithm: { case: "kdf", value: KdfAlgorithm.KMAC_256 } },
+        key: kmacKey,
+        context: new Uint8Array([1, 2]),
+        customization: new Uint8Array([3, 4]),
+        outputLength: 32,
+      },
+    },
+    "kmac256Derive",
+  );
+  assert.equal(kmacResult.derivedKey.length, 32);
+  kmacResult.derivedKey.fill(0);
+  kmacKey.fill(0);
+
+  const password = new Uint8Array([0x70, 0x61, 0x73, 0x73]);
+  const salt = new Uint8Array(16).fill(0x11);
+  const pbkdf2Result = processOperation(
+    {
+      case: "kdfDeriveKey",
+      value: {
+        algorithm: {
+          algorithm: { case: "kdf", value: KdfAlgorithm.PBKDF2_HMAC_SHA256 },
+        },
+        password,
+        salt,
+        iterations: 600_000,
+        outputLength: 32,
+      },
+    },
+    "kdfDeriveKey",
+  );
+  assert.equal(pbkdf2Result.derivedKey.length, 32);
+  pbkdf2Result.derivedKey.fill(0);
+  password.fill(0);
+  salt.fill(0);
+
+  const sharedSecret = new Uint8Array(32).fill(0x5c);
+  const concatResult = processOperation(
+    {
+      case: "jwaConcatKdfSha256Derive",
+      value: {
+        algorithm: {
+          algorithm: { case: "kdf", value: KdfAlgorithm.JWA_CONCAT_KDF_SHA256 },
+        },
+        sharedSecret,
+        algorithmId: new Uint8Array([0x41, 0x32, 0x35, 0x36, 0x47, 0x43, 0x4d]),
+        partyUInfo: new Uint8Array(),
+        partyVInfo: new Uint8Array(),
+        outputLength: 32,
+      },
+    },
+    "jwaConcatKdfSha256Derive",
+  );
+  assert.equal(concatResult.derivedKey.length, 32);
+  concatResult.derivedKey.fill(0);
+  sharedSecret.fill(0);
 });
 
 test("fixed-size WASM inputs reject malformed lengths before copying", () => {
