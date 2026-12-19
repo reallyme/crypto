@@ -2,56 +2,40 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import {
-  HMAC_MAX_KEY_LENGTH,
-  HMAC_SHA256_TAG_LENGTH,
-  HMAC_SHA384_TAG_LENGTH,
-  HMAC_SHA512_TAG_LENGTH,
-} from "./gen/primitiveWidths.js";
+import { HMAC_MAX_KEY_LENGTH } from "./gen/primitiveWidths.js";
+import { selectMacDigest } from "./gen/sha2Providers.js";
 import type { ReallyMeMacAlgorithm } from "./gen/algorithms.js";
 import { hmac } from "@noble/hashes/hmac.js";
-import { sha256, sha384, sha512 } from "@noble/hashes/sha2.js";
 import { ReallyMeCryptoError } from "./errors.js";
-import { ensureByteArray } from "./validateBytes.js";
-
-function provider(algorithm: ReallyMeMacAlgorithm): Readonly<{ hash: typeof sha256 | typeof sha384 | typeof sha512; length: number }> {
-  switch (algorithm) {
-    case "HMAC-SHA-256":
-      return { hash: sha256, length: HMAC_SHA256_TAG_LENGTH };
-    case "HMAC-SHA-384":
-      return { hash: sha384, length: HMAC_SHA384_TAG_LENGTH };
-    case "HMAC-SHA-512":
-      return { hash: sha512, length: HMAC_SHA512_TAG_LENGTH };
-    default:
-      throw new ReallyMeCryptoError("unsupported-algorithm");
-  }
-}
+import { ensureByteArray, ensureByteArrayInRange, ensureBytes } from "./validateBytes.js";
 
 function authenticate(algorithm: ReallyMeMacAlgorithm, key: Uint8Array, message: Uint8Array): Uint8Array {
-  const { hash } = provider(algorithm);
+  const hash = selectMacDigest(algorithm);
   validateKey(key);
   ensureByteArray(message);
   return hmac(hash, key, message);
 }
 
 function verifyMac(algorithm: ReallyMeMacAlgorithm, tag: Uint8Array, key: Uint8Array, message: Uint8Array): void {
-  const { hash, length } = provider(algorithm);
-  ensureByteArray(tag);
-  if (tag.length !== length) {
-    throw new ReallyMeCryptoError("invalid-input");
+  const hash = selectMacDigest(algorithm);
+  ensureBytes(tag, hash.outputLen);
+  // The provider and comparison must see a fixed-width tag even if another
+  // input shares storage or exposes caller-controlled metadata getters.
+  const supplied = new Uint8Array(hash.outputLen);
+  try {
+    supplied.set(tag);
+    validateKey(key);
+    ensureByteArray(message);
+    verifyAndClearExpectedTag(supplied, hmac(hash, key, message));
+  } finally {
+    supplied.fill(0);
   }
-  validateKey(key);
-  ensureByteArray(message);
-  verifyAndClearExpectedTag(tag, hmac(hash, key, message));
 }
 
 export const ReallyMeHmac = Object.freeze({ authenticate, verifyMac });
 
 function validateKey(key: Uint8Array): void {
-  ensureByteArray(key);
-  if (key.length === 0 || key.length > HMAC_MAX_KEY_LENGTH) {
-    throw new ReallyMeCryptoError("invalid-input");
-  }
+  ensureByteArrayInRange(key, 1, HMAC_MAX_KEY_LENGTH);
 }
 
 function constantTimeEquals(left: Uint8Array, right: Uint8Array): boolean {

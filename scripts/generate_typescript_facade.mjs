@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { bufferProjections, slhOperations } from "./generate_buffer_bindings.mjs";
+import { bufferProjections, hashProfiles, slhOperations } from "./generate_buffer_bindings.mjs";
 import { label, values } from "./generate_algorithm_views.mjs";
 import { rsaDerEncodings } from "./generate_sdk_algorithms.mjs";
 import { header } from "./generate_rust_views.mjs";
@@ -204,4 +204,37 @@ export function asymmetricProvider(document) {
     "  const resolve = (): ReallyMeWasmProvider => requireTrustedReallyMeWasmProvider(provider());",
     "  return {", ...bound, "  };", "}", "");
   return lines.join("\n");
+}
+
+// HMAC and HKDF use the same reviewed SHA-2 providers. A new selector
+// requires a matching hash and tag width before it can reach the backend.
+export function sha2Providers(document, readWidth) {
+  const macs = values(document, "MacAlgorithm");
+  const kdfs = new Set([...values(document, "KdfAlgorithm").keys()].filter(key => key.startsWith("HKDF_")));
+  const profiles = hashProfiles(document).filter(({family}) => family === "sha2").map(({key}) => {
+    const hash = key.replace("SHA2_", "SHA");
+    const mac = "HMAC_" + hash, kdf = "HKDF_" + hash;
+    if (!macs.delete(mac) || !kdfs.delete(kdf)) throw new TypeError("missing SHA-2 provider selector");
+    const width = mac + "_TAG_LENGTH";
+    if (readWidth(width) * 8 !== Number(hash.slice(3))) throw new TypeError("inconsistent SHA-2 provider width");
+    return {hash: hash.toLowerCase(), width, mac: label(mac), kdf: label(kdf)};
+  });
+  if (macs.size || kdfs.size) throw new TypeError("unreviewed SHA-2 provider selector");
+  const hashes = profiles.map(item => item.hash);
+  const lines = [...header, "",
+    'import { ' + hashes.join(", ") + ' } from "@noble/hashes/sha2.js";',
+    'import { ReallyMeCryptoError } from "../errors.js";',
+    'import type { ReallyMeHkdfAlgorithm, ReallyMeMacAlgorithm } from "./algorithms.js";',
+    'import { ' + profiles.map(item => item.width).join(", ") + ' } from "./primitiveWidths.js";',
+    "", "type Digest = " + hashes.map(hash => "typeof " + hash).join(" | ") + ";",
+    "", "function checked(hash: Digest, width: number): Digest {",
+    '  if (hash.outputLen !== width) throw new ReallyMeCryptoError("provider-failure");',
+    "  return hash;", "}"];
+  for (const [family, type] of [["mac", "Mac"], ["kdf", "Hkdf"]]) {
+    lines.push("", "export function select" + type + "Digest(algorithm: ReallyMe" + type + "Algorithm): Digest {",
+      "  switch (algorithm) {",
+      ...profiles.map(item => '    case "' + item[family] + '": return checked(' + item.hash + ", " + item.width + ");"),
+      '    default: throw new ReallyMeCryptoError("unsupported-algorithm");', "  }", "}");
+  }
+  return [...lines, ""].join("\n");
 }

@@ -556,3 +556,23 @@ test("fixed-width validation rejects a resize during metadata inspection", () =>
     assert.throws(() => ensureBytes(view, 32), invalidInput);
   }
 });
+
+test("HMAC verifies an owned fixed-width tag and leaves the caller's tag intact", () => {
+  const key = Uint8Array.of(1, 2, 3);
+  const message = Uint8Array.of(4, 5);
+  for (const algorithm of ["HMAC-SHA-256", "HMAC-SHA-384", "HMAC-SHA-512"]) {
+    const tag = ReallyMeCrypto.authenticate(algorithm, key, message);
+    const original = tag.slice();
+    let reads = 0;
+    Object.defineProperty(tag, "length", { get() {
+      reads += 1;
+      return original.length;
+    } });
+    ReallyMeCrypto.verifyMac(algorithm, tag, key, message);
+    assert.equal(reads, 1);
+    assert.deepEqual(new Uint8Array(tag), original);
+    tag[0] ^= 1;
+    assert.throws(() => ReallyMeCrypto.verifyMac(algorithm, tag, key, message), authenticationFailed);
+    assert.equal(reads, 2);
+  }
+});

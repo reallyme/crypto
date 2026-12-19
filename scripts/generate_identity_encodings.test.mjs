@@ -23,6 +23,7 @@ import { swiftAsymmetricProviders } from "./generate_swift_facade.mjs";
 import { nativeSignatures, transportBindings } from "./generate_transport_bindings.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { kdfOperations, kmacProvider } from "./generate_kdf_operations.mjs";
+import { sha2Providers } from "./generate_typescript_facade.mjs";
 import { rustStatus, swiftStatus } from "./generate_sdk_widths.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
@@ -444,4 +445,15 @@ test("Rust and Swift C statuses agree on width, sign and distinct success", () =
   key.signedValue = "-2";
   key.nativeName = "CRYPTO_PROTO_ERROR";
   assert.throws(() => rustStatus(changed), /unreviewed native status/u);
+});
+
+test("TypeScript SHA-2 providers require matching MAC and HKDF selectors and widths", () => {
+  const width = name => Number(name.split("_")[1].slice(3)) / 8;
+  for (const family of ["MacAlgorithm", "KdfAlgorithm"]) {
+    const changed = structuredClone(descriptor);
+    const type = changed.file.flatMap(file => file.enumType ?? []).find(item => item.name === family);
+    type.value = type.value.filter(item => !item.name.endsWith(family === "MacAlgorithm" ? "HMAC_SHA384" : "HKDF_SHA384"));
+    assert.throws(() => sha2Providers(changed, width), /missing SHA-2 provider selector/u);
+  }
+  assert.throws(() => sha2Providers(descriptor, name => width(name) + 1), /inconsistent SHA-2 provider width/u);
 });
