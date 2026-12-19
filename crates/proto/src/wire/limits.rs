@@ -6,15 +6,6 @@ pub(super) const CRYPTO_PROTO_RECURSION_LIMIT: u32 =
     crate::contract_constants::proto_wire::CRYPTO_PROTO_RECURSION_LIMIT;
 pub(super) const CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT: usize =
     crate::contract_constants::proto_wire::CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT;
-pub(super) const PRIMITIVE_REASON_CODE_RANGE: core::ops::RangeInclusive<i32> =
-    crate::contract_constants::proto_wire::PRIMITIVE_REASON_CODE_MIN
-        ..=crate::contract_constants::proto_wire::PRIMITIVE_REASON_CODE_MAX;
-pub(super) const PROVIDER_REASON_CODE_RANGE: core::ops::RangeInclusive<i32> =
-    crate::contract_constants::proto_wire::PROVIDER_REASON_CODE_MIN
-        ..=crate::contract_constants::proto_wire::PROVIDER_REASON_CODE_MAX;
-pub(super) const BACKEND_REASON_CODE_RANGE: core::ops::RangeInclusive<i32> =
-    crate::contract_constants::proto_wire::BACKEND_REASON_CODE_MIN
-        ..=crate::contract_constants::proto_wire::BACKEND_REASON_CODE_MAX;
 
 /// Maximum accepted protobuf message size at the crypto wire boundary.
 pub const MAX_CRYPTO_PROTO_MESSAGE_BYTES: usize =

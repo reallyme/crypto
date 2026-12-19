@@ -2092,14 +2092,15 @@ assertNotContains("crates/wasm/src/ml_kem.rs", "fn require_len(");
 assertNotContains("crates/wasm/src/ml_kem.rs", "let bytes = bytes.to_vec();");
 assertContains("crates/wasm/src/ml_dsa.rs", "copy_exact(secret_key, ML_DSA_SECRET_KEY_LEN).map(Zeroizing::new)");
 assertContains("crates/proto/src/lib.rs", "pub mod wire");
-assertContains("crates/proto/src/wire/error.rs", "CryptoWireErrorBranch");
+assertContains("crates/proto/src/wire/error.rs", 'include!("../generated/wire_error.rs");');
+assertContains("crates/proto/src/generated/wire_error.rs", "CryptoWireErrorBranch");
 assertNotContains("crates/proto/src/wire/mod.rs", "CryptoProtoResult");
-assertContains("crates/proto/src/wire/error.rs", "reason_code");
+assertContains("crates/proto/src/generated/wire_error.rs", "reason_code");
 assertContains("crates/proto/src/operation_response_wire.rs", "Zeroizing<Vec<u8>>");
 assertContains("crates/proto/src/operation_response_wire.rs", "validate_operation_response");
 assertContains("crates/proto/src/operation_response_wire.rs", "CryptoOperationResponse");
-assertContains("crates/proto/src/wire/error.rs", "pub use crate::error_types::CryptoErrorBranch as CryptoWireErrorBranch;");
-assertContains("crates/proto/src/wire/error.rs", "pub fn try_new");
+assertContains("crates/proto/src/generated/wire_error.rs", "pub use crate::error_types::CryptoErrorBranch as CryptoWireErrorBranch;");
+assertContains("crates/proto/src/generated/wire_error.rs", "pub fn try_new");
 assertContains("crates/proto/src/wire/codec.rs", "decode_protobuf_with_limit");
 assertNotContains("crates/proto/src/wire/codec.rs", "decode_json");
 assertContains("crates/proto/src/operation_request_wire.rs", "decode_admitted_json(bytes, decode_reviewed_request)");
@@ -2117,7 +2118,7 @@ assertContains(
 assertContains("crates/proto/src/operation_response_wire.rs", "decode_operation_response");
 assertContains("crates/proto/src/operation_response_wire.rs", "with_unknown_field_limit");
 assertContains("crates/proto/src/operation_response_wire.rs", "with_max_message_size");
-assertContains("crates/proto/src/wire/error.rs", "CryptoError::PRIMITIVE_MALFORMED_PROTOBUF");
+assertContains("crates/proto/src/generated/wire_error.rs", "CryptoError::PRIMITIVE_MALFORMED_PROTOBUF");
 assertContains("crates/proto/src/wire/codec.rs", "CryptoError::PRIMITIVE_MALFORMED_JSON");
 assertContains(
   "crates/proto/src/wire/codec.rs",

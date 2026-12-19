@@ -39,11 +39,12 @@ try {
   } else if (request.parameter.startsWith("sdk=")) {
     output = sdkViews(document, request.parameter.slice(4));
   } else if (request.parameter === "contract") {
-    const { rust, constantsRust } = contractOutputs();
+    const { rust, wireRust, constantsRust } = contractOutputs();
     output = new Map([
       ["json_admission.rs", jsonAdmission(document)],
       ["public.rs", format([publicFacade(document)])],
       ["error_contract.rs", rust],
+      ["wire_error.rs", wireRust],
       ["contract_constants.rs", constantsRust],
     ]);
   } else if (request.parameter === "hpke-constants") {

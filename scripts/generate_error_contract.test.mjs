@@ -9,7 +9,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { errorGroups } from "./generate_sdk_errors.mjs";
-import { ErrorContractGenerationError, parseErrorDescriptor, renderErrorContract, writeErrorContractOutput } from "./generate_error_contract.mjs";
+import { ErrorContractGenerationError, parseErrorDescriptor, renderErrorContract, renderWireError, writeErrorContractOutput } from "./generate_error_contract.mjs";
 
 const fixture = () => ({ file: [{
   name: "reallyme/crypto/v1/crypto.proto", package: "reallyme.crypto.v1", syntax: "proto3",
@@ -62,6 +62,21 @@ test("descriptor generates one reason enum and a validated native error", () => 
   assert.equal(new Set(listed).size, listed.length);
   assert.doesNotMatch(output, /impl Default for CryptoError\s*\{/u);
   assert.doesNotMatch(output, /serde|buffa|crypto_core|crypto_hpke/u);
+});
+
+test("wire ownership and both conversion directions follow the same oneof", () => {
+  const document = fixture();
+  const file = document.file[0];
+  file.messageType[0].field.push({
+    name: "transport", number: 17, label: "LABEL_OPTIONAL", type: "TYPE_MESSAGE", oneofIndex: 0,
+    typeName: ".reallyme.crypto.v1.CryptoTransportError",
+  });
+  file.messageType.push({ name: "CryptoTransportError", field: structuredClone(file.messageType[1].field) });
+  file.enumType[0].value.push({ name: "CRYPTO_ERROR_REASON_TRANSPORT_UNAVAILABLE", number: 401 });
+  const output = renderWireError(parse(document));
+  assert.ok(output.includes("CryptoWireErrorBranch::Transport => (limits::TRANSPORT_REASON_CODE_MIN..=limits::TRANSPORT_REASON_CODE_MAX).contains(&code)"));
+  assert.ok(output.includes("CryptoWireErrorBranch::Transport => CryptoErrorBranch::Transport(Box::new(v1::CryptoTransportError { reason }))"));
+  assert.ok(output.includes("Some(CryptoErrorBranch::Transport(error)) => (CryptoWireErrorBranch::Transport, error.reason)"));
 });
 
 test("descriptor rejects ambiguous declarations, aliases and malformed numeric identity", () => {
