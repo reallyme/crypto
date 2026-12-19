@@ -4,7 +4,6 @@
 
 import { ReallyMeCryptoError } from "./errors.js";
 import { bundledWasmFunctions, probeInputs, wasmProbe } from "./gen/bundledWasmFunctions.js";
-import { verifyBundledWasmModule } from "./verifyBundledWasmModule.js";
 import { bindWasmProvider, wasmErrorCode } from "./gen/wasmProviderBindings.js";
 import type { ReallyMeWasmProvider, WasmArgument, WasmCallable } from "./gen/wasmProviderBindings.js";
 
@@ -14,12 +13,25 @@ let installedProvider: ReallyMeWasmProvider | undefined;
 const poisonedModules = new WeakSet<object>();
 const trustedProviders = new WeakSet<object>();
 
+// Module getters can run arbitrary JavaScript during admission. Capture the
+// registry operations before calling them so later prototype changes cannot
+// confer trust or permit another call into a trapped instance.
+const isPoisoned = poisonedModules.has.bind(poisonedModules);
+const quarantine = poisonedModules.add.bind(poisonedModules);
+const isRegistered = trustedProviders.has.bind(trustedProviders);
+const register = trustedProviders.add.bind(trustedProviders);
+const ownDescriptor = Object.getOwnPropertyDescriptor;
+const hasOwn = Object.hasOwn;
+const freezeProvider = Object.freeze;
+const readProperty = Reflect.get;
+const expectedExports = Object.entries(bundledWasmFunctions);
+
 const isWasmRuntimeError = (error: unknown): boolean => {
-  const wasm: unknown = Reflect.get(globalThis, "WebAssembly");
+  const wasm: unknown = readProperty(globalThis, "WebAssembly");
   if (typeof wasm !== "object" || wasm === null) {
     return false;
   }
-  const runtimeError: unknown = Reflect.get(wasm, "RuntimeError");
+  const runtimeError: unknown = readProperty(wasm, "RuntimeError");
   return typeof runtimeError === "function" && error instanceof runtimeError;
 };
 
@@ -30,19 +42,26 @@ const requireObject = (module: unknown): object => {
   return module;
 };
 
-const requireFunction = (module: object, name: string): WasmCallable => {
-  let candidate: unknown;
+// Bundlers may expose named exports through own getters. Never consult an
+// inherited export or an inherited value on an accessor descriptor.
+function readExport(module: object, name: string): unknown {
   try {
-    const descriptor = Object.getOwnPropertyDescriptor(module, name);
-    candidate = descriptor?.get === undefined ? descriptor?.value : Reflect.get(module, name);
+    const descriptor = ownDescriptor(module, name);
+    if (descriptor === undefined) return undefined;
+    if (hasOwn(descriptor, "value")) return descriptor.value;
+    return typeof descriptor.get === "function" ? readProperty(module, name) : undefined;
   } catch {
     throw new ReallyMeCryptoError("provider-failure");
   }
+}
+
+const requireFunction = (module: object, name: string): WasmCallable => {
+  const candidate = readExport(module, name);
   if (typeof candidate !== "function") {
     throw new ReallyMeCryptoError("provider-failure");
   }
   return (...args: ReadonlyArray<WasmArgument>): unknown => {
-    if (poisonedModules.has(module)) {
+    if (isPoisoned(module)) {
       throw new ReallyMeCryptoError("provider-failure");
     }
     try {
@@ -51,7 +70,7 @@ const requireFunction = (module: object, name: string): WasmCallable => {
       if (isWasmRuntimeError(error)) {
         // A trap can leave WASM state inconsistent. All wrappers built from
         // that module fail closed for the remainder of the process.
-        poisonedModules.add(module);
+        quarantine(module);
       }
       throw new ReallyMeCryptoError(wasmErrorCode(error));
     }
@@ -70,8 +89,10 @@ const createReallyMeWasmProvider = (module: unknown): ReallyMeWasmProvider => {
   // Static named imports keep the package-owned glue in the bundler graph.
   // Compare every callable before global installation so a structural copy
   // cannot replace a verification hook with a no-op.
-  if (!verifyBundledWasmModule(providerModule)) {
-    throw new ReallyMeCryptoError("provider-failure");
+  for (const [name, expected] of expectedExports) {
+    if (readExport(providerModule, name) !== expected) {
+      throw new ReallyMeCryptoError("provider-failure");
+    }
   }
   try {
     // A data-independent call rejects an uninitialized WASM instance before
@@ -79,8 +100,8 @@ const createReallyMeWasmProvider = (module: unknown): ReallyMeWasmProvider => {
     requireFunction(bundledWasmFunctions, wasmProbe)(...probeInputs());
   } catch (error: unknown) {
     if (error instanceof ReallyMeCryptoError && error.code === "invalid-input") {
-      const provider = Object.freeze(createWasmProviderFromModule(bundledWasmFunctions));
-      trustedProviders.add(provider);
+      const provider = freezeProvider(createWasmProviderFromModule(bundledWasmFunctions));
+      register(provider);
       return provider;
     }
     throw new ReallyMeCryptoError("provider-failure");
@@ -90,7 +111,7 @@ const createReallyMeWasmProvider = (module: unknown): ReallyMeWasmProvider => {
 
 /** A structural copy cannot be used as an explicit facade provider. */
 function isTrustedProvider(value: unknown): value is ReallyMeWasmProvider {
-  return typeof value === "object" && value !== null && trustedProviders.has(value);
+  return typeof value === "object" && value !== null && isRegistered(value);
 }
 
 export const requireTrustedReallyMeWasmProvider = (provider: unknown): ReallyMeWasmProvider => {

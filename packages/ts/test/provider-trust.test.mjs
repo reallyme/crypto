@@ -377,3 +377,53 @@ test("AES key wrap rejects unknown selectors before provider resolution", () => 
   assertError(() => untrusted.wrapKey("AES-128-KW", empty, empty), "provider-failure");
   assertError(() => untrusted.unwrapKey("AES-128-KW", empty, empty), "provider-failure");
 });
+
+test("provider trust and trap quarantine survive later WeakSet method replacement", () => {
+  const module = {
+    ...wasmProviderModule,
+    argon2idDeriveKey() { throw new WebAssembly.RuntimeError("trap"); },
+    mlDsa44GenerateKeypair() { return {}; },
+  };
+  const first = createWasmProviderFromModule(module);
+  const second = createWasmProviderFromModule(module);
+  const { has, add } = WeakSet.prototype;
+  let admissionFailure;
+  let trapFailure;
+  let quarantineFailure;
+  try {
+    WeakSet.prototype.has = () => true;
+    try { createReallyMeCrypto({ wasmProvider: {} }); } catch (error) { admissionFailure = error; }
+    WeakSet.prototype.has = () => false;
+    WeakSet.prototype.add = function () { return this; };
+    try { first.argon2idDeriveKey(1, empty, empty); } catch (error) { trapFailure = error; }
+    try { second.mlDsa44GenerateKeypair(); } catch (error) { quarantineFailure = error; }
+  } finally {
+    WeakSet.prototype.has = has;
+    WeakSet.prototype.add = add;
+  }
+  for (const failure of [admissionFailure, trapFailure, quarantineFailure]) {
+    assert.ok(failure instanceof ReallyMeCryptoError);
+    assert.equal(failure.code, "provider-failure");
+  }
+});
+
+test("a module getter cannot replace the provider during registration", () => {
+  const freeze = Object.freeze;
+  const substitute = {};
+  const module = {
+    ...wasmProviderModule,
+    get aes128GcmOpen() {
+      Object.freeze = () => substitute;
+      return wasmProviderModule.aes128GcmOpen;
+    },
+  };
+  let provider;
+  try {
+    provider = createReallyMeWasmProvider(module);
+  } finally {
+    Object.freeze = freeze;
+  }
+  assert.notEqual(provider, substitute);
+  assert.ok(Object.isFrozen(provider));
+  assertError(() => createReallyMeCrypto({ wasmProvider: substitute }));
+});
