@@ -13,6 +13,7 @@ export type ReallyMeCryptoWireErrorValidationResult =
   | Readonly<{ ok: false; error: ReallyMeCryptoWireErrorValidationCode }>;
 
 export const MAX_CRYPTO_PROTO_MESSAGE_BYTES = 1048576;
+export const MAX_CRYPTO_OPERATION_RESPONSE_BYTES = 1048608;
 export const CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT = 1024;
 
 export function cryptoErrorReasonCodeMatchesBranch(branch: ReallyMeCryptoWireErrorBranch, code: number): boolean {

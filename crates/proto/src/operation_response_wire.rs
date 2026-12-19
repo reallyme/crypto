@@ -10,6 +10,10 @@
 
 use buffa::{DecodeOptions, Enumeration};
 
+use crate::contract_constants::proto_wire::{
+    CRYPTO_PROTO_RECURSION_LIMIT, CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT,
+    MAX_CRYPTO_OPERATION_RESPONSE_OVERHEAD_BYTES,
+};
 use crate::generated::proto::reallyme::crypto::v1::{
     __buffa::oneof::crypto_operation_response::Outcome as CryptoOperationOutcome,
     __buffa::oneof::crypto_operation_result::Result as CryptoOperationResultBranch,
@@ -17,10 +21,6 @@ use crate::generated::proto::reallyme::crypto::v1::{
 };
 use crate::wire::{encode_protobuf_with_limit, CryptoWireError, MAX_CRYPTO_PROTO_MESSAGE_BYTES};
 use zeroize::Zeroizing;
-
-const CRYPTO_OPERATION_RESPONSE_RECURSION_LIMIT: u32 = 64;
-const CRYPTO_OPERATION_RESPONSE_UNKNOWN_FIELD_LIMIT: usize = 0;
-const MAX_CRYPTO_OPERATION_RESPONSE_OVERHEAD_BYTES: usize = 32;
 
 /// Maximum accepted encoded size for `CryptoOperationResponse`.
 ///
@@ -62,8 +62,8 @@ pub fn decode_operation_response(bytes: &[u8]) -> Result<CryptoOperationResponse
         return Err(resource_limit_error());
     }
     let response = DecodeOptions::new()
-        .with_recursion_limit(CRYPTO_OPERATION_RESPONSE_RECURSION_LIMIT)
-        .with_unknown_field_limit(CRYPTO_OPERATION_RESPONSE_UNKNOWN_FIELD_LIMIT)
+        .with_recursion_limit(CRYPTO_PROTO_RECURSION_LIMIT)
+        .with_unknown_field_limit(CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT)
         .reject_unknown_fields()
         .with_max_message_size(MAX_CRYPTO_OPERATION_RESPONSE_BYTES)
         .decode_from_slice(bytes)

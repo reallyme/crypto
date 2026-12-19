@@ -889,7 +889,11 @@ assertContains(
 );
 assertContains(
   "packages/ts/src/operationResponse.ts",
-  "const MAX_CRYPTO_OPERATION_RESPONSE_BYTES = 1_048_608;",
+  'import { MAX_CRYPTO_OPERATION_RESPONSE_BYTES } from "./gen/wireLimits.js";',
+);
+assertContains(
+  "packages/ts/src/gen/wireLimits.ts",
+  "export const MAX_CRYPTO_OPERATION_RESPONSE_BYTES = 1048608;",
 );
 assertContains(
   "packages/ts/src/operationResponse.ts",
@@ -1280,7 +1284,7 @@ assertContains(
 );
 assertContains(
   "packages/swift/Sources/ReallyMeCrypto/OperationResponse.swift",
-  "maxProcessOutputLength = 1_048_608",
+  "count: Self.maxOperationResponseBytes",
 );
 assertNotContains("packages/swift/Sources/ReallyMeCrypto/OperationResponse.swift", "let sizingStatus");
 assertContains(

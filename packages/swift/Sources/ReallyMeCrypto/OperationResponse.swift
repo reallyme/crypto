@@ -3,10 +3,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 struct ReallyMeRustCAbiOperationResponseProcessor {
-  // Mirrors MAX_CRYPTO_PROTO_MESSAGE_BYTES plus protobuf wrapper overhead.
-  // Validate before allocation because the dylib path is caller-configurable.
-  private static let maxProcessOutputLength = 1_048_608
-
   private let processOperationResponseFunction: OperationResponseCallback
   private let processOperationResponseJsonFunction: OperationResponseCallback
 
@@ -36,7 +32,9 @@ struct ReallyMeRustCAbiOperationResponseProcessor {
     with function: OperationResponseCallback
   ) throws(ReallyMeCryptoError) -> [UInt8] {
     var producedLength = 0
-    var output = [UInt8](repeating: 0, count: Self.maxProcessOutputLength)
+    // Allocate once using the schema bound. A caller-selected dylib cannot
+    // be trusted to supply an allocation size.
+    var output = [UInt8](repeating: 0, count: Self.maxOperationResponseBytes)
     let outputCapacity = output.count
     let status = request.withUnsafeBufferPointer { requestBuffer in
       output.withUnsafeMutableBufferPointer { outputBuffer in

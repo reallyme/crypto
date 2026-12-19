@@ -8,8 +8,7 @@ import {
 } from "./validateBytes.js";
 import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "./wasmProvider.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
-
-const MAX_CRYPTO_OPERATION_RESPONSE_BYTES = 1_048_608;
+import { MAX_CRYPTO_OPERATION_RESPONSE_BYTES } from "./gen/wireLimits.js";
 
 const readOperationResponse = (
   value: unknown,

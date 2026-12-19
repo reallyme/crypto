@@ -16,6 +16,8 @@ export function wireLimits(document, metadata) {
   validateErrorReasonRanges(contract, constants);
   const bytes = byteReader(constants.modules, "proto_wire");
   const limit = bytes("MAX_CRYPTO_PROTO_MESSAGE_BYTES");
+  const responseLimit = limit + bytes("MAX_CRYPTO_OPERATION_RESPONSE_OVERHEAD_BYTES");
+  if (responseLimit > 0x7fff_ffff) throw new TypeError("operation response exceeds signed buffer capacity");
   const errorLimit = bytes("CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT");
   if (errorLimit > limit) throw new TypeError("error envelope exceeds message limit");
   const fields = constants.modules.find(module => module.name === "proto_wire").constants;
@@ -25,6 +27,11 @@ export function wireLimits(document, metadata) {
     return {name, key, min: bound("MIN"), max: bound("MAX")};
   });
   return {
+    swiftResponse: [
+      "extension ReallyMeRustCAbiOperationResponseProcessor {",
+      "  static let maxOperationResponseBytes = " + responseLimit,
+      "}", "",
+    ].join("\n"),
     typescript: [
       'import type { ReallyMeCryptoWireError, ReallyMeCryptoWireErrorBranch } from "./sdk-models.js";',
       "",
@@ -33,6 +40,7 @@ export function wireLimits(document, metadata) {
       "  | Readonly<{ ok: true; value: ReallyMeCryptoWireError }>",
       "  | Readonly<{ ok: false; error: ReallyMeCryptoWireErrorValidationCode }>;", "",
       "export const MAX_CRYPTO_PROTO_MESSAGE_BYTES = " + limit + ";",
+      "export const MAX_CRYPTO_OPERATION_RESPONSE_BYTES = " + responseLimit + ";",
       "export const CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT = " + errorLimit + ";",
       "",
       "export function cryptoErrorReasonCodeMatchesBranch(branch: ReallyMeCryptoWireErrorBranch, code: number): boolean {",

@@ -341,6 +341,13 @@ test("error envelope projections reject overlap and inconsistent decode limits",
   const modules = registry.options["[reallyme.crypto.contract.v1.constant_registry]"].modules;
   const fields = modules.find(module => module.nativeModule === "proto_wire").constants;
   const find = name => fields.find(entry => entry.nativeName === name);
+  const overhead = find("MAX_CRYPTO_OPERATION_RESPONSE_OVERHEAD_BYTES");
+  overhead.unsignedValue = "2147483647";
+  assert.throws(() => wireLimits(document, changed), /operation response exceeds signed buffer capacity/u);
+  overhead.unsignedValue = "32";
+  const outputs = wireLimits(document, changed);
+  assert.match(outputs.typescript, /MAX_CRYPTO_OPERATION_RESPONSE_BYTES = 1048608;/u);
+  assert.match(outputs.swiftResponse, /maxOperationResponseBytes = 1048608\n/u);
   const limit = find("CRYPTO_ERROR_ENVELOPE_PROTOBUF_DECODE_LIMIT");
   limit.unsignedValue = "1048577";
   assert.throws(() => wireLimits(document, changed), /error envelope exceeds message limit/u);

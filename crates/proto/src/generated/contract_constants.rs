@@ -674,6 +674,8 @@ pub mod proto_wire {
     /// Exact count value declared by the schema.
     pub const CRYPTO_PROTO_UNKNOWN_FIELD_LIMIT: usize = 0;
     /// Exact bytes value declared by the schema.
+    pub const MAX_CRYPTO_OPERATION_RESPONSE_OVERHEAD_BYTES: usize = 32;
+    /// Exact bytes value declared by the schema.
     pub const MAX_CRYPTO_PROTO_JSON_BYTES: usize = 1572864;
     /// Exact bytes value declared by the schema.
     pub const MAX_CRYPTO_PROTO_MESSAGE_BYTES: usize = 1048576;

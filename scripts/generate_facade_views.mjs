@@ -382,6 +382,7 @@ export function facadeViews(document, metadata, header) {
       prefix + swiftAdapters.join("\n") + "}\n"],
     ["packages/swift/Sources/ReallyMeCryptoProtoAdapters/FacadeProtoModels.swift", prefix + swiftValues.join("\n")],
     ["packages/ts/src/protoKeyValues.ts", prefix + valueAdapters(profiles, records)],
+    ["packages/swift/Sources/ReallyMeCrypto/OperationResponseLimits.swift", prefix + limits.swiftResponse],
     ["packages/ts/src/wireLimits.ts", prefix + limits.typescript],
     ["packages/ts/src/jwkValues.ts", prefix + jwkValueAdapters(records)],
     ["packages/ts/src/statusValues.ts", prefix + statusAdapters(records)],

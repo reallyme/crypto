@@ -400,6 +400,13 @@ option (constant_registry) = {
       unit: UNIT_BYTES
       unsigned_value: 1048576
     }
+    // Reserve space for the result or error wrapper around a bounded payload.
+    constants: {
+      native_name: "MAX_CRYPTO_OPERATION_RESPONSE_OVERHEAD_BYTES"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 32
+    }
     constants: {
       native_name: "MAX_CRYPTO_PROTO_JSON_BYTES"
       native_type: NATIVE_TYPE_USIZE

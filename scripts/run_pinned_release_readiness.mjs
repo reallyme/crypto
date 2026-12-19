@@ -14,14 +14,14 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "4fe2246d7946d8c80bddcb9da84bbfd56531dbb89fb06456a15d609c4abc94d9";
+  "5680ce6eb5e838f052d405153da416b434941d07bda67bd81aed22fc860d7da8";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/load_release_readiness_core.mjs", "f010639263303996d178319492543befcd718adf9788246a7323d2302e8dba68"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
   ["scripts/generate_protobuf.mjs", "abe3e8ba997f2a5fca515ecb1a0b657a0d6c93594f8e02b1d58b9f54dba94fbd"],
-  ["scripts/generate_facade_views.mjs", "3e271f6d1bf57f3d32fe94ef648cf644a47d27c1b6f3b8f8be1cf5ac91fe72c8"],
+  ["scripts/generate_facade_views.mjs", "41037d008ade2be7bef8014b35eec9e76353cd4f4021646ed0443335060c84ad"],
   ["scripts/generate_jwk_views.mjs", "cc4edf42737166a419129e855c35641d4f99e608921662d992bde329d656c94e"],
   ["scripts/generate_request_views.mjs", "08da42776d809fc380c0682ee570ed805b865bd07d3eb5b3164f58fd703f76a4"],
   ["scripts/generate_key_wrap_views.mjs", "de69302676ee252464f44a9d9c4262d6e195b1e7e8016eb3ed4c7b0be067deec"],
@@ -63,7 +63,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_json_admission.mjs", "188ffb5b3c24cca45911d546d1931026a6ebcb40f66a8344c150a3de639e7689"],
   ["scripts/generate_curve_widths.mjs", "f12244d84785c88efe3063abbfac1bd5f7e2a7cad3d16cbc2ef1520e3d866985"],
   ["scripts/generate_sdk_widths.mjs", "7b5c06a1f650886ffeb13ea6a28c5170b5d81a63ec7600a0a1279f37b5f3788a"],
-  ["scripts/generate_wire_limits.mjs", "64a298cd2835367791fbdd85428c42b46d87500411b4804ca7c8c30302b87e88"],
+  ["scripts/generate_wire_limits.mjs", "9e4ebde80c4324dab5ecae67933ebb27244de62e6f55527d2afbc5db0903610a"],
   ["scripts/generate_jwk_identifiers.mjs", "f4dd0a58777035b7cb68980db92fbed0499086de2462ff43e4caf9593b1e7acb"],
   ["scripts/generate_aead_bindings.mjs", "7edc1fd55a536d52f7e1bdf975e11e08b347c3b02e8ba9568dab9f6b8abf88af"],
   ["scripts/generate_buffer_bindings.mjs", "14d3992e5475e8ca4ad941a0c521a63b5efeb7f3dedff73978886195cc21cc0f"],
