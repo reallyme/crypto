@@ -7,6 +7,7 @@ import test from "node:test";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
+import { loadReleaseReadinessCore } from "./load_release_readiness_core.mjs";
 import { checkGeneratedOwners } from "./native_buffa_readiness.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { publicFacade, wireMessages } from "./generate_protobuf.mjs";
@@ -41,16 +42,21 @@ test("native guards cover optional and nonoptional byte slots", () => {
   assert.equal(checkGeneratedOwners(schema, generated.replace("pub secret_key: crate::PrivateBytes,", "pub secret_key: Vec<u8>,")), "CryptoKeyPair.secret_key");
 });
 
-test("CI policy and generation modes do not launch repository tests", () => {
-  // Trace the actual checker through the test-routing boundary. Child commands
-  // are intercepted; only the tracked-file inventory may execute. Stop before
-  // any package metadata, SDK, generation or other toolchain commands run.
+test("CI policy and generation modes do not launch repository tests", async () => {
+  // Exercise the managed checker with the authenticated core used by CI.
+  // Standalone execution delegates to the runner before reaching this boundary.
+  const core = new URL("../.release-readiness/core.mjs", import.meta.url).href;
+  const { RELEASE_READINESS_VERSION } = await loadReleaseReadinessCore(core);
+  const env = { ...process.env, RELEASE_READINESS_CORE_URL: core, RELEASE_READINESS_ENFORCED_VERSION: RELEASE_READINESS_VERSION };
   const preload = `
     import childProcess from "node:child_process";
     import { syncBuiltinESMExports } from "node:module";
     const original = childProcess.spawnSync;
     const calls = [];
     childProcess.spawnSync = (command, args, options) => {
+      if (command === process.execPath && args[1] === "--check-pins") {
+        return original(command, args, options);
+      }
       if (command === "git" && args.length === 2 && args[0] === "ls-files" && args[1] === "-z") {
         return original(command, args, options);
       }
@@ -69,7 +75,7 @@ test("CI policy and generation modes do not launch repository tests", () => {
     "--typescript-source", "--swift-source", "--kotlin-source"]) {
     const result = spawnSync(process.execPath, ["--import",
       `data:text/javascript,${encodeURIComponent(preload)}`, checker, ...(mode === undefined ? [] : [mode])],
-    { cwd: root, encoding: "utf8", timeout: 10_000 });
+    { cwd: root, encoding: "utf8", timeout: 10_000, env });
     assert.equal(result.error, undefined, mode);
     assert.equal(result.status, 73, result.stderr);
     const calls = JSON.parse(result.stdout);

@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "3bb15f44049dccb0ed054b493661e51fab6b03431e261b7ed590bf13c2a0473b";
+  "d5b7e83e2045f3b82de5ab4f3b73de37c334712b242a2655ee8a2a4c44ce594a";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -31,9 +31,9 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_error_contract.mjs", "d50df9d76d1fada2c8b552709e874fc9c90aa0532b1162d54449bf327169c02b"],
   ["scripts/generate_contract_constants.mjs", "78aa1a26c3f47dd099c8f23b5850280f9a42c16fc7ab1e7c9ac828c1921775ed"],
   ["scripts/generate_hpke_constants.mjs", "a60ec510575c25262f18bfa4d5d2c7cb9188fe550aeb02e3f3030eade6b721d1"],
-  ["scripts/generate_argon_views.mjs", "073a36a6d5535afbe318e3ba66b82128d8b9df29f72d1911f3186367f960df3a"],
+  ["scripts/generate_argon_views.mjs", "85e8b39abaa08b34b9a6e1c6c1994112d7afb0c60bca8b63048020da472ca044"],
   ["scripts/generate_concat_views.mjs", "cec8779659feec5d3b8517ef0896461d835fcc8694d80b5534ed55bbbbb3b01e"],
-  ["scripts/generate_sdk_views.mjs", "38af94ce8163d235c4132d613574db0e59199df08de298509248053fb77f623b"],
+  ["scripts/generate_sdk_views.mjs", "ad72f7ad42b1ad997d603fa5aa6c27559669d7c6073c141d063a43752a5fcafa"],
   ["scripts/generate_vector_views.mjs", "d4a0fbdeb14d2d8b9e2a14556adc0463056cb0c2bd5fec0eeabd9b8f79e10376"],
   ["scripts/redact_sdk_proto_debug.mjs", "f94f96df2d58f333d9a0a52808d2a8fd25d154c161fc20b7ae1ff9f843a60691"],
   ["scripts/generate_compare_views.mjs", "756488aa9a993ddd96b255f093903526efec0a952661bcb51258198dccb89a26"],
@@ -42,7 +42,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_kotlin_jwk.mjs", "5d1a5d5a7c85769c6ee2ae3f40cb97a074bdddb2e5d2612d2409e8ff7f4a94e6"],
   ["scripts/generate_dispatch_proofs.mjs", "96e732118db73d72bf277c02d11c9744ee29d8d6b1d3e5e2d0b2bd93ddd4c3bb"],
   ["scripts/generate_jwk_profiles.mjs", "d5b0ff964973fed7c678d84d2160538ed2475fa34a75807c1a285426cf09588b"],
-  ["scripts/generate_sdk_algorithms.mjs", "e2c55f6b6a45235a5d083c764ada237bc3a76464b400325769be468860d477eb"],
+  ["scripts/generate_sdk_algorithms.mjs", "1c4c0567191a35ae32f844a3e25caa6ebe81ec0615254ec65a4af32d54036f41"],
   ["scripts/generate_wasm_declarations.mjs", "11d8495069c98ecc97ae4f66d9f1b3857db92aeddb4fc03b6ec1132f51b6210c"],
   ["scripts/generate_value_adapters.mjs", "5b963627c12a5ec2303a105372273d84a99c837c18a8e122956bf359591f27d4"],
   ["scripts/generate_native_adapters.mjs", "0f67bfe77fda4a2ac30b570b7021112d7cd6762835edd4cc31a791b2ad87ad6f"],
@@ -69,13 +69,13 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_hpke_backends.mjs", "b99f128ab49d414d80794134e7494c4459a29a20f2bdc16c5e4f195d1d424f6e"],
   ["scripts/generate_x448_bindings.mjs", "00cdab1e23a8226b072aaa4c7843b9b068c48f011d305c36b2f73675e21fb581"],
   ["scripts/generate_signing_owners.mjs", "5d6787d2d7bb5e378b09386b67b626636aee2a0083a8fa56c6ae767fc4db1c87"],
-  ["scripts/generate_platform_handles.mjs", "c072927facc7257998efab6b98d5b101281946ba03848fa788d0ba3d0774df8b"],
+  ["scripts/generate_platform_handles.mjs", "8aa1ed54d7f999692f8d7aa379bbfe52a916a2c76516056db632ea9bdaf08ef1"],
   ["scripts/generate_wire_error_owners.mjs", "14deca2b1ec22f8ae92628365648a94045c52ca82743c652c2a97840e33d086d"],
   ["scripts/generate_native_jwk.mjs", "db77dc031b3d047626cd4cef06fc4273dccbece8496c278e9f988fbbca4560f6"],
   ["scripts/generate_lattice_widths.mjs", "a45fc26801109254328e10cd50a3693fbbc0267347b4217021a9370a358fffb7"],
   ["scripts/generate_json_admission.mjs", "d6a000fef055e0748a62f6d54a0cf8e416077b6a93dd440b3dfbd058d6a22305"],
   ["scripts/generate_curve_widths.mjs", "5752fb7b1b45c6e928c25469f36853d4a3ba6c395c758b465a8f593a97d3636a"],
-  ["scripts/generate_sdk_widths.mjs", "b6744b36a27e3fc06d7c3ade1b1f5663a8ba455dbf1770d94993c8d7d6dd3072"],
+  ["scripts/generate_sdk_widths.mjs", "cb0a4e42c108f245c208f48924512bbbb538803bd43bda8648cb1cd0b35f49e4"],
   ["scripts/generate_wire_limits.mjs", "0489a3a4c41545453e1890aac89170bf967560cb11fab45cf1d9d7d5576d6e90"],
   ["scripts/generate_jwk_identifiers.mjs", "f4dd0a58777035b7cb68980db92fbed0499086de2462ff43e4caf9593b1e7acb"],
   ["scripts/generate_aead_bindings.mjs", "de9fa8a3c6dae6d9d4cd8e3c7488d98323db372ee60fff3554a6ff1df8dbd339"],

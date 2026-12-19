@@ -338,12 +338,13 @@ test("prime ECDSA bindings require the reviewed digest, both formats and exact a
   const encoding = structuredClone(document);
   const formats = encoding.file.flatMap(file => file.enumType ?? []).find(e => e.name === "EcdsaEncoding");
   formats.value = formats.value.filter(entry => entry.name !== "ECDSA_ENCODING_FIXED_WIDTH");
+  assert.throws(() => bufferProjections(encoding), /incompatible native curve encoding/u);
   const swapped = structuredClone(document);
   const request = swapped.file.flatMap(file => file.messageType ?? []).find(m => m.name === "CryptoSignatureSignRequest");
   [request.field[1].name, request.field[2].name] = [request.field[2].name, request.field[1].name];
   for (const lane of ["swift", "kotlin", "typescript"]) {
     assert.throws(() => primeSignatureBindings(missing, lane), /incomplete native curve suite/u);
-    assert.throws(() => primeSignatureBindings(encoding, lane), /incompatible native curve encoding/u);
+    assert.throws(() => primeSignatureBindings(encoding, lane), /unreviewed P-256 normalization encoding/u);
     assert.throws(() => primeSignatureBindings(swapped, lane), /invalid native request/u);
   }
 });
