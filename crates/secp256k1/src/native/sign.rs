@@ -2,12 +2,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-// sign.rs
-
 use crypto_core::CryptoError;
 use ecdsa::signature::hazmat::PrehashSigner;
 use k256::ecdsa::{Signature, SigningKey};
 use sha2::{Digest, Sha256};
+
+include!("../gen/sign.rs");
 
 /// Signs message bytes using secp256k1 ECDSA.
 ///
@@ -16,11 +16,10 @@ use sha2::{Digest, Sha256};
 /// prehash trait here deliberately: k256's high-level `Signer` hashes its input
 /// as a message, which would otherwise turn this into SHA-256(SHA-256(message)).
 /// The returned signature is compact 64-byte `r || s` and normalized to low-S.
-pub fn sign_secp256k1(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    if secret_key.len() != 32 {
-        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
-    }
-
+fn sign(
+    secret_key: &[u8; SECP256K1_SECRET_KEY_LEN],
+    message: &[u8],
+) -> Result<[u8; SECP256K1_ECDSA_JOSE_SIGNATURE_LEN], CryptoError> {
     let sk = SigningKey::from_slice(secret_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
 
     // Prehash
@@ -34,5 +33,5 @@ pub fn sign_secp256k1(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, Cryp
     // Enforce low-S normalization
     let sig = sig.normalize_s();
 
-    Ok(sig.to_bytes().to_vec())
+    Ok(sig.to_bytes().into())
 }

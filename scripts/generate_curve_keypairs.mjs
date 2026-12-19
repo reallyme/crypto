@@ -241,3 +241,44 @@ export function seedKeypairs(document, metadata, provider) {
     "public_key.extend_from_slice(&public_from_seed(seed));",
     "secret_key.extend_from_slice(seed); Ok((" + derive.outputs.join(", ") + ")) }"]);
 }
+
+// The Rust providers take the secret first. Keep the wire order in the
+// projection, then adapt it explicitly at this one boundary.
+export function compactOperations(document, metadata, provider) {
+  const key = provider.toUpperCase();
+  const {signature, agreement} = bufferProjections(document);
+  const read = byteReader(parseContractConstantsDescriptor(metadata).modules, key);
+  const lines = [...header];
+  if (provider === "x25519") {
+    if (!values(document, "KeyAgreementAlgorithm").has(key) ||
+        read("X25519_SHARED_SECRET_LEN") !== read("X25519_PRIVATE_KEY_LEN") ||
+        read("X25519_PUBLIC_KEY_LEN") !== 32 || read("X25519_PRIVATE_KEY_LEN") !== 32) {
+      throw new TypeError("inconsistent X25519 agreement profile");
+    }
+    const args = agreement.inputs.toReversed().map(name => name + ": &[u8]");
+    lines.push("/// Derive a protected shared secret, rejecting non-contributory peers.",
+      "pub fn derive_x25519_shared_secret(" + args.join(", ") + ") -> Result<Zeroizing<Vec<u8>>, CryptoError> {",
+      "let public_key: &[u8; X25519_PUBLIC_KEY_LEN] = public_key.try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
+      "let mut secret_key: [u8; X25519_PRIVATE_KEY_LEN] = secret_key.try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
+      "agree(&mut secret_key, public_key) }");
+    return new Map([["derive.rs", format(lines)]]);
+  }
+  const ed = provider === "ed25519";
+  const algorithm = ed ? "ED25519" : "ECDSA_SECP256K1_SHA256";
+  const secret = key + "_SECRET_KEY_LEN";
+  const width = ed ? "ED25519_SIGNATURE_LENGTH" : "SECP256K1_ECDSA_JOSE_SIGNATURE_LEN";
+  if ((!ed && provider !== "secp256k1") || !values(document, "SignatureAlgorithm").has(algorithm) ||
+      read(secret) !== 32 || read(width) !== 64) throw new TypeError("inconsistent compact signature profile");
+  const args = signature.sign.inputs.toReversed().map(name => name + ": &[u8]");
+  lines.push("use crypto_core::contract_constants::" + provider + "::{" + secret + ", " + width + "};",
+    ed ? "/// Sign a message using an Ed25519 seed." : "/// Sign the original message with SHA-256 and return compact low-S ECDSA.",
+    "pub fn sign_" + provider + "(" + args.join(", ") + ") -> Result<Vec<u8>, CryptoError> {",
+    "let key: &[u8; " + secret + "] = secret_key.try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
+    "let mut output = Vec::new(); output.try_reserve_exact(" + width + ").map_err(|_| CryptoError::BACKEND_INTERNAL)?;",
+    "let signature: [u8; " + width + "] = sign(key, message)" + (ed ? "" : "?") + ";",
+    "output.extend_from_slice(&signature); Ok(output) }");
+  const verify = signature.verify.inputs.map(() => "&[u8]");
+  return new Map([["sign.rs", format(lines)], ["verify.rs", format([...header,
+    "type VerificationResult = Result<(), CryptoError>;",
+    "const _: fn(" + verify.join(", ") + ") -> VerificationResult = self::verify_" + provider + ";"])]]);
+}

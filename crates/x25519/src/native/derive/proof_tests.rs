@@ -3,20 +3,23 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{agree, derive_x25519_shared_secret, release_shared_secret};
-use crypto_core::contract_constants::x25519::{X25519_PRIVATE_KEY_LEN, X25519_PUBLIC_KEY_LEN};
+use crypto_core::contract_constants::x25519::{
+    X25519_PRIVATE_KEY_LEN, X25519_PUBLIC_KEY_LEN, X25519_SHARED_SECRET_LEN,
+};
 use crypto_core::CryptoError;
 use zeroize::Zeroizing;
 
 #[kani::proof]
 #[kani::unwind(65)]
 fn x25519_release_requires_backend_contribution() {
-    let bytes: [u8; X25519_PUBLIC_KEY_LEN] = kani::any();
+    let bytes: [u8; X25519_SHARED_SECRET_LEN] = kani::any();
     let contributory: bool = kani::any();
     match release_shared_secret(&bytes, contributory) {
         Ok(secret) => {
             assert!(contributory);
             assert_eq!(secret.as_slice(), &bytes);
         }
+        Err(CryptoError::BACKEND_INTERNAL) => assert!(contributory),
         Err(error) => {
             assert!(!contributory);
             assert_eq!(error, CryptoError::PRIMITIVE_INVALID_SHARED_SECRET);

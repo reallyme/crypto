@@ -26,7 +26,9 @@ pub fn verify_secp256k1(
     message: &[u8],
     public_key_sec1: &[u8],
 ) -> Result<(), CryptoError> {
-    if signature.len() != 64 {
+    if signature.len()
+        != crypto_core::contract_constants::secp256k1::SECP256K1_ECDSA_JOSE_SIGNATURE_LEN
+    {
         return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE);
     }
 
@@ -64,3 +66,5 @@ fn parse_low_s(signature: &[u8]) -> Result<Signature, CryptoError> {
 #[cfg(kani)]
 #[path = "verify/proof_tests.rs"]
 mod proof_tests;
+
+include!("../gen/verify.rs");

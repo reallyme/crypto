@@ -59,3 +59,5 @@ pub fn verify_ed25519(public: &[u8], message: &[u8], signature: &[u8]) -> Result
 fn invalid_signature() -> CryptoError {
     crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE
 }
+
+include!("../gen/verify.rs");

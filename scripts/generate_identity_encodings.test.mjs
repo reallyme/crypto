@@ -7,7 +7,7 @@ import test from "node:test";
 import { bip340Operations, bip340Provider } from "./generate_bip340_bindings.mjs";
 import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
-import { curveKeypairs, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
+import { compactOperations, curveKeypairs, seedKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { protectedDigest } from "./generate_hash_operations.mjs";
 import { hpkeBackends } from "./generate_hpke_backends.mjs";
 import { hpkeProofs } from "./generate_hpke_proofs.mjs";
@@ -225,4 +225,17 @@ test("seed keypairs require a registered provider and both guarded output fields
     assert.throws(() => seedKeypairs(changed, descriptor, provider), TypeError);
   }
   assert.throws(() => seedKeypairs(descriptor, descriptor, "ed448"), /unregistered/u);
+});
+
+test("compact operations require the reviewed signature and agreement payloads", () => {
+  for (const [name, field, provider] of [
+    ["CryptoSignatureSignRequest", "secret_key", "ed25519"],
+    ["CryptoSignatureSignResult", "signature", "secp256k1"],
+    ["CryptoKeyAgreementDeriveSharedSecretResult", "shared_secret", "x25519"],
+  ]) {
+    const changed = structuredClone(descriptor);
+    const message = changed.file.flatMap(file => file.messageType ?? []).find(item => item.name === name);
+    message.field.find(item => item.name === field).type = "TYPE_STRING";
+    assert.throws(() => compactOperations(changed, descriptor, provider), /invalid native/u);
+  }
 });
