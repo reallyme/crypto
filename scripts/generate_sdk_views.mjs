@@ -10,6 +10,7 @@ import { label } from "./generate_algorithm_views.mjs";
 import { sdkOperations } from "./generate_sdk_operations.mjs";
 import { byteReader, kotlinStatus, pbkdf2Limits, primitiveWidths, swiftStatus } from "./generate_sdk_widths.mjs";
 import { kotlinFacade, kotlinFixedSignatures, kotlinPostQuantum } from "./generate_kotlin_facade.mjs";
+import { swiftPlatformHandles } from "./generate_platform_handles.mjs";
 import { swiftFacade } from "./generate_swift_facade.mjs";
 import { swiftBip340, typescriptBip340 } from "./generate_bip340_bindings.mjs";
 import { kotlinArgon, swiftArgon, typescriptArgon } from "./generate_argon_views.mjs";
@@ -52,6 +53,7 @@ export function sdkViews(document, lane) {
     files.set("PostQuantum.kt", kotlinPostQuantum(document));
     files.set("FixedSignatures.kt", kotlinFixedSignatures(document));
   }
+  if (lane === "swift") files.set("PlatformHandles.swift", swiftPlatformHandles(document, options));
   if (lane === "swift") files.set("Argon2id.swift", swiftArgon(document));
   if (lane === "swift") files.set("Bip340Schnorr.swift", swiftBip340(bufferProjections(document)));
   if (lane === "swift") files.set("SecureEnclavePostQuantum.swift", enclaveFactories(options));

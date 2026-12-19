@@ -916,6 +916,23 @@ extension ReallyMeCrypto {
     }
   }
 
+  public static func deriveSharedSecret(
+    _ algorithm: ReallyMeKeyAgreementAlgorithm,
+    publicKey: [UInt8],
+    secretKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
+    switch algorithm {
+    case .x25519:
+      return try ReallyMeX25519.deriveSharedSecret(publicKey: publicKey, secretKey: secretKey)
+    case .p256Ecdh:
+      return try ReallyMeP256Ecdh.deriveSharedSecret(publicKey: publicKey, secretKey: secretKey)
+    case .p384Ecdh:
+      return try ReallyMeP384Ecdh.deriveSharedSecret(publicKey: publicKey, secretKey: secretKey)
+    case .p521Ecdh:
+      return try ReallyMeP521Ecdh.deriveSharedSecret(publicKey: publicKey, secretKey: secretKey)
+    }
+  }
+
   public func deriveSharedSecret(
     _ algorithm: ReallyMeKeyAgreementAlgorithm,
     publicKey: [UInt8],
@@ -926,6 +943,26 @@ extension ReallyMeCrypto {
       publicKey: publicKey,
       secretKey: secretKey
     )
+  }
+
+  public static func deriveKeyAgreementKeyPair(
+    _ algorithm: ReallyMeKeyAgreementAlgorithm,
+    secretKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> ReallyMeKeyAgreementKeyPair {
+    switch algorithm {
+    case .x25519:
+      let keyPair = try ReallyMeX25519.deriveKeyPair(secretKey: secretKey)
+      return ReallyMeKeyAgreementKeyPair(publicKey: keyPair.publicKey, secretKey: keyPair.secretKey)
+    case .p256Ecdh:
+      let keyPair = try ReallyMeP256Ecdh.deriveKeyPair(secretKey: secretKey)
+      return ReallyMeKeyAgreementKeyPair(publicKey: keyPair.publicKey, secretKey: keyPair.secretKey)
+    case .p384Ecdh:
+      let keyPair = try ReallyMeP384Ecdh.deriveKeyPair(secretKey: secretKey)
+      return ReallyMeKeyAgreementKeyPair(publicKey: keyPair.publicKey, secretKey: keyPair.secretKey)
+    case .p521Ecdh:
+      let keyPair = try ReallyMeP521Ecdh.deriveKeyPair(secretKey: secretKey)
+      return ReallyMeKeyAgreementKeyPair(publicKey: keyPair.publicKey, secretKey: keyPair.secretKey)
+    }
   }
 
   public func deriveKeyAgreementKeyPair(

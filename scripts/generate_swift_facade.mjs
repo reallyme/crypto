@@ -146,6 +146,21 @@ export function swiftFacade(document) {
     const declarations = fields.map(([field, type]) => (unlabeled(field) ? "_ " : "") + field + ": " + swiftType(type));
     const args = fields.map(([field]) => unlabeled(field) ? field : field + ": " + field);
     const output = result === "void" ? "" : " -> " + swiftType(result);
+    if (operation.family === "KeyAgreement") {
+      const pair = key === "key_agreement_derive_key_pair";
+      if (!pair && key !== "key_agreement_derive_shared_secret") throw new TypeError("unbound agreement method");
+      const method = pair ? "deriveKeyPair" : "deriveSharedSecret";
+      lines.push("  public static func " + operation.name + "(", declarations.map(arg => "    " + arg).join(",\n"),
+        "  ) throws(ReallyMeCryptoError)" + output + " {", "    switch algorithm {");
+      for (const id of values(document, "KeyAgreementAlgorithm").keys()) {
+        const selector = swiftCase(id);
+        const provider = "ReallyMe" + selector[0].toUpperCase() + selector.slice(1);
+        lines.push("    case ." + selector + ":", "      " + (pair ? "let keyPair = " : "return ") +
+          "try " + provider + "." + method + "(" + args.slice(1).join(", ") + ")");
+        if (pair) lines.push("      return " + result + "(publicKey: keyPair.publicKey, secretKey: keyPair.secretKey)");
+      }
+      lines.push("    }", "  }", "");
+    }
     if (operation.family === "Hpke" || key === "rsa_verify") {
       const provider = key === "rsa_verify" ? "Rsa" : "Hpke";
       const method = operation.name.replace(/Hpke$/u, "Base");
