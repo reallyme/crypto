@@ -15,7 +15,7 @@ impl GenerateMultikeyKeypairInputs {
         self.algorithm
     }
     /// Generate a software keypair and transfer its clearing storage into the result.
-    pub fn generate(&self) -> Result<CryptoGenerateMultikeyKeypairResult, AlgorithmError> {
+    pub fn generate(&self) -> Result<CryptoGenerateMultikeyKeypairResult, CryptoError> {
         generate_result(self.algorithm)
     }
 }

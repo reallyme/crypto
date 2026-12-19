@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "aa3d3b3d1f2b6923bd88ceb43509e2b7816a98ee580fd5982932288ac804dada";
+  "c0024437fb3e14bc3b9d30b83acfb64cd6fe9b7e7dcce3aaf3d6746718ccb279";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -40,7 +40,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_algorithm_views.mjs", "1f8d96b60244b4405550001389584270bd1d0e6ea32f9796c0c217f5c5e970ae"],
   ["scripts/generate_dispatch_views.mjs", "fd3ae9cd39758d3f937c989a40e111f394a2d853298c75ff91b35f2aaaa5fea3"],
   ["scripts/generate_kotlin_jwk.mjs", "4d8d353ec0d9a6f8eb3f9fbe5f50c50272ab156edeadfc7f82f4a964ad5e82a2"],
-  ["scripts/generate_dispatch_proofs.mjs", "d216ba73920d1e62ca10e909619f3011bd667200c9ca88330ecf9bc97116e621"],
+  ["scripts/generate_dispatch_proofs.mjs", "cbfccd664f6becae4dd456924631a96f1c2acc7918675af0d58221b1d2220a94"],
   ["scripts/generate_jwk_profiles.mjs", "d5b0ff964973fed7c678d84d2160538ed2475fa34a75807c1a285426cf09588b"],
   ["scripts/generate_sdk_algorithms.mjs", "e2c55f6b6a45235a5d083c764ada237bc3a76464b400325769be468860d477eb"],
   ["scripts/generate_wasm_declarations.mjs", "11d8495069c98ecc97ae4f66d9f1b3857db92aeddb4fc03b6ec1132f51b6210c"],

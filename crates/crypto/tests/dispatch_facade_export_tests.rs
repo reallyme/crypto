@@ -7,11 +7,11 @@
 #![cfg(feature = "dispatch")]
 
 use crypto_core::Algorithm;
-use crypto_dispatch::AlgorithmError;
+use crypto_dispatch::CryptoError;
 use zeroize::Zeroizing;
 
 type DeriveKeypairFunction =
-    fn(Algorithm, &[u8]) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError>;
+    fn(Algorithm, &[u8]) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError>;
 
 #[test]
 fn root_facade_exports_dispatch_keypair_derivation() {

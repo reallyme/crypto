@@ -12,7 +12,7 @@
 //!
 //! Two safety properties are enforced here rather than left to callers:
 //! [`verify`] fails closed — an invalid signature is an
-//! [`AlgorithmError::PRIMITIVE_INVALID_SIGNATURE`], never `Ok(false)` — and every
+//! [`CryptoError::PRIMITIVE_INVALID_SIGNATURE`], never `Ok(false)` — and every
 //! secret returned (generated private keys, shared secrets, decapsulated
 //! secrets) is carried in a zeroizing wrapper. Length and key-shape checks are
 //! performed by the selected primitive's typed constructors and are exercised
@@ -33,9 +33,6 @@ mod convert_proto_policy;
 #[cfg(feature = "proto")]
 pub mod proto_multikey;
 
-// Core modules
-/// Error type returned by dispatch operations.
-pub mod error;
 // Only the registry can select an adapter. Direct calls would skip the
 // provider decision for the requested algorithm and operation.
 mod algorithms;
@@ -66,9 +63,7 @@ pub mod validation;
 #[cfg(feature = "x25519")]
 mod x25519_identity;
 
-// Re-export error type
-pub use error::AlgorithmError;
-// Re-export public dispatch API
+pub use crypto_core::CryptoError;
 
 pub use registry::{
     derive_keypair, derive_shared_secret, generate_keypair, kem_decapsulate, kem_encapsulate, sign,

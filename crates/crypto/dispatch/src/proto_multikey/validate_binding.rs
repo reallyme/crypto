@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::copy_inputs::{copy_text, read_algorithm};
-use crate::AlgorithmError;
+use crate::CryptoError;
 use crypto_core::Algorithm;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoVerificationMethodMultikeyRequest, CryptoVerificationMethodMultikeyResult,
@@ -16,13 +16,13 @@ fn validate_result(
     algorithm: Algorithm,
     binding_type: &str,
     public_key_multibase: &str,
-) -> Result<CryptoVerificationMethodMultikeyResult, AlgorithmError> {
+) -> Result<CryptoVerificationMethodMultikeyResult, CryptoError> {
     crate::validate_verification_method_multikey(algorithm, binding_type, public_key_multibase)?;
     Ok(CryptoVerificationMethodMultikeyResult::default())
 }
 
 impl TryFrom<&CryptoVerificationMethodMultikeyRequest> for VerificationMethodMultikeyInputs {
-    type Error = AlgorithmError;
+    type Error = CryptoError;
 
     fn try_from(value: &CryptoVerificationMethodMultikeyRequest) -> Result<Self, Self::Error> {
         let algorithm = read_algorithm(value.algorithm.as_option())?;

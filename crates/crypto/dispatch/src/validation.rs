@@ -2,11 +2,11 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::AlgorithmError;
+use crate::CryptoError;
 use codec_multikey::{parse_multikey, validate_key_binding, KeyBindingInput};
 use crypto_core::Algorithm;
 
-pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, AlgorithmError> {
+pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, CryptoError> {
     match algorithm {
         Algorithm::Ed25519 => {
             #[cfg(feature = "ed25519")]
@@ -15,7 +15,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "ed25519"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::X25519 => {
@@ -25,7 +25,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "x25519"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P256 => {
@@ -35,7 +35,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "p256"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P384 => {
@@ -45,7 +45,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "p384"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P521 => {
@@ -55,7 +55,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "p521"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::Secp256k1 => {
@@ -65,7 +65,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "secp256k1"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa44 => {
@@ -75,7 +75,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "ml-dsa-44"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa65 => {
@@ -85,7 +85,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "ml-dsa-65"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa87 => {
@@ -95,7 +95,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "ml-dsa-87"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::SlhDsaSha2_128s
@@ -112,7 +112,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
         | Algorithm::SlhDsaShake256f => algorithm
             .slh_dsa_sizes()
             .map(|sizes| sizes.public_key)
-            .ok_or(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM),
+            .ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
         Algorithm::MlKem512 => {
             #[cfg(feature = "ml-kem-512")]
             {
@@ -120,7 +120,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "ml-kem-512"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlKem768 => {
@@ -130,7 +130,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "ml-kem-768"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlKem1024 => {
@@ -140,7 +140,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "ml-kem-1024"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::XWing768 => {
@@ -150,7 +150,7 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Alg
             }
             #[cfg(not(feature = "x-wing"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
     }
@@ -167,13 +167,13 @@ pub fn validate_verification_method_multikey(
     algorithm: Algorithm,
     binding_type: &str,
     public_key_multibase: &str,
-) -> Result<(), AlgorithmError> {
+) -> Result<(), CryptoError> {
     // Check the compiled policy first so disabled algorithms return a stable
     // unsupported error instead of leaking parser-specific validation details.
     let expected_len = expected_public_key_len(algorithm)?;
 
     let parsed =
-        parse_multikey(public_key_multibase).map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
+        parse_multikey(public_key_multibase).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
 
     // Validate that the declared binding label is compatible with the key algorithm.
     validate_key_binding(
@@ -183,22 +183,22 @@ pub fn validate_verification_method_multikey(
         },
         &parsed,
     )
-    .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
+    .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
 
     if parsed.public_key().len() != expected_len {
-        return Err(AlgorithmError::PRIMITIVE_INVALID_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
     }
     crate::sec1_identity::validate_compressed_public_key(algorithm, parsed.public_key())?;
     #[cfg(feature = "ed25519")]
     if algorithm == Algorithm::Ed25519
         && crypto_ed25519::validate_public_key_identity(parsed.public_key()).is_err()
     {
-        return Err(AlgorithmError::PRIMITIVE_INVALID_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
     }
     #[cfg(feature = "x25519")]
     if algorithm == Algorithm::X25519 && !crate::x25519_identity::is_canonical(parsed.public_key())
     {
-        return Err(AlgorithmError::PRIMITIVE_INVALID_KEY);
+        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
     }
 
     Ok(())

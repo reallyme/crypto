@@ -6,7 +6,7 @@
 
 use crypto_core::Algorithm;
 
-use crate::AlgorithmError;
+use crate::CryptoError;
 
 #[cfg(all(kani, feature = "proto", feature = "native", feature = "ed25519"))]
 #[path = "provider/proof_tests.rs"]
@@ -67,12 +67,12 @@ fn provider_decision_for_lane(
 pub(crate) fn require_provider(
     operation: ProviderOperation,
     algorithm: Algorithm,
-) -> Result<ProviderDecision, AlgorithmError> {
+) -> Result<ProviderDecision, CryptoError> {
     let decision = provider_decision(operation, algorithm);
     if decision.is_selected() {
         Ok(decision)
     } else {
-        Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
 

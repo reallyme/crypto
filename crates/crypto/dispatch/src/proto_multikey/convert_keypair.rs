@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::copy_inputs::{check_length, read_algorithm, write_algorithm};
-use crate::AlgorithmError;
+use crate::CryptoError;
 use buffa::MessageField;
 use crypto_core::Algorithm;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
@@ -13,7 +13,7 @@ use crypto_proto::generated::proto::reallyme::crypto::v1::{
 include!("../gen/generate_inputs.rs");
 
 impl TryFrom<&CryptoGenerateMultikeyKeypairRequest> for GenerateMultikeyKeypairInputs {
-    type Error = AlgorithmError;
+    type Error = CryptoError;
 
     fn try_from(value: &CryptoGenerateMultikeyKeypairRequest) -> Result<Self, Self::Error> {
         Ok(Self {
@@ -24,7 +24,7 @@ impl TryFrom<&CryptoGenerateMultikeyKeypairRequest> for GenerateMultikeyKeypairI
 
 fn generate_result(
     algorithm: Algorithm,
-) -> Result<CryptoGenerateMultikeyKeypairResult, AlgorithmError> {
+) -> Result<CryptoGenerateMultikeyKeypairResult, CryptoError> {
     let mut native = crate::generate_multikey_keypair(algorithm)?;
     check_length(&native.public_key)?;
     check_length(&native.secret_key)?;

@@ -14,7 +14,7 @@ use crate::provider::ProviderOperation;
     feature = "ml-dsa-87"
 ))]
 use crate::traits::SignatureAlgorithm;
-use crate::AlgorithmError;
+use crate::CryptoError;
 use crypto_core::Algorithm;
 
 /// Sign `msg` with `secret` under the selected signature algorithm,
@@ -44,7 +44,7 @@ pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> SignatureResult {
             }
             #[cfg(not(feature = "ed25519"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P256 => {
@@ -54,7 +54,7 @@ pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> SignatureResult {
             }
             #[cfg(not(feature = "p256"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P384 => {
@@ -64,7 +64,7 @@ pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> SignatureResult {
             }
             #[cfg(not(feature = "p384"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P521 => {
@@ -74,7 +74,7 @@ pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> SignatureResult {
             }
             #[cfg(not(feature = "p521"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::Secp256k1 => {
@@ -84,7 +84,7 @@ pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> SignatureResult {
             }
             #[cfg(not(feature = "secp256k1"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa44 => {
@@ -94,7 +94,7 @@ pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> SignatureResult {
             }
             #[cfg(not(feature = "ml-dsa-44"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa65 => {
@@ -104,7 +104,7 @@ pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> SignatureResult {
             }
             #[cfg(not(feature = "ml-dsa-65"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa87 => {
@@ -114,7 +114,7 @@ pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> SignatureResult {
             }
             #[cfg(not(feature = "ml-dsa-87"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::SlhDsaSha2_128s
@@ -136,17 +136,17 @@ pub fn sign(alg: Algorithm, secret: &[u8], msg: &[u8]) -> SignatureResult {
             #[cfg(not(all(feature = "slh-dsa", any(feature = "native", feature = "wasm"))))]
             {
                 let _ = (secret, msg);
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
-        _ => Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
 
 /// Verify a detached signature.
 ///
 /// Fails closed: a signature that does not verify is an
-/// [`AlgorithmError::PRIMITIVE_INVALID_SIGNATURE`] error, never a boolean, so a
+/// [`CryptoError::PRIMITIVE_INVALID_SIGNATURE`] error, never a boolean, so a
 /// forgotten result check cannot be mistaken for success.
 ///
 /// The crate README contains the compile-checked fail-closed verification
@@ -173,7 +173,7 @@ pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> Verifica
             }
             #[cfg(not(feature = "ed25519"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P256 => {
@@ -183,7 +183,7 @@ pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> Verifica
             }
             #[cfg(not(feature = "p256"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P384 => {
@@ -193,7 +193,7 @@ pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> Verifica
             }
             #[cfg(not(feature = "p384"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P521 => {
@@ -203,7 +203,7 @@ pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> Verifica
             }
             #[cfg(not(feature = "p521"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::Secp256k1 => {
@@ -213,7 +213,7 @@ pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> Verifica
             }
             #[cfg(not(feature = "secp256k1"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa44 => {
@@ -223,7 +223,7 @@ pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> Verifica
             }
             #[cfg(not(feature = "ml-dsa-44"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa65 => {
@@ -233,7 +233,7 @@ pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> Verifica
             }
             #[cfg(not(feature = "ml-dsa-65"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa87 => {
@@ -243,7 +243,7 @@ pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> Verifica
             }
             #[cfg(not(feature = "ml-dsa-87"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::SlhDsaSha2_128s
@@ -265,10 +265,10 @@ pub fn verify(alg: Algorithm, public: &[u8], msg: &[u8], sig: &[u8]) -> Verifica
             #[cfg(not(all(feature = "slh-dsa", any(feature = "native", feature = "wasm"))))]
             {
                 let _ = (public, msg, sig);
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
-        _ => Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
 

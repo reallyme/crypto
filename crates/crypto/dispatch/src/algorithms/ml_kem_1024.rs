@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(clippy::needless_return)]
-use crate::AlgorithmError;
+use crate::CryptoError;
 use zeroize::Zeroizing;
 
 /// ML-KEM-1024 algorithm adapter.
@@ -14,37 +14,33 @@ pub(crate) struct MlKem1024Algo;
 
 impl MlKem1024Algo {
     /// Generate an ML-KEM-1024 keypair.
-    pub(crate) fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
+    pub(crate) fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
-            return crate::algorithms::KeypairResultExt::into_algorithm_keypair(
-                crypto_ml_kem_1024::generate_ml_kem_1024_keypair(),
-            );
+            return crypto_ml_kem_1024::generate_ml_kem_1024_keypair();
         }
 
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
         {
-            Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         }
     }
 
     /// Reconstruct an ML-KEM-1024 keypair from a 64-byte FIPS 203 seed.
     pub(crate) fn derive_keypair(
         secret: &[u8],
-    ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
+    ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             let seed = <&[u8; crypto_ml_kem_1024::ML_KEM_1024_SECRET_KEY_LEN]>::try_from(secret)
-                .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
-            return crate::algorithms::KeypairResultExt::into_algorithm_keypair(
-                crypto_ml_kem_1024::generate_ml_kem_1024_keypair_from_seed(seed),
-            );
+                .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
+            return crypto_ml_kem_1024::generate_ml_kem_1024_keypair_from_seed(seed);
         }
 
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
         {
             let _ = secret;
-            Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         }
     }
 
@@ -54,7 +50,7 @@ impl MlKem1024Algo {
     /// drop.
     pub(crate) fn encapsulate(
         public_key: &[u8],
-    ) -> Result<(Zeroizing<Vec<u8>>, Vec<u8>), AlgorithmError> {
+    ) -> Result<(Zeroizing<Vec<u8>>, Vec<u8>), CryptoError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             let (ct, ss) = crypto_ml_kem_1024::ml_kem_1024_encapsulate(public_key)?;
@@ -64,7 +60,7 @@ impl MlKem1024Algo {
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
         {
             let _ = public_key;
-            Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         }
     }
 
@@ -74,7 +70,7 @@ impl MlKem1024Algo {
     pub(crate) fn decapsulate(
         ciphertext: &[u8],
         secret_key: &[u8],
-    ) -> Result<Zeroizing<Vec<u8>>, AlgorithmError> {
+    ) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             return crypto_ml_kem_1024::ml_kem_1024_decapsulate(ciphertext, secret_key);
@@ -83,7 +79,7 @@ impl MlKem1024Algo {
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
         {
             let _ = (ciphertext, secret_key);
-            Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         }
     }
 }

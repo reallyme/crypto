@@ -24,7 +24,7 @@ impl VerificationMethodMultikeyInputs {
         &self.public_key_multibase
     }
     /// Validate structure only. This does not establish trust or authorize use.
-    pub fn validate(&self) -> Result<CryptoVerificationMethodMultikeyResult, AlgorithmError> {
+    pub fn validate(&self) -> Result<CryptoVerificationMethodMultikeyResult, CryptoError> {
         validate_result(
             self.algorithm,
             &self.binding_type,

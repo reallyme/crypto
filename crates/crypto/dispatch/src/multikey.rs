@@ -4,7 +4,7 @@
 
 #![allow(clippy::needless_return)]
 
-use crate::AlgorithmError;
+use crate::CryptoError;
 #[cfg(any(
     feature = "ed25519",
     feature = "x25519",
@@ -23,7 +23,7 @@ use codec_multikey::encode_multikey;
 use crypto_core::Algorithm;
 
 #[cfg(feature = "p256")]
-fn compress_p256_public_key(input: &[u8]) -> Result<Vec<u8>, AlgorithmError> {
+fn compress_p256_public_key(input: &[u8]) -> Result<Vec<u8>, CryptoError> {
     #[cfg(all(
         feature = "p256",
         feature = "native",
@@ -31,13 +31,13 @@ fn compress_p256_public_key(input: &[u8]) -> Result<Vec<u8>, AlgorithmError> {
     ))]
     {
         return crypto_p256::compress_public_key(input)
-            .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY);
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY);
     }
 
     #[cfg(all(feature = "p256", feature = "wasm", target_arch = "wasm32"))]
     {
         return crypto_p256::compress_public_key(input)
-            .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY);
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY);
     }
 
     #[cfg(not(any(
@@ -50,12 +50,12 @@ fn compress_p256_public_key(input: &[u8]) -> Result<Vec<u8>, AlgorithmError> {
     )))]
     {
         let _ = input;
-        Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
 
 #[cfg(feature = "p384")]
-fn compress_p384_public_key(input: &[u8]) -> Result<Vec<u8>, AlgorithmError> {
+fn compress_p384_public_key(input: &[u8]) -> Result<Vec<u8>, CryptoError> {
     #[cfg(all(
         feature = "p384",
         feature = "native",
@@ -63,13 +63,13 @@ fn compress_p384_public_key(input: &[u8]) -> Result<Vec<u8>, AlgorithmError> {
     ))]
     {
         return crypto_p384::compress_public_key(input)
-            .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY);
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY);
     }
 
     #[cfg(all(feature = "p384", feature = "wasm", target_arch = "wasm32"))]
     {
         return crypto_p384::compress_public_key(input)
-            .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY);
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY);
     }
 
     #[cfg(not(any(
@@ -82,12 +82,12 @@ fn compress_p384_public_key(input: &[u8]) -> Result<Vec<u8>, AlgorithmError> {
     )))]
     {
         let _ = input;
-        Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
 
 #[cfg(feature = "p521")]
-fn compress_p521_public_key(input: &[u8]) -> Result<Vec<u8>, AlgorithmError> {
+fn compress_p521_public_key(input: &[u8]) -> Result<Vec<u8>, CryptoError> {
     #[cfg(all(
         feature = "p521",
         feature = "native",
@@ -95,13 +95,13 @@ fn compress_p521_public_key(input: &[u8]) -> Result<Vec<u8>, AlgorithmError> {
     ))]
     {
         return crypto_p521::compress_public_key(input)
-            .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY);
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY);
     }
 
     #[cfg(all(feature = "p521", feature = "wasm", target_arch = "wasm32"))]
     {
         return crypto_p521::compress_public_key(input)
-            .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY);
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY);
     }
 
     #[cfg(not(any(
@@ -114,7 +114,7 @@ fn compress_p521_public_key(input: &[u8]) -> Result<Vec<u8>, AlgorithmError> {
     )))]
     {
         let _ = input;
-        Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
 
@@ -125,8 +125,8 @@ fn canonicalize_sec1_public_key(
     compressed_len: usize,
     uncompressed_len: usize,
     raw_len: usize,
-    compress: fn(&[u8]) -> Result<Vec<u8>, AlgorithmError>,
-) -> Result<Vec<u8>, AlgorithmError> {
+    compress: fn(&[u8]) -> Result<Vec<u8>, CryptoError>,
+) -> Result<Vec<u8>, CryptoError> {
     match public_key.len() {
         len if len == compressed_len => {
             crate::sec1_identity::validate_compressed_public_key(alg, public_key)?;
@@ -136,19 +136,19 @@ fn canonicalize_sec1_public_key(
         len if len == raw_len => {
             let capacity = raw_len
                 .checked_add(1)
-                .ok_or(AlgorithmError::PRIMITIVE_INVALID_KEY)?;
+                .ok_or(CryptoError::PRIMITIVE_INVALID_KEY)?;
             let mut sec1 = Vec::with_capacity(capacity);
             sec1.push(0x04);
             sec1.extend_from_slice(public_key);
             compress(&sec1)
         }
-        _ => Err(AlgorithmError::PRIMITIVE_INVALID_KEY),
+        _ => Err(CryptoError::PRIMITIVE_INVALID_KEY),
     }
 }
 
 /// Multicodec/multikey-encode a public key, canonicalizing P-256 to its
 /// compressed SEC1 form. Returns the `z`-prefixed multikey string.
-pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<String, AlgorithmError> {
+pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<String, CryptoError> {
     #[cfg(not(any(
         feature = "ed25519",
         feature = "x25519",
@@ -166,7 +166,7 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
     {
         let _ = public_key;
         let _ = alg;
-        Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 
     #[cfg(any(
@@ -189,25 +189,25 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
                 #[cfg(feature = "ed25519")]
                 {
                     crypto_ed25519::validate_public_key_identity(public_key)
-                        .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
+                        .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
                     ("ed25519-pub", public_key.to_vec())
                 }
                 #[cfg(not(feature = "ed25519"))]
                 {
-                    return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                    return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
                 }
             }
             Algorithm::X25519 => {
                 #[cfg(feature = "x25519")]
                 {
                     if !crate::x25519_identity::is_canonical(public_key) {
-                        return Err(AlgorithmError::PRIMITIVE_INVALID_KEY);
+                        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
                     }
                     ("x25519-pub", public_key.to_vec())
                 }
                 #[cfg(not(feature = "x25519"))]
                 {
-                    return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                    return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
                 }
             }
             Algorithm::Secp256k1 => {
@@ -218,7 +218,7 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
                 }
                 #[cfg(not(feature = "secp256k1"))]
                 {
-                    return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                    return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
                 }
             }
             Algorithm::P384 => {
@@ -238,7 +238,7 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
                 }
                 #[cfg(not(feature = "p384"))]
                 {
-                    return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                    return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
                 }
             }
             Algorithm::P521 => {
@@ -258,7 +258,7 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
                 }
                 #[cfg(not(feature = "p521"))]
                 {
-                    return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                    return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
                 }
             }
             Algorithm::MlDsa44 => {
@@ -268,7 +268,7 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
                 }
                 #[cfg(not(feature = "ml-dsa-44"))]
                 {
-                    return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                    return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
                 }
             }
             Algorithm::MlDsa65 => {
@@ -278,7 +278,7 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
                 }
                 #[cfg(not(feature = "ml-dsa-65"))]
                 {
-                    return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                    return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
                 }
             }
             Algorithm::MlDsa87 => {
@@ -288,7 +288,7 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
                 }
                 #[cfg(not(feature = "ml-dsa-87"))]
                 {
-                    return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                    return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
                 }
             }
             Algorithm::SlhDsaSha2_128s
@@ -303,7 +303,7 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
             | Algorithm::SlhDsaShake192f
             | Algorithm::SlhDsaShake256s
             | Algorithm::SlhDsaShake256f => {
-                return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
             }
             Algorithm::MlKem512 => {
                 #[cfg(feature = "ml-kem-512")]
@@ -312,7 +312,7 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
                 }
                 #[cfg(not(feature = "ml-kem-512"))]
                 {
-                    return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                    return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
                 }
             }
             Algorithm::MlKem768 => {
@@ -322,7 +322,7 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
                 }
                 #[cfg(not(feature = "ml-kem-768"))]
                 {
-                    return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                    return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
                 }
             }
             Algorithm::MlKem1024 => {
@@ -332,18 +332,18 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
                 }
                 #[cfg(not(feature = "ml-kem-1024"))]
                 {
-                    return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                    return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
                 }
             }
             Algorithm::XWing768 => {
-                return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
             }
 
             // Canonicalization step: P-256 must be compressed
             Algorithm::P256 => {
                 #[cfg(not(feature = "p256"))]
                 {
-                    return Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM);
+                    return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM);
                 }
 
                 #[cfg(feature = "p256")]
@@ -362,7 +362,7 @@ pub fn public_key_to_multikey(alg: Algorithm, public_key: &[u8]) -> Result<Strin
             }
         };
 
-        encode_multikey(codec, &key_bytes).map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)
+        encode_multikey(codec, &key_bytes).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)
     }
 }
 

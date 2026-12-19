@@ -5,7 +5,6 @@
 /// Ed25519 signature adapter.
 #[cfg(feature = "ed25519")]
 pub(crate) mod ed25519;
-mod keypair_result;
 /// ML-DSA-44 signature adapter.
 #[cfg(feature = "ml-dsa-44")]
 pub(crate) mod ml_dsa_44;
@@ -42,6 +41,3 @@ pub(crate) mod x25519;
 /// X-Wing hybrid KEM adapters.
 #[cfg(feature = "x-wing")]
 pub(crate) mod x_wing;
-
-#[allow(unused_imports)]
-pub(crate) use keypair_result::KeypairResultExt;

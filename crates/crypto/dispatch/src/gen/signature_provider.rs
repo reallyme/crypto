@@ -7,8 +7,8 @@
 /// Detached-signature provider with a clearing secret-key owner.
 /// Reconstruction accepts the suite's existing seed or private scalar.
 pub(crate) trait SignatureAlgorithm {
-    fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError>;
-    fn derive_keypair(secret_key: &[u8]) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError>;
-    fn sign(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, AlgorithmError>;
-    fn verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> Result<(), AlgorithmError>;
+    fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError>;
+    fn derive_keypair(secret_key: &[u8]) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError>;
+    fn sign(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, CryptoError>;
+    fn verify(public_key: &[u8], message: &[u8], signature: &[u8]) -> Result<(), CryptoError>;
 }

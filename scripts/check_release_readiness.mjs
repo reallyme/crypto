@@ -2152,13 +2152,12 @@ for (const role of ["signer", "verifier"]) {
 }
 // Native areas expose the same validated schema error; independent error
 // enums would recreate the vocabulary and lossy-conversion drift.
-for (const crate of ["jwk", "jwk-multikey"]) {
+for (const crate of ["crypto/dispatch", "jwk", "jwk-multikey"]) {
   const root = "crates/" + crate + "/src/lib.rs";
   assertContains(root, "pub use crypto_core::CryptoError;");
   assertNotContains(root, "CryptoError as ");
 }
 for (const [path, alias] of [
-  ["crates/crypto/dispatch/src/error.rs", "AlgorithmError"],
   ["crates/hpke/src/error.rs", "HpkeError"],
 ]) {
   assertContains(path, `pub use crypto_core::CryptoError as ${alias};`);

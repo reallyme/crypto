@@ -19,7 +19,7 @@ impl PublicKeyToMultikeyInputs {
         &self.public_key
     }
     /// Encode the validated public key with its registered multicodec.
-    pub fn encode(&self) -> Result<CryptoPublicKeyToMultikeyResult, AlgorithmError> {
+    pub fn encode(&self) -> Result<CryptoPublicKeyToMultikeyResult, CryptoError> {
         encode_result(self.algorithm, &self.public_key)
     }
 }

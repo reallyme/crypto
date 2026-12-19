@@ -22,7 +22,7 @@ pub struct MacParams<'a> {
 pub fn hash_digest(
     algorithm: HashAlgorithm,
     input: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, AlgorithmError> {
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
     crate::operations::hash::digest(algorithm, input)
 }
 /// Dispatch to `aead::seal` without copying borrowed inputs.
@@ -30,7 +30,7 @@ pub fn aead_encrypt(
     algorithm: AeadAlgorithm,
     params: &AeadParams<'_>,
     plaintext: &[u8],
-) -> Result<Vec<u8>, AlgorithmError> {
+) -> Result<Vec<u8>, CryptoError> {
     crate::operations::aead::seal(algorithm, params.key, params.nonce, params.aad, plaintext)
 }
 /// Dispatch to `aead::open` without copying borrowed inputs.
@@ -38,7 +38,7 @@ pub fn aead_decrypt(
     algorithm: AeadAlgorithm,
     params: &AeadParams<'_>,
     ciphertext_with_tag: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, AlgorithmError> {
+) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
     crate::operations::aead::open(
         algorithm,
         params.key,
@@ -52,7 +52,7 @@ pub fn mac_authenticate(
     algorithm: MacAlgorithm,
     params: &MacParams<'_>,
     message: &[u8],
-) -> Result<Vec<u8>, AlgorithmError> {
+) -> Result<Vec<u8>, CryptoError> {
     crate::operations::mac::authenticate(algorithm, params.key, message)
 }
 /// Dispatch to `mac::verify` without copying borrowed inputs.
@@ -61,6 +61,6 @@ pub fn mac_verify(
     params: &MacParams<'_>,
     message: &[u8],
     tag: &[u8],
-) -> Result<(), AlgorithmError> {
+) -> Result<(), CryptoError> {
     crate::operations::mac::verify(algorithm, params.key, message, tag)
 }

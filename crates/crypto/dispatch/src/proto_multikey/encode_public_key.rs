@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::copy_inputs::{check_length, copy_bytes, read_algorithm};
-use crate::AlgorithmError;
+use crate::CryptoError;
 use crypto_core::Algorithm;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoPublicKeyToMultikeyRequest, CryptoPublicKeyToMultikeyResult,
@@ -15,7 +15,7 @@ include!("../gen/encode_inputs.rs");
 fn encode_result(
     algorithm: Algorithm,
     public_key: &[u8],
-) -> Result<CryptoPublicKeyToMultikeyResult, AlgorithmError> {
+) -> Result<CryptoPublicKeyToMultikeyResult, CryptoError> {
     let mut encoded = Zeroizing::new(crate::public_key_to_multikey(algorithm, public_key)?);
     check_length(encoded.as_bytes())?;
     Ok(CryptoPublicKeyToMultikeyResult {
@@ -24,7 +24,7 @@ fn encode_result(
 }
 
 impl TryFrom<&CryptoPublicKeyToMultikeyRequest> for PublicKeyToMultikeyInputs {
-    type Error = AlgorithmError;
+    type Error = CryptoError;
 
     fn try_from(value: &CryptoPublicKeyToMultikeyRequest) -> Result<Self, Self::Error> {
         Ok(Self {

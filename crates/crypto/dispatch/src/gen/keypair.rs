@@ -14,5 +14,4 @@ pub struct GeneratedKeypair {
     /// public key multikey.
     pub public_key_multikey: String,
 }
-const _: fn(Algorithm) -> Result<GeneratedKeypair, AlgorithmError> =
-    self::generate_multikey_keypair;
+const _: fn(Algorithm) -> Result<GeneratedKeypair, CryptoError> = self::generate_multikey_keypair;

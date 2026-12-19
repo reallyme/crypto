@@ -21,11 +21,13 @@
     feature = "x-wing"
 ))]
 
-use crypto_core::{Algorithm, CryptoError};
+use crypto_core::Algorithm;
 use crypto_dispatch::{
     derive_shared_secret, generate_keypair, kem_decapsulate, kem_encapsulate, sign, verify,
-    AlgorithmError,
+    CryptoError,
 };
+
+fn require_cleanup<T: zeroize::ZeroizeOnDrop>(_: &T) {}
 
 const MESSAGE: &[u8] = b"dispatch boundary validation";
 
@@ -34,6 +36,7 @@ fn dispatch_rejects_malformed_signature_key_and_signature_lengths() {
     for algorithm in SIGNATURE_ALGORITHMS.iter().copied() {
         let (public_key, secret_key) =
             generate_keypair(algorithm).expect("signature keypair generation must succeed");
+        require_cleanup(&secret_key);
         let signature = sign(algorithm, &secret_key, MESSAGE).expect("signature must succeed");
 
         assert!(
@@ -53,7 +56,7 @@ fn dispatch_rejects_malformed_signature_key_and_signature_lengths() {
         assert!(
             matches!(
                 verify(algorithm, &public_key, MESSAGE, &[]),
-                Err(AlgorithmError::PRIMITIVE_INVALID_SIGNATURE)
+                Err(CryptoError::PRIMITIVE_INVALID_SIGNATURE)
             ),
             "{algorithm:?} must reject an empty signature"
         );
@@ -65,6 +68,7 @@ fn dispatch_rejects_malformed_key_agreement_lengths() {
     for algorithm in KEY_AGREEMENT_ALGORITHMS.iter().copied() {
         let (public_key, secret_key) =
             generate_keypair(algorithm).expect("key agreement keypair generation must succeed");
+        require_cleanup(&secret_key);
 
         assert!(
             matches!(
@@ -88,6 +92,7 @@ fn dispatch_rejects_malformed_kem_key_and_ciphertext_lengths() {
     for algorithm in KEM_ALGORITHMS.iter().copied() {
         let (public_key, secret_key) =
             generate_keypair(algorithm).expect("KEM keypair generation must succeed");
+        require_cleanup(&secret_key);
         let (_shared_secret, ciphertext) =
             kem_encapsulate(algorithm, &public_key).expect("KEM encapsulation must succeed");
 

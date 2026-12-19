@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #![allow(clippy::needless_return)]
-use crate::AlgorithmError;
+use crate::CryptoError;
 use zeroize::Zeroizing;
 
 /// X25519 algorithm adapter.
@@ -14,7 +14,7 @@ pub(crate) struct X25519Algo;
 
 impl X25519Algo {
     /// Generate an X25519 keypair; the secret half zeroizes on drop.
-    pub(crate) fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
+    pub(crate) fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             return crypto_x25519::try_generate_x25519_keypair();
@@ -22,26 +22,26 @@ impl X25519Algo {
 
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
         {
-            Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         }
     }
 
     /// Reconstruct an X25519 keypair from existing secret seed material.
     pub(crate) fn derive_keypair(
         secret: &[u8],
-    ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
+    ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             let seed = secret
                 .try_into()
-                .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
+                .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
             return crypto_x25519::generate_x25519_keypair_from_seed(seed);
         }
 
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
         {
             let _ = secret;
-            Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         }
     }
 
@@ -49,7 +49,7 @@ impl X25519Algo {
     pub(crate) fn derive_shared_secret(
         secret_key: &[u8],
         public_key: &[u8],
-    ) -> Result<Zeroizing<Vec<u8>>, AlgorithmError> {
+    ) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             return crypto_x25519::derive_x25519_shared_secret(secret_key, public_key);
@@ -58,7 +58,7 @@ impl X25519Algo {
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
         {
             let _ = (secret_key, public_key);
-            Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         }
     }
 }

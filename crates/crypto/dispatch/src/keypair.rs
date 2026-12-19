@@ -6,13 +6,13 @@ use zeroize::Zeroizing;
 
 use crate::multikey;
 use crate::registry;
-use crate::AlgorithmError;
+use crate::CryptoError;
 use crypto_core::Algorithm;
 
 include!("gen/keypair.rs");
 
 /// Generate a keypair and multikey-encode the public key
-pub fn generate_multikey_keypair(alg: Algorithm) -> Result<GeneratedKeypair, AlgorithmError> {
+pub fn generate_multikey_keypair(alg: Algorithm) -> Result<GeneratedKeypair, CryptoError> {
     let (public, secret) = registry::generate_keypair(alg)?;
     let mut public = Zeroizing::new(public);
     let multikey = multikey::public_key_to_multikey(alg, &public)?;

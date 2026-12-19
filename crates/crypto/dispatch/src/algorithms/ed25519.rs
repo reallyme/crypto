@@ -5,14 +5,14 @@
 #![allow(clippy::needless_return)]
 
 use crate::traits::SignatureAlgorithm;
-use crate::AlgorithmError;
+use crate::CryptoError;
 use zeroize::Zeroizing;
 
 /// Ed25519 signature adapter.
 pub(crate) struct Ed25519Algo;
 
 impl SignatureAlgorithm for Ed25519Algo {
-    fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
+    fn generate_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             return crypto_ed25519::generate_ed25519_keypair();
@@ -20,27 +20,27 @@ impl SignatureAlgorithm for Ed25519Algo {
 
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
         {
-            Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         }
     }
 
-    fn derive_keypair(secret: &[u8]) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), AlgorithmError> {
+    fn derive_keypair(secret: &[u8]) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             let seed = secret
                 .try_into()
-                .map_err(|_| AlgorithmError::PRIMITIVE_INVALID_KEY)?;
+                .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
             return crypto_ed25519::generate_ed25519_keypair_from_seed(seed);
         }
 
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
         {
             let _ = secret;
-            Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         }
     }
 
-    fn sign(secret: &[u8], msg: &[u8]) -> Result<Vec<u8>, AlgorithmError> {
+    fn sign(secret: &[u8], msg: &[u8]) -> Result<Vec<u8>, CryptoError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             return crypto_ed25519::sign_ed25519(secret, msg);
@@ -49,11 +49,11 @@ impl SignatureAlgorithm for Ed25519Algo {
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
         {
             let _ = (secret, msg);
-            Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         }
     }
 
-    fn verify(public: &[u8], msg: &[u8], sig: &[u8]) -> Result<(), AlgorithmError> {
+    fn verify(public: &[u8], msg: &[u8], sig: &[u8]) -> Result<(), CryptoError> {
         #[cfg(any(feature = "native", all(feature = "wasm", target_arch = "wasm32")))]
         {
             return crypto_ed25519::verify_ed25519(public, msg, sig);
@@ -62,7 +62,7 @@ impl SignatureAlgorithm for Ed25519Algo {
         #[cfg(not(any(feature = "native", all(feature = "wasm", target_arch = "wasm32"))))]
         {
             let _ = (public, msg, sig);
-            Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         }
     }
 }

@@ -45,7 +45,7 @@ function binding(name, request, output, alias) {
     if (field.type === "TYPE_MESSAGE") return "Algorithm";
     return name === "validate_verification_method_multikey" ? "&str" : "&[u8]";
   });
-  const result = "Result<" + output + ", AlgorithmError>";
+  const result = "Result<" + output + ", CryptoError>";
   const definition = alias ? "type " + alias + " = " + result + ";\n" : "";
   return definition + "const _: fn(" + args.join(", ") + ") -> " + (alias ?? result) + " = self::" + name + ";";
 }
@@ -92,7 +92,7 @@ export function dispatchProofs(document) {
   ]) {
     const parameters = providerOrder(method, request).filter(name => name !== "algorithm")
       .map(name => name + ": &[u8]");
-    methods.push("fn " + method + "(" + parameters.join(", ") + ") -> Result<" + result + ", AlgorithmError>;");
+    methods.push("fn " + method + "(" + parameters.join(", ") + ") -> Result<" + result + ", CryptoError>;");
   }
   emit("signature_provider",
     "/// Detached-signature provider with a clearing secret-key owner.",
@@ -154,7 +154,7 @@ function multikeyInputs(name, fields, text, operation) {
     validate: "Validate structure only. This does not establish trust or authorize use.",
   }[operation];
   const args = ["self." + identity.name, ...payload.map(field => "&self." + field.name)];
-  lines.push("/// " + note, "pub fn " + operation + "(&self) -> Result<Crypto" + name + "Result, AlgorithmError> {",
+  lines.push("/// " + note, "pub fn " + operation + "(&self) -> Result<Crypto" + name + "Result, CryptoError> {",
     operation + "_result(" + args.join(", ") + ") }");
   lines.push("}");
   if (payload.length) {
@@ -483,7 +483,7 @@ export function dispatchAdapters(views) {
     const [result] = shape.outputs;
     const output = result === "digest" ? "Zeroizing<Vec<u8>>" : result ? owned({name: result}) : "()";
     lines.push("/// Dispatch to `" + owner + "` without copying borrowed inputs.",
-      "pub fn " + name + "(" + args.join(", ") + ") -> Result<" + output + ", AlgorithmError> {",
+      "pub fn " + name + "(" + args.join(", ") + ") -> Result<" + output + ", CryptoError> {",
       "crate::operations::" + owner + "(" + call.join(", ") + ")", "}");
   }
   const aead = views.seal.inputs.filter(key => views.open.inputs.includes(key));

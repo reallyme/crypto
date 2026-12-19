@@ -4,6 +4,6 @@
 
 use zeroize::Zeroizing;
 
-use crate::AlgorithmError;
+use crate::CryptoError;
 
 include!("gen/signature_provider.rs");

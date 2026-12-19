@@ -5,7 +5,7 @@
 use zeroize::Zeroizing;
 
 use crate::provider::ProviderOperation;
-use crate::AlgorithmError;
+use crate::CryptoError;
 use crypto_core::Algorithm;
 
 /// Derive a Diffie–Hellman shared secret. The returned secret zeroizes on
@@ -32,7 +32,7 @@ pub fn derive_shared_secret(
             }
             #[cfg(not(feature = "p256"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P384 => {
@@ -42,7 +42,7 @@ pub fn derive_shared_secret(
             }
             #[cfg(not(feature = "p384"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P521 => {
@@ -52,7 +52,7 @@ pub fn derive_shared_secret(
             }
             #[cfg(not(feature = "p521"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::X25519 => {
@@ -62,10 +62,10 @@ pub fn derive_shared_secret(
             }
             #[cfg(not(feature = "x25519"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
-        _ => Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
 
@@ -93,7 +93,7 @@ pub fn kem_encapsulate(alg: Algorithm, public_key: &[u8]) -> EncapsulationResult
             }
             #[cfg(not(feature = "ml-kem-512"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlKem768 => {
@@ -103,7 +103,7 @@ pub fn kem_encapsulate(alg: Algorithm, public_key: &[u8]) -> EncapsulationResult
             }
             #[cfg(not(feature = "ml-kem-768"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlKem1024 => {
@@ -113,7 +113,7 @@ pub fn kem_encapsulate(alg: Algorithm, public_key: &[u8]) -> EncapsulationResult
             }
             #[cfg(not(feature = "ml-kem-1024"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::XWing768 => {
@@ -123,10 +123,10 @@ pub fn kem_encapsulate(alg: Algorithm, public_key: &[u8]) -> EncapsulationResult
             }
             #[cfg(not(feature = "x-wing"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
-        _ => Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
 
@@ -149,7 +149,7 @@ pub fn kem_decapsulate(alg: Algorithm, ciphertext: &[u8], secret_key: &[u8]) -> 
             }
             #[cfg(not(feature = "ml-kem-512"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlKem768 => {
@@ -159,7 +159,7 @@ pub fn kem_decapsulate(alg: Algorithm, ciphertext: &[u8], secret_key: &[u8]) -> 
             }
             #[cfg(not(feature = "ml-kem-768"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlKem1024 => {
@@ -169,7 +169,7 @@ pub fn kem_decapsulate(alg: Algorithm, ciphertext: &[u8], secret_key: &[u8]) -> 
             }
             #[cfg(not(feature = "ml-kem-1024"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::XWing768 => {
@@ -179,10 +179,10 @@ pub fn kem_decapsulate(alg: Algorithm, ciphertext: &[u8], secret_key: &[u8]) -> 
             }
             #[cfg(not(feature = "x-wing"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
-        _ => Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }
 

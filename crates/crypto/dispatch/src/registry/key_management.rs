@@ -16,7 +16,7 @@ use crate::provider::ProviderOperation;
     feature = "ml-dsa-87"
 ))]
 use crate::traits::SignatureAlgorithm;
-use crate::AlgorithmError;
+use crate::CryptoError;
 use crypto_core::Algorithm;
 
 /// Generate a raw keypair for the given algorithm.
@@ -37,7 +37,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "ed25519"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P256 => {
@@ -47,7 +47,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "p256"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P384 => {
@@ -57,7 +57,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "p384"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P521 => {
@@ -67,7 +67,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "p521"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::Secp256k1 => {
@@ -77,7 +77,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "secp256k1"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa44 => {
@@ -87,7 +87,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "ml-dsa-44"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa65 => {
@@ -97,7 +97,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "ml-dsa-65"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa87 => {
@@ -107,7 +107,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "ml-dsa-87"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::SlhDsaSha2_128s
@@ -128,7 +128,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(all(feature = "slh-dsa", any(feature = "native", feature = "wasm"))))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::X25519 => {
@@ -138,7 +138,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "x25519"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlKem512 => {
@@ -148,7 +148,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "ml-kem-512"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlKem768 => {
@@ -158,7 +158,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "ml-kem-768"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlKem1024 => {
@@ -168,7 +168,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "ml-kem-1024"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::XWing768 => {
@@ -178,7 +178,7 @@ pub fn generate_keypair(alg: Algorithm) -> KeypairResult {
             }
             #[cfg(not(feature = "x-wing"))]
             {
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
     }
@@ -202,7 +202,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "ed25519"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P256 => {
@@ -213,7 +213,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "p256"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P384 => {
@@ -224,7 +224,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "p384"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::P521 => {
@@ -235,7 +235,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "p521"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::Secp256k1 => {
@@ -246,7 +246,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "secp256k1"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa44 => {
@@ -257,7 +257,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "ml-dsa-44"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa65 => {
@@ -268,7 +268,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "ml-dsa-65"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlDsa87 => {
@@ -279,7 +279,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "ml-dsa-87"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::SlhDsaSha2_128s
@@ -299,22 +299,22 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
                 // The operation contract serializes all three seed components in order.
                 let sizes = alg
                     .slh_dsa_sizes()
-                    .ok_or(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
+                    .ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)?;
                 let (sk_seed, rest) = secret
                     .split_at_checked(sizes.seed)
-                    .ok_or(AlgorithmError::PRIMITIVE_INVALID_KEY)?;
+                    .ok_or(CryptoError::PRIMITIVE_INVALID_KEY)?;
                 let (sk_prf, pk_seed) = rest
                     .split_at_checked(sizes.seed)
-                    .ok_or(AlgorithmError::PRIMITIVE_INVALID_KEY)?;
+                    .ok_or(CryptoError::PRIMITIVE_INVALID_KEY)?;
                 if pk_seed.len() != sizes.seed {
-                    return Err(AlgorithmError::PRIMITIVE_INVALID_KEY);
+                    return Err(CryptoError::PRIMITIVE_INVALID_KEY);
                 }
                 crypto_slh_dsa::derive_keypair(alg, sk_seed, sk_prf, pk_seed)
             }
             #[cfg(not(all(feature = "slh-dsa", any(feature = "native", feature = "wasm"))))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::X25519 => {
@@ -325,7 +325,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "x25519"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlKem512 => {
@@ -336,7 +336,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "ml-kem-512"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlKem768 => {
@@ -347,7 +347,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "ml-kem-768"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::MlKem1024 => {
@@ -358,7 +358,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "ml-kem-1024"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
         Algorithm::XWing768 => {
@@ -369,7 +369,7 @@ pub fn derive_keypair(alg: Algorithm, secret: &[u8]) -> KeypairResult {
             #[cfg(not(feature = "x-wing"))]
             {
                 let _ = secret;
-                Err(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
             }
         }
     }

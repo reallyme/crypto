@@ -14,7 +14,7 @@ use crypto_core::Algorithm;
 use crypto_dispatch::proto_multikey::{
     GenerateMultikeyKeypairInputs, PublicKeyToMultikeyInputs, VerificationMethodMultikeyInputs,
 };
-use crypto_dispatch::AlgorithmError;
+use crypto_dispatch::CryptoError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoGenerateMultikeyKeypairRequest, CryptoGenerateMultikeyKeypairResult,
     CryptoKeyAlgorithmIdentifier, CryptoPublicKeyToMultikeyRequest,
@@ -76,7 +76,7 @@ fn every_generated_identity_uses_the_existing_total_core_bridge() {
         request.algorithm = MessageField::some(identifier);
         assert_eq!(
             GenerateMultikeyKeypairInputs::try_from(&request).err(),
-            Some(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            Some(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
         );
     }
 }
@@ -87,7 +87,7 @@ fn missing_identity_and_unknown_modifiers_fail_closed() {
     let mut request = CryptoGenerateMultikeyKeypairRequest::default();
     assert_eq!(
         GenerateMultikeyKeypairInputs::try_from(&request).err(),
-        Some(AlgorithmError::PRIMITIVE_INVALID_PARAMETER)
+        Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
     );
     let identifier = identity(Algorithm::Ed25519);
     let mut modified_child = identifier.encode_to_vec();
@@ -112,7 +112,7 @@ fn missing_identity_and_unknown_modifiers_fail_closed() {
     let mut public = CryptoPublicKeyToMultikeyRequest::default();
     assert_eq!(
         PublicKeyToMultikeyInputs::try_from(&public).err(),
-        Some(AlgorithmError::PRIMITIVE_INVALID_PARAMETER)
+        Some(CryptoError::PRIMITIVE_INVALID_PARAMETER)
     );
     public.algorithm = MessageField::some(identity(Algorithm::Ed25519));
     assert_unknown_wire(&public, &[0xa0, 0x06, 0x01]);
@@ -168,7 +168,7 @@ fn protected_inputs_preserve_exact_bytes_and_explicit_cleanup() {
     );
     assert_eq!(
         inputs.validate().err(),
-        Some(AlgorithmError::PRIMITIVE_INVALID_KEY)
+        Some(CryptoError::PRIMITIVE_INVALID_KEY)
     );
     inputs.zeroize();
     assert!(inputs.binding_type().is_empty());
@@ -186,7 +186,7 @@ fn legacy_slh_binding_policy_and_utf8_errors_are_preserved() {
             .expect("native policy permits structural parsing")
             .validate()
             .err(),
-        Some(AlgorithmError::PRIMITIVE_INVALID_KEY)
+        Some(CryptoError::PRIMITIVE_INVALID_KEY)
     );
     for request in [
         binding(Algorithm::SlhDsaSha2_128s, &[0xff], b"invalid"),
@@ -194,7 +194,7 @@ fn legacy_slh_binding_policy_and_utf8_errors_are_preserved() {
     ] {
         assert_eq!(
             VerificationMethodMultikeyInputs::try_from(&request).err(),
-            Some(AlgorithmError::PRIMITIVE_INVALID_ENCODING)
+            Some(CryptoError::PRIMITIVE_INVALID_ENCODING)
         );
     }
     assert_eq!(
@@ -202,7 +202,7 @@ fn legacy_slh_binding_policy_and_utf8_errors_are_preserved() {
             .expect("known identity")
             .generate()
             .err(),
-        Some(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Some(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
     let mut request = CryptoPublicKeyToMultikeyRequest::default();
     request.algorithm = MessageField::some(identity(Algorithm::SlhDsaSha2_128s));
@@ -211,7 +211,7 @@ fn legacy_slh_binding_policy_and_utf8_errors_are_preserved() {
             .expect("known identity")
             .encode()
             .err(),
-        Some(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Some(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
 }
 
@@ -222,14 +222,14 @@ fn disabled_algorithm_is_rejected_before_untrusted_binding_text() {
     let request = binding(Algorithm::Ed25519, &[0xff], &[0xff]);
     assert_eq!(
         VerificationMethodMultikeyInputs::try_from(&request).err(),
-        Some(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Some(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
     assert_eq!(
         GenerateMultikeyKeypairInputs::try_from(&generation(Algorithm::Ed25519))
             .expect("identity does not enable execution")
             .generate()
             .err(),
-        Some(AlgorithmError::PROVIDER_UNSUPPORTED_ALGORITHM)
+        Some(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
 }
 
@@ -271,7 +271,7 @@ fn public_encoding_and_structural_binding_match_existing_native_operations() {
             .expect("known text")
             .validate()
             .err(),
-        Some(AlgorithmError::PRIMITIVE_INVALID_KEY)
+        Some(CryptoError::PRIMITIVE_INVALID_KEY)
     );
     request_identity_rejects_empty_public_key();
 }
@@ -285,7 +285,7 @@ fn request_identity_rejects_empty_public_key() {
             .expect("identity conversion does not preempt native validation")
             .encode()
             .err(),
-        Some(AlgorithmError::PRIMITIVE_INVALID_KEY)
+        Some(CryptoError::PRIMITIVE_INVALID_KEY)
     );
 }
 
