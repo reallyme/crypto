@@ -23,7 +23,7 @@ pub fn verify_rsa_pkcs1v15(
     verify_pkcs1v15_with_key(&key, hash, message, signature)
 }
 
-include!("gen/pss_binding.rs");
+include!("gen/verification_binding.rs");
 
 /// Verifies an RSASSA-PSS signature.
 ///

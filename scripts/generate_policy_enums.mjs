@@ -4,7 +4,7 @@
 
 import { ecdsaDomains, groupDomains } from "./generate_domain_views.mjs";
 import { hkdfProvider } from "./generate_hkdf_views.mjs";
-import { contract } from "./generate_dispatch_proofs.mjs";
+import { contract, rsaVerificationShapes } from "./generate_dispatch_proofs.mjs";
 import { suiteFields } from "./generate_hpke_constants.mjs";
 import { format, header } from "./generate_rust_views.mjs";
 
@@ -338,6 +338,16 @@ export function rsaOwners(document) {
   const result = read("RsaPublicRepresentativesResult", "ordinary complement");
   read("NativeVerificationResult", "status:VerificationStatus");
   const files = new Map(signingViews(read));
+  const {pkcs} = rsaVerificationShapes(read, "");
+  const [der] = read("RsaPssParamsDerRequest", "parameters_der");
+  const requestType = "crypto_proto::generated::proto::reallyme::crypto::v1::CryptoRsaPssParamsDerRequest";
+  files.set("pss_parameters.rs", format([...header,
+    "const _: fn(&[u8]) -> Result<RsaPssParams, CryptoError> = self::parse_rsa_pss_sha2_params;",
+    '#[cfg(feature = "proto")]',
+    "impl TryFrom<&" + requestType + "> for RsaPssParams {",
+    "type Error = CryptoError;",
+    "fn try_from(request: &" + requestType + ") -> Result<Self, Self::Error> {",
+    "parse_rsa_pss_sha2_params(&request." + der.name + ") } }"]));
   for (const [suffix, native, shape, route, fn] of [
     ["PublicRepresentatives", "PublicRepresentativesInputs", "signature", "representatives", "rsa_public_representatives"],
     ["PssVerify", "RsaPssVerifyInputs", "params:RsaPssParams message signature", "pss", "verify_rsa_pss"],
@@ -394,7 +404,9 @@ export function rsaOwners(document) {
     files.set(route + "_inputs.rs", format(lines));
     const signature = "fn(" + types.join(", ") + ") -> ";
     const proof = verify
-      ? [...header, "type PssVerifier = " + signature + "Result<(), CryptoError>;",
+      ? [...header, "type PkcsVerifier = fn(" + pkcs.types.join(", ") + ") -> Result<(), CryptoError>;",
+        "const _: PkcsVerifier = self::verify_rsa_pkcs1v15;",
+        "type PssVerifier = " + signature + "Result<(), CryptoError>;",
         "const _: PssVerifier = self::" + fn + ";"]
       : [...header, "type RsaPublicRepresentativesResult = Result<RsaPublicRepresentatives, CryptoError>;",
         "const _: " + signature + "RsaPublicRepresentativesResult = self::" + fn + ";"];
@@ -408,7 +420,7 @@ export function rsaOwners(document) {
           "pub fn " + name + "(&self) -> &[u8] { self." + name + ".expose_secret() }"]),
         "}", "impl zeroize::ZeroizeOnDrop for RsaPublicRepresentatives {}");
     }
-    files.set(route + "_binding.rs", format(proof));
+    files.set(verify ? "verification_binding.rs" : route + "_binding.rs", format(proof));
   }
   return files;
 }

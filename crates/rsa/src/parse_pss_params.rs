@@ -61,17 +61,7 @@ fn sha2_hash(oid: const_oid::ObjectIdentifier) -> Result<RsaHash, CryptoError> {
     }
 }
 
-#[cfg(feature = "proto")]
-impl TryFrom<&crypto_proto::generated::proto::reallyme::crypto::v1::CryptoRsaPssParamsDerRequest>
-    for RsaPssParams
-{
-    type Error = CryptoError;
-    fn try_from(
-        request: &crypto_proto::generated::proto::reallyme::crypto::v1::CryptoRsaPssParamsDerRequest,
-    ) -> Result<Self, Self::Error> {
-        parse_rsa_pss_sha2_params(&request.parameters_der)
-    }
-}
+include!("gen/pss_parameters.rs");
 
 #[cfg(test)]
 #[path = "parse_pss_params_tests.rs"]

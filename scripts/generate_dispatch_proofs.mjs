@@ -337,30 +337,35 @@ export function boundedInputs(document, target) {
 // changes its concrete return type.
 // The PKCS#1 route resolves a suite into its hash before entering the
 // provider. PSS instead preserves independent MGF1 and salt parameters.
+function verificationShape(fields, algorithm, prefix = "crypto_rsa::") {
+  const types = fields.map(field => {
+    if (field.type === "TYPE_BYTES") return "&[u8]";
+    if (field.name === "algorithm" && algorithm) return algorithm;
+    if (field.name === "public_key_encoding") return prefix + "RsaPublicKeyDerEncoding";
+    if (field.name === "params") return prefix + "RsaPssParams";
+    throw new TypeError("unknown verification selector");
+  });
+  return {types, names: fields.map(field => field.name), outputs: []};
+}
+export function rsaVerificationShapes(read, prefix) {
+  const der = "public_key_der public_key_encoding:.reallyme.crypto.v1.RsaPublicKeyDerEncoding";
+  const pkcs = read("RsaVerifyRequest", "algorithm:AlgorithmIdentifier signature message " + der);
+  const pss = read("RsaPssVerifyRequest", der + " params:RsaPssParams message signature");
+  // Both RSA providers take the DER key first, then suite parameters.
+  const byName = new Map(pkcs.map(field => [field.name, field]));
+  return {
+    pkcs: verificationShape(pss.map(field => byName.get(field.name === "params" ? "algorithm" : field.name)), prefix + "RsaHash", prefix),
+    pss: verificationShape(pss, undefined, prefix),
+  };
+}
 function verificationShapes(document) {
   const read = contract(document);
   read("NativeVerificationResult", "status:VerificationStatus");
   const ed448 = read("Ed448OrdinaryVerifyRequest", "public_key message signature");
-  const der = "public_key_der public_key_encoding:.reallyme.crypto.v1.RsaPublicKeyDerEncoding";
-  const pkcs = read("RsaVerifyRequest", "algorithm:AlgorithmIdentifier signature message " + der);
-  const pss = read("RsaPssVerifyRequest", der + " params:RsaPssParams message signature");
   const digest = read("EcdsaDigestVerifyRequest", "algorithm:AlgorithmIdentifier public_key digest signature");
-  function shape(fields, algorithm) {
-    const types = fields.map(field => {
-      if (field.type === "TYPE_BYTES") return "&[u8]";
-      if (field.name === "algorithm" && algorithm) return algorithm;
-      if (field.name === "public_key_encoding") return "crypto_rsa::RsaPublicKeyDerEncoding";
-      if (field.name === "params") return "crypto_rsa::RsaPssParams";
-      throw new TypeError("unknown verification selector");
-    });
-    return {types, names: fields.map(field => field.name), outputs: []};
-  }
-  // Both RSA providers take the DER key first, then suite parameters.
-  const byName = new Map(pkcs.map(field => [field.name, field]));
   return {
-    pkcs: shape(pss.map(field => byName.get(field.name === "params" ? "algorithm" : field.name)), "crypto_rsa::RsaHash"),
-    pss: shape(pss),
-    digest: shape(digest, "Algorithm"),
+    ...rsaVerificationShapes(read, "crypto_rsa::"),
+    digest: verificationShape(digest, "Algorithm"),
     ed448,
   };
 }

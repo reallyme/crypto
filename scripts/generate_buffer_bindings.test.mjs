@@ -294,14 +294,15 @@ test("HKDF input owners reject changes to protected fields and public selectors"
 test("RSA bindings reject reordered bytes, lost PSS parameters and changed key fields", () => {
   for (const [name, mutate] of [
     ["PssVerifyRequest", fields => { [fields[3].number, fields[4].number] = [5, 4]; }],
+    ["VerifyRequest", fields => { [fields[1].number, fields[2].number] = [3, 2]; }],
+    ["PssParamsDerRequest", fields => { fields[0].type = "TYPE_STRING"; }],
     ["PssVerifyRequest", fields => fields.splice(2, 1)],
     ["PublicRepresentativesResult", fields => { [fields[0].number, fields[1].number] = [2, 1]; }],
     ["SigningKeyImportResult", fields => { fields[1].name = "exponent"; }],
     ["Pkcs1v15Sha256SignRequest", fields => { fields[1].type = "TYPE_STRING"; }],
   ]) {
     const changed = structuredClone(document);
-    const message = changed.file.flatMap(file => file.messageType ?? []).find(m => m.name === "CryptoRsa" + name);
-    mutate(message.field);
+    mutate(changed.file.flatMap(file => file.messageType ?? []).find(m => m.name === "CryptoRsa" + name).field);
     assert.throws(() => rsaOwners(changed), /(?:unexpected dispatch field|changed dispatch message)/u);
   }
 });
@@ -346,7 +347,6 @@ test("prime ECDSA bindings require the reviewed digest, both formats and exact a
     assert.throws(() => primeSignatureBindings(swapped, lane), /invalid native request/u);
   }
 });
-
 test("RSA verification allows only reviewed hash pairs in every SDK", () => {
   const changed = structuredClone(document);
   const algorithms = changed.file.flatMap(file => file.enumType ?? []).find(type => type.name === "SignatureAlgorithm");
