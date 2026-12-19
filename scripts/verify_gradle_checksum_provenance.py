@@ -42,14 +42,14 @@ PUBLISHED_ARTIFACT_NAMES = {
         "clikt-core-jvm-5.2.1.jar",
     ("com.github.ajalt.clikt", "clikt-jvm", "5.2.1", "clikt-mordant-jvm-5.2.1.jar"):
         "clikt-jvm-5.2.1.jar",
-    ("com.github.ajalt.colormath", "colormath-jvm", "3.7.0", "colormath-jvm.jar"):
-        "colormath-jvm-3.7.0.jar",
+    ("androidx.tracing", "tracing-android", "1.3.0", "tracing.aar"):
+        "tracing-android-1.3.0.aar",
     ("com.github.ajalt.mordant", "mordant-core-jvm", "3.1.1", "mordant-jvm-3.1.1.jar"):
         "mordant-core-jvm-3.1.1.jar",
     ("com.github.ajalt.mordant", "mordant-jvm", "3.1.1", "mordant-omnibus-jvm-3.1.1.jar"):
         "mordant-jvm-3.1.1.jar",
-    ("one.util", "streamex", "0.7.2", "streamex-0.7.2.multi-release-jar"):
-        "streamex-0.7.2.jar",
+    ("one.util", "streamex", "0.7.3", "streamex-0.7.3.multi-release-jar"):
+        "streamex-0.7.3.jar",
 }
 
 

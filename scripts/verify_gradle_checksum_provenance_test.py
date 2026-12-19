@@ -20,8 +20,10 @@ class ProvenanceTests(unittest.TestCase):
         cases = (
             ("com.github.ajalt.clikt", "clikt-core-jvm", "5.2.1", "clikt-jvm-5.2.1.jar",
              "clikt-core-jvm-5.2.1.jar"),
-            ("one.util", "streamex", "0.7.2", "streamex-0.7.2.multi-release-jar",
-             "streamex-0.7.2.jar"),
+            ("androidx.tracing", "tracing-android", "1.3.0", "tracing.aar",
+             "tracing-android-1.3.0.aar"),
+            ("one.util", "streamex", "0.7.3", "streamex-0.7.3.multi-release-jar",
+             "streamex-0.7.3.jar"),
         )
         for group, artifact, version, variant, published in cases:
             with self.subTest(variant=variant):
