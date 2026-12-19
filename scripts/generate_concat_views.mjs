@@ -70,7 +70,7 @@ function kdfInputs(operation, bounds, prefix, lane) {
   const swift = lane === "swift";
   const kotlin = lane === "kotlin";
   const types = swift ? ["[UInt8]", "Int"] : kotlin ? ["ByteArray", "Int"] : ["Uint8Array", "number"];
-  const declarations = [], checks = [], imports = new Set();
+  const declarations = [], checks = [], byteRanges = new Map(), imports = new Set();
   function limit(key) {
     const symbol = prefix + key;
     imports.add(symbol);
@@ -81,12 +81,16 @@ function kdfInputs(operation, bounds, prefix, lane) {
     if (type !== (length ? "length" : "bytes") || !bounds.has(name)) throw new TypeError("invalid KDF input " + name);
     declarations.push(name + ": " + types[length ? 1 : 0]);
     const [min, max] = bounds.get(name);
-    const value = length ? name : name + (swift ? ".count" : kotlin ? ".size" : ".length");
+    if (!swift && !kotlin && !length) {
+      byteRanges.set(name, [name, min ? limit(min) : "0", limit(max)].join(", "));
+      continue;
+    }
+    const value = length ? name : name + (swift ? ".count" : ".size");
     if (min) checks.push(value + " < " + limit(min));
     checks.push(value + " > " + limit(max));
   }
   const args = names.join(", ");
-  return {params, names, swift, kotlin, declarations, checks, imports, limit, args};
+  return {names, swift, kotlin, declarations, checks, byteRanges, imports, limit, args};
 }
 
 // Connect the wire slots to the same width registry across all SDKs. Party
@@ -103,7 +107,7 @@ export function concatSdk(document, lane) {
     ["outputLength", ["MIN_OUTPUT_LENGTH", "MAX_OUTPUT_LENGTH"]],
   ]);
   const sizes = ["SHA256_DIGEST_LENGTH", "MAX_SHARED_SECRET_LENGTH", "MAX_INFO_LENGTH", "MIN_OUTPUT_LENGTH", "MAX_OUTPUT_LENGTH"];
-  const {params, names, swift, kotlin, declarations, checks, imports, limit, args} =
+  const {names, swift, kotlin, declarations, checks, byteRanges, imports, limit, args} =
     kdfInputs(operation, bounds, "JWA_CONCAT_KDF_", lane);
   const doc = "JWA ECDH-ES Concat KDF over decoded AlgorithmID, PartyUInfo and PartyVInfo.";
   if (swift) {
@@ -130,18 +134,33 @@ export function concatSdk(document, lane) {
       "            throw ReallyMeCryptoException.InvalidInput()", "        }",
       "    }", "}", ""].join("\n")];
   }
+  const bytes = [...byteRanges.keys()];
+  const ownedArgs = names.map(name => byteRanges.has(name) ? name + "Copy" : name);
   return ["jwaConcatKdf.ts", [...header, "",
     'import { ReallyMeCryptoError } from "../errors.js";',
     'import { deriveSha256 } from "../jwaConcatKdf.js";',
-    'import { ensureByteArray } from "../validateBytes.js";',
+    'import { bestEffortClear, ensureByteArrayInRange } from "../validateBytes.js";',
     'import type { SymmetricOperations } from "./operations.js";',
     "import {", ...[...imports].map(key => "  " + key + ","), '} from "./primitiveWidths.js";', "",
     "/** " + doc + " */", "export const ReallyMeJwaConcatKdf = {", "  deriveSha256(",
     ...declarations.map(line => "    " + line + ","), "  ): Uint8Array {",
-    ...params.filter(([, kind]) => kind === "bytes").map(([name]) => "    ensureByteArray(" + name + ");"),
     "    if (", "      !Number.isInteger(outputLength) ||", "      " + checks.join(" ||\n      "),
     "    ) {", '      throw new ReallyMeCryptoError("invalid-input");', "    }",
-    "    return deriveSha256(" + args + ");", "  },", "} as const;", "",
+    "    // All hash blocks must use the same bytes and length prefixes. Bound each",
+    "    // copy before allocation and clear prior inputs if a later field fails.",
+    ...bytes.map(name => "    let " + name + "Copy: Uint8Array | undefined;"),
+    "    try {",
+    ...bytes.flatMap(name => [
+      "      " + name + "Copy = new Uint8Array(ensureByteArrayInRange(" + byteRanges.get(name) + "));",
+      "      " + name + "Copy.set(" + name + ");",
+    ]),
+    "      return deriveSha256(" + ownedArgs.join(", ") + ");",
+    "    } catch (error: unknown) {",
+    "      if (error instanceof ReallyMeCryptoError) throw error;",
+    '      throw new ReallyMeCryptoError("invalid-input");',
+    "    } finally {",
+    ...bytes.map(name => "      if (" + name + "Copy !== undefined) bestEffortClear(" + name + "Copy);"),
+    "    }", "  },", "} as const;", "",
     "export const " + operation.name + ': SymmetricOperations["' + operation.name + '"] = (',
     "  algorithm, " + args + ",", ") => {",
     '  if (algorithm !== "' + label(selector) + '") throw new ReallyMeCryptoError("unsupported-algorithm");',
@@ -162,7 +181,7 @@ export function kmacSdk(document, lane) {
     ["customization", [null, "MAX_CUSTOMIZATION_LENGTH"]],
     ["outputLength", ["MIN_OUTPUT_LENGTH", "MAX_OUTPUT_LENGTH"]],
   ]);
-  const {declarations, args, checks, imports, names, limit} = kdfInputs(operation, bounds, "KMAC256_", lane);
+  const {declarations, args, checks, byteRanges, imports, names, limit} = kdfInputs(operation, bounds, "KMAC256_", lane);
   const method = operation.name;
   const lines = [...header, ""];
   if (lane === "kotlin") {
@@ -199,11 +218,11 @@ export function kmacSdk(document, lane) {
   const bytes = names.slice(0, -1);
   const params = declarations.map(field => "  " + field + ",");
   lines.push('import { ReallyMeCryptoError } from "../errors.js";',
-    'import { ensureByteArray, readIndependentProviderBytes } from "../validateBytes.js";',
+    'import { ensureByteArrayInRange, readIndependentProviderBytes } from "../validateBytes.js";',
     'import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";',
     'import type { SymmetricOperations } from "./operations.js";',
     "import {", ...[...imports].map(key => "  " + key + ","), '} from "./primitiveWidths.js";', "",
-    "function validate(", ...params, "): void {", ...bytes.map(name => "  ensureByteArray(" + name + ");"),
+    "function validate(", ...params, "): void {", ...bytes.map(name => "  ensureByteArrayInRange(" + byteRanges.get(name) + ");"),
     "  if (", "    !Number.isInteger(outputLength) ||", "    " + checks.join(" ||\n    "),
     "  ) {", '    throw new ReallyMeCryptoError("invalid-input");', "  }", "}", "",
     "function deriveKmacOutput(", "  provider: ReallyMeWasmProvider,", ...params, "): Uint8Array {",

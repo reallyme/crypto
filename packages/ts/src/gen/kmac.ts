@@ -6,7 +6,7 @@
 // source: reallyme/crypto/v1/crypto.proto
 
 import { ReallyMeCryptoError } from "../errors.js";
-import { ensureByteArray, readIndependentProviderBytes } from "../validateBytes.js";
+import { ensureByteArrayInRange, readIndependentProviderBytes } from "../validateBytes.js";
 import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";
 import type { SymmetricOperations } from "./operations.js";
 import {
@@ -24,15 +24,11 @@ function validate(
   customization: Uint8Array,
   outputLength: number,
 ): void {
-  ensureByteArray(key);
-  ensureByteArray(context);
-  ensureByteArray(customization);
+  ensureByteArrayInRange(key, KMAC256_MIN_KEY_LENGTH, KMAC256_MAX_KEY_LENGTH);
+  ensureByteArrayInRange(context, 0, KMAC256_MAX_CONTEXT_LENGTH);
+  ensureByteArrayInRange(customization, 0, KMAC256_MAX_CUSTOMIZATION_LENGTH);
   if (
     !Number.isInteger(outputLength) ||
-    key.length < KMAC256_MIN_KEY_LENGTH ||
-    key.length > KMAC256_MAX_KEY_LENGTH ||
-    context.length > KMAC256_MAX_CONTEXT_LENGTH ||
-    customization.length > KMAC256_MAX_CUSTOMIZATION_LENGTH ||
     outputLength < KMAC256_MIN_OUTPUT_LENGTH ||
     outputLength > KMAC256_MAX_OUTPUT_LENGTH
   ) {

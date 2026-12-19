@@ -7,7 +7,7 @@
 
 import { ReallyMeCryptoError } from "../errors.js";
 import { deriveSha256 } from "../jwaConcatKdf.js";
-import { ensureByteArray } from "../validateBytes.js";
+import { bestEffortClear, ensureByteArrayInRange } from "../validateBytes.js";
 import type { SymmetricOperations } from "./operations.js";
 import {
   JWA_CONCAT_KDF_MIN_SHARED_SECRET_LENGTH,
@@ -27,24 +27,38 @@ export const ReallyMeJwaConcatKdf = {
     partyVInfo: Uint8Array,
     outputLength: number,
   ): Uint8Array {
-    ensureByteArray(sharedSecret);
-    ensureByteArray(algorithmId);
-    ensureByteArray(partyUInfo);
-    ensureByteArray(partyVInfo);
     if (
       !Number.isInteger(outputLength) ||
-      sharedSecret.length < JWA_CONCAT_KDF_MIN_SHARED_SECRET_LENGTH ||
-      sharedSecret.length > JWA_CONCAT_KDF_MAX_SHARED_SECRET_LENGTH ||
-      algorithmId.length < JWA_CONCAT_KDF_MIN_ALGORITHM_ID_LENGTH ||
-      algorithmId.length > JWA_CONCAT_KDF_MAX_INFO_LENGTH ||
-      partyUInfo.length > JWA_CONCAT_KDF_MAX_INFO_LENGTH ||
-      partyVInfo.length > JWA_CONCAT_KDF_MAX_INFO_LENGTH ||
       outputLength < JWA_CONCAT_KDF_MIN_OUTPUT_LENGTH ||
       outputLength > JWA_CONCAT_KDF_MAX_OUTPUT_LENGTH
     ) {
       throw new ReallyMeCryptoError("invalid-input");
     }
-    return deriveSha256(sharedSecret, algorithmId, partyUInfo, partyVInfo, outputLength);
+    // All hash blocks must use the same bytes and length prefixes. Bound each
+    // copy before allocation and clear prior inputs if a later field fails.
+    let sharedSecretCopy: Uint8Array | undefined;
+    let algorithmIdCopy: Uint8Array | undefined;
+    let partyUInfoCopy: Uint8Array | undefined;
+    let partyVInfoCopy: Uint8Array | undefined;
+    try {
+      sharedSecretCopy = new Uint8Array(ensureByteArrayInRange(sharedSecret, JWA_CONCAT_KDF_MIN_SHARED_SECRET_LENGTH, JWA_CONCAT_KDF_MAX_SHARED_SECRET_LENGTH));
+      sharedSecretCopy.set(sharedSecret);
+      algorithmIdCopy = new Uint8Array(ensureByteArrayInRange(algorithmId, JWA_CONCAT_KDF_MIN_ALGORITHM_ID_LENGTH, JWA_CONCAT_KDF_MAX_INFO_LENGTH));
+      algorithmIdCopy.set(algorithmId);
+      partyUInfoCopy = new Uint8Array(ensureByteArrayInRange(partyUInfo, 0, JWA_CONCAT_KDF_MAX_INFO_LENGTH));
+      partyUInfoCopy.set(partyUInfo);
+      partyVInfoCopy = new Uint8Array(ensureByteArrayInRange(partyVInfo, 0, JWA_CONCAT_KDF_MAX_INFO_LENGTH));
+      partyVInfoCopy.set(partyVInfo);
+      return deriveSha256(sharedSecretCopy, algorithmIdCopy, partyUInfoCopy, partyVInfoCopy, outputLength);
+    } catch (error: unknown) {
+      if (error instanceof ReallyMeCryptoError) throw error;
+      throw new ReallyMeCryptoError("invalid-input");
+    } finally {
+      if (sharedSecretCopy !== undefined) bestEffortClear(sharedSecretCopy);
+      if (algorithmIdCopy !== undefined) bestEffortClear(algorithmIdCopy);
+      if (partyUInfoCopy !== undefined) bestEffortClear(partyUInfoCopy);
+      if (partyVInfoCopy !== undefined) bestEffortClear(partyVInfoCopy);
+    }
   },
 } as const;
 

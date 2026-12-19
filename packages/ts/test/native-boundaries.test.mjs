@@ -745,3 +745,47 @@ test("ECDSA verifies the public key snapshot admitted before hashing", () => {
   assert.notEqual(admitted.buffer, key.buffer);
   assert.deepEqual(digest, new Uint8Array(32));
 });
+
+test("Concat KDF uses one cleared snapshot for all output blocks", (context) => {
+  const secret = Uint8Array.of(7, 8, 9);
+  const algorithm = Uint8Array.of(1);
+  const empty = new Uint8Array();
+  const derive = () => ReallyMeJwaConcatKdf.deriveSha256(secret, algorithm, empty, empty, 65);
+  const expected = derive();
+  const sample = sha256.create();
+  const prototype = Object.getPrototypeOf(sample);
+  const update = sample.update;
+  sample.destroy();
+  const snapshots = [];
+  let reads = 0;
+  Object.defineProperty(algorithm, "length", { get() { return ++reads; } });
+  context.mock.method(prototype, "update", function (input) {
+    if (input.length === 3) {
+      snapshots.push(input);
+      secret.fill(0);
+    }
+    return update.call(this, input);
+  });
+  assert.deepEqual(derive(), expected);
+  assert.equal(reads, 1);
+  assert.equal(snapshots.length, 3);
+  for (const snapshot of snapshots) {
+    assert.notEqual(snapshot.buffer, secret.buffer);
+    assert.equal(snapshot, snapshots[0]);
+    assert.deepEqual(snapshot, new Uint8Array(3));
+  }
+});
+
+test("Concat KDF clears the secret copy if a later field fails admission", (context) => {
+  const secret = Uint8Array.of(7, 8, 9);
+  const empty = new Uint8Array();
+  const set = Uint8Array.prototype.set;
+  let owned;
+  context.mock.method(Uint8Array.prototype, "set", function (input, offset) {
+    if (input === secret) owned = this;
+    return set.call(this, input, offset);
+  });
+  assert.throws(() => ReallyMeJwaConcatKdf.deriveSha256(secret, empty, empty, empty, 32), invalidInput);
+  assert.deepEqual(owned, new Uint8Array(3));
+  assert.deepEqual(secret, Uint8Array.of(7, 8, 9));
+});
