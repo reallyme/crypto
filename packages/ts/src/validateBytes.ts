@@ -3,11 +3,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { ReallyMeCryptoError } from "./errors.js";
-import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./gen/wireLimits.js";
-
-// Match the structured operation boundary so direct primitive facades cannot
-// ask a provider to copy or allocate an attacker-controlled unbounded buffer.
-export const MAX_CRYPTO_INPUT_LENGTH = MAX_CRYPTO_PROTO_MESSAGE_BYTES;
 
 // Keep cleanup independent of later replacement of the prototype method.
 const fillBytes = Uint8Array.prototype.fill;

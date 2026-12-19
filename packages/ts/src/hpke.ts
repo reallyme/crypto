@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./gen/wireLimits.js";
 import type { ReallyMeHpkeSealedMessage } from "./gen/sdk-models.js";
 import type { AsymmetricOperations } from "./gen/operations.js";
 import { ReallyMeCryptoError } from "./errors.js";
@@ -9,7 +10,6 @@ import {
   ensureByteArrayAtMost,
   ensureBytes,
   readIndependentProviderBytes,
-  MAX_CRYPTO_INPUT_LENGTH,
   readIndependentByteArrayProperty,
 } from "./validateBytes.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
@@ -44,9 +44,9 @@ export const hpkeOperations = Object.freeze({
   ): ReallyMeHpkeSealedMessage {
     const config = hpkeSuite(suite, failure);
     ensureBytes(recipientPublicKey, config.publicKeyLength);
-    ensureByteArrayAtMost(info, MAX_CRYPTO_INPUT_LENGTH);
-    ensureByteArrayAtMost(aad, MAX_CRYPTO_INPUT_LENGTH);
-    ensureByteArrayAtMost(plaintext, MAX_CRYPTO_INPUT_LENGTH);
+    ensureByteArrayAtMost(info, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+    ensureByteArrayAtMost(aad, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+    ensureByteArrayAtMost(plaintext, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
     return readSealedMessage(
       resolve().hpkeSealBase(
         config.id,
@@ -69,11 +69,11 @@ export const hpkeOperations = Object.freeze({
     const config = hpkeSuite(suite, failure);
     ensureBytes(recipientSecretKey, config.privateKeyLength);
     ensureBytes(encapsulatedKey, config.publicKeyLength);
-    ensureByteArrayAtMost(info, MAX_CRYPTO_INPUT_LENGTH);
-    ensureByteArrayAtMost(aad, MAX_CRYPTO_INPUT_LENGTH);
+    ensureByteArrayAtMost(info, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+    ensureByteArrayAtMost(aad, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
     ensureByteArrayAtMost(
       ciphertext,
-      MAX_CRYPTO_INPUT_LENGTH + HPKE_AEAD_TAG_LENGTH,
+      MAX_CRYPTO_PROTO_MESSAGE_BYTES + HPKE_AEAD_TAG_LENGTH,
     );
     if (ciphertext.length < HPKE_AEAD_TAG_LENGTH) {
       throw new ReallyMeCryptoError("invalid-input");

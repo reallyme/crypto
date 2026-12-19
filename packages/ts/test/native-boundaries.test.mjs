@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "../dist/gen/wireLimits.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
@@ -613,4 +614,24 @@ test("HPKE identifiers snapshot each component and reject gaps in sparse enum va
       assert.throws(() => verificationResultToProto(identifier({ ...suite, [field]: invalid }), true), invalidInput);
     }
   }
+});
+
+test("capability projections share the generated size budget across all records and names", () => {
+  const { algorithm } = signatureKeyPairToProto("Ed25519", {
+    publicKey: new Uint8Array([1]), secretKey: new Uint8Array([2]),
+  });
+  const name = "a".repeat(MAX_CRYPTO_PROTO_MESSAGE_BYTES / 2);
+  const item = { algorithm, family: CryptoAlgorithmFamily.SIGNATURE, providerNames: [name], usesRust: true, status: "supported" };
+  const wire = providerCapabilityToProto(item);
+  assert.deepEqual(providerCapabilityFromProto(wire), item);
+  assert.throws(() => providerCapabilityToProto({ ...item, providerNames: [name, name] }), invalidInput);
+  assert.throws(() => providerCapabilitySetToProto([item, item]), invalidInput);
+  assert.throws(() => providerCapabilitySetFromProto({ capabilities: [wire, wire] }), invalidInput);
+  let visited = false;
+  const oversized = new Proxy(new Array(MAX_CRYPTO_PROTO_MESSAGE_BYTES + 1), {
+    getOwnPropertyDescriptor() { visited = true; throw new RangeError(); },
+  });
+  assert.throws(() => providerCapabilitySetToProto(oversized), invalidInput);
+  assert.throws(() => providerCapabilityToProto({ ...item, providerNames: oversized }), invalidInput);
+  assert.equal(visited, false);
 });

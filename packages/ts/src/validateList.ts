@@ -6,7 +6,7 @@ import { ReallyMeCryptoError } from "./errors.js";
 
 // Do not delegate validation to an input array's map, iterator or species.
 // A sparse entry must fail the same validation as an explicit undefined element.
-export function checkedList<T, U>(keys: readonly T[], project: (key: T) => U, maximum = Number.MAX_SAFE_INTEGER): U[] {
+export function checkedList<T, U>(keys: readonly T[], project: (key: T) => U, maximum: number): U[] {
   if (!Array.isArray(keys)) throw new ReallyMeCryptoError("invalid-input");
   const count = keys.length;
   if (!Number.isSafeInteger(count) || count < 0 || count > maximum) {

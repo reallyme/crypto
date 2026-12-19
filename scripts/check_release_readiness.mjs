@@ -1068,7 +1068,7 @@ assertContains("packages/ts/src/gen/jwk-contract.ts", "export const MAX_JWK_CANO
 assertContains("packages/ts/src/protoJwk.ts", "ensureByteArrayAtMost(canonicalJcs, MAX_JWK_CANONICAL_JCS_LENGTH)");
 assertContains(
   "packages/ts/src/gen/jwkValues.ts",
-  "ensureByteArrayAtMost(bytes, MAX_CRYPTO_INPUT_LENGTH)",
+  "ensureByteArrayAtMost(bytes, MAX_CRYPTO_PROTO_MESSAGE_BYTES)",
 );
 assertNotContains("packages/ts/src/protoJwk.ts", "String.fromCharCode(...codeUnits)");
 assertContains("packages/ts/src/signatureOperations.ts", "readIndependentProviderBytes(\n      suite.sign(secretKey, message),\n      suite.signatureLength,");

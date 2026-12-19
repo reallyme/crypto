@@ -252,7 +252,8 @@ export function typescriptAead(document, views) {
     'import type { ReallyMeAeadAlgorithm } from "./algorithms.js";',
     'import type { SymmetricOperations } from "./operations.js";',
     'import { ReallyMeCryptoError } from "../errors.js";',
-    'import { ensureByteArrayAtMost, ensureBytes, MAX_CRYPTO_INPUT_LENGTH, readIndependentProviderBytes } from "../validateBytes.js";',
+    'import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./wireLimits.js";',
+    'import { ensureByteArrayAtMost, ensureBytes, readIndependentProviderBytes } from "../validateBytes.js";',
     'import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "../wasmProvider.js";',
     'import type { ReallyMeWasmProvider } from "../wasmProvider.js";',
     "",
@@ -286,8 +287,8 @@ export function typescriptAead(document, views) {
     lines.push("function " + method + "(", "  resolve: Resolve,", ...declarations, "): Uint8Array {",
       "  const selected = suite(algorithm, resolve);",
       "  ensureBytes(key, selected.keyLength);", "  ensureBytes(nonce, selected.nonceLength);",
-      "  ensureByteArrayAtMost(aad, MAX_CRYPTO_INPUT_LENGTH);",
-      "  ensureByteArrayAtMost(" + body + ", MAX_CRYPTO_INPUT_LENGTH" + (open ? " + AEAD_TAG_LENGTH" : "") + ");");
+      "  ensureByteArrayAtMost(aad, MAX_CRYPTO_PROTO_MESSAGE_BYTES);",
+      "  ensureByteArrayAtMost(" + body + ", MAX_CRYPTO_PROTO_MESSAGE_BYTES" + (open ? " + AEAD_TAG_LENGTH" : "") + ");");
     if (open) lines.push("  if (" + body + ".length < AEAD_TAG_LENGTH) {",
       '    throw new ReallyMeCryptoError("invalid-input");', "  }");
     lines.push("  return readIndependentProviderBytes(",

@@ -9,7 +9,8 @@ import { AEAD_TAG_LENGTH, AES_128_GCM_KEY_LENGTH, AEAD_NONCE_LENGTH, AES_192_GCM
 import type { ReallyMeAeadAlgorithm } from "./algorithms.js";
 import type { SymmetricOperations } from "./operations.js";
 import { ReallyMeCryptoError } from "../errors.js";
-import { ensureByteArrayAtMost, ensureBytes, MAX_CRYPTO_INPUT_LENGTH, readIndependentProviderBytes } from "../validateBytes.js";
+import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./wireLimits.js";
+import { ensureByteArrayAtMost, ensureBytes, readIndependentProviderBytes } from "../validateBytes.js";
 import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider } from "../wasmProvider.js";
 import type { ReallyMeWasmProvider } from "../wasmProvider.js";
 
@@ -81,8 +82,8 @@ function seal(
   const selected = suite(algorithm, resolve);
   ensureBytes(key, selected.keyLength);
   ensureBytes(nonce, selected.nonceLength);
-  ensureByteArrayAtMost(aad, MAX_CRYPTO_INPUT_LENGTH);
-  ensureByteArrayAtMost(plaintext, MAX_CRYPTO_INPUT_LENGTH);
+  ensureByteArrayAtMost(aad, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  ensureByteArrayAtMost(plaintext, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   return readIndependentProviderBytes(
     selected.seal(key, nonce, aad, plaintext),
     plaintext.length + AEAD_TAG_LENGTH,
@@ -101,8 +102,8 @@ function open(
   const selected = suite(algorithm, resolve);
   ensureBytes(key, selected.keyLength);
   ensureBytes(nonce, selected.nonceLength);
-  ensureByteArrayAtMost(aad, MAX_CRYPTO_INPUT_LENGTH);
-  ensureByteArrayAtMost(ciphertextWithTag, MAX_CRYPTO_INPUT_LENGTH + AEAD_TAG_LENGTH);
+  ensureByteArrayAtMost(aad, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  ensureByteArrayAtMost(ciphertextWithTag, MAX_CRYPTO_PROTO_MESSAGE_BYTES + AEAD_TAG_LENGTH);
   if (ciphertextWithTag.length < AEAD_TAG_LENGTH) {
     throw new ReallyMeCryptoError("invalid-input");
   }

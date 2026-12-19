@@ -2,13 +2,13 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./gen/wireLimits.js";
 import { rsaDerEncodings, type ReallyMeRsaPublicKeyDerEncoding } from "./gen/operations.js";
 import type { ReallyMeCryptoFacade } from "./gen/operations.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import {
   ensureByteArray,
   ensureByteArrayAtMost,
-  MAX_CRYPTO_INPUT_LENGTH,
 } from "./validateBytes.js";
 import type { ReallyMeWasmProvider } from "./wasmProvider.js";
 
@@ -46,7 +46,7 @@ export const verifyRsa = (
 
   validateBytes(publicKeyDer, RSA_PUBLIC_KEY_DER_MAX_LENGTH);
   validateBytes(signature, RSA_SIGNATURE_MAX_LENGTH);
-  ensureByteArrayAtMost(message, MAX_CRYPTO_INPUT_LENGTH);
+  ensureByteArrayAtMost(message, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   const encoding = encodingId(publicKeyEncoding);
   if ("hashSuite" in suite) {
     readVoid(

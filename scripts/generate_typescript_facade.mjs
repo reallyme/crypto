@@ -357,3 +357,40 @@ export function sha2Providers(document, readWidth) {
   }
   return [...lines, ""].join("\n");
 }
+
+export function capabilityAdapters(item, set, identifier, family, support, names, rust) {
+  const lines = ["// Read each supplied field once. Even an SDK error thrown by a caller's getter",
+    "// is untrusted and must not determine the reported status.",
+    "// Every repeated entry has framing and UTF-8 takes at least one byte per",
+    "// UTF-16 code unit. Bound work across the entire set before serialization.",
+    "// The binary encoder still checks the exact wire length.",
+    "type Budget = { remaining: number };",
+    "function capabilityInput<T>(read: (budget: Budget) => T): T {",
+    '  try { return read({ remaining: MAX_CRYPTO_PROTO_MESSAGE_BYTES }); } catch { throw new ReallyMeCryptoError("invalid-input"); }', "}", ""];
+  for (const encode of [true, false]) {
+    const direction = encode ? "ToProto" : "FromProto";
+    const [input, output] = encode ? [item, set.kind] : [set.kind, item];
+    const collection = type => type === item ? "ReadonlyArray<" + item + ">" : set.kind + "Set";
+    lines.push("export function providerCapability" + direction + "(value: " + input + "): " + output + " {",
+      "  return capabilityInput(budget => project" + direction + "(value, budget));", "}", "",
+      "function project" + direction + "(value: " + input + ", budget: Budget): " + output + " {",
+      '  if (budget.remaining < 1) throw new ReallyMeCryptoError("invalid-input");',
+      "  budget.remaining -= 1;",
+      "  const algorithm = requireIdentifier(value." + identifier.key + ");",
+      "  const { " + [family, rust, names, support].map(field => field.key).join(", ") + " } = value;",
+      "  if (!matchesFamily(algorithm, " + family.key + ") || typeof " + rust.key + ' !== "boolean") {',
+      '    throw new ReallyMeCryptoError("invalid-input");', "  }",
+      "  return " + (encode ? "create(" + output + "Schema, " : "") + "{",
+      "    " + identifier.key + ": algorithm, " + family.key + ", " + rust.key + ",",
+      "    " + names.key + ": checkedList(" + names.key + ", name => {",
+      '      if (typeof name !== "string" || name.length >= budget.remaining) throw new ReallyMeCryptoError("invalid-input");',
+      "      budget.remaining -= name.length + 1;", "      return name;", "    }, budget.remaining),",
+      "    " + support.key + ": providerSupportStatus" + direction + "(" + support.key + "),",
+      "  }" + (encode ? ");" : ";"), "}", "",
+      "export function providerCapabilitySet" + direction + "(value: " + collection(input) + "): " + collection(output) + " {",
+      ...(encode ? ["  return capabilityInput(budget => create(" + collection(output) + "Schema, {",
+        "    " + set.key + ": checkedList(value, entry => projectToProto(entry, budget), budget.remaining),", "  }));"] :
+        ["  return capabilityInput(budget => checkedList(value?." + set.key + ", entry => projectFromProto(entry, budget), budget.remaining));"]), "}", "");
+  }
+  return lines;
+}

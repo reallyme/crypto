@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { capabilityAdapters } from "./generate_typescript_facade.mjs";
 import { typescriptIdentifier } from "./generate_algorithm_views.mjs";
 
 const lower = name => name[0].toLowerCase() + name.slice(1);
@@ -33,7 +34,7 @@ export function valueAdapters(profiles, records) {
     const admit = source => [
       '  if (' + source + ' == null) throw new ReallyMeCryptoError("invalid-input");',
       ...fields.map(field => "  const " + field + " = " + source + "." + field + ";"),
-      ...fields.map(field => "  ensureByteArrayAtMost(" + field + ", MAX_CRYPTO_INPUT_LENGTH);"),
+      ...fields.map(field => "  ensureByteArrayAtMost(" + field + ", MAX_CRYPTO_PROTO_MESSAGE_BYTES);"),
     ];
     methods.push(
       "export const " + fn + "ToProto = (" + args + "): " + message + " => {",
@@ -55,17 +56,18 @@ export function valueAdapters(profiles, records) {
   return [
     'import { create, fromBinary, toBinary, type DescMessage, type MessageShape } from "@bufbuild/protobuf";',
     'import { ReallyMeCryptoError } from "../errors.js";',
-    'import { bestEffortClear, ensureByteArrayAtMost, MAX_CRYPTO_INPUT_LENGTH } from "../validateBytes.js";',
+    'import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./wireLimits.js";',
+    'import { bestEffortClear, ensureByteArrayAtMost } from "../validateBytes.js";',
     ...imports(selectors, "./algorithms", "type "), ...imports(payloads, "./sdk-models", "type "),
     ...imports(identifiers, "./protoIdentifiers"), ...imports(types, "../proto/generated/reallyme/crypto/v1/crypto_pb"), "",
     "function encodeValue<D extends DescMessage>(schema: D, value: MessageShape<D>): Uint8Array {",
     "  const bytes = toBinary(schema, value);",
-    "  if (bytes.length > MAX_CRYPTO_INPUT_LENGTH) {",
+    "  if (bytes.length > MAX_CRYPTO_PROTO_MESSAGE_BYTES) {",
     "    // Only the serializer's new output is ours to clear. The message borrows caller buffers.",
     "    bestEffortClear(bytes);", '    throw new ReallyMeCryptoError("invalid-input");', "  }",
     "  return bytes;", "}", "",
     "function decodeValue<D extends DescMessage, T>(", "  schema: D,", "  bytes: Uint8Array,", "  project: (value: MessageShape<D>) => T,", "): T {",
-    "  try {", "    ensureByteArrayAtMost(bytes, MAX_CRYPTO_INPUT_LENGTH);", "    return project(fromBinary(schema, bytes));",
+    "  try {", "    ensureByteArrayAtMost(bytes, MAX_CRYPTO_PROTO_MESSAGE_BYTES);", "    return project(fromBinary(schema, bytes));",
     "  } catch (error) {", "    if (error instanceof ReallyMeCryptoError) throw error;",
     '    throw new ReallyMeCryptoError("invalid-input");', "  }", "}", "", ...methods,
   ].join("\n");
@@ -284,7 +286,8 @@ export function statusAdapters(records) {
   const lines = [
     'import { create, fromBinary, toBinary } from "@bufbuild/protobuf";',
     'import { ReallyMeCryptoError } from "../errors.js";',
-    'import { ensureByteArrayAtMost, MAX_CRYPTO_INPUT_LENGTH } from "../validateBytes.js";',
+    'import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./wireLimits.js";',
+    'import { ensureByteArrayAtMost } from "../validateBytes.js";',
     'import { checkedList } from "../validateList.js";',
     'import { consistentVerification, matchesFamily, requireIdentifier } from "./providerFamily.js";',
     'import { cryptoErrorToProto, cryptoWireErrorToProto, validatedWireError } from "./wireErrors.js";',
@@ -318,32 +321,7 @@ export function statusAdapters(records) {
       "    " + algorithm.key + ": requireIdentifier(algorithm),", "    " + status.key + ": " + outcome + ",",
       ...(failure ? ["    " + error.key + ": cryptoErrorToProto(error),"] : []), "  });", "}", "");
   }
-  lines.push("// Read each supplied field once. Even an SDK error thrown by a caller's getter",
-    "// is untrusted and must not determine the reported status.",
-    "function capabilityInput<T>(read: () => T): T {",
-    '  try { return read(); } catch { throw new ReallyMeCryptoError("invalid-input"); }', "}", "");
-  for (const encode of [true, false]) {
-    const direction = encode ? "ToProto" : "FromProto";
-    const [input, output] = encode ? [item, set.kind] : [set.kind, item];
-    const collection = type => type === item ? "ReadonlyArray<" + item + ">" : set.kind + "Set";
-    lines.push("export function providerCapability" + direction + "(value: " + input + "): " + output + " {",
-      "  return capabilityInput(() => {",
-      "    const algorithm = requireIdentifier(value." + identifier.key + ");",
-      "    const { " + [family, rust, names, support].map(field => field.key).join(", ") + " } = value;",
-      "    if (!matchesFamily(algorithm, " + family.key + ") || typeof " + rust.key + ' !== "boolean") {',
-      '      throw new ReallyMeCryptoError("invalid-input");', "    }",
-      "    return " + (encode ? "create(" + output + "Schema, " : "") + "{",
-      "      " + identifier.key + ": algorithm, " + family.key + ", " + rust.key + ",",
-      "      " + names.key + ": checkedList(" + names.key + ", name => {",
-      '        if (typeof name !== "string") throw new ReallyMeCryptoError("invalid-input");',
-      "        return name;", "      }),",
-      "      " + support.key + ": providerSupportStatus" + direction + "(" + support.key + "),",
-      "    }" + (encode ? ");" : ";"), "  });", "}", "",
-      "export function providerCapabilitySet" + direction + "(value: " + collection(input) + "): " + collection(output) + " {",
-      ...(encode ? ["  return capabilityInput(() => create(" + collection(output) + "Schema, {",
-        "    " + set.key + ": checkedList(value, providerCapabilityToProto),", "  }));"] :
-        ["  return capabilityInput(() => checkedList(value?." + set.key + ", providerCapabilityFromProto));"]), "}", "");
-  }
+  lines.push(...capabilityAdapters(item, set, identifier, family, support, names, rust));
   appendBinaryAdapters(lines, [
     ["verificationResult", "CryptoVerificationResult", "CryptoVerificationResult", "validateVerification", "validateVerification"],
     ["providerCapabilitySet", "ReadonlyArray<" + item + ">", set.kind + "Set", "providerCapabilitySetToProto", "providerCapabilitySetFromProto"],
@@ -358,7 +336,8 @@ export function jwkValueAdapters(records) {
   const lines = [
     'import { create, fromBinary, toBinary } from "@bufbuild/protobuf";',
     'import { ReallyMeCryptoError } from "../errors.js";',
-    'import { ensureByteArrayAtMost, MAX_CRYPTO_INPUT_LENGTH } from "../validateBytes.js";',
+    'import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./wireLimits.js";',
+    'import { ensureByteArrayAtMost } from "../validateBytes.js";',
     'import { projectJwkSet, withJwkBoundaryErrors } from "./jwkOperations.js";',
     'import { jwkWire } from "../protoJwk.js";',
     'import type { ReallyMeJwkKey, ReallyMeJwksKeySet } from "./sdk-models.js";',
@@ -385,11 +364,11 @@ function appendBinaryAdapters(lines, adapters) {
   for (const [fn, type, wire, encode, decode] of adapters) {
     lines.push("export function " + fn + "ToProtoBytes(value: " + type + "): Uint8Array {",
       "  try {", "    const bytes = toBinary(" + wire + "Schema, " + encode + "(value));",
-      "    ensureByteArrayAtMost(bytes, MAX_CRYPTO_INPUT_LENGTH);", "    return bytes;",
+      "    ensureByteArrayAtMost(bytes, MAX_CRYPTO_PROTO_MESSAGE_BYTES);", "    return bytes;",
       '  } catch (error) {', '    if (error instanceof ReallyMeCryptoError) throw error;',
       '    throw new ReallyMeCryptoError("invalid-input");', "  }", "}", "",
       "export function " + fn + "FromProtoBytes(bytes: Uint8Array): " + type + " {", "  try {",
-      "    ensureByteArrayAtMost(bytes, MAX_CRYPTO_INPUT_LENGTH);",
+      "    ensureByteArrayAtMost(bytes, MAX_CRYPTO_PROTO_MESSAGE_BYTES);",
       "    return " + decode + "(fromBinary(" + wire + "Schema, bytes));",
       '  } catch (error) {', '    if (error instanceof ReallyMeCryptoError) throw error;',
       '    throw new ReallyMeCryptoError("invalid-input");', "  }", "}", "");

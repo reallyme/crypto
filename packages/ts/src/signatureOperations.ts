@@ -2,13 +2,13 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./gen/wireLimits.js";
 import type { ReallyMeSignatureKeyPair } from "./gen/sdk-models.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import {
   ensureByteArrayAtMost,
   ensureBytes,
   readIndependentProviderBytes,
-  MAX_CRYPTO_INPUT_LENGTH,
   readIndependentByteArrayProperty,
 } from "./validateBytes.js";
 import type { MlDsaSuite, SlhDsaSuite } from "./gen/latticeSuites.js";
@@ -71,7 +71,7 @@ export const signatureOperations = Object.freeze({
     message: Uint8Array,
     secretKey: Uint8Array,
   ): Uint8Array {
-    ensureByteArrayAtMost(message, MAX_CRYPTO_INPUT_LENGTH);
+    ensureByteArrayAtMost(message, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
     ensureBytes(secretKey, suite.secretKeyLength);
     return readIndependentProviderBytes(
       suite.sign(secretKey, message),
@@ -86,7 +86,7 @@ export const signatureOperations = Object.freeze({
     message: Uint8Array,
     publicKey: Uint8Array,
   ): void {
-    ensureByteArrayAtMost(message, MAX_CRYPTO_INPUT_LENGTH);
+    ensureByteArrayAtMost(message, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
     ensureBytes(publicKey, suite.publicKeyLength);
     ensureBytes(signature, suite.signatureLength);
     readVoid(suite.verify(publicKey, message, signature));

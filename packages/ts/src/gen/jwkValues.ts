@@ -7,7 +7,8 @@
 
 import { create, fromBinary, toBinary } from "@bufbuild/protobuf";
 import { ReallyMeCryptoError } from "../errors.js";
-import { ensureByteArrayAtMost, MAX_CRYPTO_INPUT_LENGTH } from "../validateBytes.js";
+import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./wireLimits.js";
+import { ensureByteArrayAtMost } from "../validateBytes.js";
 import { projectJwkSet, withJwkBoundaryErrors } from "./jwkOperations.js";
 import { jwkWire } from "../protoJwk.js";
 import type { ReallyMeJwkKey, ReallyMeJwksKeySet } from "./sdk-models.js";
@@ -36,7 +37,7 @@ export function jsonWebKeySetFromProto(value: JsonWebKeySet): ReallyMeJwksKeySet
 export function jsonWebKeyToProtoBytes(value: ReallyMeJwkKey): Uint8Array {
   try {
     const bytes = toBinary(JsonWebKeySchema, jsonWebKeyToProto(value));
-    ensureByteArrayAtMost(bytes, MAX_CRYPTO_INPUT_LENGTH);
+    ensureByteArrayAtMost(bytes, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
     return bytes;
   } catch (error) {
     if (error instanceof ReallyMeCryptoError) throw error;
@@ -46,7 +47,7 @@ export function jsonWebKeyToProtoBytes(value: ReallyMeJwkKey): Uint8Array {
 
 export function jsonWebKeyFromProtoBytes(bytes: Uint8Array): ReallyMeJwkKey {
   try {
-    ensureByteArrayAtMost(bytes, MAX_CRYPTO_INPUT_LENGTH);
+    ensureByteArrayAtMost(bytes, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
     return jsonWebKeyFromProto(fromBinary(JsonWebKeySchema, bytes));
   } catch (error) {
     if (error instanceof ReallyMeCryptoError) throw error;
@@ -57,7 +58,7 @@ export function jsonWebKeyFromProtoBytes(bytes: Uint8Array): ReallyMeJwkKey {
 export function jsonWebKeySetToProtoBytes(value: ReallyMeJwksKeySet): Uint8Array {
   try {
     const bytes = toBinary(JsonWebKeySetSchema, jsonWebKeySetToProto(value));
-    ensureByteArrayAtMost(bytes, MAX_CRYPTO_INPUT_LENGTH);
+    ensureByteArrayAtMost(bytes, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
     return bytes;
   } catch (error) {
     if (error instanceof ReallyMeCryptoError) throw error;
@@ -67,7 +68,7 @@ export function jsonWebKeySetToProtoBytes(value: ReallyMeJwksKeySet): Uint8Array
 
 export function jsonWebKeySetFromProtoBytes(bytes: Uint8Array): ReallyMeJwksKeySet {
   try {
-    ensureByteArrayAtMost(bytes, MAX_CRYPTO_INPUT_LENGTH);
+    ensureByteArrayAtMost(bytes, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
     return jsonWebKeySetFromProto(fromBinary(JsonWebKeySetSchema, bytes));
   } catch (error) {
     if (error instanceof ReallyMeCryptoError) throw error;

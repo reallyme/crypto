@@ -7,7 +7,8 @@
 
 import { create, fromBinary, toBinary, type DescMessage, type MessageShape } from "@bufbuild/protobuf";
 import { ReallyMeCryptoError } from "../errors.js";
-import { bestEffortClear, ensureByteArrayAtMost, MAX_CRYPTO_INPUT_LENGTH } from "../validateBytes.js";
+import { MAX_CRYPTO_PROTO_MESSAGE_BYTES } from "./wireLimits.js";
+import { bestEffortClear, ensureByteArrayAtMost } from "../validateBytes.js";
 import type {
   ReallyMeSignatureAlgorithm,
   ReallyMeKeyAgreementAlgorithm,
@@ -47,7 +48,7 @@ import {
 
 function encodeValue<D extends DescMessage>(schema: D, value: MessageShape<D>): Uint8Array {
   const bytes = toBinary(schema, value);
-  if (bytes.length > MAX_CRYPTO_INPUT_LENGTH) {
+  if (bytes.length > MAX_CRYPTO_PROTO_MESSAGE_BYTES) {
     // Only the serializer's new output is ours to clear. The message borrows caller buffers.
     bestEffortClear(bytes);
     throw new ReallyMeCryptoError("invalid-input");
@@ -61,7 +62,7 @@ function decodeValue<D extends DescMessage, T>(
   project: (value: MessageShape<D>) => T,
 ): T {
   try {
-    ensureByteArrayAtMost(bytes, MAX_CRYPTO_INPUT_LENGTH);
+    ensureByteArrayAtMost(bytes, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
     return project(fromBinary(schema, bytes));
   } catch (error) {
     if (error instanceof ReallyMeCryptoError) throw error;
@@ -73,8 +74,8 @@ export const signatureKeyPairToProto = (algorithm: ReallyMeSignatureAlgorithm, k
   if (keyPair == null) throw new ReallyMeCryptoError("invalid-input");
   const secretKey = keyPair.secretKey;
   const publicKey = keyPair.publicKey;
-  ensureByteArrayAtMost(secretKey, MAX_CRYPTO_INPUT_LENGTH);
-  ensureByteArrayAtMost(publicKey, MAX_CRYPTO_INPUT_LENGTH);
+  ensureByteArrayAtMost(secretKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  ensureByteArrayAtMost(publicKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   return create(CryptoKeyPairSchema, {
     algorithm: signatureAlgorithmIdentifierToProto(algorithm),
     secretKey,
@@ -89,8 +90,8 @@ export const signatureKeyPairFromProto = (value: CryptoKeyPair): ReallyMeSignatu
   if (value == null) throw new ReallyMeCryptoError("invalid-input");
   const secretKey = value.secretKey;
   const publicKey = value.publicKey;
-  ensureByteArrayAtMost(secretKey, MAX_CRYPTO_INPUT_LENGTH);
-  ensureByteArrayAtMost(publicKey, MAX_CRYPTO_INPUT_LENGTH);
+  ensureByteArrayAtMost(secretKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  ensureByteArrayAtMost(publicKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   return {
     algorithm: signatureAlgorithmFromIdentifier(value.algorithm),
     keyPair: {
@@ -107,8 +108,8 @@ export const keyAgreementKeyPairToProto = (algorithm: ReallyMeKeyAgreementAlgori
   if (keyPair == null) throw new ReallyMeCryptoError("invalid-input");
   const secretKey = keyPair.secretKey;
   const publicKey = keyPair.publicKey;
-  ensureByteArrayAtMost(secretKey, MAX_CRYPTO_INPUT_LENGTH);
-  ensureByteArrayAtMost(publicKey, MAX_CRYPTO_INPUT_LENGTH);
+  ensureByteArrayAtMost(secretKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  ensureByteArrayAtMost(publicKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   return create(CryptoKeyPairSchema, {
     algorithm: keyAgreementAlgorithmIdentifierToProto(algorithm),
     secretKey,
@@ -123,8 +124,8 @@ export const keyAgreementKeyPairFromProto = (value: CryptoKeyPair): ReallyMeKeyA
   if (value == null) throw new ReallyMeCryptoError("invalid-input");
   const secretKey = value.secretKey;
   const publicKey = value.publicKey;
-  ensureByteArrayAtMost(secretKey, MAX_CRYPTO_INPUT_LENGTH);
-  ensureByteArrayAtMost(publicKey, MAX_CRYPTO_INPUT_LENGTH);
+  ensureByteArrayAtMost(secretKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  ensureByteArrayAtMost(publicKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   return {
     algorithm: keyAgreementAlgorithmFromIdentifier(value.algorithm),
     keyPair: {
@@ -141,8 +142,8 @@ export const kemKeyPairToProto = (algorithm: ReallyMeKemAlgorithm, keyPair: Real
   if (keyPair == null) throw new ReallyMeCryptoError("invalid-input");
   const secretKey = keyPair.secretKey;
   const publicKey = keyPair.publicKey;
-  ensureByteArrayAtMost(secretKey, MAX_CRYPTO_INPUT_LENGTH);
-  ensureByteArrayAtMost(publicKey, MAX_CRYPTO_INPUT_LENGTH);
+  ensureByteArrayAtMost(secretKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  ensureByteArrayAtMost(publicKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   return create(CryptoKeyPairSchema, {
     algorithm: kemAlgorithmIdentifierToProto(algorithm),
     secretKey,
@@ -157,8 +158,8 @@ export const kemKeyPairFromProto = (value: CryptoKeyPair): ReallyMeKemKeyPairPro
   if (value == null) throw new ReallyMeCryptoError("invalid-input");
   const secretKey = value.secretKey;
   const publicKey = value.publicKey;
-  ensureByteArrayAtMost(secretKey, MAX_CRYPTO_INPUT_LENGTH);
-  ensureByteArrayAtMost(publicKey, MAX_CRYPTO_INPUT_LENGTH);
+  ensureByteArrayAtMost(secretKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  ensureByteArrayAtMost(publicKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   return {
     algorithm: kemAlgorithmFromIdentifier(value.algorithm),
     keyPair: {
@@ -175,8 +176,8 @@ export const kemEncapsulationToProto = (algorithm: ReallyMeKemAlgorithm, encapsu
   if (encapsulation == null) throw new ReallyMeCryptoError("invalid-input");
   const ciphertext = encapsulation.ciphertext;
   const sharedSecret = encapsulation.sharedSecret;
-  ensureByteArrayAtMost(ciphertext, MAX_CRYPTO_INPUT_LENGTH);
-  ensureByteArrayAtMost(sharedSecret, MAX_CRYPTO_INPUT_LENGTH);
+  ensureByteArrayAtMost(ciphertext, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  ensureByteArrayAtMost(sharedSecret, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   return create(CryptoKemEncapsulationSchema, {
     algorithm: kemAlgorithmIdentifierToProto(algorithm),
     ciphertext,
@@ -191,8 +192,8 @@ export const kemEncapsulationFromProto = (value: CryptoKemEncapsulation): Really
   if (value == null) throw new ReallyMeCryptoError("invalid-input");
   const ciphertext = value.ciphertext;
   const sharedSecret = value.sharedSecret;
-  ensureByteArrayAtMost(ciphertext, MAX_CRYPTO_INPUT_LENGTH);
-  ensureByteArrayAtMost(sharedSecret, MAX_CRYPTO_INPUT_LENGTH);
+  ensureByteArrayAtMost(ciphertext, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  ensureByteArrayAtMost(sharedSecret, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   return {
     algorithm: kemAlgorithmFromIdentifier(value.algorithm),
     encapsulation: {
@@ -209,8 +210,8 @@ export const hpkeSealedMessageToProto = (suite: ReallyMeHpkeSuite, sealedMessage
   if (sealedMessage == null) throw new ReallyMeCryptoError("invalid-input");
   const encapsulatedKey = sealedMessage.encapsulatedKey;
   const ciphertext = sealedMessage.ciphertext;
-  ensureByteArrayAtMost(encapsulatedKey, MAX_CRYPTO_INPUT_LENGTH);
-  ensureByteArrayAtMost(ciphertext, MAX_CRYPTO_INPUT_LENGTH);
+  ensureByteArrayAtMost(encapsulatedKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  ensureByteArrayAtMost(ciphertext, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   return create(CryptoHpkeSealedMessageSchema, {
     algorithm: hpkeSuiteIdentifierToProto(suite),
     encapsulatedKey,
@@ -225,8 +226,8 @@ export const hpkeSealedMessageFromProto = (value: CryptoHpkeSealedMessage): Real
   if (value == null) throw new ReallyMeCryptoError("invalid-input");
   const encapsulatedKey = value.encapsulatedKey;
   const ciphertext = value.ciphertext;
-  ensureByteArrayAtMost(encapsulatedKey, MAX_CRYPTO_INPUT_LENGTH);
-  ensureByteArrayAtMost(ciphertext, MAX_CRYPTO_INPUT_LENGTH);
+  ensureByteArrayAtMost(encapsulatedKey, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
+  ensureByteArrayAtMost(ciphertext, MAX_CRYPTO_PROTO_MESSAGE_BYTES);
   return {
     suite: hpkeSuiteFromIdentifier(value.algorithm),
     sealedMessage: {
