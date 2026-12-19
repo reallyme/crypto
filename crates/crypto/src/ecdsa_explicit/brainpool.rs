@@ -193,6 +193,10 @@ pub(super) fn der_to_fixed(curve: EcdsaCurve, bytes: &[u8]) -> Result<Vec<u8>, C
     Ok(output)
 }
 
+pub(super) fn validate_fixed(curve: EcdsaCurve, bytes: &[u8]) -> Result<(), CryptoError> {
+    parse_signature(curve, bytes, EcdsaEncoding::FixedWidth).map(|_| ())
+}
+
 pub(super) fn fixed_to_der(curve: EcdsaCurve, bytes: &[u8]) -> Result<Vec<u8>, CryptoError> {
     parse_signature(curve, bytes, EcdsaEncoding::FixedWidth)?
         .to_der()

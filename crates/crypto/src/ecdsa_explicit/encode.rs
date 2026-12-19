@@ -9,17 +9,14 @@ const MAX_DER_OVERHEAD: usize = crypto_core::contract_constants::ecdsa_explicit:
 const DER_PAIR_DEPTH: usize = crypto_core::contract_constants::ecdsa_explicit::DER_PAIR_DEPTH;
 const DER_PAIR_ELEMENTS: usize = crypto_core::contract_constants::ecdsa_explicit::DER_PAIR_ELEMENTS;
 
-/// Convert strict DER to fixed-width `r || s`, validating nonzero scalar ranges.
-/// This changes only representation and retains high-S values.
-pub fn der_to_fixed(curve: EcdsaCurve, signature: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    validate_length(curve, signature, EcdsaEncoding::Der)?;
-    let width = curve.scalar_len()?;
-    let output_len = width
-        .checked_mul(2)
-        .ok_or(CryptoError::PRIMITIVE_INVALID_SIGNATURE)?;
-    let maximum = output_len
-        .checked_add(MAX_DER_OVERHEAD)
-        .ok_or(CryptoError::PRIMITIVE_INVALID_SIGNATURE)?;
+// Codec admits canonical syntax. The selected backend then validates
+// both magnitudes without normalizing S or allocating a second encoding.
+pub(super) fn decode_der(curve: EcdsaCurve, signature: &[u8]) -> Result<Vec<u8>, CryptoError> {
+    let SignatureLengths {
+        width,
+        fixed: output_len,
+        maximum,
+    } = validate_length(curve, signature, EcdsaEncoding::Der)?;
     let limits = codec_der::der::DerLimits::new(maximum, DER_PAIR_DEPTH, DER_PAIR_ELEMENTS, width)
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_SIGNATURE)?;
     let pair = codec_der::der::decode_unsigned_integer_pair(signature, limits)
@@ -38,63 +35,49 @@ pub fn der_to_fixed(curve: EcdsaCurve, signature: &[u8]) -> Result<Vec<u8>, Cryp
             .ok_or(CryptoError::PRIMITIVE_INVALID_SIGNATURE)?
             .copy_from_slice(magnitude);
     }
-    // Codec establishes canonical syntax, not the curve's scalar domain.
-    // Reuse the existing range checks without normalizing high-S signatures.
-    fixed_to_der(curve, &fixed)?;
     Ok(fixed)
 }
 
-/// Convert fixed-width `r || s` to canonical DER after scalar validation.
-pub fn fixed_to_der(curve: EcdsaCurve, signature: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    validate_length(curve, signature, EcdsaEncoding::FixedWidth)?;
-    match curve {
-        EcdsaCurve::P256 => crypto_p256::p256_ecdsa_jose_signature_to_der(signature)
-            .map_err(|_| CryptoError::PRIMITIVE_INVALID_SIGNATURE),
-        EcdsaCurve::P384 => p384::ecdsa::Signature::from_slice(signature)
-            .map(|value| value.to_der().as_bytes().to_vec())
-            .map_err(|_| CryptoError::PRIMITIVE_INVALID_SIGNATURE),
-        EcdsaCurve::P521 => p521::ecdsa::Signature::from_slice(signature)
-            .map(|value| value.to_der().as_bytes().to_vec())
-            .map_err(|_| CryptoError::PRIMITIVE_INVALID_SIGNATURE),
-        #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
-        curve => super::brainpool::fixed_to_der(curve, signature),
-        #[cfg(all(
-            feature = "brainpool",
-            not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
-        ))]
-        curve => super::portable_brainpool::fixed_to_der(curve, signature),
-        #[cfg(not(any(
-            feature = "brainpool",
-            all(feature = "brainpool-openssl", not(target_arch = "wasm32"))
-        )))]
-        _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
-    }
+pub(super) fn copy_der(bytes: &[u8]) -> Result<Vec<u8>, CryptoError> {
+    let mut output = Vec::new();
+    output
+        .try_reserve_exact(bytes.len())
+        .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
+    output.extend_from_slice(bytes);
+    Ok(output)
+}
+
+pub(super) struct SignatureLengths {
+    width: usize,
+    fixed: usize,
+    maximum: usize,
 }
 
 pub(super) fn validate_length(
     curve: EcdsaCurve,
     bytes: &[u8],
     encoding: EcdsaEncoding,
-) -> Result<(), CryptoError> {
+) -> Result<SignatureLengths, CryptoError> {
     const MIN_DER_SIGNATURE_LEN: usize = 8;
-    let raw_length = curve
-        .scalar_len()?
+    let width = curve.scalar_len()?;
+    let fixed = width
         .checked_mul(2)
         .ok_or(CryptoError::PRIMITIVE_INVALID_SIGNATURE)?;
+    let maximum = fixed
+        .checked_add(MAX_DER_OVERHEAD)
+        .ok_or(CryptoError::PRIMITIVE_INVALID_SIGNATURE)?;
     let valid = match encoding {
-        EcdsaEncoding::FixedWidth => bytes.len() == raw_length,
-        EcdsaEncoding::Der => {
-            let maximum = raw_length
-                .checked_add(MAX_DER_OVERHEAD)
-                .ok_or(CryptoError::PRIMITIVE_INVALID_SIGNATURE)?;
-            (MIN_DER_SIGNATURE_LEN..=maximum).contains(&bytes.len())
-        }
+        EcdsaEncoding::FixedWidth => bytes.len() == fixed,
+        EcdsaEncoding::Der => (MIN_DER_SIGNATURE_LEN..=maximum).contains(&bytes.len()),
     };
-    if valid {
-        Ok(())
-    } else {
-        Err(CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+    if !valid {
+        return Err(CryptoError::PRIMITIVE_INVALID_SIGNATURE);
     }
+    Ok(SignatureLengths {
+        width,
+        fixed,
+        maximum,
+    })
 }
 
 pub(super) fn encode(
@@ -104,6 +87,6 @@ pub(super) fn encode(
 ) -> Result<Vec<u8>, CryptoError> {
     match encoding {
         EcdsaEncoding::Der => Ok(der),
-        EcdsaEncoding::FixedWidth => der_to_fixed(curve, &der),
+        EcdsaEncoding::FixedWidth => super::der_to_fixed(curve, &der),
     }
 }

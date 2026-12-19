@@ -12,7 +12,7 @@ use super::{
 };
 use crate::key_random::{KeyRng, SystemKeyRng};
 
-const MAX_SCALAR_LEN: usize = super::constants::P521_SCALAR_LEN;
+const MAX_SCALAR_LEN: usize = crypto_core::contract_constants::p521::P521_SECRET_KEY_LEN;
 const GENERATION_ATTEMPTS: usize =
     crypto_core::contract_constants::ecdsa_explicit::GENERATION_ATTEMPTS;
 const P521_HIGH_BYTE_MASK: u8 = 0x01;

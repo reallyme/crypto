@@ -9,6 +9,7 @@ import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { curveKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
+import { ecdsaDomains } from "./generate_domain_views.mjs";
 import { identityProviders } from "./generate_prime_agreement.mjs";
 import { latticeSuites, slhWidths } from "./generate_lattice_widths.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
@@ -141,4 +142,13 @@ test("Swift SLH-DSA validates signature order before generating native calls", (
     .find(item => item.name === "CryptoSignatureVerifyRequest").field;
   [fields[1].number, fields[2].number] = [fields[2].number, fields[1].number];
   assert.throws(() => slhWidths(swapped, descriptor, "swift"), /invalid native request signature_verify/u);
+});
+
+test("explicit ECDSA providers reject unreviewed representations and curves", () => {
+  const changed = structuredClone(descriptor);
+  const encoding = changed.file.flatMap(file => file.enumType ?? []).find(item => item.name === "EcdsaEncoding");
+  encoding.value.push({ name: "ECDSA_ENCODING_NEW", number: 120 });
+  assert.throws(() => ecdsaDomains(changed, []), /unreviewed ECDSA encoding/u);
+  assert.throws(() => ecdsaDomains(descriptor, [{ suffix: "NIST_P999", variant: "P999" }]),
+    /unreviewed ECDSA provider/u);
 });

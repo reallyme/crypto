@@ -469,14 +469,14 @@ Y6zT6W/3ReUrhwBnrdVhAaQLynIz2jZf7g6BHemY4hFYkmsq8YBCsVPlPU2HBmtp\n\
 fn native_only_container_import_does_not_enable_a_fallback() {
     let request = CryptoP256PrivateKeyContainerImportRequest {
         format: P256KeyContainerFormat::P256_KEY_CONTAINER_FORMAT_PKCS8_DER.into(),
-        document: vec![1; 16],
+        document: vec![1; 16].into(),
     };
     assert!(
         matches!(contract::import_p256_private(&request),Err(e) if e==CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     );
     let request = CryptoP256PublicKeyContainerImportRequest {
         format: P256KeyContainerFormat::P256_KEY_CONTAINER_FORMAT_SPKI_DER.into(),
-        document: vec![1; 16],
+        document: vec![1; 16].into(),
     };
     assert!(
         matches!(contract::import_p256_public(&request),Err(e) if e==CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)

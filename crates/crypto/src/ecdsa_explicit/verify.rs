@@ -76,7 +76,7 @@ pub fn verify(
         let signature = match encoding {
             EcdsaEncoding::Der => {
                 validate_public_key(curve, public)?;
-                fixed = super::encode::der_to_fixed(curve, signature)?;
+                fixed = super::der_to_fixed(curve, signature)?;
                 fixed.as_slice()
             }
             EcdsaEncoding::FixedWidth => signature,

@@ -52,11 +52,19 @@ pub(super) fn validate_public(curve: EcdsaCurve, bytes: &[u8]) -> Result<(), Cry
     })
 }
 
-pub(super) fn fixed_to_der(curve: EcdsaCurve, bytes: &[u8]) -> Result<Vec<u8>, CryptoError> {
+pub(super) fn validate_fixed(curve: EcdsaCurve, bytes: &[u8]) -> Result<(), CryptoError> {
     with_curve!(curve, C, {
         ecdsa::Signature::<C>::from_slice(bytes)
-            .map(|signature| signature.to_der().as_bytes().to_vec())
+            .map(|_| ())
             .map_err(|_| CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+    })
+}
+
+pub(super) fn fixed_to_der(curve: EcdsaCurve, bytes: &[u8]) -> Result<Vec<u8>, CryptoError> {
+    with_curve!(curve, C, {
+        let value = ecdsa::Signature::<C>::from_slice(bytes)
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_SIGNATURE)?;
+        super::encode::copy_der(value.to_der().as_bytes())
     })
 }
 

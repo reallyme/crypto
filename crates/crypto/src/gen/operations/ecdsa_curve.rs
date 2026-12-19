@@ -27,3 +27,114 @@ pub enum EcdsaCurve {
     /// brainpoolP512r1.
     BrainpoolP512r1 = 230,
 }
+
+impl EcdsaCurve {
+    pub(super) fn scalar_len(self) -> Result<usize, CryptoError> {
+        #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
+        if matches!(
+            self,
+            Self::BrainpoolP256r1
+                | Self::BrainpoolP320r1
+                | Self::BrainpoolP384r1
+                | Self::BrainpoolP512r1
+        ) && !crate::native_provider::is_available()
+        {
+            return Err(CryptoError::PROVIDER_UNSUPPORTED_BACKEND);
+        }
+        match self {
+            Self::P256 => Ok(crypto_core::contract_constants::p256::P256_SECRET_KEY_LEN),
+            Self::P384 => Ok(crypto_core::contract_constants::p384::P384_SECRET_KEY_LEN),
+            Self::P521 => Ok(crypto_core::contract_constants::p521::P521_SECRET_KEY_LEN),
+            #[cfg(feature = "brainpool")]
+            Self::BrainpoolP256r1 => {
+                Ok(crypto_core::contract_constants::ecdsa_explicit::BRAINPOOL_P256_SCALAR_LEN)
+            }
+            #[cfg(feature = "brainpool")]
+            Self::BrainpoolP320r1 => {
+                Ok(crypto_core::contract_constants::ecdsa_explicit::BRAINPOOL_P320_SCALAR_LEN)
+            }
+            #[cfg(feature = "brainpool")]
+            Self::BrainpoolP384r1 => {
+                Ok(crypto_core::contract_constants::ecdsa_explicit::BRAINPOOL_P384_SCALAR_LEN)
+            }
+            #[cfg(feature = "brainpool")]
+            Self::BrainpoolP512r1 => {
+                Ok(crypto_core::contract_constants::ecdsa_explicit::BRAINPOOL_P512_SCALAR_LEN)
+            }
+            #[cfg(not(feature = "brainpool"))]
+            Self::BrainpoolP256r1
+            | Self::BrainpoolP320r1
+            | Self::BrainpoolP384r1
+            | Self::BrainpoolP512r1 => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        }
+    }
+}
+
+/// Decode canonical DER, retaining high-S values after scalar validation.
+pub fn der_to_fixed(curve: EcdsaCurve, signature: &[u8]) -> Result<Vec<u8>, CryptoError> {
+    let fixed = encode::decode_der(curve, signature)?;
+    match curve {
+        EcdsaCurve::P256 => p256::ecdsa::Signature::from_slice(&fixed)
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+            .map(|_| ()),
+        EcdsaCurve::P384 => p384::ecdsa::Signature::from_slice(&fixed)
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+            .map(|_| ()),
+        EcdsaCurve::P521 => p521::ecdsa::Signature::from_slice(&fixed)
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+            .map(|_| ()),
+        #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
+        EcdsaCurve::BrainpoolP256r1
+        | EcdsaCurve::BrainpoolP320r1
+        | EcdsaCurve::BrainpoolP384r1
+        | EcdsaCurve::BrainpoolP512r1 => brainpool::validate_fixed(curve, &fixed),
+        #[cfg(all(
+            feature = "brainpool",
+            not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
+        ))]
+        EcdsaCurve::BrainpoolP256r1
+        | EcdsaCurve::BrainpoolP320r1
+        | EcdsaCurve::BrainpoolP384r1
+        | EcdsaCurve::BrainpoolP512r1 => portable_brainpool::validate_fixed(curve, &fixed),
+        #[cfg(not(feature = "brainpool"))]
+        EcdsaCurve::BrainpoolP256r1
+        | EcdsaCurve::BrainpoolP320r1
+        | EcdsaCurve::BrainpoolP384r1
+        | EcdsaCurve::BrainpoolP512r1 => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
+    }?;
+    Ok(fixed)
+}
+
+/// Encode fixed-width r and s as canonical DER after scalar validation.
+pub fn fixed_to_der(curve: EcdsaCurve, signature: &[u8]) -> Result<Vec<u8>, CryptoError> {
+    encode::validate_length(curve, signature, EcdsaEncoding::FixedWidth)?;
+    match curve {
+        EcdsaCurve::P256 => p256::ecdsa::Signature::from_slice(signature)
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+            .and_then(|value| encode::copy_der(value.to_der().as_bytes())),
+        EcdsaCurve::P384 => p384::ecdsa::Signature::from_slice(signature)
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+            .and_then(|value| encode::copy_der(value.to_der().as_bytes())),
+        EcdsaCurve::P521 => p521::ecdsa::Signature::from_slice(signature)
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+            .and_then(|value| encode::copy_der(value.to_der().as_bytes())),
+        #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
+        EcdsaCurve::BrainpoolP256r1
+        | EcdsaCurve::BrainpoolP320r1
+        | EcdsaCurve::BrainpoolP384r1
+        | EcdsaCurve::BrainpoolP512r1 => brainpool::fixed_to_der(curve, signature),
+        #[cfg(all(
+            feature = "brainpool",
+            not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
+        ))]
+        EcdsaCurve::BrainpoolP256r1
+        | EcdsaCurve::BrainpoolP320r1
+        | EcdsaCurve::BrainpoolP384r1
+        | EcdsaCurve::BrainpoolP512r1 => portable_brainpool::fixed_to_der(curve, signature),
+        #[cfg(not(feature = "brainpool"))]
+        EcdsaCurve::BrainpoolP256r1
+        | EcdsaCurve::BrainpoolP320r1
+        | EcdsaCurve::BrainpoolP384r1
+        | EcdsaCurve::BrainpoolP512r1 => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
+    }
+}
