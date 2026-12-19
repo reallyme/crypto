@@ -22,8 +22,7 @@ use crate::error::HpkeError;
 use crate::identifiers::HpkeSuite;
 use crate::types::{HpkeOpenOutput, HpkePskIdRef, HpkePskRef};
 use crate::validation::{
-    require_sealing_suite, validate_encapsulated_key, validate_key_schedule_inputs,
-    validate_private_key, validate_psk,
+    require_sealing_suite, validate_encapsulated_key, validate_private_key, validate_psk_schedule,
 };
 
 include!("gen/setup_receiver_requests.rs");
@@ -115,12 +114,12 @@ pub fn setup_receiver_psk(
     require_sealing_suite(request.suite)?;
     validate_encapsulated_key(request.suite, request.encapsulated_key)?;
     validate_private_key(request.suite, request.recipient_private_key)?;
-    validate_psk(
+    validate_psk_schedule(
         request.suite.kdf,
-        request.psk.as_slice(),
-        request.psk_id.as_slice(),
+        request.info,
+        &request.psk,
+        &request.psk_id,
     )?;
-    validate_key_schedule_inputs(request.suite.kdf, request.info, request.psk_id.as_slice())?;
 
     dispatch_kem!(request.suite.kem, setup_for_kem, request)
 }

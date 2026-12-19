@@ -3,9 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #[cfg(feature = "backend-native")]
-use crate::constants::{
-    HPKE_KEY_SCHEDULE_LABEL_OVERHEAD, HPKE_LABELED_CONTEXT_LIMIT, HPKE_MIN_PSK_LEN,
-};
+use crate::constants::{HPKE_KEY_SCHEDULE_LABEL_OVERHEAD, HPKE_LABELED_CONTEXT_LIMIT};
 use crate::error::HpkeError;
 #[cfg(feature = "backend-native")]
 use crate::identifiers::{HpkeAeadId, HpkeKdfId};
@@ -226,19 +224,18 @@ pub(crate) fn validate_key_schedule_inputs(
 }
 
 #[cfg(feature = "backend-native")]
-pub(crate) fn validate_psk(kdf: HpkeKdfId, psk: &[u8], psk_id: &[u8]) -> Result<(), HpkeError> {
-    if psk.len() < HPKE_MIN_PSK_LEN {
-        return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
-    }
-    if psk_id.is_empty() {
-        return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
-    }
+pub(crate) fn validate_psk_schedule(
+    kdf: HpkeKdfId,
+    info: &[u8],
+    psk: &crate::HpkePskRef<'_>,
+    psk_id: &crate::HpkePskIdRef<'_>,
+) -> Result<(), HpkeError> {
     // The one-stage schedule also length-prefixes the PSK itself. Check it
     // separately: it is not included in the info/identifier context budget.
-    if kdf == HpkeKdfId::Shake256 && u16::try_from(psk.len()).is_err() {
+    if kdf == HpkeKdfId::Shake256 && u16::try_from(psk.as_slice().len()).is_err() {
         return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
     }
-    validate_key_schedule_inputs(kdf, &[], psk_id)
+    validate_key_schedule_inputs(kdf, info, psk_id.as_slice())
 }
 
 #[cfg(feature = "backend-native")]

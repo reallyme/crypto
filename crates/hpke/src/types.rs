@@ -8,53 +8,7 @@ use crate::constants::HPKE_MIN_PSK_LEN;
 use crate::error::HpkeError;
 use crate::identifiers::HpkeSuite;
 
-/// Validated, non-owning view of high-entropy HPKE pre-shared key material.
-///
-/// This type deliberately does not implement `Clone`, `Copy`, or formatting
-/// traits. It does not own the referenced bytes, so the caller remains
-/// responsible for zeroizing the backing storage after the borrow ends.
-pub struct HpkePskRef<'a> {
-    bytes: &'a [u8],
-}
-
-impl<'a> HpkePskRef<'a> {
-    /// Validates and borrows high-entropy HPKE PSK bytes.
-    pub fn new(bytes: &'a [u8]) -> Result<Self, HpkeError> {
-        if bytes.len() < HPKE_MIN_PSK_LEN {
-            return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
-        }
-        Ok(Self { bytes })
-    }
-
-    /// Borrows the validated PSK bytes.
-    pub fn as_slice(&self) -> &[u8] {
-        self.bytes
-    }
-}
-
-/// Validated, non-owning view of an HPKE pre-shared key identifier.
-///
-/// The identifier is not secret, but keeping it distinct from the PSK prevents
-/// accidental argument swaps at protocol boundaries.
-pub struct HpkePskIdRef<'a> {
-    bytes: &'a [u8],
-}
-
-impl<'a> HpkePskIdRef<'a> {
-    /// Validates and borrows a non-empty HPKE PSK identifier.
-    pub fn new(bytes: &'a [u8]) -> Result<Self, HpkeError> {
-        if bytes.is_empty() {
-            return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
-        }
-        Ok(Self { bytes })
-    }
-
-    /// Borrows the validated PSK identifier bytes.
-    pub fn as_slice(&self) -> &[u8] {
-        self.bytes
-    }
-}
-
+include!("gen/psk_views.rs");
 include!("gen/types_requests.rs");
 
 impl HpkeSenderExportOutput {

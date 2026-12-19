@@ -7,12 +7,12 @@
 
 use crate::validation::{
     require_export_suite, require_sealing_suite, validate_ciphertext, validate_encapsulated_key,
-    validate_export_length, validate_key_schedule_inputs, validate_private_key, validate_psk,
-    validate_public_key,
+    validate_export_length, validate_key_schedule_inputs, validate_private_key,
+    validate_psk_schedule, validate_public_key,
 };
 use crate::{
-    HpkeError, HpkeOpenRequest, HpkePskOpenRequest, HpkePskSealRequest, HpkeReceiverExportRequest,
-    HpkeSealRequest, HpkeSenderExportRequest, HpkeSuite,
+    HpkeError, HpkeOpenRequest, HpkePskIdRef, HpkePskOpenRequest, HpkePskRef, HpkePskSealRequest,
+    HpkeReceiverExportRequest, HpkeSealRequest, HpkeSenderExportRequest, HpkeSuite,
 };
 use buffa::MessageField;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
@@ -109,20 +109,33 @@ impl TryFrom<&HpkeOpenRequest<'_>> for CryptoHpkeOpenRequest {
     }
 }
 
+// Both one-shot and split setup must admit the same pair of borrowed fields.
+// Keep the wire length checks here so native callers retain their own limits.
+pub(super) fn borrow_psk<'a>(
+    suite: HpkeSuite,
+    info: &[u8],
+    secret: &'a [u8],
+    identifier: &'a [u8],
+) -> Result<(HpkePskRef<'a>, HpkePskIdRef<'a>), HpkeError> {
+    let psk = HpkePskRef::new(secret)?;
+    let psk_id = HpkePskIdRef::new(identifier)?;
+    validate_psk_schedule(suite.kdf, info, &psk, &psk_id)?;
+    check_length(secret)?;
+    check_length(identifier)?;
+    Ok((psk, psk_id))
+}
+
 impl<'a> TryFrom<&'a CryptoHpkePskSealRequest> for HpkePskSealRequest<'a> {
     type Error = HpkeError;
     fn try_from(value: &'a CryptoHpkePskSealRequest) -> Result<Self, Self::Error> {
         let suite = read_algorithm(value.algorithm.as_option())?;
         require_sealing_suite(suite)?;
         validate_public_key(suite, &value.recipient_public_key)?;
-        validate_psk(suite.kdf, &value.psk, &value.psk_id)?;
-        validate_key_schedule_inputs(suite.kdf, &value.info, &value.psk_id)?;
+        borrow_psk(suite, &value.info, &value.psk, &value.psk_id)?;
         check_length(&value.recipient_public_key)?;
         check_length(&value.info)?;
         check_length(&value.aad)?;
         check_length(&value.plaintext)?;
-        check_length(&value.psk)?;
-        check_length(&value.psk_id)?;
         Ok(Self {
             suite,
             recipient_public_key: &value.recipient_public_key,
@@ -165,15 +178,12 @@ impl<'a> TryFrom<&'a CryptoHpkePskOpenRequest> for HpkePskOpenRequest<'a> {
         validate_encapsulated_key(suite, &value.encapsulated_key)?;
         validate_private_key(suite, &value.recipient_secret_key)?;
         validate_ciphertext(suite, &value.ciphertext)?;
-        validate_psk(suite.kdf, &value.psk, &value.psk_id)?;
-        validate_key_schedule_inputs(suite.kdf, &value.info, &value.psk_id)?;
+        borrow_psk(suite, &value.info, &value.psk, &value.psk_id)?;
         check_length(&value.recipient_secret_key)?;
         check_length(&value.encapsulated_key)?;
         check_length(&value.info)?;
         check_length(&value.aad)?;
         check_length(&value.ciphertext)?;
-        check_length(&value.psk)?;
-        check_length(&value.psk_id)?;
         Ok(Self {
             suite,
             recipient_private_key: &value.recipient_secret_key,

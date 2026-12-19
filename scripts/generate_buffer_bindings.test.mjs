@@ -548,7 +548,7 @@ test("HPKE capability bindings reject swapped identifiers and support in the com
 });
 
 test("HPKE borrowed calls reject field swaps and serialized context additions", () => {
-  for (const name of ["P256BaseSeal", "P256BaseOpen", "SenderSeal", "ReceiverOpen"]) {
+  for (const name of ["P256BaseSeal", "P256BaseOpen", "SenderSeal", "ReceiverOpen", "PskSenderSetup", "PskReceiverSetup"]) {
     const changed = structuredClone(document);
     const fields = changed.file.flatMap(file => file.messageType ?? [])
       .find(type => type.name === "CryptoHpke" + name + "Request").field;

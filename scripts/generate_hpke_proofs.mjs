@@ -24,6 +24,29 @@ export function hpkeProofs(document, target) {
   }
   const selector = "algorithm:AlgorithmIdentifier";
   if (!facade) {
+    // The split setup views must distinguish the secret and the identifier
+    // even though both travel as bytes. Require the same pair in both roles.
+    const fields = read("HpkePskSenderSetupRequest",
+      "suite:.reallyme.crypto.v1.HpkeSuiteIdentifier recipient_public_key info psk psk_id");
+    read("HpkePskReceiverSetupRequest",
+      "suite:.reallyme.crypto.v1.HpkeSuiteIdentifier encapsulated_key recipient_private_key info psk psk_id");
+    const refs = [...header];
+    for (const {name} of fields.slice(-2)) {
+      const secret = name === "psk";
+      const type = secret ? "HpkePskRef" : "HpkePskIdRef";
+      const invalid = secret ? "bytes.len() < HPKE_MIN_PSK_LEN" : "bytes.is_empty()";
+      refs.push(secret ? "/// Borrowed high-entropy PSK. The caller retains responsibility for wiping the backing bytes." :
+        "/// A nonempty identifier, distinct from the secret so setup cannot swap the two.",
+        "pub struct " + type + "<'a> { bytes: &'a [u8] }",
+        "impl<'a> " + type + "<'a> {",
+        "/// Validate and borrow the " + name + " field without copying it.",
+        "pub fn new(bytes: &'a [u8]) -> Result<Self, HpkeError> {",
+        "if " + invalid + " { return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER); }",
+        "Ok(Self { bytes }) }",
+        "/// Borrow the validated bytes.",
+        "pub fn as_slice(&self) -> &[u8] { self.bytes }", "}");
+    }
+    outputs.set("psk_views.rs", refs);
     const pair = read("KeyPair", selector + " public_key secret_key");
     const keyFields = pair.slice(1).map(field => field.name === "secret_key"
       ? "private_key: HpkePrivateKeyBytes,"

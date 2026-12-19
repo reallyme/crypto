@@ -28,8 +28,7 @@ use crate::identifiers::HpkeSuite;
 use crate::random::FixedRandomness;
 use crate::types::{HpkePskIdRef, HpkePskRef};
 use crate::validation::{
-    kem_parameters, require_sealing_suite, validate_key_schedule_inputs, validate_psk,
-    validate_public_key,
+    kem_parameters, require_sealing_suite, validate_psk_schedule, validate_public_key,
 };
 
 include!("gen/setup_sender_requests.rs");
@@ -155,12 +154,12 @@ pub(crate) fn setup_sender_psk_with_randomness(
 ) -> Result<HpkePskSenderSetupOutput, HpkeError> {
     require_sealing_suite(request.suite)?;
     validate_public_key(request.suite, request.recipient_public_key)?;
-    validate_psk(
+    validate_psk_schedule(
         request.suite.kdf,
-        request.psk.as_slice(),
-        request.psk_id.as_slice(),
+        request.info,
+        &request.psk,
+        &request.psk_id,
     )?;
-    validate_key_schedule_inputs(request.suite.kdf, request.info, request.psk_id.as_slice())?;
     if randomness.len() != kem_parameters(request.suite.kem)?.encapsulation_randomness_len {
         return Err(HpkeError::PRIMITIVE_INVALID_PARAMETER);
     }

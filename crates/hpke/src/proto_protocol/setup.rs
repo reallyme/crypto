@@ -4,14 +4,13 @@
 
 //! Setup returns the existing opaque native owners, never serialized state.
 
-use super::requests::{check_length, copy_into};
+use super::requests::{borrow_psk, check_length, copy_into};
 use crate::validation::{
-    require_sealing_suite, validate_encapsulated_key, validate_key_schedule_inputs,
-    validate_private_key, validate_psk, validate_public_key,
+    require_sealing_suite, validate_encapsulated_key, validate_private_key, validate_public_key,
 };
 use crate::{
-    HpkeError, HpkePskIdRef, HpkePskReceiverSetupRequest, HpkePskRef, HpkePskSenderSetupOutput,
-    HpkePskSenderSetupRequest, HpkeReceiverContext, HpkeSuite,
+    HpkeError, HpkePskReceiverSetupRequest, HpkePskSenderSetupOutput, HpkePskSenderSetupRequest,
+    HpkeReceiverContext, HpkeSuite,
 };
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
     CryptoHpkePskReceiverSetupRequest, CryptoHpkePskReceiverSetupResult,
@@ -29,18 +28,15 @@ impl<'a> TryFrom<&'a CryptoHpkePskSenderSetupRequest> for HpkePskSenderSetupRequ
         )?;
         require_sealing_suite(suite)?;
         validate_public_key(suite, &value.recipient_public_key)?;
-        validate_psk(suite.kdf, &value.psk, &value.psk_id)?;
-        validate_key_schedule_inputs(suite.kdf, &value.info, &value.psk_id)?;
+        let (psk, psk_id) = borrow_psk(suite, &value.info, &value.psk, &value.psk_id)?;
         check_length(&value.recipient_public_key)?;
         check_length(&value.info)?;
-        check_length(&value.psk)?;
-        check_length(&value.psk_id)?;
         Ok(Self {
             suite,
             recipient_public_key: &value.recipient_public_key,
             info: &value.info,
-            psk: HpkePskRef::new(&value.psk)?,
-            psk_id: HpkePskIdRef::new(&value.psk_id)?,
+            psk,
+            psk_id,
         })
     }
 }
@@ -64,20 +60,17 @@ impl<'a> TryFrom<&'a CryptoHpkePskReceiverSetupRequest> for HpkePskReceiverSetup
         require_sealing_suite(suite)?;
         validate_encapsulated_key(suite, &value.encapsulated_key)?;
         validate_private_key(suite, &value.recipient_private_key)?;
-        validate_psk(suite.kdf, &value.psk, &value.psk_id)?;
-        validate_key_schedule_inputs(suite.kdf, &value.info, &value.psk_id)?;
+        let (psk, psk_id) = borrow_psk(suite, &value.info, &value.psk, &value.psk_id)?;
         check_length(&value.encapsulated_key)?;
         check_length(&value.recipient_private_key)?;
         check_length(&value.info)?;
-        check_length(&value.psk)?;
-        check_length(&value.psk_id)?;
         Ok(Self {
             suite,
             encapsulated_key: &value.encapsulated_key,
             recipient_private_key: &value.recipient_private_key,
             info: &value.info,
-            psk: HpkePskRef::new(&value.psk)?,
-            psk_id: HpkePskIdRef::new(&value.psk_id)?,
+            psk,
+            psk_id,
         })
     }
 }
