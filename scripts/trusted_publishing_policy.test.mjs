@@ -74,7 +74,7 @@ test("Swift and Rust dependencies use the reviewed version requirements", () => 
     ["crates/conformance/platform/swift/Package.swift", /url: "https:\/\/github\.com\/leif-ibsen\/Digest",\s*exact: "1\.13\.0"/u],
   ]) {
     const manifest = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-    assert.match(manifest, /url: "https:\/\/github\.com\/reallyme\/CSecp256k1",\s*\.upToNextMinor\(from: "0\.1\.0"\)/u);
+    assert.match(manifest, /url: "https:\/\/github\.com\/reallyme\/CSecp256k1",\s*"0\.1\.0"\.\.<"0\.2\.0"/u);
     assert.match(manifest, digestRequirement);
   }
   const swiftPins = JSON.parse(readFileSync(new URL("../Package.resolved", import.meta.url), "utf8")).pins;

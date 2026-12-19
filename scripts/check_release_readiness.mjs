@@ -191,7 +191,7 @@ const codecNextMinorVersion = "0.6.0";
 // manifests allow compatible patch releases.
 const codecLockedVersion = "0.5.0";
 const codecCaretRequirement = `^${codecMinimumVersion}`;
-const swiftCodecRequirement = `.upToNextMinor(from: "${codecMinimumVersion}")`;
+const swiftCodecRequirement = `"${codecMinimumVersion}"..<"${codecNextMinorVersion}"`;
 const mavenCodecRequirement = `[${codecMinimumVersion},${codecNextMinorVersion})`;
 const cargoSemverChecksVersion = "0.52.0";
 const buffaVersion = "0.1.3";

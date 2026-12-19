@@ -135,11 +135,11 @@ let package = Package(
   dependencies: [
     .package(
       url: "https://github.com/reallyme/codec",
-      .upToNextMinor(from: "0.5.0")
+      "0.5.0"..<"0.6.0"
     ),
     .package(
       url: "https://github.com/reallyme/CSecp256k1",
-      .upToNextMinor(from: "0.1.0")
+      "0.1.0"..<"0.2.0"
     ),
     // Digest supplies SHA-3 (CryptoKit has none). Post-quantum goes
     // through the ReallyMe Rust C ABI per provider_manifest.json, so no
