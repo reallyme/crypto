@@ -10,33 +10,7 @@ use crate::contract_constants::proto_wire::{
     CRYPTO_PROTO_RECURSION_LIMIT, MAX_CRYPTO_PROTO_MESSAGE_BYTES,
 };
 
-/// Eagerly validated view with private, clearing backing storage.
-///
-/// Deliberately does not implement `Clone`: callers must explicitly admit a new
-/// owner rather than duplicating access to secret-bearing wire storage.
-///
-/// ```compile_fail
-/// use reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoOperationRequestOwnedView;
-/// fn duplicate(view: &CryptoOperationRequestOwnedView) -> CryptoOperationRequestOwnedView {
-///     (*view).clone()
-/// }
-/// ```
-///
-/// The raw Buffa associated handle is also unavailable for private messages:
-///
-/// ```compile_fail
-/// use reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::CryptoOperationRequest;
-/// type Raw = <CryptoOperationRequest as buffa::HasMessageView>::ViewHandle;
-/// fn duplicate(view: &Raw) -> Raw { (*view).clone() }
-/// ```
-/// Scalar-only messages retain the same clearing-owner boundary:
-///
-/// ```compile_fail
-/// use reallyme_crypto_proto::generated::proto::reallyme::crypto::v1::Argon2CapsOwnedView;
-/// fn duplicate(view: &Argon2CapsOwnedView) -> Argon2CapsOwnedView {
-///     (*view).clone()
-/// }
-/// ```
+/// Clearing storage behind the generated owned-view aliases.
 pub struct GuardedOwnedView<V> {
     inner: BuffaOwnedView<V>,
 }

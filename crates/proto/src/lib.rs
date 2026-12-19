@@ -27,7 +27,8 @@ pub use guarded::{PrivateBytes, SecretBytes, SecretString};
 mod guarded_view;
 
 #[cfg(feature = "generated")]
-pub use guarded_view::GuardedOwnedView;
+// Only the generated concrete aliases may expose this implementation.
+pub(crate) use guarded_view::GuardedOwnedView;
 
 #[cfg(feature = "generated")]
 mod deserialize_sensitive;
