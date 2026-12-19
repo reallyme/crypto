@@ -54,6 +54,26 @@ const readJson = (path) => JSON.parse(readFileSync(resolve(root, path), "utf8"))
 
 const isNonEmptyString = (value) => typeof value === "string" && value.length !== 0;
 
+const stripComments = (source) =>
+  source
+    .replace(/\/\*[\s\S]*?\*\//gu, "")
+    .replace(/\/\/[^\n]*/gu, "");
+
+const extractFunctionBody = (source, declarationIndex) => {
+  const openBrace = source.indexOf("{", declarationIndex);
+  if (openBrace === -1) return undefined;
+  let depth = 0;
+  for (let index = openBrace; index < source.length; index += 1) {
+    const ch = source[index];
+    if (ch === "{") depth += 1;
+    else if (ch === "}") {
+      depth -= 1;
+      if (depth === 0) return source.slice(openBrace, index + 1);
+    }
+  }
+  return undefined;
+};
+
 function validateCaseEvidence(testCase) {
   const evidence = testCase.evidence;
   if (typeof evidence !== "object" || evidence === null || Array.isArray(evidence)) {
@@ -82,12 +102,48 @@ function validateCaseEvidence(testCase) {
       fail(`${testCase.id} ${lane} evidence file is missing`);
       continue;
     }
-    const source = readFileSync(path, "utf8");
+    const source = stripComments(readFileSync(path, "utf8"));
     const declaration = lane === "typescript-wasm"
       ? `test("${item.test}"`
       : `${lane === "rust-native" ? "fn" : lane === "swift-native" ? "func" : "fun"} ${item.test}(`;
-    if (!source.includes(declaration)) {
+    const declarationIndex = source.indexOf(declaration);
+    if (declarationIndex === -1) {
       fail(`${testCase.id} ${lane} evidence does not identify a declared test`);
+      continue;
+    }
+    const preamble = source.slice(Math.max(0, declarationIndex - 200), declarationIndex);
+    if (lane === "rust-native" && /#\[ignore\b/u.test(preamble)) {
+      fail(`${testCase.id} ${lane} evidence test is ignored`);
+    }
+    if (lane === "kotlin-jvm-native" && /@Ignore\b/u.test(preamble)) {
+      fail(`${testCase.id} ${lane} evidence test is ignored`);
+    }
+    const body = extractFunctionBody(source, declarationIndex);
+    if (body === undefined) {
+      fail(`${testCase.id} ${lane} evidence test body could not be parsed`);
+      continue;
+    }
+    if (lane === "kotlin-jvm-native" && /\bassume(?:True|False)\s*\(/u.test(body)) {
+      fail(`${testCase.id} ${lane} evidence test uses conditional assumption skip`);
+    }
+    if (lane === "swift-native" && item.status !== "hardware-skip-aware" && /\bXCTSkip\s*\(/u.test(body)) {
+      fail(`${testCase.id} ${lane} evidence test skips without hardware-skip-aware status`);
+    }
+    const failureAssertionPattern =
+      /(?:assert|XCTAssert|expect|Err\(|assertFailsWith|assertReallyMeError|assertThrows)/u;
+    const hasDirectAssertion = failureAssertionPattern.test(body);
+    const delegatesToLocalHelper = !hasDirectAssertion && (() => {
+      const calls = [...body.matchAll(/\b([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/gu)].map((m) => m[1]);
+      return calls.some((helper) => {
+        const helperDecl = `${lane === "rust-native" ? "fn" : lane === "swift-native" ? "func" : "fun"} ${helper}`;
+        const helperIdx = source.indexOf(helperDecl);
+        if (helperIdx === -1) return false;
+        const helperBody = extractFunctionBody(source, helperIdx);
+        return helperBody !== undefined && failureAssertionPattern.test(helperBody);
+      });
+    })();
+    if (!hasDirectAssertion && !delegatesToLocalHelper) {
+      fail(`${testCase.id} ${lane} evidence test lacks a verifiable failure assertion`);
     }
     if (item.status === "hardware-skip-aware" && lane !== "swift-native") {
       fail(`${testCase.id} uses a hardware skip outside Swift`);

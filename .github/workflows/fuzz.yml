@@ -47,3 +47,9 @@ jobs:
 
       - name: Build fuzz targets
         run: cargo +nightly-2026-11-19 fuzz build
+
+      - name: Replay committed fuzz corpora
+        run: |
+          for target in rsa_der p256_point jwk_multikey key_encodings reader_primitives; do
+            cargo +nightly-2026-11-19 fuzz run "$target" "fuzz/corpus/$target" -- -runs=0
+          done

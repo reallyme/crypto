@@ -8,7 +8,8 @@ belong to the Codec repository; these targets test crypto-specific validation.
 
 | Target | Parser under test | Entry point |
 | --- | --- | --- |
-| `rsa_der` | RSA public-key DER (PKCS#1 / SPKI) | `crypto_rsa::{verify_rsa_pkcs1v15, verify_rsa_pss}` |
+| `rsa_der` | RSA PKCS#1 / SPKI / PKCS#8 / PSS-params DER and caller signatures | `crypto_rsa::{verify_rsa_pkcs1v15, verify_rsa_pss, parse_rsa_pss_sha2_params, RsaSigningKey::from_pkcs8_der, rsa_public_representatives}` |
+| `ffi_c_abi` | Native C ABI pointer, length, aliasing, panic-guard, and wire entry points | `crypto_ffi::{rm_crypto_process_operation_response, rm_crypto_process_operation_response_json, rm_crypto_ed25519_decode_public_key, rm_crypto_aes256_gcm_decrypt}` |
 | `p256_point` | P-256 SEC1 point + ECDSA DER signature | `crypto_p256::{decompress_p256, verify_p256_sha256_message_der_interoperable}` |
 | `operation_response` | Crypto operation-response boundary | `reallyme_crypto::operation_contract::process_operation_response` |
 | `jwk_multikey` | Public JWK and multikey parsers | `envelopes_jwk::{Jwk, Jwks}` and `envelopes_jwk_multikey::multikey_to_jwk` |

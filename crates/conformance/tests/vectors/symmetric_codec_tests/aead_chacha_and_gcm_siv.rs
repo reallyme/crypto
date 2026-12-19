@@ -106,16 +106,16 @@ fn aes256gcmsiv_vector_round_trips_and_rejects_tampering() -> Result<(), VectorT
     tampered_bytes[last] ^= 0x01;
     let tampered = GcmSivCiphertextWithTag::from_vec(tampered_bytes)
         .map_err(|_| VectorTestError::AesGcmSiv)?;
-    if gcm_siv_decrypt(&GcmSivDecryptRequest {
-        key: &key,
-        nonce,
-        aad: &aad,
-        ciphertext: tampered.as_view(),
-    })
-    .is_ok()
-    {
-        return Err(VectorTestError::AesGcmSiv);
-    }
+    assert_eq!(
+        gcm_siv_decrypt(&GcmSivDecryptRequest {
+            key: &key,
+            nonce,
+            aad: &aad,
+            ciphertext: tampered.as_view(),
+        })
+        .err(),
+        Some(crypto_core::CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
+    );
 
     Ok(())
 }

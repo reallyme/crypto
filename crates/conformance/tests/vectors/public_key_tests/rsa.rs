@@ -34,14 +34,16 @@ fn rsa_vector_invariants() -> Result<(), VectorTestError> {
         verify_rsa_pkcs1v15(&public_key, encoding, hash, &message, &signature)
             .map_err(|_| VectorTestError::RsaVerify)?;
         // Wrong digest identifier must not verify.
-        if verify_rsa_pkcs1v15(&public_key, encoding, wrong_hash, &message, &signature).is_ok() {
-            return Err(VectorTestError::RsaVerify);
-        }
+        assert_eq!(
+            verify_rsa_pkcs1v15(&public_key, encoding, wrong_hash, &message, &signature),
+            Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+        );
         let mut tampered = signature;
         tampered[0] ^= 0x01;
-        if verify_rsa_pkcs1v15(&public_key, encoding, hash, &message, &tampered).is_ok() {
-            return Err(VectorTestError::RsaVerify);
-        }
+        assert_eq!(
+            verify_rsa_pkcs1v15(&public_key, encoding, hash, &message, &tampered),
+            Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+        );
     }
 
     // PSS across every committed digest (message hash == MGF1 hash).
@@ -85,9 +87,10 @@ fn rsa_vector_invariants() -> Result<(), VectorTestError> {
         let mut tampered = signature;
         let last = tampered.len() - 1;
         tampered[last] ^= 0x01;
-        if verify_rsa_pss(&public_key, encoding, params, &message, &tampered).is_ok() {
-            return Err(VectorTestError::RsaVerify);
-        }
+        assert_eq!(
+            verify_rsa_pss(&public_key, encoding, params, &message, &tampered),
+            Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+        );
     }
 
     Ok(())

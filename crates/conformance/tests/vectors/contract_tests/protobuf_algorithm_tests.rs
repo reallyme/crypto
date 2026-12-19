@@ -82,8 +82,15 @@ fn protobuf_byte_helpers_do_not_use_plain_proto_names() -> Result<(), VectorTest
     let ts = read_repo_file("packages/ts/src/proto.ts")?;
     let kotlin =
         read_repo_file("packages/kotlin/src/main/kotlin/me/really/crypto/proto/ProtoAdapters.kt")?;
-    let swift =
-        read_repo_file("packages/swift/Sources/ReallyMeCryptoProtoAdapters/ProtoAdapters.swift")?;
+    let swift = [
+        read_repo_file(
+            "packages/swift/Sources/ReallyMeCryptoProtoAdapters/ProtoEnvelopeAdapters.swift",
+        )?,
+        read_repo_file(
+            "packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen/ProtoKeyValues.swift",
+        )?,
+    ]
+    .join("\n");
 
     let mut violations = Vec::new();
     violations.extend(

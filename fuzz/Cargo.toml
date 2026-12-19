@@ -26,6 +26,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4.13"
 
+crypto-ffi = { path = "../crates/ffi" }
 crypto-p256 = { package = "reallyme-crypto-p256", version = "^0.6.0", path = "../crates/p256", features = ["native"] }
 crypto-rsa = { package = "reallyme-crypto-rsa", version = "^0.6.0", path = "../crates/rsa", features = ["native"] }
 crypto-proto = { package = "reallyme-crypto-proto", version = "^0.6.0", path = "../crates/proto", features = ["generated"] }
@@ -98,6 +99,13 @@ bench = false
 [[bin]]
 name = "reader_primitives"
 path = "fuzz_targets/reader_primitives.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ffi_c_abi"
+path = "fuzz_targets/ffi_c_abi.rs"
 test = false
 doc = false
 bench = false

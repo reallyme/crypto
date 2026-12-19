@@ -111,18 +111,18 @@ fn verify_hpke_case(
         );
     }
 
-    if open_base(&HpkeOpenRequest {
-        suite,
-        encapsulated_key: &encapsulated_key,
-        recipient_private_key: &secret_key,
-        info: &info,
-        aad: &aad,
-        ciphertext: &tampered_ciphertext,
-    })
-    .is_ok()
-    {
-        return Err(VectorTestError::HpkeMismatch);
-    }
+    assert_eq!(
+        open_base(&HpkeOpenRequest {
+            suite,
+            encapsulated_key: &encapsulated_key,
+            recipient_private_key: &secret_key,
+            info: &info,
+            aad: &aad,
+            ciphertext: &tampered_ciphertext,
+        })
+        .err(),
+        Some(crypto_core::CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
+    );
 
     Ok(())
 }

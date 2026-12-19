@@ -30,7 +30,7 @@ fn repository_package_shape_is_stable() -> Result<(), VectorTestError> {
         "packages/swift/Sources/ReallyMeCrypto/Hmac.swift",
         "packages/swift/Sources/ReallyMeCrypto/gen/P256Ecdh.swift",
         "packages/swift/Sources/ReallyMeCrypto/Pbkdf2.swift",
-        "packages/swift/Sources/ReallyMeCrypto/X25519.swift",
+        "packages/swift/Sources/ReallyMeCrypto/gen/X25519.swift",
         "packages/kotlin/build.gradle.kts",
         "packages/kotlin/src/main/kotlin/me/really/crypto/gen/Algorithms.kt",
         "packages/kotlin/src/main/kotlin/me/really/crypto/gen/CryptoFacade.kt",
@@ -46,7 +46,7 @@ fn repository_package_shape_is_stable() -> Result<(), VectorTestError> {
         "packages/ts/src/ed25519.ts",
         "packages/ts/src/hkdf.ts",
         "packages/ts/src/hmac.ts",
-        "packages/ts/src/p256Ecdh.ts",
+        "packages/ts/src/gen/primeAgreement.ts",
         "packages/ts/src/pbkdf2.ts",
         "packages/ts/src/x25519.ts",
         "crates/proto/proto/reallyme/crypto/v1/crypto.proto",
@@ -174,12 +174,12 @@ fn canonical_contract_is_documented_and_not_rust_api_only() -> Result<(), Vector
         (
             "crates/crypto/src/lib.rs",
             root_rustdoc.as_str(),
-            "Protobuf operations and enums, package identifiers, typed errors",
+            "The protobuf contract defines operations and typed",
         ),
         (
             "crates/crypto/src/lib.rs",
             root_rustdoc.as_str(),
-            "manifest, and conformance vectors define the shared contract.",
+            "Conformance vectors test parity across provider routes.",
         ),
     ] {
         assert!(

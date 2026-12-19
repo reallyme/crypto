@@ -31,30 +31,30 @@ fn aes256gcm_vector_round_trips() -> Result<(), VectorTestError> {
     tampered_tag[last] ^= 0x01;
     let tampered_tag =
         CiphertextWithTag::from_vec(tampered_tag).map_err(|_| VectorTestError::AesCiphertext)?;
-    if decrypt(&DecryptRequest {
-        key: &key,
-        nonce,
-        aad: &aad,
-        ciphertext: tampered_tag.as_view(),
-    })
-    .is_ok()
-    {
-        return Err(VectorTestError::AesDecrypt);
-    }
+    assert_eq!(
+        decrypt(&DecryptRequest {
+            key: &key,
+            nonce,
+            aad: &aad,
+            ciphertext: tampered_tag.as_view(),
+        })
+        .err(),
+        Some(crypto_core::CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
+    );
 
     // A one-bit flip of the AAD must also break authentication.
     let mut tampered_aad = aad.clone();
     tampered_aad[0] ^= 0x01;
-    if decrypt(&DecryptRequest {
-        key: &key,
-        nonce,
-        aad: &tampered_aad,
-        ciphertext: ciphertext.as_view(),
-    })
-    .is_ok()
-    {
-        return Err(VectorTestError::AesDecrypt);
-    }
+    assert_eq!(
+        decrypt(&DecryptRequest {
+            key: &key,
+            nonce,
+            aad: &tampered_aad,
+            ciphertext: ciphertext.as_view(),
+        })
+        .err(),
+        Some(crypto_core::CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
+    );
 
     Ok(())
 }
@@ -97,16 +97,16 @@ fn aes128gcm_vector_round_trips_and_reproduces_ciphertext() -> Result<(), Vector
     tampered_tag[last] ^= 0x01;
     let tampered_tag =
         CiphertextWithTag::from_vec(tampered_tag).map_err(|_| VectorTestError::AesCiphertext)?;
-    if decrypt_aes128_gcm(&Aes128GcmDecryptRequest {
-        key: &key,
-        nonce,
-        aad: &aad,
-        ciphertext: tampered_tag.as_view(),
-    })
-    .is_ok()
-    {
-        return Err(VectorTestError::AesDecrypt);
-    }
+    assert_eq!(
+        decrypt_aes128_gcm(&Aes128GcmDecryptRequest {
+            key: &key,
+            nonce,
+            aad: &aad,
+            ciphertext: tampered_tag.as_view(),
+        })
+        .err(),
+        Some(crypto_core::CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
+    );
 
     Ok(())
 }
@@ -149,16 +149,16 @@ fn aes192gcm_vector_round_trips_and_reproduces_ciphertext() -> Result<(), Vector
     tampered_tag[last] ^= 0x01;
     let tampered_tag =
         CiphertextWithTag::from_vec(tampered_tag).map_err(|_| VectorTestError::AesCiphertext)?;
-    if decrypt_aes192_gcm(&Aes192GcmDecryptRequest {
-        key: &key,
-        nonce,
-        aad: &aad,
-        ciphertext: tampered_tag.as_view(),
-    })
-    .is_ok()
-    {
-        return Err(VectorTestError::AesDecrypt);
-    }
+    assert_eq!(
+        decrypt_aes192_gcm(&Aes192GcmDecryptRequest {
+            key: &key,
+            nonce,
+            aad: &aad,
+            ciphertext: tampered_tag.as_view(),
+        })
+        .err(),
+        Some(crypto_core::CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
+    );
 
     Ok(())
 }

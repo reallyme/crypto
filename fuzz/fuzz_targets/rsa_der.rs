@@ -2,24 +2,22 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-//! Fuzz the RSA public-key DER parser reached through signature verification.
-//! Property: parsing an untrusted DER public key (PKCS#1 or SPKI) and a
-//! caller-supplied signature must never panic — verification fails closed with
-//! a typed error or a `false` result.
+//! Fuzz the RSA DER parsers and verification/representative boundaries.
+//! Property: parsing untrusted PKCS#1/SPKI/PKCS#8/PSS-params DER and
+//! caller-supplied signatures must never panic — invalid inputs fail closed
+//! with a typed error.
 
 #![no_main]
 
 use crypto_rsa::{
-    verify_rsa_pkcs1v15, verify_rsa_pss, RsaHash, RsaPssParams, RsaPublicKeyDerEncoding,
+    parse_rsa_pss_sha2_params, rsa_public_representatives, verify_rsa_pkcs1v15, verify_rsa_pss,
+    RsaHash, RsaPssParams, RsaPublicKeyDerEncoding, RsaSigningKey,
 };
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    // First byte selects the DER encoding and hash so the corpus explores both
-    // PKCS#1 and SPKI parsing paths and every digest identifier.
-    let (selector, der) = match data.split_first() {
-        Some(parts) => parts,
-        None => return,
+    let Some((&selector, rest)) = data.split_first() else {
+        return;
     };
     let encoding = if selector & 1 == 0 {
         RsaPublicKeyDerEncoding::Pkcs1
@@ -33,15 +31,26 @@ fuzz_target!(|data: &[u8]| {
         _ => RsaHash::Sha512,
     };
 
-    // The whole remaining input is treated as the untrusted DER public key; a
-    // fixed-length dummy signature drives the length checks and PKCS#1 padding
-    // parser without needing a matching key.
-    let signature = [0u8; 256];
-    let _ = verify_rsa_pkcs1v15(der, encoding, hash, b"reallyme-fuzz", &signature);
+    // Exercise standalone DER parsers directly on the untrusted payload.
+    let _ = parse_rsa_pss_sha2_params(rest);
+    let _ = RsaSigningKey::from_pkcs8_der(rest);
+
+    // Split payload into (der, caller_signature) using a fuzzed split point so
+    // both public-key DER parsing and signature parsing/padding are fuzzed.
+    let (der, signature) = match rest.split_first() {
+        Some((&split_hint, body)) => {
+            let split_at = usize::from(split_hint).min(body.len());
+            body.split_at(split_at)
+        }
+        None => (rest, &[][..]),
+    };
+
+    let _ = verify_rsa_pkcs1v15(der, encoding, hash, b"reallyme-fuzz", signature);
     let pss = RsaPssParams {
         message_hash: hash,
         mgf1_hash: hash,
-        salt_len: 32,
+        salt_len: usize::from((selector >> 3) & 0x1f),
     };
-    let _ = verify_rsa_pss(der, encoding, pss, b"reallyme-fuzz", &signature);
+    let _ = verify_rsa_pss(der, encoding, pss, b"reallyme-fuzz", signature);
+    let _ = rsa_public_representatives(der, encoding, signature);
 });

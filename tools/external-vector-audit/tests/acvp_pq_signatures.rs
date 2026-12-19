@@ -4,18 +4,23 @@
 
 //! ACVP post-quantum signature audit adapters.
 
+use crypto_core::Algorithm;
 use crypto_ml_dsa_44::generate_ml_dsa_44_keypair_from_seed;
 use crypto_ml_dsa_44::verify_ml_dsa_44;
 use crypto_ml_dsa_65::generate_ml_dsa_65_keypair_from_seed;
 use crypto_ml_dsa_65::verify_ml_dsa_65;
 use crypto_ml_dsa_87::generate_ml_dsa_87_keypair_from_seed;
 use crypto_ml_dsa_87::verify_ml_dsa_87;
-use crypto_slh_dsa::verify_slh_dsa_sha2_128s;
+use crypto_slh_dsa::verify as verify_slh_dsa;
 use external_vector_audit::support::{
     assert_bytes_eq, hex_array, hex_bytes, load_json, AuditError,
 };
 use serde::Deserialize;
-use slh_dsa::{Sha2_128s, Signature, VerifyingKey};
+use slh_dsa::{
+    ParameterSet, Sha2_128f, Sha2_128s, Sha2_192f, Sha2_192s, Sha2_256f, Sha2_256s, Shake128f,
+    Shake128s, Shake192f, Shake192s, Shake256f, Shake256s, Signature, VerifyingKey,
+};
+use std::collections::BTreeSet;
 
 const PRACTICAL_SUBSET_PER_PARAMETER_SET: usize = 8;
 const ML_DSA_PUBLIC_SIGVER_CASES: usize = 3;
@@ -101,12 +106,77 @@ struct SlhDsaSigverCase {
     signature: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 enum SlhDsaParameterSet {
     #[serde(rename = "SLH-DSA-SHA2-128s")]
-    SlhDsaSha2_128s,
-    #[serde(other)]
-    Unsupported,
+    Sha2_128s,
+    #[serde(rename = "SLH-DSA-SHA2-128f")]
+    Sha2_128f,
+    #[serde(rename = "SLH-DSA-SHA2-192s")]
+    Sha2_192s,
+    #[serde(rename = "SLH-DSA-SHA2-192f")]
+    Sha2_192f,
+    #[serde(rename = "SLH-DSA-SHA2-256s")]
+    Sha2_256s,
+    #[serde(rename = "SLH-DSA-SHA2-256f")]
+    Sha2_256f,
+    #[serde(rename = "SLH-DSA-SHAKE-128s")]
+    Shake128s,
+    #[serde(rename = "SLH-DSA-SHAKE-128f")]
+    Shake128f,
+    #[serde(rename = "SLH-DSA-SHAKE-192s")]
+    Shake192s,
+    #[serde(rename = "SLH-DSA-SHAKE-192f")]
+    Shake192f,
+    #[serde(rename = "SLH-DSA-SHAKE-256s")]
+    Shake256s,
+    #[serde(rename = "SLH-DSA-SHAKE-256f")]
+    Shake256f,
+}
+
+impl SlhDsaParameterSet {
+    fn algorithm(self) -> Algorithm {
+        match self {
+            Self::Sha2_128s => Algorithm::SlhDsaSha2_128s,
+            Self::Sha2_128f => Algorithm::SlhDsaSha2_128f,
+            Self::Sha2_192s => Algorithm::SlhDsaSha2_192s,
+            Self::Sha2_192f => Algorithm::SlhDsaSha2_192f,
+            Self::Sha2_256s => Algorithm::SlhDsaSha2_256s,
+            Self::Sha2_256f => Algorithm::SlhDsaSha2_256f,
+            Self::Shake128s => Algorithm::SlhDsaShake128s,
+            Self::Shake128f => Algorithm::SlhDsaShake128f,
+            Self::Shake192s => Algorithm::SlhDsaShake192s,
+            Self::Shake192f => Algorithm::SlhDsaShake192f,
+            Self::Shake256s => Algorithm::SlhDsaShake256s,
+            Self::Shake256f => Algorithm::SlhDsaShake256f,
+        }
+    }
+
+    fn verify_internal(self, pk: &[u8], msg: &[u8], sig: &[u8]) -> bool {
+        fn run<P: ParameterSet>(pk: &[u8], msg: &[u8], sig: &[u8]) -> bool {
+            match (
+                VerifyingKey::<P>::try_from(pk),
+                Signature::<P>::try_from(sig),
+            ) {
+                (Ok(vk), Ok(signature)) => vk.slh_verify_internal(&[msg], &signature).is_ok(),
+                _ => false,
+            }
+        }
+        match self {
+            Self::Sha2_128s => run::<Sha2_128s>(pk, msg, sig),
+            Self::Sha2_128f => run::<Sha2_128f>(pk, msg, sig),
+            Self::Sha2_192s => run::<Sha2_192s>(pk, msg, sig),
+            Self::Sha2_192f => run::<Sha2_192f>(pk, msg, sig),
+            Self::Sha2_256s => run::<Sha2_256s>(pk, msg, sig),
+            Self::Sha2_256f => run::<Sha2_256f>(pk, msg, sig),
+            Self::Shake128s => run::<Shake128s>(pk, msg, sig),
+            Self::Shake128f => run::<Shake128f>(pk, msg, sig),
+            Self::Shake192s => run::<Shake192s>(pk, msg, sig),
+            Self::Shake192f => run::<Shake192f>(pk, msg, sig),
+            Self::Shake256s => run::<Shake256s>(pk, msg, sig),
+            Self::Shake256f => run::<Shake256f>(pk, msg, sig),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
@@ -167,9 +237,11 @@ fn acvp_ml_dsa_sigver_vectors_execute_against_public_api() -> Result<(), AuditEr
 }
 
 #[test]
-fn acvp_slh_dsa_sigver_vectors_record_current_public_boundary_status() -> Result<(), AuditError> {
+fn acvp_slh_dsa_sigver_vectors_execute_against_public_api_for_all_parameter_sets(
+) -> Result<(), AuditError> {
     let file: SlhDsaSigverFile = load_json("nist-acvp/slh-dsa/sigver/internalProjection.json")?;
     let mut counts = SigverOutcomeCounts::default();
+    let mut covered_sets = BTreeSet::new();
 
     for group in &file.test_groups {
         if !group.matches_public_boundary() {
@@ -179,27 +251,28 @@ fn acvp_slh_dsa_sigver_vectors_record_current_public_boundary_status() -> Result
             if !case.matches_public_boundary() {
                 continue;
             }
-            execute_slh_dsa_sigver_case(case)?;
+            execute_slh_dsa_sigver_case(group.parameter_set, case)?;
+            covered_sets.insert(group.parameter_set);
             counts.increment(case.test_passed)?;
         }
     }
 
-    counts.require_rejected_only()
+    if covered_sets.len() != 12 {
+        return Err(AuditError::NoExecutableVectors);
+    }
+    counts.require_minimum(12)
 }
 
 #[test]
-fn acvp_slh_dsa_internal_positive_known_answers_verify_backend() -> Result<(), AuditError> {
-    // The public API uses FIPS 205's external message domain with an empty
-    // context. ACVP's available positive SHA2-128s cases use the internal
-    // interface, so validate that independently supplied corpus at the
-    // backend's explicit KAT boundary instead of mislabeling it public API
-    // coverage.
+fn acvp_slh_dsa_internal_known_answers_verify_all_parameter_sets() -> Result<(), AuditError> {
+    // Validate ACVP internal-interface cases across all 12 FIPS 205 parameter sets
+    // in addition to the external pure-mode public API coverage above.
     let file: SlhDsaSigverFile = load_json("nist-acvp/slh-dsa/sigver/internalProjection.json")?;
     let mut counts = SigverOutcomeCounts::default();
+    let mut covered_sets = BTreeSet::new();
 
     for group in &file.test_groups {
-        if !matches!(group.parameter_set, SlhDsaParameterSet::SlhDsaSha2_128s)
-            || group.signature_interface != SignatureInterface::Internal
+        if group.signature_interface != SignatureInterface::Internal
             || group.pre_hash != PreHashMode::None
         {
             continue;
@@ -208,23 +281,21 @@ fn acvp_slh_dsa_internal_positive_known_answers_verify_backend() -> Result<(), A
             let public_key = hex_bytes(&case.pk)?;
             let message = hex_bytes(&case.message)?;
             let signature = hex_bytes(&case.signature)?;
-            let accepted = match (
-                VerifyingKey::<Sha2_128s>::try_from(public_key.as_slice()),
-                Signature::<Sha2_128s>::try_from(signature.as_slice()),
-            ) {
-                (Ok(verifying_key), Ok(signature)) => verifying_key
-                    .slh_verify_internal(&[message.as_slice()], &signature)
-                    .is_ok(),
-                _ => false,
-            };
+            let accepted = group
+                .parameter_set
+                .verify_internal(&public_key, &message, &signature);
             if accepted != case.test_passed {
                 return Err(AuditError::Mismatch);
             }
+            covered_sets.insert(group.parameter_set);
             counts.increment(case.test_passed)?;
         }
     }
 
-    counts.require_minimum(1)
+    if covered_sets.len() != 12 {
+        return Err(AuditError::NoExecutableVectors);
+    }
+    counts.require_minimum(12)
 }
 
 fn execute_ml_dsa_keygen_case(
@@ -270,7 +341,10 @@ fn execute_ml_dsa_sigver_case(
     assert_signature_result(case.test_passed, actual)
 }
 
-fn execute_slh_dsa_sigver_case(case: &SlhDsaSigverCase) -> Result<(), AuditError> {
+fn execute_slh_dsa_sigver_case(
+    parameter_set: SlhDsaParameterSet,
+    case: &SlhDsaSigverCase,
+) -> Result<(), AuditError> {
     if case
         .context
         .as_ref()
@@ -283,7 +357,7 @@ fn execute_slh_dsa_sigver_case(case: &SlhDsaSigverCase) -> Result<(), AuditError
     let signature = hex_bytes(&case.signature)?;
     assert_signature_result(
         case.test_passed,
-        verify_slh_dsa_sha2_128s(&public_key, &message, &signature),
+        verify_slh_dsa(parameter_set.algorithm(), &public_key, &message, &signature),
     )
 }
 
@@ -313,8 +387,7 @@ impl MlDsaSigverCase {
 
 impl SlhDsaSigverGroup {
     fn matches_public_boundary(&self) -> bool {
-        matches!(self.parameter_set, SlhDsaParameterSet::SlhDsaSha2_128s)
-            && self.signature_interface == SignatureInterface::External
+        self.signature_interface == SignatureInterface::External
             && self.pre_hash == PreHashMode::Pure
     }
 }
@@ -416,14 +489,6 @@ impl SigverOutcomeCounts {
             .checked_add(self.rejected)
             .ok_or(AuditError::NoExecutableVectors)?;
         if total >= minimum && self.passed > 0 && self.rejected > 0 {
-            Ok(())
-        } else {
-            Err(AuditError::NoExecutableVectors)
-        }
-    }
-
-    fn require_rejected_only(&self) -> Result<(), AuditError> {
-        if self.passed == 0 && self.rejected > 0 {
             Ok(())
         } else {
             Err(AuditError::NoExecutableVectors)

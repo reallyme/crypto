@@ -67,9 +67,10 @@ fn p256_vector_invariants() -> Result<(), VectorTestError> {
         .map_err(|_| VectorTestError::EcdsaVerify)?;
     let mut tampered = signature;
     tampered[0] ^= 0x01;
-    if verify_p256_sha256_message_der_interoperable(&tampered, &message, &pk_c).is_ok() {
-        return Err(VectorTestError::EcdsaVerify);
-    }
+    assert_eq!(
+        verify_p256_sha256_message_der_interoperable(&tampered, &message, &pk_c),
+        Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+    );
     Ok(())
 }
 
@@ -188,9 +189,10 @@ where
 
     let mut tampered = signature;
     tampered[0] ^= 0x01;
-    if (case.verify)(&tampered, &message, &pk_c).is_ok() {
-        return Err(VectorTestError::EcdsaVerify);
-    }
+    assert_eq!(
+        (case.verify)(&tampered, &message, &pk_c),
+        Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+    );
     Ok(())
 }
 
@@ -266,9 +268,10 @@ fn secp256k1_vector_invariants() -> Result<(), VectorTestError> {
     verify_secp256k1(&signature, &message, &pk).map_err(|_| VectorTestError::EcdsaVerify)?;
     let mut tampered = signature;
     tampered[0] ^= 0x01;
-    if verify_secp256k1(&tampered, &message, &pk).is_ok() {
-        return Err(VectorTestError::EcdsaVerify);
-    }
+    assert_eq!(
+        verify_secp256k1(&tampered, &message, &pk),
+        Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+    );
     Ok(())
 }
 
@@ -316,9 +319,10 @@ fn bip340_schnorr_vector_known_answer() -> Result<(), VectorTestError> {
 
     let mut tampered = expected_signature;
     tampered[0] ^= 0x01;
-    if verify_bip340_schnorr(&tampered, &message, &public_key).is_ok() {
-        return Err(VectorTestError::Bip340SchnorrTamperAccepted);
-    }
+    assert_eq!(
+        verify_bip340_schnorr(&tampered, &message, &public_key),
+        Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+    );
 
     Ok(())
 }

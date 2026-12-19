@@ -20,9 +20,10 @@ fn verify_hmac_case(
 
     let mut tampered = tag;
     tampered[0] ^= 0x01;
-    if hmac_verify(algorithm, &key, &message, &tampered).is_ok() {
-        return Err(VectorTestError::HmacTamperAccepted);
-    }
+    assert_eq!(
+        hmac_verify(algorithm, &key, &message, &tampered),
+        Err(crypto_core::CryptoError::PRIMITIVE_VERIFICATION_FAILED)
+    );
 
     Ok(())
 }

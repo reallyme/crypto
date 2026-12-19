@@ -43,8 +43,6 @@ pub(crate) enum VectorTestError {
     Bip340SchnorrOperation,
     #[error("BIP-340 Schnorr committed vector did not reproduce")]
     Bip340SchnorrMismatch,
-    #[error("BIP-340 Schnorr accepted a tampered signature")]
-    Bip340SchnorrTamperAccepted,
     #[error("failed to construct AES-GCM key")]
     AesKey,
     #[error("failed to construct AES-GCM nonce")]
@@ -57,8 +55,6 @@ pub(crate) enum VectorTestError {
     AesDecrypt,
     #[error("failed to compute AES-256-KW vector")]
     AesKw,
-    #[error("AES-256-KW accepted a tampered wrapped key")]
-    AesKwTamperAccepted,
     #[error("failed to construct ChaCha20-Poly1305 key")]
     ChaChaKey,
     #[error("failed to construct ChaCha20-Poly1305 nonce")]
@@ -73,8 +69,6 @@ pub(crate) enum VectorTestError {
     HmacAuthenticate,
     #[error("failed to verify HMAC vector")]
     HmacVerify,
-    #[error("HMAC accepted a tampered tag")]
-    HmacTamperAccepted,
     #[error("failed to compute PBKDF2 vector")]
     Pbkdf2,
     #[error("failed to compute HKDF vector")]
@@ -87,8 +81,6 @@ pub(crate) enum VectorTestError {
     Argon2id,
     #[error("ML-DSA signing did not reproduce the committed signature")]
     MlDsaSignatureMismatch,
-    #[error("ML-DSA accepted a tampered signature")]
-    MlDsaTamperAccepted,
     #[error("ML-KEM decapsulation did not reproduce the committed shared secret")]
     MlKemSharedSecretMismatch,
     #[error("ML-KEM implicit rejection did not reproduce the committed secret")]
@@ -107,8 +99,6 @@ pub(crate) enum VectorTestError {
     MlDsaOperation,
     #[error("SLH-DSA signature did not reproduce the committed signature")]
     SlhDsaSignatureMismatch,
-    #[error("SLH-DSA accepted a tampered signature")]
-    SlhDsaTamperAccepted,
     #[error("SLH-DSA operation failed")]
     SlhDsaOperation,
     #[error("JWK vector did not reproduce")]

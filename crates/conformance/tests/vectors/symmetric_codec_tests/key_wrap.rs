@@ -60,24 +60,25 @@ fn verify_aes_kw_vector(
 
     let mut tampered = wrapped_key;
     tampered[0] ^= 0x01;
-    let tamper_accepted = match alg {
+    let tamper_error = match alg {
         "AES-128-KW" => {
             let kek = Aes128KwKek::from_slice(&kek_bytes).map_err(|_| VectorTestError::AesKw)?;
-            unwrap_key_aes128(&kek, &tampered).is_ok()
+            unwrap_key_aes128(&kek, &tampered).err()
         }
         "AES-192-KW" => {
             let kek = Aes192KwKek::from_slice(&kek_bytes).map_err(|_| VectorTestError::AesKw)?;
-            unwrap_key_aes192(&kek, &tampered).is_ok()
+            unwrap_key_aes192(&kek, &tampered).err()
         }
         "AES-256-KW" => {
             let kek = Aes256KwKek::from_slice(&kek_bytes).map_err(|_| VectorTestError::AesKw)?;
-            unwrap_key_aes256(&kek, &tampered).is_ok()
+            unwrap_key_aes256(&kek, &tampered).err()
         }
         _ => return Err(VectorTestError::AesKw),
     };
-    if tamper_accepted {
-        return Err(VectorTestError::AesKwTamperAccepted);
-    }
+    assert_eq!(
+        tamper_error,
+        Some(crypto_core::CryptoError::PRIMITIVE_AUTHENTICATION_FAILED)
+    );
 
     Ok(())
 }

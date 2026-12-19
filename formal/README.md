@@ -16,11 +16,16 @@ from an earlier commit.
 Harnesses live beside the production modules and in [`hpke/`](hpke/). They cover:
 
 - operation admission, algorithm-family selection and restricted providers;
-- authenticated plaintext release through Rust, C, JNI and WASM boundaries;
+- authenticated plaintext release helpers for Rust, C, JNI and WASM boundaries
+  (checked under host Rust builds with symbolic stubs rather than a live JVM or
+  WASM runtime);
 - C pointer-range arithmetic;
 - HPKE component IDs, nonce derivation and sequence-state transitions;
-- selected ML-KEM encoding/admission, X-Wing transcript, ECDSA scalar,
-  X25519/X448 release, AES-KW schedule and Keccak-round properties.
+- selected ML-KEM encoding/admission (with `formal/hpke/verify.py` applying a
+  single-chunk loop projection to `module-lattice` encoding), X-Wing transcript
+  (with `verify.py` observing combiner inputs via a transcript stub), ECDSA
+  scalar, X25519/X448 release, AES-KW schedule and Keccak-round (single-round
+  and chi-step algebraic) properties.
 
 Inspect each harness's symbolic input bounds and stubs before interpreting its
 result. Cipher, provider or decoder stubs prove only the modeled handoff or

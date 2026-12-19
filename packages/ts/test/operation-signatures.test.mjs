@@ -6,7 +6,23 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { test } from "node:test";
-import * as ts from "typescript/ast";
+import {
+  isArrayBindingPattern,
+  isArrowFunction,
+  isCallExpression,
+  isFunctionDeclaration,
+  isFunctionTypeNode,
+  isImportDeclaration,
+  isMethodDeclaration,
+  isObjectLiteralExpression,
+  isPropertyAccessExpression,
+  isPropertyAssignment,
+  isPropertySignatureDeclaration,
+  isReturnStatement,
+  isShorthandPropertyAssignment,
+  isSpreadAssignment,
+  isVariableDeclaration,
+} from "typescript/ast";
 import { API } from "typescript/sync";
 
 function signatures(api, file, inspect = argumentsByMethod) {
@@ -22,8 +38,8 @@ function signatures(api, file, inspect = argumentsByMethod) {
 function argumentsByMethod(root) {
   const methods = new Map();
   function visit(node) {
-    const signature = ts.isMethodDeclaration(node) ? node
-      : ts.isPropertySignatureDeclaration(node) && node.type && ts.isFunctionTypeNode(node.type) ? node.type : undefined;
+    const signature = isMethodDeclaration(node) ? node
+      : isPropertySignatureDeclaration(node) && node.type && isFunctionTypeNode(node.type) ? node.type : undefined;
     if (signature) {
       const name = node.name.getText();
       assert.equal(methods.has(name), false, name);
@@ -40,7 +56,7 @@ function argumentsByMethod(root) {
 function importsOf(root, file) {
   const imports = new Map();
   for (const statement of root.statements) {
-    if (!ts.isImportDeclaration(statement)) continue;
+    if (!isImportDeclaration(statement)) continue;
     const path = statement.moduleSpecifier.text.replace(/^\.\//u, "").replace(/\.js$/u, ".ts");
     for (const binding of statement.importClause?.namedBindings?.elements ?? []) {
       imports.set(binding.name.getText(), posix.join(posix.dirname(file), path));
@@ -60,38 +76,38 @@ function delegatedArguments(api, root, file) {
   }
 
   function follow(node) {
-    if (ts.isSpreadAssignment(node)) {
+    if (isSpreadAssignment(node)) {
       const factory = node.expression;
       const binding = factory.expression.getText();
       const path = imports.get(binding);
       assert.deepEqual(factory.arguments.map(arg => arg.getText()), ["resolveWasmProvider"]);
       signatures(api, path, source => {
-        const fn = source.statements.find(item => ts.isFunctionDeclaration(item) && item.name.getText() === binding);
-        const result = fn.body.statements.find(ts.isReturnStatement).expression;
-        assert.ok(ts.isObjectLiteralExpression(result));
+        const fn = source.statements.find(item => isFunctionDeclaration(item) && item.name.getText() === binding);
+        const result = fn.body.statements.find(isReturnStatement).expression;
+        assert.ok(isObjectLiteralExpression(result));
         for (const property of result.properties) {
           const name = property.name.getText();
           if (binding === "bindOperationResponses") {
             const callback = property.initializer;
-            assert.ok(ts.isArrowFunction(callback) && ts.isCallExpression(callback.body));
+            assert.ok(isArrowFunction(callback) && isCallExpression(callback.body));
             assert.equal(callback.parameters.length, 1);
             assert.equal(callback.body.expression.getText(), "execute");
             assert.deepEqual(callback.body.arguments.map(arg => arg.getText()),
               [JSON.stringify(name), callback.parameters[0].name.getText()]);
-            const execute = fn.body.statements.find(item => ts.isFunctionDeclaration(item) &&
+            const execute = fn.body.statements.find(item => isFunctionDeclaration(item) &&
               item.name.getText() === "execute");
-            const checked = execute.body.statements.find(ts.isReturnStatement).expression;
+            const checked = execute.body.statements.find(isReturnStatement).expression;
             assert.equal(checked.expression.getText(), "readIndependentProviderBytesInRange");
             assert.equal(checked.arguments[0].getText(), "provider[method](request)");
             add(name, callback.parameters);
           } else if (binding === "bindKeyWrap") {
-            const call = property.body.statements.find(ts.isReturnStatement).expression;
+            const call = property.body.statements.find(isReturnStatement).expression;
             assert.equal(call.expression.getText(), "aesKwOperations." + name.replace(/Key$/u, ""));
             assert.deepEqual(call.arguments.map(arg => arg.getText()),
               ["selected", ...property.parameters.slice(1).map(arg => arg.name.getText()), "provider"]);
             add(name, property.parameters);
           } else if (binding === "bindAead") {
-            const call = property.body.statements.find(ts.isReturnStatement).expression;
+            const call = property.body.statements.find(isReturnStatement).expression;
             assert.equal(call.expression.getText(), name);
             assert.deepEqual(call.arguments.map(arg => arg.getText()),
               ["resolve", ...property.parameters.map(arg => arg.name.getText())]);
@@ -109,10 +125,10 @@ function delegatedArguments(api, root, file) {
             const target = importsOf(source, path).get(rsa ? name : "hpkeOperations");
             signatures(api, target, provider => {
               function inspect(item) {
-                if ((ts.isMethodDeclaration(item) || ts.isVariableDeclaration(item)) && item.name.getText() === name) {
+                if ((isMethodDeclaration(item) || isVariableDeclaration(item)) && item.name.getText() === name) {
                   const params = rsa ? item.initializer.parameters : item.parameters;
                   const tuple = params.at(-1);
-                  assert.ok(tuple.dotDotDotToken && ts.isArrayBindingPattern(tuple.name));
+                  assert.ok(tuple.dotDotDotToken && isArrayBindingPattern(tuple.name));
                   add(name, tuple.name.elements);
                 }
                 item.forEachChild(inspect);
@@ -122,24 +138,24 @@ function delegatedArguments(api, root, file) {
           }
         }
       });
-    } else if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) {
+    } else if (isPropertyAssignment(node) || isShorthandPropertyAssignment(node)) {
       const name = node.name.getText();
       const target = node.initializer ?? node.name;
-      const factory = ts.isCallExpression(target);
-      const binding = factory ? target.expression : ts.isPropertyAccessExpression(target) ? target.expression : target;
+      const factory = isCallExpression(target);
+      const binding = factory ? target.expression : isPropertyAccessExpression(target) ? target.expression : target;
       if (!imports.has(binding.getText())) return;
-      if (ts.isPropertyAccessExpression(target)) assert.equal(target.name.getText(), name);
+      if (isPropertyAccessExpression(target)) assert.equal(target.name.getText(), name);
       signatures(api, imports.get(binding.getText()), source => {
         function implementation(item) {
-          if (ts.isFunctionDeclaration(item) && item.name?.getText() === (factory ? binding.getText() : name)) {
+          if (isFunctionDeclaration(item) && item.name?.getText() === (factory ? binding.getText() : name)) {
             if (!factory) add(name, item.parameters);
             else {
-              const result = item.body.statements.find(ts.isReturnStatement);
-              assert.ok(ts.isArrowFunction(result.expression));
+              const result = item.body.statements.find(isReturnStatement);
+              assert.ok(isArrowFunction(result.expression));
               add(name, result.expression.parameters);
             }
-          } else if (ts.isVariableDeclaration(item) && item.name.getText() === name &&
-                     item.initializer && ts.isArrowFunction(item.initializer)) {
+          } else if (isVariableDeclaration(item) && item.name.getText() === name &&
+                     item.initializer && isArrowFunction(item.initializer)) {
             add(name, item.initializer.parameters);
           }
           item.forEachChild(implementation);

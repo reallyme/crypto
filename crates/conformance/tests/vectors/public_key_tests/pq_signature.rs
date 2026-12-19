@@ -11,7 +11,7 @@ fn verify_ml_dsa_known_answer<Sign, Verify>(
 ) -> Result<(), VectorTestError>
 where
     Sign: Fn(&[u8], &[u8]) -> Result<Vec<u8>, VectorTestError>,
-    Verify: Fn(&[u8], &[u8], &[u8]) -> Result<(), VectorTestError>,
+    Verify: Fn(&[u8], &[u8], &[u8]) -> Result<(), crypto_core::CryptoError>,
 {
     let v = load(vector_name)?;
     let pk = b64u_to_bytes(field_string(&v, "public_key")?)?;
@@ -34,13 +34,14 @@ where
 
     // The committed signature must verify, and any tampering must be
     // rejected (fail closed).
-    verify(&pk, &message, &expected_signature)?;
+    verify(&pk, &message, &expected_signature).map_err(|_| VectorTestError::MlDsaOperation)?;
     let mut tampered = expected_signature.clone();
     let last = tampered.len() - 1;
     tampered[last] ^= 0x01;
-    if verify(&pk, &message, &tampered).is_ok() {
-        return Err(VectorTestError::MlDsaTamperAccepted);
-    }
+    assert_eq!(
+        verify(&pk, &message, &tampered),
+        Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+    );
     Ok(())
 }
 
@@ -51,9 +52,7 @@ fn ml_dsa_44_vector_known_answer() -> Result<(), VectorTestError> {
         1312,
         2420,
         |sk, message| sign_ml_dsa_44(sk, message).map_err(|_| VectorTestError::MlDsaOperation),
-        |pk, message, signature| {
-            verify_ml_dsa_44(pk, message, signature).map_err(|_| VectorTestError::MlDsaOperation)
-        },
+        verify_ml_dsa_44,
     )
 }
 
@@ -64,9 +63,7 @@ fn ml_dsa_65_vector_known_answer() -> Result<(), VectorTestError> {
         1952,
         3309,
         |sk, message| sign_ml_dsa_65(sk, message).map_err(|_| VectorTestError::MlDsaOperation),
-        |pk, message, signature| {
-            verify_ml_dsa_65(pk, message, signature).map_err(|_| VectorTestError::MlDsaOperation)
-        },
+        verify_ml_dsa_65,
     )
 }
 
@@ -77,9 +74,7 @@ fn ml_dsa_87_vector_known_answer() -> Result<(), VectorTestError> {
         2592,
         4627,
         |sk, message| sign_ml_dsa_87(sk, message).map_err(|_| VectorTestError::MlDsaOperation),
-        |pk, message, signature| {
-            verify_ml_dsa_87(pk, message, signature).map_err(|_| VectorTestError::MlDsaOperation)
-        },
+        verify_ml_dsa_87,
     )
 }
 
@@ -123,9 +118,10 @@ fn slh_dsa_sha2_128s_vector_known_answer() -> Result<(), VectorTestError> {
 
     let mut tampered = expected_signature.clone();
     tampered[0] ^= 0x01;
-    if verify_slh_dsa_sha2_128s(&public_key, &message, &tampered).is_ok() {
-        return Err(VectorTestError::SlhDsaTamperAccepted);
-    }
+    assert_eq!(
+        verify_slh_dsa_sha2_128s(&public_key, &message, &tampered),
+        Err(crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE)
+    );
 
     Ok(())
 }
