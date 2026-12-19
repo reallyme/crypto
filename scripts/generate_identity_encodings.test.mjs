@@ -7,7 +7,7 @@ import test from "node:test";
 import { bip340Operations, bip340Provider } from "./generate_bip340_bindings.mjs";
 import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
-import { curveKeypairs } from "./generate_curve_keypairs.mjs";
+import { curveKeypairs, nistAgreement, secpAgreement } from "./generate_curve_keypairs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
@@ -72,4 +72,20 @@ test("SEC1 keypair providers preserve stack clearing for generation and import",
     assert.equal(binding.split("secret.to_bytes()").length, 2);
     assert.ok(!binding.includes(".to_vec()"));
   }
+});
+
+test("ECDH output widths and standalone peer encodings cannot be substituted", () => {
+  for (const curve of ["p256", "p384", "p521", "secp256k1"]) {
+    const changed = structuredClone(descriptor);
+    const modules = changed.file.flatMap(file => file.options?.["[reallyme.crypto.contract.v1.constant_registry]"]?.modules ?? []);
+    const module = modules.find(item => item.nativeModule === curve);
+    module.constants.find(item => item.nativeName === curve.toUpperCase() + "_SHARED_SECRET_LEN").unsignedValue = "31";
+    const render = curve === "secp256k1" ? secpAgreement : nistAgreement;
+    assert.throws(() => render(descriptor, changed, curve), /ECDH .*width/u);
+  }
+  assert.throws(() => nistAgreement(descriptor, descriptor, "secp256k1"), /unregistered NIST/u);
+  const changed = structuredClone(descriptor);
+  const request = changed.file.flatMap(file => file.messageType ?? []).find(item => item.name === "CryptoSecp256k1AgreementRequest");
+  request.field.find(field => field.name === "peer_public_key_sec1").name = "peer_public_key";
+  assert.throws(() => secpAgreement(changed, descriptor), /changed dispatch message/u);
 });

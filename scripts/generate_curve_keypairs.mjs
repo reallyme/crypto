@@ -5,6 +5,7 @@
 import { values } from "./generate_algorithm_views.mjs";
 import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
+import { contract } from "./generate_dispatch_proofs.mjs";
 import { format, header } from "./generate_rust_views.mjs";
 import { byteReader } from "./generate_sdk_widths.mjs";
 
@@ -63,4 +64,76 @@ export function curveKeypairs(document, metadata, provider) {
     "secret_key.try_reserve_exact(" + scalar + ").map_err(|_| CryptoError::BACKEND_INTERNAL)?;",
     "public_key.extend_from_slice(encoded.as_bytes());", "secret_key.extend_from_slice(scalar);",
     "Ok((" + derive.outputs.join(", ") + "))", "}"]);
+}
+
+// NIST providers accept the same SEC1 encodings as their signature parsers.
+// The standalone secp256k1 contract has a different peer-key policy.
+export function nistAgreement(document, metadata, provider) {
+  const key = provider.toUpperCase();
+  const stack = providers.get(provider)?.[1];
+  if (!stack || !values(document, "KeyAgreementAlgorithm").has(key + "_ECDH")) {
+    throw new TypeError("unregistered NIST agreement provider");
+  }
+  const {agreement} = bufferProjections(document);
+  const [peer, secret] = agreement.inputs;
+  const [result] = agreement.outputs;
+  const read = byteReader(parseContractConstantsDescriptor(metadata).modules, key);
+  const width = key + "_SHARED_SECRET_LEN";
+  const scalar = key + "_SECRET_KEY_LEN";
+  if (read(width) !== read(scalar)) throw new TypeError("inconsistent ECDH output width");
+  return format([...header, "",
+    "use crypto_core::{CryptoError, contract_constants::" + provider + "::{" + scalar + ", " + width + "}};",
+    "use " + provider + "::{SecretKey, elliptic_curve::subtle::ConstantTimeEq};",
+    "use zeroize::Zeroizing;", "",
+    "/// Derive the raw P-" + key.slice(1) + " ECDH x-coordinate from a validated SEC1 peer key.",
+    "/// Apply the protocol's context-bound KDF before using it as symmetric key material.",
+    "pub fn derive_" + provider + "_shared_secret(" + secret + ": &[u8], " + peer + ": &[u8])",
+    "-> Result<Zeroizing<Vec<u8>>, CryptoError> {", "crypto_core::" + stack + "(|| {",
+    "let scalar: &[u8; " + scalar + "] = " + secret + ".try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
+    "let secret = SecretKey::from_slice(scalar).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
+    "let peer = super::encoding::parse_public_key(" + peer + ")?;",
+    "let shared = secret.diffie_hellman(&peer);",
+    "let bytes: &[u8; " + width + "] = shared.raw_secret_bytes().as_ref();",
+    "// Check the entire secret before releasing any bytes.",
+    "if bool::from(bytes.ct_eq(&[0u8; " + width + "])) { return Err(CryptoError::PRIMITIVE_INVALID_SHARED_SECRET); }",
+    "let mut " + result + " = Zeroizing::new(Vec::new());",
+    result + ".try_reserve_exact(" + width + ").map_err(|_| CryptoError::BACKEND_INTERNAL)?;",
+    result + ".extend_from_slice(bytes);", "Ok(" + result + ")", "})", "}"]);
+}
+
+// This standalone agreement requires an uncompressed peer. Bind its private
+// scalar and output to separate constants even though their sizes coincide.
+export function secpAgreement(document, metadata) {
+  const fields = contract(document);
+  const request = "Secp256k1AgreementRequest";
+  const result = "NativeAgreementResult";
+  const [scalar, peer] = fields(request, "private_key peer_public_key_sec1");
+  const [secret] = fields(result, "shared_secret");
+  const read = byteReader(parseContractConstantsDescriptor(metadata).modules, "SECP256K1");
+  if (read("SECP256K1_SECRET_KEY_LEN") !== 32 || read("SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN") !== 65 ||
+      read("SECP256K1_SHARED_SECRET_LEN") !== 32) throw new TypeError("invalid standalone ECDH widths");
+  const owner = "Secp256k1SharedSecret";
+  const derive = "derive_secp256k1_" + secret.name;
+  const native = [...header, "",
+    "use crypto_core::contract_constants::secp256k1::{SECP256K1_SECRET_KEY_LEN,",
+    "SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN, SECP256K1_SHARED_SECRET_LEN};",
+    "/// Raw secp256k1 ECDH x-coordinate in fixed-size clearing storage.",
+    "pub struct " + owner + "([u8; SECP256K1_SHARED_SECRET_LEN]);",
+    "impl " + owner + " {",
+    "/// Borrow the shared secret without copying it.",
+    "pub const fn as_bytes(&self) -> &[u8; SECP256K1_SHARED_SECRET_LEN] { &self.0 } }",
+    "/// Derive a raw shared secret from a scalar and an uncompressed SEC1 peer.",
+    "/// Bind the result to the protocol context with a KDF before use.",
+    "pub fn " + derive + "(" + scalar.name + ": &[u8], " + peer.name + ": &[u8]) -> Result<" + owner + ", CryptoError> {",
+    "let scalar: &[u8; SECP256K1_SECRET_KEY_LEN] = " + scalar.name + ".try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
+    "let peer: &[u8; SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN] = " + peer.name + ".try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
+    "agree(scalar, peer) }"];
+  const proto = [...header, "",
+    "use crypto_core::CryptoError;",
+    "use crypto_proto::generated::proto::reallyme::crypto::v1::{Crypto" + request + ", Crypto" + result + "};",
+    "/// Return the raw x-coordinate in an independent clearing protobuf owner.",
+    "pub fn derive_" + secret.name + "(request: &Crypto" + request + ") -> Result<Crypto" + result + ", CryptoError> {",
+    "let secret = crate::" + derive + "(&request." + scalar.name + ", &request." + peer.name + ")?;",
+    "Ok(Crypto" + result + " { " + secret.name + ": crypto_proto::SecretBytes::try_from_slice(secret.as_bytes())? }) }"];
+  return new Map([["agreement.rs", format(native)], ["proto_agreement.rs", format(proto)]]);
 }

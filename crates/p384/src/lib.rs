@@ -12,6 +12,7 @@
 mod constants;
 
 #[cfg(feature = "native")]
+#[path = "gen/agreement.rs"]
 mod derive_shared_secret;
 #[cfg(feature = "native")]
 mod encoding;

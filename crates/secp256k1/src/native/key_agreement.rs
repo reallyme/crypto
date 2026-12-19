@@ -7,21 +7,9 @@ use k256::ecdh::diffie_hellman;
 use k256::SecretKey;
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
-const SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN: usize =
-    crypto_core::contract_constants::secp256k1::SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN;
-const SECP256K1_SHARED_SECRET_LEN: usize =
-    crypto_core::contract_constants::secp256k1::SECP256K1_SHARED_SECRET_LEN;
+include!("../gen/agreement.rs");
+
 const SEC1_UNCOMPRESSED_POINT_TAG: u8 = 0x04;
-
-/// A raw secp256k1 ECDH x-coordinate with zeroize-on-drop ownership.
-pub struct Secp256k1SharedSecret([u8; SECP256K1_SHARED_SECRET_LEN]);
-
-impl Secp256k1SharedSecret {
-    /// Borrows the raw secret without copying it.
-    pub const fn as_bytes(&self) -> &[u8; SECP256K1_SHARED_SECRET_LEN] {
-        &self.0
-    }
-}
 
 impl Zeroize for Secp256k1SharedSecret {
     fn zeroize(&mut self) {
@@ -39,21 +27,11 @@ impl Drop for Secp256k1SharedSecret {
 
 impl ZeroizeOnDrop for Secp256k1SharedSecret {}
 
-/// Derives a raw secp256k1 ECDH shared secret for HPKE-style protocols.
-///
-/// Public keys must use the 65-byte uncompressed SEC1 representation required
-/// by the registered DHKEM. Parsing validates curve membership and rejects the
-/// point at infinity before scalar multiplication.
-pub fn derive_secp256k1_shared_secret(
-    private_key: &[u8],
-    public_key: &[u8],
+fn agree(
+    private_key: &[u8; SECP256K1_SECRET_KEY_LEN],
+    public_key: &[u8; SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN],
 ) -> Result<Secp256k1SharedSecret, CryptoError> {
-    if private_key.len() != SECP256K1_SHARED_SECRET_LEN {
-        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
-    }
-    if public_key.len() != SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN
-        || public_key.first().copied() != Some(SEC1_UNCOMPRESSED_POINT_TAG)
-    {
+    if public_key.first().copied() != Some(SEC1_UNCOMPRESSED_POINT_TAG) {
         return Err(CryptoError::PRIMITIVE_INVALID_KEY);
     }
 
@@ -64,7 +42,9 @@ pub fn derive_secp256k1_shared_secret(
     // Initialize the final clearing owner before copying the raw x-coordinate.
     // The backend owner and returned owner then each clear their own storage.
     let mut output = Secp256k1SharedSecret([0_u8; SECP256K1_SHARED_SECRET_LEN]);
-    output.0.copy_from_slice(shared_secret.raw_secret_bytes());
+    output
+        .0
+        .copy_from_slice(shared_secret.raw_secret_bytes().as_slice());
     Ok(output)
 }
 

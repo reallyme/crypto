@@ -9,6 +9,7 @@ mod jose_signature;
 
 /// Standalone raw ECDH contract with the existing uncompressed SEC1 policy.
 #[cfg(all(feature = "proto", any(feature = "native", feature = "wasm")))]
+#[path = "gen/proto_agreement.rs"]
 pub mod proto;
 
 pub use constants::{

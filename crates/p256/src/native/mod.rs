@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#[path = "../gen/agreement.rs"]
 mod derive_shared_secret;
 mod encoding;
 #[path = "../gen/keypair.rs"]
