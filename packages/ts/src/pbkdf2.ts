@@ -6,7 +6,7 @@ import { pbkdf2 } from "@noble/hashes/pbkdf2.js";
 import type { sha256, sha512 } from "@noble/hashes/sha2.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import type { Pbkdf2Derive } from "./gen/operations.js";
-import { ensureByteArray } from "./validateBytes.js";
+import { ensureByteArrayInRange } from "./validateBytes.js";
 import {
   PBKDF2_MIN_INPUT_LENGTH,
   PBKDF2_MAX_INPUT_LENGTH,
@@ -37,13 +37,9 @@ function validate(
   outputLength: number,
   digestLength: number,
 ): void {
-  ensureByteArray(password);
-  ensureByteArray(salt);
+  ensureByteArrayInRange(password, PBKDF2_MIN_INPUT_LENGTH, PBKDF2_MAX_INPUT_LENGTH);
+  ensureByteArrayInRange(salt, PBKDF2_MIN_INPUT_LENGTH, PBKDF2_MAX_INPUT_LENGTH);
   if (
-    password.length < PBKDF2_MIN_INPUT_LENGTH ||
-    password.length > PBKDF2_MAX_INPUT_LENGTH ||
-    salt.length < PBKDF2_MIN_INPUT_LENGTH ||
-    salt.length > PBKDF2_MAX_INPUT_LENGTH ||
     !Number.isInteger(iterations) ||
     iterations < PBKDF2_MIN_ITERATIONS ||
     iterations > PBKDF2_MAX_ITERATIONS ||

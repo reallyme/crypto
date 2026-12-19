@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { p256Containers } from "./generate_prime_agreement.mjs";
-import { responseSignatures } from "./generate_transport_bindings.mjs";
+import { nativeSignatures, responseSignatures } from "./generate_transport_bindings.mjs";
 import { hkdfMaterial } from "./generate_hkdf_views.mjs";
 import { randomOperations, randomPolicy, randomProducts } from "./generate_random_views.mjs";
 import { bufferProjections, hashProfiles } from "./generate_buffer_bindings.mjs";
@@ -13,7 +13,7 @@ import { ecdsaVerification, keyEncodingBindings, primeFacades, sec1Bindings, sec
 import { jwkTransforms, multikeyRoutes } from "./generate_jwk_views.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { hpkeSupport, policyEnums, primitiveSelectors, rsaEnums, shakeBindings } from "./generate_policy_enums.mjs";
-import { boundedInputs, dispatchAdapters, keyPairOperations, nativeSignatures, operationProofs, signerViews } from "./generate_dispatch_proofs.mjs";
+import { boundedInputs, dispatchAdapters, keyPairOperations, operationProofs, signerViews } from "./generate_dispatch_proofs.mjs";
 import { hpkeProofs } from "./generate_hpke_proofs.mjs";
 import { dispatchViews as providerViews } from "./generate_dispatch_views.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";

@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { bindPrimeSignature } from "../dist/primeSignature.js";
 import { bindPrimeAgreement } from "../dist/primeAgreement.js";
+import { bindArgon2id } from "../dist/gen/argon2id.js";
 import { bindPbkdf2 } from "../dist/pbkdf2.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import {
@@ -443,4 +444,25 @@ test("key adapter wire limit includes framing and never clears borrowed input", 
   assert.deepEqual(decoded.keyPair.secretKey, secret.subarray(1));
   assert.throws(() => encode(secret), invalidInput);
   assert.ok(secret.every(byte => byte === 7));
+});
+
+test("Argon2id rejects invalid profiles and byte ranges before resolving a provider", () => {
+  let resolutions = 0;
+  const derive = bindArgon2id(() => { resolutions++; return undefined; });
+  const secret = new Uint8Array(1);
+  const salt = new Uint8Array(16);
+  for (const version of [0, 3, 1.5, "1", NaN]) {
+    assert.throws(() => derive(version, secret, salt), invalidInput);
+  }
+  for (const version of [1, 2]) {
+    for (const length of [0, 1_048_577]) {
+      assert.throws(() => derive(version, new Uint8Array(length), salt), invalidInput);
+    }
+    for (const length of [15, 33]) {
+      assert.throws(() => derive(version, secret, new Uint8Array(length)), invalidInput);
+    }
+    const disguisedSalt = Object.defineProperty(new Uint8Array(15), "length", { value: 16 });
+    assert.throws(() => derive(version, secret, disguisedSalt), invalidInput);
+  }
+  assert.equal(resolutions, 0);
 });

@@ -56,7 +56,35 @@ service EcdsaDigestService {
 }
 
 service PrimeGroupService {
+  // A validated native element stays with its owner until explicitly encoded.
+  rpc Multiply(reallyme.crypto.v1.CryptoPrimeGroupMultiplyRequest) returns (reallyme.crypto.v1.CryptoPrimeGroupElement) {
+    option (borrow_key) = true;
+  }
+  rpc LinearCombination(reallyme.crypto.v1.CryptoPrimeGroupLinearCombinationRequest) returns (reallyme.crypto.v1.CryptoPrimeGroupElement);
+  rpc EncodeField(reallyme.crypto.v1.CryptoPrimeGroupFieldValue) returns (reallyme.crypto.v1.CryptoPrimeGroupElement);
+  rpc Generator(reallyme.crypto.v1.CryptoPrimeGroupDomainRequest) returns (reallyme.crypto.v1.CryptoPrimeGroupElement);
+  rpc PublicElement(reallyme.crypto.v1.CryptoNativePublicKeyRequest) returns (reallyme.crypto.v1.CryptoPrimeGroupElement) {
+    option (borrow_key) = true;
+  }
   rpc ReduceToField(reallyme.crypto.v1.CryptoPrimeGroupReduceToFieldRequest) returns (reallyme.crypto.v1.CryptoPrimeGroupFieldValue);
   rpc Domain(reallyme.crypto.v1.CryptoPrimeGroupDomainRequest) returns (reallyme.crypto.v1.CryptoPrimeGroupDomainResult);
   rpc ValidateDhParameters(reallyme.crypto.v1.CryptoPrimeGroupDhParametersValidationRequest) returns (reallyme.crypto.v1.CryptoPrimeGroupDhParametersValidationResult);
+}
+
+service KeyAgreementService {
+  rpc GenerateKeyPair(reallyme.crypto.v1.CryptoKeyAgreementGenerateKeyPairRequest) returns (reallyme.crypto.v1.CryptoKeyPair);
+}
+
+service KeyIdentifierService {
+  rpc Derive(reallyme.crypto.v1.CryptoSubjectKeyIdentifierRequest) returns (reallyme.crypto.v1.CryptoSubjectKeyIdentifierResult);
+}
+
+// Retained records have a decrypt-only boundary.
+service LegacyAeadService {
+  rpc Open(reallyme.crypto.v1.CryptoLegacyAes256SivOpenRequest) returns (reallyme.crypto.v1.CryptoLegacyAes256SivOpenResult);
+}
+
+// The native module is compiled only with test-vectors.
+service KemConformanceService {
+  rpc Encapsulate(reallyme.crypto.v1.CryptoKemConformanceEncapsulateRequest) returns (reallyme.crypto.v1.CryptoKemEncapsulation);
 }

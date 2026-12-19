@@ -76,3 +76,5 @@ pub fn generate_key_pair(
         Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
+
+include!("gen/key_agreement_contract.rs");

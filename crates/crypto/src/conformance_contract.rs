@@ -64,3 +64,5 @@ pub fn encapsulate(
         Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
+
+include!("gen/kem_conformance_contract.rs");

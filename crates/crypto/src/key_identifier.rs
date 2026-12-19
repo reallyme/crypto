@@ -54,3 +54,5 @@ pub fn subject_key_identifier_sha1(
     hasher.finalize_into((&mut identifier.bytes).into());
     Ok(identifier)
 }
+
+include!("gen/subject_key_identifier_sha1.rs");

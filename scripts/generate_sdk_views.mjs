@@ -10,6 +10,7 @@ import { sdkOperations } from "./generate_sdk_operations.mjs";
 import { byteReader, kotlinStatus, pbkdf2Limits, primitiveWidths, swiftStatus } from "./generate_sdk_widths.mjs";
 import { kotlinFacade, kotlinFixedSignatures, kotlinPostQuantum } from "./generate_kotlin_facade.mjs";
 import { swiftFacade } from "./generate_swift_facade.mjs";
+import { typescriptArgon } from "./generate_argon_views.mjs";
 import { typescriptFacade, typescriptResponses } from "./generate_typescript_facade.mjs";
 import { kotlinAead, platformGcm, swiftAead } from "./generate_aead_bindings.mjs";
 import { bufferProjections, hashProfiles, nativeBufferBindings } from "./generate_buffer_bindings.mjs";
@@ -94,6 +95,7 @@ export function sdkViews(document, lane) {
     files.set("keyWrap.ts", typescriptKeyWrap(document, bufferProjections(document)));
     for (const [name, source] of primeSignatureBindings(document, lane)) files.set(name, source);
     files.set("latticeApi.ts", latticeApi(document));
+    files.set("argon2id.ts", typescriptArgon(document));
     files.set("operations.ts", typescriptFacade(document));
     files.set("operationResponse.ts", typescriptResponses(document));
     files.set("bundledWasmFunctions.ts", bundledWasmBindings(document));

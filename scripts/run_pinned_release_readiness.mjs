@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "0e6c012a93bee1c7310211d0dc8f68000d7497ea213f0651b15d9d4663a1ecf9";
+  "ea549c86582afe9e1888811020786f274d34c007b3a7adbd0003b682e340819d";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -23,7 +23,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_protobuf.mjs", "abe3e8ba997f2a5fca515ecb1a0b657a0d6c93594f8e02b1d58b9f54dba94fbd"],
   ["scripts/generate_facade_views.mjs", "41037d008ade2be7bef8014b35eec9e76353cd4f4021646ed0443335060c84ad"],
   ["scripts/generate_jwk_views.mjs", "cc4edf42737166a419129e855c35641d4f99e608921662d992bde329d656c94e"],
-  ["scripts/generate_request_views.mjs", "f47a6b2ae89e9e460ce04c299a76dbe5b8920fa30f97a1f09c464571e5eb2a96"],
+  ["scripts/generate_request_views.mjs", "2f129a7af24a715c0e50d3c457f3a677483406a24f9814334cbd3bec7ee4b2a2"],
   ["scripts/generate_key_wrap_views.mjs", "de69302676ee252464f44a9d9c4262d6e195b1e7e8016eb3ed4c7b0be067deec"],
   ["packages/ts/scripts/protoc-gen-crypto-views.mjs", "a757f1604bd1ab82cd566bc9b1c7c397499073e3dbd72a1dc089e06e5c5cf813"],
   ["scripts/generate_aead_views.mjs", "c8e177df43029da8c77a2c8d81c733f04621efff496f0b097feade02264a4592"],
@@ -31,16 +31,16 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_error_contract.mjs", "50d9847ab0c2b3dfe531ff2493b0719fc0e2c553f967d404ead41f3ca4965835"],
   ["scripts/generate_contract_constants.mjs", "78aa1a26c3f47dd099c8f23b5850280f9a42c16fc7ab1e7c9ac828c1921775ed"],
   ["scripts/generate_hpke_constants.mjs", "4f49b5d7a4f3009a9a66f7c6c796b43636383b5f1e45aaa9f711bc3a54232aee"],
-  ["scripts/generate_argon_views.mjs", "85153be81391108d81c811fb1c386e56a5bcc755e67eab77d6b2d04bfa0f8a18"],
+  ["scripts/generate_argon_views.mjs", "b79a076dcdc4b1225baec4e03d1bfe077f3bb5ec1fa9dffb265f647fd269cfc8"],
   ["scripts/generate_concat_views.mjs", "3a8f925d0fe77e3a0cc5964a29f555488587f93eac5d01e5ad794d88d5a7cd3c"],
-  ["scripts/generate_sdk_views.mjs", "94933d73bacf3bf829a1c2bffdb895a920b0f99c36494074b474f127ef5d506a"],
+  ["scripts/generate_sdk_views.mjs", "0645a72a8333de0890f6e6f3a500940f1f2524eae8e32814e5f00f27db2707e0"],
   ["scripts/generate_vector_views.mjs", "d4a0fbdeb14d2d8b9e2a14556adc0463056cb0c2bd5fec0eeabd9b8f79e10376"],
   ["scripts/redact_sdk_proto_debug.mjs", "f94f96df2d58f333d9a0a52808d2a8fd25d154c161fc20b7ae1ff9f843a60691"],
   ["scripts/generate_compare_views.mjs", "6bd922152f670865dc5b5bef1f0a5bc7c1764b134134f40acd97b4cdc43d2ec5"],
   ["scripts/generate_algorithm_views.mjs", "73813aa7285212f1f801cb6d1f7dbc4fc701393cfded86741fa90aef370fa05a"],
   ["scripts/generate_dispatch_views.mjs", "fd3ae9cd39758d3f937c989a40e111f394a2d853298c75ff91b35f2aaaa5fea3"],
   ["scripts/generate_kotlin_jwk.mjs", "952f08ba7fc6e49accc94e6443a512a74f2fd7b897144595856e222765c436a3"],
-  ["scripts/generate_dispatch_proofs.mjs", "20ceb9e123b77ebe1b7b0f7cf5ad9715089cad276e3f25a3fceed33706e1cf8a"],
+  ["scripts/generate_dispatch_proofs.mjs", "99204b1170315bd392087d1dc25e06de63829087675525747e30b9948f06e9d3"],
   ["scripts/generate_jwk_profiles.mjs", "aa4b2a94bde222649ab5076e1257e5fa4e1805bbf6d85f67fd81fde17ac37978"],
   ["scripts/generate_sdk_algorithms.mjs", "2e7f1ca667953eb8103e00081028c20c8f600bdaaeb06911bdbcb335b3ea6db4"],
   ["scripts/generate_wasm_declarations.mjs", "4bd0177b8b7ada4a4ef1ce4870e5c43365d35d2150ea1fb4c293685c97befe53"],
@@ -53,7 +53,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_sdk_operations.mjs", "20d5a28d68e3e4dbfb624474a45147eb95845ff3ec67b87d6005331a2b6ed5d7"],
   ["scripts/generate_swift_facade.mjs", "1e38cf5db54f3ccabd103fd7b09a72471094c2ab6bf780a7cf6c9d756b08eb13"],
   ["scripts/generate_typescript_facade.mjs", "ae2573d2ac65f9710b2d99bbed2a9182e4d7d925c24b27b7c456f939cdcd3c34"],
-  ["scripts/generate_transport_bindings.mjs", "34d0e7cd20fc5ccb9ed903724d920aaa9081a1b28ae827385835fcb88bec590a"],
+  ["scripts/generate_transport_bindings.mjs", "c5c33e3122282d8fd22c26579c6352986579dca1aee3cf8643655dfbf9af31f8"],
   ["scripts/generate_sdk_errors.mjs", "ff69edc7cefa59f8e3e629930645a8ab74f4769b48ffe989f3ad73bc7674dd29"],
   ["scripts/generate_hpke_proofs.mjs", "b9fa6386bba4e5600cb36c03caca7c92ed9bde817bcb457b15c06564e749452d"],
   ["scripts/generate_prime_agreement.mjs", "850cc44d06fda86b8a720c615e1e135f74f7948654ac1eb7452d5b53aa09bddd"],
@@ -62,7 +62,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_lattice_widths.mjs", "7087ca84649bd4d9b4ad4f6c73634449b1d781564cc42f62fb2aaaac7420f3e7"],
   ["scripts/generate_json_admission.mjs", "188ffb5b3c24cca45911d546d1931026a6ebcb40f66a8344c150a3de639e7689"],
   ["scripts/generate_curve_widths.mjs", "f12244d84785c88efe3063abbfac1bd5f7e2a7cad3d16cbc2ef1520e3d866985"],
-  ["scripts/generate_sdk_widths.mjs", "7b5c06a1f650886ffeb13ea6a28c5170b5d81a63ec7600a0a1279f37b5f3788a"],
+  ["scripts/generate_sdk_widths.mjs", "f21c75825a522ded30483a51b19403d1c6ce618e39ccdb9270df454178597dd4"],
   ["scripts/generate_wire_limits.mjs", "9e4ebde80c4324dab5ecae67933ebb27244de62e6f55527d2afbc5db0903610a"],
   ["scripts/generate_jwk_identifiers.mjs", "f4dd0a58777035b7cb68980db92fbed0499086de2462ff43e4caf9593b1e7acb"],
   ["scripts/generate_aead_bindings.mjs", "7edc1fd55a536d52f7e1bdf975e11e08b347c3b02e8ba9568dab9f6b8abf88af"],

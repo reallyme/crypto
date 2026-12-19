@@ -1972,7 +1972,7 @@ assertContains(
 );
 assertContains(
   "packages/ts/src/cryptoFacadeSymmetric.ts",
-  "deriveArgon2id(",
+  "deriveArgon2id: bindArgon2id(resolveWasmProvider)",
 );
 assertNotContains(
   "packages/ts/src/cryptoFacadeSymmetric.ts",

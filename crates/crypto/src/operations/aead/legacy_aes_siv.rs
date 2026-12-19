@@ -21,18 +21,32 @@ pub fn open_legacy_aes256_siv(
     #[cfg(all(feature = "legacy-aes-siv", any(feature = "native", feature = "wasm")))]
     {
         use aes_siv_backend::aead::KeyInit;
-        const LEGACY_KEY_BYTES: usize = 64;
-        const LEGACY_NONCE_BYTES: usize = 16;
-        const LEGACY_TAG_BYTES: usize = 16;
-        if key.len() != LEGACY_KEY_BYTES
-            || nonce.len() != LEGACY_NONCE_BYTES
-            || ciphertext.len() < LEGACY_TAG_BYTES
+        use crypto_core::contract_constants::legacy_aes256_siv::{
+            LEGACY_AES_256_SIV_KEY_LENGTH, LEGACY_AES_256_SIV_NONCE_LENGTH,
+            LEGACY_AES_256_SIV_TAG_LENGTH,
+        };
+
+        const _: [(); LEGACY_AES_256_SIV_KEY_LENGTH] =
+            [(); core::mem::size_of::<aes_siv_backend::Key<aes_siv_backend::siv::Aes256Siv>>()];
+        const _: [(); LEGACY_AES_256_SIV_NONCE_LENGTH] =
+            [(); core::mem::size_of::<aes_siv_backend::Nonce>()];
+        const _: [(); LEGACY_AES_256_SIV_TAG_LENGTH] =
+            [(); core::mem::size_of::<aes_siv_backend::Tag>()];
+        if key.len() != LEGACY_AES_256_SIV_KEY_LENGTH
+            || nonce.len() != LEGACY_AES_256_SIV_NONCE_LENGTH
+            || ciphertext.len() < LEGACY_AES_256_SIV_TAG_LENGTH
         {
             return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
         }
         let mut cipher = aes_siv_backend::siv::Aes256Siv::new_from_slice(key)
             .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-        let mut plaintext = Zeroizing::new(ciphertext.to_vec());
+        // The backend mutates its buffer before authentication completes.
+        // Establish cleanup before copying, including the failure path.
+        let mut plaintext = Zeroizing::new(Vec::new());
+        plaintext
+            .try_reserve_exact(ciphertext.len())
+            .map_err(|_| CryptoError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
+        plaintext.extend_from_slice(ciphertext);
         // The AEAD wrapper retains a raw key without drop cleanup. The lower
         // SIV owner clears its encryption key and the explicitly enabled CMAC
         // and AES providers clear their states. Preserve AEAD header ordering.
@@ -47,6 +61,8 @@ pub fn open_legacy_aes256_siv(
         Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
     }
 }
+
+include!("../../gen/open_legacy_aes256_siv.rs");
 
 #[cfg(test)]
 #[cfg(all(feature = "legacy-aes-siv", any(feature = "native", feature = "wasm")))]

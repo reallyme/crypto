@@ -133,3 +133,40 @@ export function argonViews(document) {
   }
   return new Map(Object.entries({profile, derive, inputs, material, queries}).map(([name, lines]) => [name + ".rs", format(lines)]));
 }
+
+// The generic facade and direct methods have the same version admission,
+// byte bounds and output ownership, including when a provider is injected.
+export function typescriptArgon(document) {
+  const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
+  const versions = profileVersions(files).map(({variant}) => "Argon2idKdfVersion." + variant);
+  const fields = message(files, "CryptoArgon2idDeriveRequest",
+    "algorithm:CryptoAlgorithmIdentifier kdf_version:Argon2idKdfVersion secret:BYTES salt:BYTES");
+  message(files, "CryptoKdfDeriveKeyResult", "algorithm:CryptoAlgorithmIdentifier derived_key:BYTES");
+  const inputs = fields.slice(2).map(field => field.name);
+  const limits = inputs.flatMap(name => ["MIN", "MAX"].map(bound => "ARGON2ID_" + name.toUpperCase() + "_" + bound + "_LENGTH"));
+  const args = ["kdfVersion", ...inputs].join(", ");
+  const checks = inputs.map(name => {
+    const prefix = "ARGON2ID_" + name.toUpperCase();
+    return "    ensureByteArrayInRange(" + name + ", " + prefix + "_MIN_LENGTH, " + prefix + "_MAX_LENGTH);";
+  });
+  return [...header, "",
+    'import { Argon2idKdfVersion } from "../proto/generated/reallyme/crypto/v1/crypto_pb.js";',
+    'import { ReallyMeCryptoError } from "../errors.js";',
+    'import { ensureByteArrayInRange, readIndependentProviderBytes } from "../validateBytes.js";',
+    'import { requireReallyMeWasmProvider, requireTrustedReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";',
+    'import type { SymmetricOperations } from "./operations.js";',
+    'import { ARGON2ID_DERIVED_KEY_LENGTH, ' + limits.join(", ") + ' } from "./primitiveWidths.js";', "",
+    'type Derive = SymmetricOperations["deriveArgon2id"];', "",
+    "export function bindArgon2id(resolve: () => ReallyMeWasmProvider): Derive {",
+    "  return (" + args + ") => {",
+    "    if (" + versions.map(value => "kdfVersion !== " + value).join(" && ") + ") {",
+    '      throw new ReallyMeCryptoError("invalid-input");', "    }", ...checks,
+    "    const provider = resolve();", "    requireTrustedReallyMeWasmProvider(provider);",
+    "    return readIndependentProviderBytes(",
+    "      provider.argon2idDeriveKey(" + args + "), ARGON2ID_DERIVED_KEY_LENGTH, [" + inputs.join(", ") + "],",
+    "    );", "  };", "}", "",
+    "export const ReallyMeArgon2id = Object.freeze({",
+    "  deriveKey: bindArgon2id(requireReallyMeWasmProvider),",
+    "  deriveKeyWithProvider(provider: ReallyMeWasmProvider, ...args: Parameters<Derive>): Uint8Array {",
+    "    return bindArgon2id(() => provider)(...args);", "  },", "});", ""].join("\n");
+}

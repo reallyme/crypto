@@ -446,6 +446,16 @@ pub mod kotlin_transport {
     pub const KOTLIN_RESULT_ABI_VERSION: i32 = 1;
 }
 
+/// Immutable `legacy_aes256_siv` contract constants.
+pub mod legacy_aes256_siv {
+    /// Exact bytes value declared by the schema.
+    pub const LEGACY_AES_256_SIV_KEY_LENGTH: usize = 64;
+    /// Exact bytes value declared by the schema.
+    pub const LEGACY_AES_256_SIV_NONCE_LENGTH: usize = 16;
+    /// Exact bytes value declared by the schema.
+    pub const LEGACY_AES_256_SIV_TAG_LENGTH: usize = 16;
+}
+
 /// Immutable `ml_dsa_44` contract constants.
 pub mod ml_dsa_44 {
     /// Exact bytes value declared by the schema.

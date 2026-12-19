@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { typescriptArgon } from "./generate_argon_views.mjs";
 import { typescriptFacade, typescriptResponses } from "./generate_typescript_facade.mjs";
 import { wasmDeclarations } from "./generate_wasm_declarations.mjs";
 import { abiWidths, kotlinStatus, pbkdf2Limits } from "./generate_sdk_widths.mjs";
@@ -25,7 +26,7 @@ import { hkdfMaterial } from "./generate_hkdf_views.mjs";
 import { p256Containers, primeAgreementBindings, primeSignatureBindings } from "./generate_prime_agreement.mjs";
 import { digestBindings, sdkViews } from "./generate_sdk_views.mjs";
 import { keyWrapBindings } from "./generate_key_wrap_views.mjs";
-import { responseSignatures, swiftBufferBindings, swiftSymbolRegistry } from "./generate_transport_bindings.mjs";
+import { nativeSignatures, responseSignatures, swiftBufferBindings, swiftSymbolRegistry } from "./generate_transport_bindings.mjs";
 import { kotlinFixedSignatures } from "./generate_kotlin_facade.mjs";
 import { operationProofs } from "./generate_dispatch_proofs.mjs";
 import { bufferProjections, nativeBufferBindings } from "./generate_buffer_bindings.mjs";
@@ -664,4 +665,40 @@ test("P256 container providers reject new formats, duplicate IDs and changed doc
     mutate(entries, changed.file.flatMap(file => file.messageType ?? []));
     for (const target of ["p256", "crypto"]) assert.throws(() => p256Containers(changed, target), /P256/u);
   }
+});
+
+test("native contracts preserve validated element ownership and reject ambiguous inputs", () => {
+  const signatures = nativeSignatures(document, document);
+  for (const [name, source] of signatures) {
+    assert.equal(readFileSync(new URL("crates/crypto/src/gen/" + name, cwd), "utf8"), source);
+  }
+  const group = signatures.get("prime_group_contract.rs").replaceAll(/\s/gu, "");
+  assert.ok(group.includes("fn(&GroupScalar,&CryptoPrimeGroupMultiplyRequest)->Result<GroupElement,CryptoError>"));
+  for (const mutate of [
+    (_, method) => { method.serverStreaming = true; },
+    (_, method) => { method.inputType = ".reallyme.crypto.v1.CryptoPrimeGroupElement"; },
+    (types) => {
+      const fields = types.find(type => type.name === "CryptoLegacyAes256SivOpenRequest").field;
+      [fields[1].number, fields[2].number] = [fields[2].number, fields[1].number];
+    },
+  ]) {
+    const changed = structuredClone(document);
+    const service = changed.file.flatMap(file => file.service ?? []).find(item => item.name === "PrimeGroupService");
+    mutate(changed.file.flatMap(file => file.messageType ?? []), service.method.find(item => item.name === "Multiply"));
+    assert.throws(() => nativeSignatures(changed, changed), /native provider boundary|changed dispatch message/u);
+  }
+});
+
+test("Argon2id SDK bindings reject unknown profiles and swapped secret and salt fields", () => {
+  assert.equal(typescriptArgon(document), readFileSync(new URL("packages/ts/src/gen/argon2id.ts", cwd), "utf8"));
+  const altered = structuredClone(document);
+  const versions = altered.file.flatMap(file => file.enumType ?? []).find(type => type.name === "Argon2idKdfVersion");
+  versions.value.push({name: "ARGON2ID_KDF_VERSION_V3", number: 3});
+  assert.throws(() => typescriptArgon(altered), /review Argon2 profile versions/u);
+  const swapped = structuredClone(document);
+  const request = swapped.file.flatMap(file => file.messageType ?? []).find(type => type.name === "CryptoArgon2idDeriveRequest");
+  const secret = request.field.find(field => field.name === "secret");
+  const salt = request.field.find(field => field.name === "salt");
+  [secret.name, salt.name] = [salt.name, secret.name];
+  assert.throws(() => typescriptArgon(swapped), /incompatible native message/u);
 });

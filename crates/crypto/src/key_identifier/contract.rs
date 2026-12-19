@@ -19,3 +19,5 @@ pub fn derive(
     copy_bytes(&mut output.identifier, identifier.as_bytes())?;
     Ok(output)
 }
+
+include!("../gen/key_identifier_contract.rs");

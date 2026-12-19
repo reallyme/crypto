@@ -101,6 +101,7 @@ export function primitiveWidths(metadata, lane) {
   project("kmac", "KMAC256", ["MIN_KEY_LENGTH", "MAX_KEY_LENGTH", "MAX_CONTEXT_LENGTH",
     "MAX_CUSTOMIZATION_LENGTH", "MIN_OUTPUT_LENGTH", "MAX_OUTPUT_LENGTH"]);
   project("argon2id", "ARGON2ID", ["DERIVED_KEY_LENGTH", "SALT_MIN_LENGTH", "SALT_MAX_LENGTH", "SECRET_MAX_LENGTH"]);
+  if (lane === "typescript") project("argon2id", "ARGON2ID", ["SECRET_MIN_LENGTH"]);
   project("x_wing", "X_WING", ["SECRET_KEY_LEN", "SHARED_SECRET_LEN", "768_PUBLIC_KEY_LEN", "768_CIPHERTEXT_LEN"]);
   if (lane === "kotlin") project("x_wing", "X_WING", ["ENCAPS_SEED_LEN"]);
   project("secp256k1", "BIP340_SCHNORR", ["PUBLIC_KEY_LEN", "AUX_RAND_LEN", "MESSAGE_LEN", "SIGNATURE_LEN"]);

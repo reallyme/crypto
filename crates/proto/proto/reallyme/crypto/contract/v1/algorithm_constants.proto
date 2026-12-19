@@ -66,6 +66,28 @@ option (reallyme.crypto.contract.v1.constant_registry) = {
       unsigned_value: 16
     }
   }
+  // Decrypt-only retained records use AES-SIV, distinct from AES-GCM-SIV.
+  modules: {
+    native_module: "legacy_aes256_siv"
+    constants: {
+      native_name: "LEGACY_AES_256_SIV_KEY_LENGTH"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 64
+    }
+    constants: {
+      native_name: "LEGACY_AES_256_SIV_NONCE_LENGTH"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 16
+    }
+    constants: {
+      native_name: "LEGACY_AES_256_SIV_TAG_LENGTH"
+      native_type: NATIVE_TYPE_USIZE
+      unit: UNIT_BYTES
+      unsigned_value: 16
+    }
+  }
   modules: {
     native_module: "aes_kw"
     constants: {

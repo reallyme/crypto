@@ -47,13 +47,19 @@ export function ensureByteArray(value: unknown): asserts value is Uint8Array {
   validatedLength(value);
 }
 
-export const ensureByteArrayAtMost = (
+export const ensureByteArrayInRange = (
   value: Uint8Array,
+  minimumLength: number,
   maximumLength: number,
 ): void => {
-  if (validatedLength(value) > maximumLength) {
+  const length = validatedLength(value);
+  if (length < minimumLength || length > maximumLength) {
     throw new ReallyMeCryptoError("invalid-input");
   }
+};
+
+export const ensureByteArrayAtMost = (value: Uint8Array, maximumLength: number): void => {
+  ensureByteArrayInRange(value, 0, maximumLength);
 };
 
 export const ensureBytes = (value: Uint8Array, expectedLength: number): void => {

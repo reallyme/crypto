@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { format, header, origin } from "./generate_rust_views.mjs";
+import { contract } from "./generate_dispatch_proofs.mjs";
 import { responseTransports, sdkOperations } from "./generate_sdk_operations.mjs";
 
 // Derive FFI and Rust names from the same transport bindings. Bytes handed
@@ -221,4 +222,61 @@ export function swiftSymbolRegistry(registry) {
     "  var functionType: Any.Type {", "    switch self {", ...types, "    }", "  }", "",
     "  #if REALLYME_CRYPTO_LINKED_FFI", "    var linkedFunction: Any {", "      switch self {",
     ...functions, "      }", "    }", "  #endif", "}", ""].join("\n");
+}
+
+// Resolve both halves against the published descriptor. A native key belongs
+// to the provider context and must never be reconstructed from a byte field.
+export function nativeSignatures(document, metadata) {
+  const file = metadata.file.find(item => item.name === "reallyme/crypto/sdk/v1/native_operations.proto");
+  const keys = new Map([["Ed448Service", "Ed448Key"], ["EcdsaService", "EcdsaKey"],
+    ["EcdsaFormatService", "EcdsaKey"], ["EcdsaDigestService", null], ["PrimeGroupService", "GroupScalar"],
+    ["KeyAgreementService", null], ["KeyIdentifierService", null],
+    ["LegacyAeadService", null], ["KemConformanceService", null]]);
+  const messages = new Map(document.file.find(item => item.name === "reallyme/crypto/v1/crypto.proto")
+    .messageType.map(type => [".reallyme.crypto.v1." + type.name, type.name]));
+  const outputs = new Map();
+  const snake = name => name.replace(/([a-z0-9])([A-Z])/gu, "$1_$2").toLowerCase();
+  for (const service of file?.service ?? []) {
+    if (!keys.has(service.name) || !service.method?.length) throw new TypeError("unknown native provider");
+    const owner = keys.get(service.name);
+    keys.delete(service.name);
+    const lines = [...header, "// bindings: " + file.name];
+    for (const method of service.method) {
+      const input = messages.get(method.inputType);
+      const output = messages.get(method.outputType);
+      const borrow = method.options?.["[reallyme.crypto.sdk.v1.borrow_key]"];
+      // The canonical field value is both the reduction result and the input
+      // to encoding. Do not copy it into another wire message.
+      const fieldInput = service.name === "PrimeGroupService" && method.name === "EncodeField" &&
+        input === "CryptoPrimeGroupFieldValue";
+      if ((!input?.endsWith("Request") && !fieldInput) || !output || method.clientStreaming || method.serverStreaming ||
+          (borrow && !owner)) throw new TypeError("invalid native provider boundary");
+      // GroupElement enforces domain membership and clears its backing bytes.
+      // Its protobuf representation is produced only at the explicit boundary.
+      const result = service.name === "PrimeGroupService" && output === "CryptoPrimeGroupElement"
+        ? "GroupElement" : output;
+      const args = (borrow ? "&" + owner + ", " : "") + "&" + input;
+      lines.push("const _: fn(" + args + ") -> Result<" + result + ", CryptoError> = self::" + snake(method.name) + ";");
+    }
+    outputs.set(snake(service.name.slice(0, -7)) + "_contract.rs", format(lines));
+  }
+  if (keys.size) throw new TypeError("missing native provider");
+  const verify = contract(document);
+  // These native APIs accept adjacent byte slices. Check field order as
+  // well as the Rust types, since identical slice types can be interchanged.
+  for (const [request, order, result, field, method, owner] of [
+    ["LegacyAes256SivOpenRequest", "secret_key nonce associated_data ciphertext",
+      "LegacyAes256SivOpenResult", "plaintext", "open_legacy_aes256_siv", "Zeroizing<Vec<u8>>"],
+    ["SubjectKeyIdentifierRequest", "subject_public_key_bits",
+      "SubjectKeyIdentifierResult", "identifier", "subject_key_identifier_sha1", "SubjectKeyIdentifier"],
+  ]) {
+    const inputs = verify(request, order);
+    verify(result, field);
+    const args = inputs.map(() => "&[u8]").join(", ");
+    const binding = request.replace(/Request$/u, "Provider");
+    outputs.set(method + ".rs", format([...header,
+      "type " + binding + " = fn(" + args + ") -> Result<" + owner + ", CryptoError>;",
+      "const _: " + binding + " = self::" + method + ";"]));
+  }
+  return outputs;
 }

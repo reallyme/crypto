@@ -6,7 +6,7 @@ import type { SymmetricOperations } from "./gen/operations.js";
 import { ReallyMeAead } from "./aead.js";
 import { REALLYME_KEY_WRAP_ALGORITHMS } from "./gen/algorithms.js";
 import { ReallyMeAesKw } from "./gen/keyWrap.js";
-import { ReallyMeArgon2id } from "./argon2id.js";
+import { bindArgon2id } from "./gen/argon2id.js";
 import { hash } from "./gen/digest.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { ReallyMeHkdf } from "./hkdf.js";
@@ -71,14 +71,7 @@ export const createReallyMeSymmetricFacade = (
   authenticate: ReallyMeHmac.authenticate,
   verifyMac: ReallyMeHmac.verifyMac,
 
-  deriveArgon2id(kdfVersion, secret, salt) {
-    return ReallyMeArgon2id.deriveKeyWithProvider(
-      resolveWasmProvider(),
-      kdfVersion,
-      secret,
-      salt,
-    );
-  },
+  deriveArgon2id: bindArgon2id(resolveWasmProvider),
 
   deriveKey,
 
