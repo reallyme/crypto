@@ -95,10 +95,11 @@ export function formatSignatures(document, target) {
     throw new TypeError("unbound ECDSA normalization encoding");
   }
   if (target === "p256") {
+    signatures.push("type JoseSignature = [u8; P256_ECDSA_JOSE_SIGNATURE_LEN];");
     for (const encoding of encodings.keys()) {
       const der = encoding === "DER";
       signatures.push(proof("normalize_p256_ecdsa_" + (der ? "der" : "jose_signature") + "_low_s",
-        "[u8]", der ? "Vec<u8>" : "[u8; P256_ECDSA_JOSE_SIGNATURE_LEN]"));
+        "[u8]", der ? "Vec<u8>" : "JoseSignature"));
     }
   } else {
     message(files, "CryptoNativeSignatureResult", "signature:BYTES");

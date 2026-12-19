@@ -7,8 +7,8 @@ use super::parameters;
 include!("../gen/operations/prime_group.rs");
 
 pub(super) struct Domain {
-    pub p: &'static [u8],
-    pub q: &'static [u8],
-    pub generator: &'static [u8],
-    pub coefficients: Option<(&'static [u8], &'static [u8])>,
+    pub(in crate::prime_groups) p: &'static [u8],
+    pub(in crate::prime_groups) q: &'static [u8],
+    pub(in crate::prime_groups) generator: &'static [u8],
+    pub(in crate::prime_groups) coefficients: Option<(&'static [u8], &'static [u8])>,
 }

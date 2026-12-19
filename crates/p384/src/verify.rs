@@ -19,7 +19,7 @@ pub fn verify_p384_sha384_message_der(
     signature_der: &[u8],
     message: &[u8],
     public_key_sec1: &[u8],
-) -> Result<(), CryptoError> {
+) -> VerificationResult {
     let public_key = crate::encoding::parse_public_key(public_key_sec1)?;
     let verifying_key = VerifyingKey::from(public_key);
     let signature = Signature::from_der(signature_der)

@@ -27,7 +27,7 @@ pub unsafe extern "C" fn rm_crypto_ml_dsa_65_generate_keypair(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::signature_buffers::generate_keypair(
+            crate::signature_buffers::generate_signing_keypair(
                 crypto_core::Algorithm::MlDsa65,
                 (public_out, public_out_len),
                 (secret_seed_out, secret_seed_out_len),
@@ -82,7 +82,7 @@ pub unsafe extern "C" fn rm_crypto_ml_dsa_65_sign(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::signature_buffers::sign(
+            crate::signature_buffers::sign_message(
                 crypto_core::Algorithm::MlDsa65,
                 ML_DSA_65_SECRET_SEED_LEN,
                 (secret_seed, secret_seed_len),
@@ -111,7 +111,7 @@ pub unsafe extern "C" fn rm_crypto_ml_dsa_65_verify(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::signature_buffers::verify(
+            crate::signature_buffers::verify_signature(
                 crypto_core::Algorithm::MlDsa65,
                 ML_DSA_65_PUBLIC_KEY_LEN,
                 ML_DSA_65_SIGNATURE_LEN,

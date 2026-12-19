@@ -50,7 +50,7 @@ pub(crate) fn require_export_suite(suite: HpkeSuite) -> Result<(), CryptoError> 
 }
 
 #[cfg(feature = "backend-native")]
-pub(crate) fn validate_public_key(suite: HpkeSuite, public_key: &[u8]) -> Result<(), CryptoError> {
+pub(crate) fn check_public_key(suite: HpkeSuite, public_key: &[u8]) -> Result<(), CryptoError> {
     require_executable_suite(suite)?;
     if public_key.len() != kem_parameters(suite.kem)?.public_key_len {
         return Err(CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY);

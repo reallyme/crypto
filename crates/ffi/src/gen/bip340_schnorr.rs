@@ -49,7 +49,7 @@ pub unsafe extern "C" fn rm_crypto_bip340_schnorr_sign(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::bip340_schnorr::sign(
+            crate::bip340_schnorr::sign_message(
                 (secret_key, secret_key_len),
                 (message32, message32_len),
                 (aux_rand32, aux_rand32_len),
@@ -77,7 +77,7 @@ pub unsafe extern "C" fn rm_crypto_bip340_schnorr_verify(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::bip340_schnorr::verify(
+            crate::bip340_schnorr::verify_signature(
                 (signature, signature_len),
                 (message32, message32_len),
                 (public_key_xonly, public_key_xonly_len),

@@ -17,10 +17,7 @@ include!("../gen/sign.rs");
 /// original message, never a caller-computed digest. Canonical low-S output
 /// prevents the signer from producing the second ECDSA representation of the
 /// same signature.
-pub fn sign_p256_sha256_message_low_s_der(
-    secret_key: &[u8],
-    message: &[u8],
-) -> Result<Vec<u8>, CryptoError> {
+pub fn sign_p256_sha256_message_low_s_der(secret_key: &[u8], message: &[u8]) -> SignatureResult {
     let digest = P256Sha256Digest::new(Sha256::digest(message).into());
     sign_p256_sha256_digest_low_s_der(secret_key, &digest)
 }
@@ -28,10 +25,7 @@ pub fn sign_p256_sha256_message_low_s_der(
 /// Hash the original message once with SHA-256 and preserve the backend's DER
 /// signature, including a possible high S. Use the low-S signer when a protocol
 /// requires a canonical signature.
-pub fn sign_p256_sha256_message_der(
-    secret_key: &[u8],
-    message: &[u8],
-) -> Result<Vec<u8>, CryptoError> {
+pub fn sign_p256_sha256_message_der(secret_key: &[u8], message: &[u8]) -> SignatureResult {
     crypto_core::with_sensitive_stack(|| {
         if secret_key.len() != P256_SECRET_KEY_LEN {
             return Err(CryptoError::PRIMITIVE_INVALID_KEY);

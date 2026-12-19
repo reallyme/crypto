@@ -8,7 +8,7 @@
 pub fn x_wing_768_encapsulate(
     public_key: &[u8],
 ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    encapsulate(XWingSuite::MlKem768, public_key, ml_kem_encapsulate_derand)
+    encapsulate_with_fresh_randomness(XWingSuite::MlKem768, public_key, ml_kem_encapsulate_derand)
 }
 /// Conformance only. Reusing randomness with the same public key repeats the shared secret.
 #[cfg(feature = "test-vectors")]

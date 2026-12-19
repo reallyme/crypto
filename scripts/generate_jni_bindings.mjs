@@ -123,7 +123,7 @@ function kdfEntry(operation, owner, method) {
     "mut env: EnvUnowned<'local>, _class: JClass<'local>,",
     ...args.map(([name, type]) => name + ": " + type + ","),
     ") -> jbyteArray {",
-    "let outcome = env.with_env(|env| derive(env, " + args.map(([name]) => name).join(", ") + "));",
+    "let outcome = env.with_env(|env| derive_native(env, " + args.map(([name]) => name).join(", ") + "));",
     "crate::kotlin_result::finish_derivation(&mut env, outcome.into_outcome())", "}"]);
 }
 

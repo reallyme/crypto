@@ -14,6 +14,6 @@ pub extern "system" fn Java_me_really_crypto_ReallyMeKmac_deriveKmac256Native<'l
     customization: JByteArray<'local>,
     output_len: jint,
 ) -> jbyteArray {
-    let outcome = env.with_env(|env| derive(env, key, context, customization, output_len));
+    let outcome = env.with_env(|env| derive_native(env, key, context, customization, output_len));
     crate::kotlin_result::finish_derivation(&mut env, outcome.into_outcome())
 }

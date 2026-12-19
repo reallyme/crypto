@@ -1244,18 +1244,18 @@ export const assertSignatureSemanticOwnership = ({
     ["crates/ffi/src/signature_buffers.rs", "reallyme_crypto::operations::signature::sign("],
     ["crates/ffi/src/signature_buffers.rs", "reallyme_crypto::operations::signature::verify("],
     ["crates/ffi/src/secp256k1.rs", "reallyme_crypto::operations::signature::verify("],
-    ["crates/ffi/src/gen/ed25519.rs", "signature_buffers::verify("],
-    ["crates/ffi/src/gen/secp256k1.rs", "secp256k1::verify("],
+    ["crates/ffi/src/gen/ed25519.rs", "signature_buffers::verify_signature("],
+    ["crates/ffi/src/gen/secp256k1.rs", "secp256k1::verify_signature("],
     ...["ed25519", "secp256k1", "ml_dsa_44", "ml_dsa_65", "ml_dsa_87"].flatMap(key => [
-      "signature_buffers::generate_keypair(", "signature_buffers::generate_keypair_from_secret::<",
-      "signature_buffers::sign(",
+      "signature_buffers::generate_signing_keypair(", "signature_buffers::generate_keypair_from_secret::<",
+      "signature_buffers::sign_message(",
     ].map(binding => ["crates/ffi/src/gen/" + key + ".rs", binding])),
     ["crates/ffi/src/signature_buffers.rs", "reallyme_crypto::operations::signature::generate_key_pair"],
     ["crates/ffi/src/signature_buffers.rs", "reallyme_crypto::operations::signature::derive_key_pair"],
     ["crates/ffi/src/curve_buffers.rs", "reallyme_crypto::operations::signature::sign"],
     ["crates/ffi/src/curve_buffers.rs", "reallyme_crypto::operations::signature::verify"],
     ...["p256", "p384", "p521"].flatMap(curve => [
-      "signature_buffers::generate_keypair(", "signature_buffers::generate_keypair_from_secret::<",
+      "signature_buffers::generate_signing_keypair(", "signature_buffers::generate_keypair_from_secret::<",
       "curve_buffers::sign_der_prehash(", "curve_buffers::verify_der_prehash(",
     ].map(binding => ["crates/ffi/src/gen/" + curve + ".rs", binding])),
   ];

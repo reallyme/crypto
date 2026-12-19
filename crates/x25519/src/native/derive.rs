@@ -11,7 +11,7 @@ use zeroize::{Zeroize, Zeroizing};
 
 include!("../gen/derive.rs");
 
-fn agree(
+fn agree_shared_secret(
     sk_bytes: &mut [u8; X25519_PRIVATE_KEY_LEN],
     pk_bytes: &[u8; X25519_PUBLIC_KEY_LEN],
 ) -> Result<Zeroizing<Vec<u8>>, CryptoError> {

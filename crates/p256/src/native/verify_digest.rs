@@ -20,7 +20,7 @@ pub fn verify_p256_sha256_digest_low_s_der(
     signature_der: &[u8],
     digest: &P256Sha256Digest,
     public_key_sec1: &[u8],
-) -> Result<(), CryptoError> {
+) -> VerificationResult {
     let public_key = super::encoding::parse_public_key(public_key_sec1)
         .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
     let verifying_key = VerifyingKey::from(public_key);

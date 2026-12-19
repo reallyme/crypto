@@ -28,5 +28,5 @@ pub fn derive_secp256k1_shared_secret(
     let peer: &[u8; SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN] = peer_public_key_sec1
         .try_into()
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    agree(scalar, peer)
+    agree_shared_secret(scalar, peer)
 }

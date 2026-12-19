@@ -10,11 +10,11 @@ use zeroize::Zeroizing;
 /// Authenticates and opens an AES-256-SIV record with an exact 64-byte key and
 /// 16-byte nonce. No legacy encryption operation is exposed.
 pub fn open_legacy_aes256_siv(
-    key: &[u8],
-    nonce: &[u8],
-    aad: &[u8],
-    ciphertext: &[u8],
-) -> Result<Zeroizing<Vec<u8>>, CryptoError> {
+    key: &ByteSlice,
+    nonce: &ByteSlice,
+    aad: &ByteSlice,
+    ciphertext: &ByteSlice,
+) -> PlaintextResult {
     let _policy = crate::secret_material::bind_operation_policy(
         crate::secret_material::SecretMaterialOperation::AeadOpen,
     );

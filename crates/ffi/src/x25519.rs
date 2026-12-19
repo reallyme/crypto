@@ -40,7 +40,7 @@ unsafe fn generate(
     }
 }
 
-unsafe fn derive(
+unsafe fn derive_keypair(
     (seed, seed_len): (*const u8, usize),
     (public_out, public_out_len): (*mut u8, usize),
     (secret_out, secret_out_len): (*mut u8, usize),

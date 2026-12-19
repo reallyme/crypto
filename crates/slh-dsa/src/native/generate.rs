@@ -62,7 +62,7 @@ fn generate<const N: usize>(
     )
 }
 
-fn derive<P: ParameterSet>(
+fn derive_keypair_for_parameter_set<P: ParameterSet>(
     sk_seed: &[u8],
     sk_prf: &[u8],
     pk_seed: &[u8],

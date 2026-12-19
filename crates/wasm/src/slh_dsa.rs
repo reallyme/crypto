@@ -47,7 +47,7 @@ fn generate(algorithm: Algorithm) -> Result<JsValue, JsValue> {
     )
 }
 
-fn derive(
+fn derive_keypair(
     algorithm: Algorithm,
     sk_seed: &Uint8Array,
     sk_prf: &Uint8Array,
@@ -73,7 +73,7 @@ fn derive(
     )
 }
 
-fn sign(
+fn sign_message(
     algorithm: Algorithm,
     secret_key: &Uint8Array,
     message: &Uint8Array,
@@ -90,7 +90,7 @@ fn sign(
     Ok(Uint8Array::from(output.as_slice()))
 }
 
-fn verify(
+fn verify_signature(
     algorithm: Algorithm,
     public_key: &Uint8Array,
     message: &Uint8Array,

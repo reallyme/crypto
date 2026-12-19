@@ -33,8 +33,8 @@ use crate::types::{
     HpkePskSealRequest, HpkeSealOutput, HpkeSealRequest,
 };
 use crate::validation::{
-    kem_parameters, require_sealing_suite, validate_ciphertext, validate_encapsulated_key,
-    validate_key_schedule_inputs, validate_private_key, validate_public_key,
+    check_public_key, kem_parameters, require_sealing_suite, validate_ciphertext,
+    validate_encapsulated_key, validate_key_schedule_inputs, validate_private_key,
 };
 use crate::CryptoError;
 
@@ -109,7 +109,7 @@ fn seal_with_randomness(
     randomness: &[u8],
 ) -> Result<HpkeSealOutput, CryptoError> {
     require_sealing_suite(request.suite)?;
-    validate_public_key(request.suite, request.recipient_public_key)?;
+    check_public_key(request.suite, request.recipient_public_key)?;
     validate_key_schedule_inputs(request.suite.kdf, request.info, &[])?;
     if randomness.len() != kem_parameters(request.suite.kem)?.encapsulation_randomness_len {
         return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);

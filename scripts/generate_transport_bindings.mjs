@@ -319,19 +319,21 @@ export function nativeSignatures(document, metadata) {
   const verify = contract(document);
   // These native APIs accept adjacent byte slices. Check field order as
   // well as the Rust types, since identical slice types can be interchanged.
-  for (const [request, order, result, field, method, owner] of [
+  for (const [request, order, result, field, method, owner, alias] of [
     ["LegacyAes256SivOpenRequest", "secret_key nonce associated_data ciphertext",
-      "LegacyAes256SivOpenResult", "plaintext", "open_legacy_aes256_siv", "Zeroizing<Vec<u8>>"],
+      "LegacyAes256SivOpenResult", "plaintext", "open_legacy_aes256_siv", "Zeroizing<Vec<u8>>", "PlaintextResult"],
     ["SubjectKeyIdentifierRequest", "subject_public_key_bits",
-      "SubjectKeyIdentifierResult", "identifier", "subject_key_identifier_sha1", "SubjectKeyIdentifier"],
+      "SubjectKeyIdentifierResult", "identifier", "subject_key_identifier_sha1", "SubjectKeyIdentifier", null],
   ]) {
     const inputs = verify(request, order);
     verify(result, field);
-    const args = inputs.map(() => "&[u8]").join(", ");
-    const binding = request.replace(/Request$/u, "Provider");
-    outputs.set(method + ".rs", format([...header,
-      "type " + binding + " = fn(" + args + ") -> Result<" + owner + ", CryptoError>;",
-      "const _: " + binding + " = self::" + method + ";"]));
+    const args = inputs.map(() => alias ? "&ByteSlice" : "&[u8]").join(", ");
+    const lines = [...header];
+    if (alias) {
+      lines.push("type ByteSlice = [u8];", "type " + alias + " = Result<" + owner + ", CryptoError>;");
+    }
+    lines.push("const _: fn(" + args + ") -> " + (alias ?? "Result<" + owner + ", CryptoError>") + " = self::" + method + ";");
+    outputs.set(method + ".rs", format(lines));
   }
   return outputs;
 }

@@ -6,9 +6,9 @@
 //! lifetime prevents use after release and excludes mutation while borrowed.
 
 use crate::validation::{
-    require_export_suite, require_sealing_suite, validate_ciphertext, validate_encapsulated_key,
-    validate_export_length, validate_key_schedule_inputs, validate_private_key,
-    validate_psk_schedule, validate_public_key,
+    check_public_key, require_export_suite, require_sealing_suite, validate_ciphertext,
+    validate_encapsulated_key, validate_export_length, validate_key_schedule_inputs,
+    validate_private_key, validate_psk_schedule,
 };
 use crate::{
     CryptoError, HpkeOpenRequest, HpkePskIdRef, HpkePskOpenRequest, HpkePskRef, HpkePskSealRequest,
@@ -27,7 +27,7 @@ impl<'a> TryFrom<&'a CryptoHpkeSealRequest> for HpkeSealRequest<'a> {
     fn try_from(value: &'a CryptoHpkeSealRequest) -> Result<Self, Self::Error> {
         let suite = read_algorithm(value.algorithm.as_option())?;
         require_sealing_suite(suite)?;
-        validate_public_key(suite, &value.recipient_public_key)?;
+        check_public_key(suite, &value.recipient_public_key)?;
         validate_key_schedule_inputs(suite.kdf, &value.info, &[])?;
         check_length(&value.recipient_public_key)?;
         check_length(&value.info)?;
@@ -130,7 +130,7 @@ impl<'a> TryFrom<&'a CryptoHpkePskSealRequest> for HpkePskSealRequest<'a> {
     fn try_from(value: &'a CryptoHpkePskSealRequest) -> Result<Self, Self::Error> {
         let suite = read_algorithm(value.algorithm.as_option())?;
         require_sealing_suite(suite)?;
-        validate_public_key(suite, &value.recipient_public_key)?;
+        check_public_key(suite, &value.recipient_public_key)?;
         borrow_psk(suite, &value.info, &value.psk, &value.psk_id)?;
         check_length(&value.recipient_public_key)?;
         check_length(&value.info)?;
@@ -229,7 +229,7 @@ impl<'a> TryFrom<&'a CryptoHpkeSenderExportRequest> for HpkeSenderExportRequest<
     fn try_from(value: &'a CryptoHpkeSenderExportRequest) -> Result<Self, Self::Error> {
         let suite = read_algorithm(value.algorithm.as_option())?;
         require_export_suite(suite)?;
-        validate_public_key(suite, &value.recipient_public_key)?;
+        check_public_key(suite, &value.recipient_public_key)?;
         validate_key_schedule_inputs(suite.kdf, &value.info, &[])?;
         let output_length = usize::try_from(value.output_length)
             .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;

@@ -70,7 +70,7 @@ pub(super) fn fixed_to_der(curve: EcdsaCurve, bytes: &[u8]) -> Result<Vec<u8>, C
     })
 }
 
-pub(super) fn sign(
+pub(super) fn sign_digest(
     curve: EcdsaCurve,
     private: &[u8],
     digest: &[u8],
@@ -89,7 +89,7 @@ pub(super) fn sign(
     })
 }
 
-pub(super) fn verify(
+pub(super) fn verify_digest(
     curve: EcdsaCurve,
     public: &[u8],
     digest: &[u8],
@@ -110,7 +110,7 @@ pub(super) fn verify(
     })
 }
 
-pub(super) fn agree(
+pub(super) fn derive_shared_secret(
     curve: EcdsaCurve,
     private: &[u8],
     public: &[u8],

@@ -26,7 +26,7 @@ pub unsafe extern "C" fn rm_crypto_kmac256_derive(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::kmac::derive(
+            crate::kmac::derive_kmac(
                 (key, key_len),
                 (context, context_len),
                 (customization, customization_len),

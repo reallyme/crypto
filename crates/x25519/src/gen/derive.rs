@@ -15,5 +15,5 @@ pub fn derive_x25519_shared_secret(
     let mut secret_key: [u8; X25519_PRIVATE_KEY_LEN] = secret_key
         .try_into()
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    agree(&mut secret_key, public_key)
+    agree_shared_secret(&mut secret_key, public_key)
 }

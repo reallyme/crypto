@@ -100,7 +100,7 @@ pub(super) fn validate(group: PrimeGroup, bytes: &[u8]) -> Result<(), CryptoErro
     })
 }
 
-pub(super) fn multiply(
+pub(super) fn scalar_multiply(
     group: PrimeGroup,
     base: &[u8],
     scalar: &[u8],

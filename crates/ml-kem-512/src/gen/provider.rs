@@ -16,7 +16,7 @@ const _: fn(&[u8]) -> Result<Vec<u8>, CryptoError> = encoding::decode_public_key
 type EncapsulationResult = Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError>;
 type SharedSecretResult = Result<Zeroizing<Vec<u8>>, CryptoError>;
 const _: fn(&[u8]) -> EncapsulationResult = encapsulate::ml_kem_512_encapsulate;
-#[cfg(any(kani, feature = "test-vectors"))]
+#[cfg(feature = "test-vectors")]
 const _: fn(&[u8], &[u8]) -> EncapsulationResult = encapsulate::ml_kem_512_encapsulate_derand;
 const _: fn(&[u8], &[u8]) -> SharedSecretResult = encapsulate::ml_kem_512_decapsulate;
 fn export_public_key(bytes: &[u8]) -> Result<Vec<u8>, CryptoError> {

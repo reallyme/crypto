@@ -121,7 +121,7 @@ function materialQueries(document) {
   }
   policy.push("// Generic fills, keys, seed components and any future purposes are secret.",
     "_ => caller_owned_secret_output(),", "}", "}");
-  return [["secret_material/queries.rs", format(queries)], ["secret_material/random_policy.rs", format(policy)]];
+  return [["secret_material/queries.rs", format(queries)], ["secret_material_random_policy.rs", format(policy)]];
 }
 
 // Keep the purpose and admitted length private. Both borrowed fills and

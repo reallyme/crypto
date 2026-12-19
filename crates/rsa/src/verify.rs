@@ -12,12 +12,12 @@ use crate::types::{RsaHash, RsaPssParams, RsaPublicKeyDerEncoding};
 
 /// Verifies an RSASSA-PKCS1-v1_5 signature.
 pub fn verify_rsa_pkcs1v15(
-    public_key_der: &[u8],
+    public_key_der: &ByteSlice,
     encoding: RsaPublicKeyDerEncoding,
     hash: RsaHash,
-    message: &[u8],
-    signature: &[u8],
-) -> Result<(), CryptoError> {
+    message: &ByteSlice,
+    signature: &ByteSlice,
+) -> VerificationResult {
     let key = parse_public_key(public_key_der, encoding)?;
     validate_signature_length(&key, signature)?;
     verify_pkcs1v15_with_key(&key, hash, message, signature)
@@ -31,12 +31,12 @@ include!("gen/verification_binding.rs");
 /// X.509/CMS parameters. This function preserves that distinction instead of
 /// silently assuming they are identical.
 pub fn verify_rsa_pss(
-    public_key_der: &[u8],
+    public_key_der: &ByteSlice,
     encoding: RsaPublicKeyDerEncoding,
     params: RsaPssParams,
-    message: &[u8],
-    signature: &[u8],
-) -> Result<(), CryptoError> {
+    message: &ByteSlice,
+    signature: &ByteSlice,
+) -> VerificationResult {
     let key = parse_public_key(public_key_der, encoding)?;
     verify_pss(&key, params, message, signature)
 }

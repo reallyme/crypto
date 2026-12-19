@@ -14,7 +14,7 @@ use zeroize::Zeroizing;
 
 use crate::map_error::map_crypto_error;
 
-fn derive(
+fn derive_kmac(
     key: &Uint8Array,
     context: &Uint8Array,
     customization: &Uint8Array,

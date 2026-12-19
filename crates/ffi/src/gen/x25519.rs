@@ -44,7 +44,7 @@ pub unsafe extern "C" fn rm_crypto_x25519_generate_keypair_from_seed(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::x25519::derive(
+            crate::x25519::derive_keypair(
                 (seed, seed_len),
                 (public_out, public_out_len),
                 (secret_out, secret_out_len),

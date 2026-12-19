@@ -40,9 +40,7 @@ pub fn private_key_from_sec1_der(der: &[u8]) -> Result<ImportedScalar, CryptoErr
 }
 
 /// Import a compressed P-256 SEC1 public key from SPKI DER.
-pub fn public_key_from_spki_der(
-    der: &[u8],
-) -> Result<[u8; P256_PUBLIC_KEY_COMPRESSED_LEN], CryptoError> {
+pub fn public_key_from_spki_der(der: &[u8]) -> Result<CompressedPublicKey, CryptoError> {
     validate_der_input(der)?;
     let spki =
         SubjectPublicKeyInfoRef::from_der(der).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
@@ -84,9 +82,7 @@ fn private_pem(pem: &str, allowed: &[PemLabel]) -> Result<ImportedScalar, Crypto
 }
 
 /// Import a compressed P-256 SEC1 public key from a SPKI `PUBLIC KEY` PEM document.
-pub fn public_key_from_spki_pem(
-    pem: &str,
-) -> Result<[u8; P256_PUBLIC_KEY_COMPRESSED_LEN], CryptoError> {
+pub fn public_key_from_spki_pem(pem: &str) -> Result<CompressedPublicKey, CryptoError> {
     let document = decode_pem(pem, pem_policy(&[PemLabel::PublicKey]))
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
     public_key_from_spki_der(document.der.as_slice())
@@ -94,8 +90,8 @@ pub fn public_key_from_spki_pem(
 
 /// Derive the compressed SEC1 P-256 public key for a private scalar.
 pub fn compressed_public_key_from_private_key(
-    secret_key: &[u8; P256_SECRET_KEY_LEN],
-) -> Result<[u8; P256_PUBLIC_KEY_COMPRESSED_LEN], CryptoError> {
+    secret_key: &SecretScalar,
+) -> Result<CompressedPublicKey, CryptoError> {
     crypto_core::with_sensitive_stack(|| {
         let secret =
             SecretKey::from_slice(secret_key).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;

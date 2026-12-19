@@ -22,7 +22,7 @@ pub fn derive_keypair_from_ikm(
     request: &CryptoHpkeDeriveKeyPairRequest,
 ) -> Result<(HpkeKeyPair, CryptoHpkePublicKeyDescriptor), CryptoError> {
     let suite = algorithm(request.algorithm.as_option())?;
-    derive(
+    derive_key_material(
         suite,
         &request.input_key_material,
         crate::derive_keypair_from_ikm,
@@ -40,10 +40,10 @@ pub fn derive_keypair_exact(
             .as_option()
             .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
     )?;
-    derive(suite, &request.input_key_material, crate::derive_keypair)
+    derive_key_material(suite, &request.input_key_material, crate::derive_keypair)
 }
 
-fn derive(
+fn derive_key_material(
     suite: HpkeSuite,
     ikm: &[u8],
     operation: fn(HpkeSuite, &[u8]) -> Result<HpkeKeyPair, CryptoError>,

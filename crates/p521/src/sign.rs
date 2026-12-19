@@ -16,10 +16,7 @@ include!("gen/sign.rs");
 /// The returned signature is DER-encoded because DER is the common X.509/PKI
 /// boundary format for P-521 signatures. Verifiers accept both S forms because
 /// ECDSA validity is not tied to a unique signature representation here.
-pub fn sign_p521_sha512_message_der(
-    secret_key: &[u8],
-    message: &[u8],
-) -> Result<Vec<u8>, CryptoError> {
+pub fn sign_p521_sha512_message_der(secret_key: &[u8], message: &[u8]) -> SignatureResult {
     crypto_core::with_sensitive_large_stack(|| {
         if secret_key.len() != P521_SECRET_KEY_LEN {
             return Err(CryptoError::PRIMITIVE_INVALID_KEY);

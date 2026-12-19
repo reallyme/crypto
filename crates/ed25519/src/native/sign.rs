@@ -7,7 +7,10 @@ use ed25519_dalek::{Signature, Signer, SigningKey};
 
 include!("../gen/sign.rs");
 
-fn sign(seed: &[u8; ED25519_SECRET_KEY_LEN], message: &[u8]) -> [u8; ED25519_SIGNATURE_LENGTH] {
+fn sign_message(
+    seed: &[u8; ED25519_SECRET_KEY_LEN],
+    message: &[u8],
+) -> [u8; ED25519_SIGNATURE_LENGTH] {
     let signing_key = SigningKey::from(seed);
     let sig: Signature = signing_key.sign(message);
     sig.to_bytes()

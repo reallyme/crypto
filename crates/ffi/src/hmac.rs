@@ -55,7 +55,7 @@ unsafe fn authenticate(
     unsafe { with_inputs(suite, key, message, write_tag) }
 }
 
-unsafe fn verify(
+unsafe fn verify_tag(
     suite: u32,
     key: (*const u8, usize),
     message: (*const u8, usize),

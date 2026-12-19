@@ -40,7 +40,7 @@ export function bip340Provider(views, modules) {
       lines.push("let " + field + ": &[u8; crate::" + width + "] = " + field + ".try_into()",
         ".map_err(|_| CryptoError::PRIMITIVE_INVALID_" + reason + ")?;");
     }
-    lines.push(name + "(" + inputs.join(", ") + ")", "}");
+    lines.push(name + "_schnorr(" + inputs.join(", ") + ")", "}");
   }
   return format(lines);
 }

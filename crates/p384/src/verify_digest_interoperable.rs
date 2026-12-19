@@ -15,7 +15,7 @@ pub fn verify_p384_digest_der_interoperable(
     public_key_sec1: &[u8],
     digest: &[u8],
     signature_der: &[u8],
-) -> Result<(), CryptoError> {
+) -> VerificationResult {
     validate_digest_width(digest)?;
     let public_key = crate::encoding::parse_public_key(public_key_sec1)?;
     let key = VerifyingKey::from(public_key);

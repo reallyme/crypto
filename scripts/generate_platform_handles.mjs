@@ -180,7 +180,7 @@ export function androidPlatformHandles(document, options) {
     lines.push("    public fun generate" + suffix + "KeyPair(",
       ...generate.slice(3, 6).map(field => "        " + args[field.name] + ","),
       "    ): ReallyMeAndroidPlatformKeyPair =",
-      "        generateKeyPair(ReallyMeAndroidPlatformKeyPurpose." + purpose + ", applicationTag, policy, overwriteExisting)", "");
+      "        createPlatformKeyPair(ReallyMeAndroidPlatformKeyPurpose." + purpose + ", applicationTag, policy, overwriteExisting)", "");
   }
   function emit(operation, method, inputs, result, note) {
     const family = operation === "DERIVE_SHARED_SECRET" ? "KeyAgreement" : "Signature";

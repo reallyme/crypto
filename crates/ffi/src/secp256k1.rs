@@ -11,7 +11,7 @@ use reallyme_crypto::operations::key_encoding;
 include!("gen/secp256k1_widths.rs");
 include!("gen/secp256k1.rs");
 
-unsafe fn verify(
+unsafe fn verify_signature(
     (signature, signature_len): (*const u8, usize),
     (message, message_len): (*const u8, usize),
     (public_key, public_key_len): (*const u8, usize),

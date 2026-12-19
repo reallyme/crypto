@@ -88,7 +88,7 @@ fn private_key(curve: EcdsaCurve, bytes: &[u8]) -> Result<EcKey<Private>, Crypto
     Ok(key)
 }
 
-fn public_key(curve: EcdsaCurve, bytes: &[u8]) -> Result<EcKey<Public>, CryptoError> {
+fn parse_public_key(curve: EcdsaCurve, bytes: &[u8]) -> Result<EcKey<Public>, CryptoError> {
     let width = curve.scalar_len()?;
     let expected = match bytes.first().copied() {
         Some(COMPRESSED_EVEN_POINT_PREFIX | COMPRESSED_ODD_POINT_PREFIX) => width.checked_add(1),
@@ -128,7 +128,7 @@ pub(super) fn public_from_private(curve: EcdsaCurve, bytes: &[u8]) -> Result<Vec
 }
 
 pub(super) fn validate_public(curve: EcdsaCurve, bytes: &[u8]) -> Result<(), CryptoError> {
-    public_key(curve, bytes).map(|_| ())
+    parse_public_key(curve, bytes).map(|_| ())
 }
 
 fn parse_signature(
@@ -204,7 +204,7 @@ pub(super) fn fixed_to_der(curve: EcdsaCurve, bytes: &[u8]) -> Result<Vec<u8>, C
         .map_err(|_| CryptoError::BACKEND_INTERNAL)
 }
 
-pub(super) fn sign(
+pub(super) fn sign_digest(
     curve: EcdsaCurve,
     private: &[u8],
     digest: &[u8],
@@ -221,14 +221,14 @@ pub(super) fn sign(
     }
 }
 
-pub(super) fn verify(
+pub(super) fn verify_digest(
     curve: EcdsaCurve,
     public: &[u8],
     digest: &[u8],
     signature: &[u8],
     encoding: EcdsaEncoding,
 ) -> Result<(), CryptoError> {
-    let key = public_key(curve, public)?;
+    let key = parse_public_key(curve, public)?;
     let signature = parse_signature(curve, signature, encoding)?;
     if signature
         .verify(digest, &key)
@@ -240,15 +240,15 @@ pub(super) fn verify(
     }
 }
 
-pub(super) fn agree(
+pub(super) fn derive_shared_secret(
     curve: EcdsaCurve,
     private: &[u8],
     public: &[u8],
 ) -> Result<SecretSlice<u8>, CryptoError> {
     let private = PKey::from_ec_key(private_key(curve, private)?)
         .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
-    let public =
-        PKey::from_ec_key(public_key(curve, public)?).map_err(|_| CryptoError::BACKEND_INTERNAL)?;
+    let public = PKey::from_ec_key(parse_public_key(curve, public)?)
+        .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
     let mut deriver = Deriver::new(&private).map_err(|_| CryptoError::BACKEND_INTERNAL)?;
     deriver
         .set_peer(&public)

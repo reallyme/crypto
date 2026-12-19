@@ -7,7 +7,7 @@ use crate::signature_status::{key_management_status, sign_status, verify_status}
 use crate::status::{CryptoStatus, CRYPTO_INVALID_KEY, CRYPTO_INVALID_SIGNATURE, CRYPTO_OK};
 use crypto_core::Algorithm;
 
-pub(super) unsafe fn generate_keypair(
+pub(super) unsafe fn generate_signing_keypair(
     algorithm: Algorithm,
     (public_out, public_out_len): (*mut u8, usize),
     (secret_key_out, secret_key_out_len): (*mut u8, usize),
@@ -86,7 +86,7 @@ pub(super) unsafe fn generate_keypair_from_secret<const N: usize>(
     }
 }
 
-pub(super) unsafe fn sign(
+pub(super) unsafe fn sign_message(
     algorithm: Algorithm,
     seed_len: usize,
     (secret_seed, secret_seed_len): (*const u8, usize),
@@ -116,7 +116,7 @@ pub(super) unsafe fn sign(
     }
 }
 
-pub(super) unsafe fn verify(
+pub(super) unsafe fn verify_signature(
     algorithm: Algorithm,
     expected_public_len: usize,
     expected_signature_len: usize,

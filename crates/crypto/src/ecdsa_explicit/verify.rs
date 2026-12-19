@@ -43,7 +43,7 @@ pub(super) fn validate_public_key_encoding(
 }
 
 /// Validate a compressed or uncompressed SEC1 public point for the specified curve.
-pub fn validate_public_key(curve: EcdsaCurve, public: &[u8]) -> Result<(), CryptoError> {
+pub fn validate_public_key(curve: EcdsaCurve, public: &[u8]) -> VerificationResult {
     validate_public_key_encoding(curve, public)?;
     match curve {
         EcdsaCurve::P256 => p256::PublicKey::from_sec1_bytes(public)
@@ -78,7 +78,7 @@ pub fn verify(
     input: EcdsaInput<'_>,
     signature: &[u8],
     encoding: EcdsaEncoding,
-) -> Result<(), CryptoError> {
+) -> VerificationResult {
     curve.scalar_len()?;
     super::encode::validate_length(curve, signature, encoding)?;
     with_digest(input, |_, digest| {
@@ -111,7 +111,7 @@ pub fn verify(
             EcdsaCurve::P384 => verify_curve!(p384),
             EcdsaCurve::P521 => verify_curve!(p521),
             #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
-            curve => super::brainpool::verify(
+            curve => super::brainpool::verify_digest(
                 curve,
                 public,
                 digest,
@@ -122,7 +122,7 @@ pub fn verify(
                 feature = "brainpool",
                 not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
             ))]
-            curve => super::portable_brainpool::verify(
+            curve => super::portable_brainpool::verify_digest(
                 curve,
                 public,
                 digest,

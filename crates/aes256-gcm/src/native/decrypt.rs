@@ -19,7 +19,7 @@ pub(crate) fn decrypt_aes128_gcm(
     let key_material = Zeroizing::new(*request.key.as_bytes());
     let cipher = Aes128Gcm::new_from_slice(&*key_material)
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    open(
+    open_ciphertext(
         &cipher,
         &(*request.nonce.as_bytes()).into(),
         request.aad,
@@ -34,7 +34,7 @@ pub(crate) fn decrypt_aes192_gcm(
     let key_material = Zeroizing::new(*request.key.as_bytes());
     let cipher = Aes192Gcm::new_from_slice(&*key_material)
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    open(
+    open_ciphertext(
         &cipher,
         &(*request.nonce.as_bytes()).into(),
         request.aad,
@@ -47,7 +47,7 @@ pub(crate) fn decrypt(request: &DecryptRequest<'_>) -> Result<Zeroizing<Vec<u8>>
     let key_material = Zeroizing::new(*request.key.as_bytes());
     let cipher = Aes256Gcm::new_from_slice(&*key_material)
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    open(
+    open_ciphertext(
         &cipher,
         &(*request.nonce.as_bytes()).into(),
         request.aad,
@@ -55,7 +55,7 @@ pub(crate) fn decrypt(request: &DecryptRequest<'_>) -> Result<Zeroizing<Vec<u8>>
     )
 }
 
-fn open(
+fn open_ciphertext(
     cipher: &impl AeadInOut<NonceSize = U12, TagSize = U16>,
     nonce: &Nonce<U12>,
     aad: &[u8],

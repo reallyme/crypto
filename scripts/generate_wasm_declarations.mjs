@@ -256,8 +256,8 @@ function latticeExports(document, signatures, family) {
 function slhExports(signatures) {
   const lines = [...header];
   for (const [suffix, helper, output] of [
-    ["GenerateKeypair", "generate", "JsValue"], ["DeriveKeypair", "derive", "JsValue"],
-    ["Sign", "sign", "Uint8Array"], ["Verify", "verify", "()"],
+    ["GenerateKeypair", "generate", "JsValue"], ["DeriveKeypair", "derive_keypair", "JsValue"],
+    ["Sign", "sign_message", "Uint8Array"], ["Verify", "verify_signature", "()"],
   ]) {
     const symbol = "slhDsa" + suffix;
     const sig = signatures.get(symbol);
@@ -288,9 +288,9 @@ function numericExports(document, signatures) {
   const seal = signatures.get("hpkeSealBase");
   const vector = {args: fields.map((field, i) => [field.jsonName, i ? bytes : number]), result: seal.result};
   const groups = new Map();
-  for (const [module, symbol, helper, description] of [
+  for (const [module, symbol, helper, description, implementation] of [
     ["argon2id", "argon2idDeriveKey", "derive_key", "Derive a key with a versioned Argon2id profile."],
-    ["kmac", "kmac256Derive", "derive", "Derive key material with KMAC256."],
+    ["kmac", "kmac256Derive", "derive", "Derive key material with KMAC256.", "derive_kmac"],
     ["hpke", "hpkeSealBase", "seal_base", "Seal one HPKE Base-mode message."],
     ["hpke", "hpkeSealBaseDerand", "seal_base_derand", "Seal deterministically for conformance tests."],
     ["hpke", "hpkeOpenBase", "open_base", "Open one HPKE Base-mode message."],
@@ -319,7 +319,7 @@ function numericExports(document, signatures) {
     if (testOnly) lines.push('#[cfg(feature = "test-vectors")]');
     lines.push("#[wasm_bindgen(js_name = " + symbol + ")]", "/// " + description,
       "pub fn " + prefix + "_" + helper + "(" + params.join(", ") + ") -> Result<" + output + ", JsValue> {",
-      helper + "(" + values.join(", ") + ")", "}");
+      (implementation ?? helper) + "(" + values.join(", ") + ")", "}");
     groups.set(module, lines);
   }
   return Array.from(groups, ([module, lines]) => [module + ".rs", format(lines)]);

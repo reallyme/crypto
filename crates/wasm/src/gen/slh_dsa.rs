@@ -17,7 +17,7 @@ pub fn slh_dsa_derive_keypair(
     sk_prf: &Uint8Array,
     pk_seed: &Uint8Array,
 ) -> Result<JsValue, JsValue> {
-    derive(parse_suite(suite)?, sk_seed, sk_prf, pk_seed)
+    derive_keypair(parse_suite(suite)?, sk_seed, sk_prf, pk_seed)
 }
 #[wasm_bindgen(js_name = slhDsaSign)]
 /// SLH-DSA sign with a registered protobuf suite.
@@ -26,7 +26,7 @@ pub fn slh_dsa_sign(
     secret_key: &Uint8Array,
     message: &Uint8Array,
 ) -> Result<Uint8Array, JsValue> {
-    sign(parse_suite(suite)?, secret_key, message)
+    sign_message(parse_suite(suite)?, secret_key, message)
 }
 #[wasm_bindgen(js_name = slhDsaVerify)]
 /// SLH-DSA verify with a registered protobuf suite.
@@ -36,5 +36,5 @@ pub fn slh_dsa_verify(
     message: &Uint8Array,
     signature: &Uint8Array,
 ) -> Result<(), JsValue> {
-    verify(parse_suite(suite)?, public_key, message, signature)
+    verify_signature(parse_suite(suite)?, public_key, message, signature)
 }

@@ -14,7 +14,7 @@ pub fn sign_ed25519(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, Crypto
     output
         .try_reserve_exact(ED25519_SIGNATURE_LENGTH)
         .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
-    let signature: [u8; ED25519_SIGNATURE_LENGTH] = sign(key, message);
+    let signature: [u8; ED25519_SIGNATURE_LENGTH] = sign_message(key, message);
     output.extend_from_slice(&signature);
     Ok(output)
 }

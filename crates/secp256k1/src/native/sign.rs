@@ -16,7 +16,7 @@ include!("../gen/sign.rs");
 /// prehash trait here deliberately: k256's high-level `Signer` hashes its input
 /// as a message, which would otherwise turn this into SHA-256(SHA-256(message)).
 /// The returned signature is compact 64-byte `r || s` and normalized to low-S.
-fn sign(
+fn sign_message(
     secret_key: &[u8; SECP256K1_SECRET_KEY_LEN],
     message: &[u8],
 ) -> Result<[u8; SECP256K1_ECDSA_JOSE_SIGNATURE_LEN], CryptoError> {

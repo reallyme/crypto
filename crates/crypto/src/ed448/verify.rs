@@ -15,7 +15,7 @@ use super::{require_support, scalar, CryptoError, Ed448Operation, PUBLIC_KEY_LEN
 /// curve point during verification. The portable verifier follows RFC 8032's
 /// cofactored equation and rejects small-order public keys.
 #[allow(clippy::op_ref)] // Challenge and signature scalars stay borrowed from clearing owners.
-pub fn verify(public: &[u8], message: &[u8], signature: &[u8]) -> Result<(), CryptoError> {
+pub fn verify(public: &[u8], message: &[u8], signature: &[u8]) -> VerificationResult {
     require_support(Ed448Operation::Verify)?;
     let public_point =
         decode_point(public).map_err(|_| CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)?;

@@ -18,7 +18,7 @@ pub fn generate_x448_keypair() -> Result<(X448PrivateKey, X448PublicKey), Crypto
 
 /// Deterministically derives an X448 keypair from a caller-owned 56-byte seed.
 pub fn generate_x448_keypair_from_seed(
-    seed: &[u8; X448_PRIVATE_KEY_LEN],
+    seed: &X448ScalarSeed,
 ) -> Result<(X448PrivateKey, X448PublicKey), CryptoError> {
     Ok(X448PrivateKey::from_bytes(seed)?.into_keypair())
 }

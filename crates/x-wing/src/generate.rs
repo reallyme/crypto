@@ -37,7 +37,7 @@ fn generate_keypair_derand(
     Ok((public_key, crate::buffer::copy_secret(secret_key)?))
 }
 
-fn generate_keypair(
+fn generate_x_wing_pair(
     ml_kem_public_key_fn: fn(&[u8; ML_KEM_SECRET_SEED_LEN]) -> Result<Vec<u8>, CryptoError>,
 ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
     let mut secret_key = Zeroizing::new([0u8; X_WING_SECRET_KEY_LEN]);

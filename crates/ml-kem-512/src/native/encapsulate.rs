@@ -46,11 +46,8 @@ fn encapsulate_with(
     ))
 }
 
-/// Reproduce a conformance vector with explicit randomness. Reusing the
-/// same input for a recipient repeats the shared secret. Production builds
-/// obtain fresh randomness through [`ml_kem_512_encapsulate`].
 #[cfg(any(kani, feature = "test-vectors"))]
-pub fn ml_kem_512_encapsulate_derand(public_key: &[u8], randomness: &[u8]) -> EncapsulationResult {
+fn encapsulate_derand_impl(public_key: &[u8], randomness: &[u8]) -> EncapsulationResult {
     encapsulate_with(public_key, |target| {
         if randomness.len() != target.len() {
             return Err(CryptoError::PRIMITIVE_INVALID_KEY);
@@ -58,6 +55,22 @@ pub fn ml_kem_512_encapsulate_derand(public_key: &[u8], randomness: &[u8]) -> En
         target.copy_from_slice(randomness);
         Ok(())
     })
+}
+
+/// Reproduce a conformance vector with explicit randomness. Reusing the
+/// same input for a recipient repeats the shared secret. Production builds
+/// obtain fresh randomness through [`ml_kem_512_encapsulate`].
+#[cfg(feature = "test-vectors")]
+pub fn ml_kem_512_encapsulate_derand(public_key: &[u8], randomness: &[u8]) -> EncapsulationResult {
+    encapsulate_derand_impl(public_key, randomness)
+}
+
+#[cfg(all(kani, not(feature = "test-vectors")))]
+pub(crate) fn ml_kem_512_encapsulate_derand(
+    public_key: &[u8],
+    randomness: &[u8],
+) -> EncapsulationResult {
+    encapsulate_derand_impl(public_key, randomness)
 }
 
 /// Decapsulate an ML-KEM-512 ciphertext with the secret key seed.

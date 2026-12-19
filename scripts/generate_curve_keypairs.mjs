@@ -183,7 +183,7 @@ export function secpAgreement(document, metadata) {
     "pub fn " + derive + "(" + scalar.name + ": &[u8], " + peer.name + ": &[u8]) -> Result<" + owner + ", CryptoError> {",
     "let scalar: &[u8; SECP256K1_SECRET_KEY_LEN] = " + scalar.name + ".try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
     "let peer: &[u8; SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN] = " + peer.name + ".try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
-    "agree(scalar, peer) }"];
+    "agree_shared_secret(scalar, peer) }"];
   const proto = [...header, "",
     "use crypto_core::CryptoError;",
     "use crypto_proto::generated::proto::reallyme::crypto::v1::{Crypto" + request + ", Crypto" + result + "};",
@@ -316,7 +316,7 @@ export function compactOperations(document, metadata, provider) {
       "pub fn derive_x25519_shared_secret(" + args.join(", ") + ") -> Result<Zeroizing<Vec<u8>>, CryptoError> {",
       "let public_key: &[u8; X25519_PUBLIC_KEY_LEN] = public_key.try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
       "let mut secret_key: [u8; X25519_PRIVATE_KEY_LEN] = secret_key.try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
-      "agree(&mut secret_key, public_key) }");
+      "agree_shared_secret(&mut secret_key, public_key) }");
     return new Map([["derive.rs", format(lines)]]);
   }
   const ed = provider === "ed25519";
@@ -331,12 +331,12 @@ export function compactOperations(document, metadata, provider) {
     "pub fn sign_" + provider + "(" + args.join(", ") + ") -> Result<Vec<u8>, CryptoError> {",
     "let key: &[u8; " + secret + "] = secret_key.try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
     "let mut output = Vec::new(); output.try_reserve_exact(" + width + ").map_err(|_| CryptoError::BACKEND_INTERNAL)?;",
-    "let signature: [u8; " + width + "] = sign(key, message)" + (ed ? "" : "?") + ";",
+    "let signature: [u8; " + width + "] = sign_message(key, message)" + (ed ? "" : "?") + ";",
     "output.extend_from_slice(&signature); Ok(output) }");
   const verify = signature.verify.inputs.map(() => "&[u8]");
   return new Map([["sign.rs", format(lines)], ["verify.rs", format([...header,
-    "type VerifyFn = fn(" + verify.join(", ") + ") -> Result<(), CryptoError>;",
-    "const _: VerifyFn = self::verify_" + provider + ";"])]]);
+    "type VerificationResult = Result<(), CryptoError>;",
+    "const _: fn(" + verify.join(", ") + ") -> VerificationResult = self::verify_" + provider + ";"])]]);
 }
 
 // Message signing and externally computed digest verification are distinct
@@ -355,19 +355,19 @@ export function primeDerBindings(document, metadata, provider) {
   const files = new Map();
   const proof = (fn, inputs, result, typed = false) => {
     const args = inputs.map(input => typed && input === "message" ? "&P256Sha256Digest" : "&[u8]");
-    const type = (fn.startsWith("sign_") ? "Sign" : "Verify") + (fn.includes("_digest_") ? "Digest" : "Message");
-    return "type " + type + " = fn(" + args.join(", ") + ") -> Result<" + result + ", CryptoError>;\n" +
-      "const _: " + type + " = self::" + fn + ";";
+    return "const _: fn(" + args.join(", ") + ") -> " + result + " = self::" + fn + ";";
   };
   const sign = signature.sign.inputs.toReversed();
   const verify = signature.verify.inputs;
-  const signing = [...header, proof("sign_" + name + "_message_der", sign, "Vec<u8>")];
+  const signing = [...header, "type SignatureResult = Result<Vec<u8>, CryptoError>;",
+    proof("sign_" + name + "_message_der", sign, "SignatureResult")];
   if (p256) {
-    signing.push("const _: SignMessage = self::sign_" + name + "_message_low_s_der;");
-    for (const [action, inputs, result] of [["sign", sign, "Vec<u8>"], ["verify", verify, "()"]]) {
-      files.set(action + "_digest.rs", format([...header,
-        proof(action + "_" + name + "_digest_low_s_der", inputs, result, true)]));
-    }
+    signing.push(proof("sign_" + name + "_message_low_s_der", sign, "SignatureResult"));
+    files.set("sign_digest.rs", format([...header,
+      proof("sign_" + name + "_digest_low_s_der", sign, "Result<Vec<u8>, CryptoError>", true)]));
+    files.set("verify_digest.rs", format([...header,
+      "type VerificationResult = Result<(), CryptoError>;",
+      proof("verify_" + name + "_digest_low_s_der", verify, "VerificationResult", true)]));
   }
   signing.push("// Only transfer bounded backend output after a successful allocation.",
     (p256 ? "pub(super) " : "") + "fn copy_der(signature: &Signature) -> Result<Vec<u8>, CryptoError> {",
@@ -377,8 +377,8 @@ export function primeDerBindings(document, metadata, provider) {
     "output.try_reserve_exact(bytes.len()).map_err(|_| CryptoError::BACKEND_INTERNAL)?;",
     "output.extend_from_slice(bytes); Ok(output) }");
   files.set("sign.rs", format(signing));
-  files.set("verify.rs", format([...header,
-    proof("verify_" + name + "_message_der" + (p256 ? "_interoperable" : ""), verify, "()")]));
+  files.set("verify.rs", format([...header, "type VerificationResult = Result<(), CryptoError>;",
+    proof("verify_" + name + "_message_der" + (p256 ? "_interoperable" : ""), verify, "VerificationResult")]));
   if (provider !== "p521") {
     const fields = contract(document)("EcdsaDigestVerifyRequest", "algorithm:AlgorithmIdentifier public_key digest signature");
     const widths = hashProfiles(document).filter(item => item.family === "sha2").map(({key, module}) => {
@@ -387,7 +387,8 @@ export function primeDerBindings(document, metadata, provider) {
       return "crypto_core::contract_constants::" + module + "::" + symbol;
     });
     files.set("verify_digest_interoperable.rs", format([...header,
-      proof("verify_" + provider + "_digest_der_interoperable", fields.slice(1), "()"),
+      "type VerificationResult = Result<(), CryptoError>;",
+      proof("verify_" + provider + "_digest_der_interoperable", fields.slice(1), "VerificationResult"),
       "fn validate_digest_width(digest: &[u8]) -> Result<(), CryptoError> {",
       "match digest.len() { " + widths.join(" | ") + " => Ok(()), _ => Err(CryptoError::PRIMITIVE_INVALID_LENGTH) } }"]));
   }

@@ -12,7 +12,7 @@ use k256::schnorr::{Signature, SigningKey};
 
 include!("../gen/schnorr.rs");
 
-fn sign(
+fn sign_schnorr(
     secret_key: &[u8; SECP256K1_SECRET_KEY_LEN],
     message: &[u8; BIP340_SCHNORR_MESSAGE_LEN],
     randomness: &[u8; BIP340_SCHNORR_AUX_RAND_LEN],
@@ -29,7 +29,7 @@ fn sign(
     Ok(output)
 }
 
-fn verify(
+fn verify_schnorr(
     signature: &[u8; BIP340_SCHNORR_SIGNATURE_LEN],
     message: &[u8; BIP340_SCHNORR_MESSAGE_LEN],
     public_key: &[u8; BIP340_SCHNORR_PUBLIC_KEY_LEN],

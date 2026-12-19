@@ -68,7 +68,7 @@ pub unsafe extern "C" fn rm_crypto_hmac_verify(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::hmac::verify(
+            crate::hmac::verify_tag(
                 suite,
                 (key, key_len),
                 (message, message_len),

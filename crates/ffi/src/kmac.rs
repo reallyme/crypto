@@ -13,7 +13,7 @@ include!("gen/kmac_widths.rs");
 
 include!("gen/kmac.rs");
 
-unsafe fn derive(
+unsafe fn derive_kmac(
     (key, key_len): (*const u8, usize),
     (context, context_len): (*const u8, usize),
     (customization, customization_len): (*const u8, usize),

@@ -22,18 +22,42 @@ pub fn derive_keypair(
     pk_seed: &[u8],
 ) -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
     match algorithm {
-        Algorithm::SlhDsaSha2_128s => derive::<slh_dsa::Sha2_128s>(sk_seed, sk_prf, pk_seed),
-        Algorithm::SlhDsaShake128s => derive::<slh_dsa::Shake128s>(sk_seed, sk_prf, pk_seed),
-        Algorithm::SlhDsaSha2_128f => derive::<slh_dsa::Sha2_128f>(sk_seed, sk_prf, pk_seed),
-        Algorithm::SlhDsaShake128f => derive::<slh_dsa::Shake128f>(sk_seed, sk_prf, pk_seed),
-        Algorithm::SlhDsaSha2_192s => derive::<slh_dsa::Sha2_192s>(sk_seed, sk_prf, pk_seed),
-        Algorithm::SlhDsaShake192s => derive::<slh_dsa::Shake192s>(sk_seed, sk_prf, pk_seed),
-        Algorithm::SlhDsaSha2_192f => derive::<slh_dsa::Sha2_192f>(sk_seed, sk_prf, pk_seed),
-        Algorithm::SlhDsaShake192f => derive::<slh_dsa::Shake192f>(sk_seed, sk_prf, pk_seed),
-        Algorithm::SlhDsaSha2_256s => derive::<slh_dsa::Sha2_256s>(sk_seed, sk_prf, pk_seed),
-        Algorithm::SlhDsaShake256s => derive::<slh_dsa::Shake256s>(sk_seed, sk_prf, pk_seed),
-        Algorithm::SlhDsaSha2_256f => derive::<slh_dsa::Sha2_256f>(sk_seed, sk_prf, pk_seed),
-        Algorithm::SlhDsaShake256f => derive::<slh_dsa::Shake256f>(sk_seed, sk_prf, pk_seed),
+        Algorithm::SlhDsaSha2_128s => {
+            derive_keypair_for_parameter_set::<slh_dsa::Sha2_128s>(sk_seed, sk_prf, pk_seed)
+        }
+        Algorithm::SlhDsaShake128s => {
+            derive_keypair_for_parameter_set::<slh_dsa::Shake128s>(sk_seed, sk_prf, pk_seed)
+        }
+        Algorithm::SlhDsaSha2_128f => {
+            derive_keypair_for_parameter_set::<slh_dsa::Sha2_128f>(sk_seed, sk_prf, pk_seed)
+        }
+        Algorithm::SlhDsaShake128f => {
+            derive_keypair_for_parameter_set::<slh_dsa::Shake128f>(sk_seed, sk_prf, pk_seed)
+        }
+        Algorithm::SlhDsaSha2_192s => {
+            derive_keypair_for_parameter_set::<slh_dsa::Sha2_192s>(sk_seed, sk_prf, pk_seed)
+        }
+        Algorithm::SlhDsaShake192s => {
+            derive_keypair_for_parameter_set::<slh_dsa::Shake192s>(sk_seed, sk_prf, pk_seed)
+        }
+        Algorithm::SlhDsaSha2_192f => {
+            derive_keypair_for_parameter_set::<slh_dsa::Sha2_192f>(sk_seed, sk_prf, pk_seed)
+        }
+        Algorithm::SlhDsaShake192f => {
+            derive_keypair_for_parameter_set::<slh_dsa::Shake192f>(sk_seed, sk_prf, pk_seed)
+        }
+        Algorithm::SlhDsaSha2_256s => {
+            derive_keypair_for_parameter_set::<slh_dsa::Sha2_256s>(sk_seed, sk_prf, pk_seed)
+        }
+        Algorithm::SlhDsaShake256s => {
+            derive_keypair_for_parameter_set::<slh_dsa::Shake256s>(sk_seed, sk_prf, pk_seed)
+        }
+        Algorithm::SlhDsaSha2_256f => {
+            derive_keypair_for_parameter_set::<slh_dsa::Sha2_256f>(sk_seed, sk_prf, pk_seed)
+        }
+        Algorithm::SlhDsaShake256f => {
+            derive_keypair_for_parameter_set::<slh_dsa::Shake256f>(sk_seed, sk_prf, pk_seed)
+        }
         _ => Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
     }
 }

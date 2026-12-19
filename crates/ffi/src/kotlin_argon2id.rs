@@ -25,7 +25,7 @@ use zeroize::{Zeroize, Zeroizing};
 
 include!("gen/kotlin_argon2id.rs");
 
-fn derive<'local>(
+fn derive_native<'local>(
     env: &mut jni::Env<'local>,
     kdf_version: jint,
     secret: JByteArray<'local>,

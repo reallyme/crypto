@@ -6,7 +6,7 @@
 
 use super::requests::{borrow_psk, check_length, copy_into};
 use crate::validation::{
-    require_sealing_suite, validate_encapsulated_key, validate_private_key, validate_public_key,
+    check_public_key, require_sealing_suite, validate_encapsulated_key, validate_private_key,
 };
 use crate::{
     CryptoError, HpkePskReceiverSetupRequest, HpkePskSenderSetupOutput, HpkePskSenderSetupRequest,
@@ -27,7 +27,7 @@ impl<'a> TryFrom<&'a CryptoHpkePskSenderSetupRequest> for HpkePskSenderSetupRequ
                 .ok_or(CryptoError::PRIMITIVE_INVALID_PARAMETER)?,
         )?;
         require_sealing_suite(suite)?;
-        validate_public_key(suite, &value.recipient_public_key)?;
+        check_public_key(suite, &value.recipient_public_key)?;
         let (psk, psk_id) = borrow_psk(suite, &value.info, &value.psk, &value.psk_id)?;
         check_length(&value.recipient_public_key)?;
         check_length(&value.info)?;

@@ -13,7 +13,7 @@ const ED25519_POINT_LENGTH: usize = crypto_core::contract_constants::ed25519::ED
 /// Returns `Ok(())` only for a valid signature. Malformed public keys and
 /// structurally invalid signatures return typed errors; well-formed signatures
 /// that do not verify fail closed with the same invalid-signature variant.
-pub fn verify_ed25519(public: &[u8], message: &[u8], signature: &[u8]) -> Result<(), CryptoError> {
+pub fn verify_ed25519(public: &[u8], message: &[u8], signature: &[u8]) -> VerificationResult {
     let pubkey: &[u8; ED25519_POINT_LENGTH] = public
         .try_into()
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;

@@ -21,7 +21,7 @@ use zeroize::Zeroizing;
 
 include!("gen/kotlin_kmac.rs");
 
-fn derive<'local>(
+fn derive_native<'local>(
     env: &mut jni::Env<'local>,
     key: JByteArray<'local>,
     context: JByteArray<'local>,

@@ -27,7 +27,7 @@ impl Drop for Secp256k1SharedSecret {
 
 impl ZeroizeOnDrop for Secp256k1SharedSecret {}
 
-fn agree(
+fn agree_shared_secret(
     private_key: &[u8; SECP256K1_SECRET_KEY_LEN],
     public_key: &[u8; SECP256K1_UNCOMPRESSED_PUBLIC_KEY_LEN],
 ) -> Result<Secp256k1SharedSecret, CryptoError> {

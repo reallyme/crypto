@@ -109,7 +109,7 @@ impl EcdsaKey {
                     EcdsaCurve::P384 => sign_curve!(p384),
                     EcdsaCurve::P521 => sign_curve!(p521),
                     #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
-                    curve => super::brainpool::sign(
+                    curve => super::brainpool::sign_digest(
                         curve,
                         self.private.expose_secret(),
                         digest,
@@ -119,7 +119,7 @@ impl EcdsaKey {
                         feature = "brainpool",
                         not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
                     ))]
-                    curve => super::portable_brainpool::sign(
+                    curve => super::portable_brainpool::sign_digest(
                         curve,
                         self.private.expose_secret(),
                         digest,
@@ -213,14 +213,20 @@ impl EcdsaKey {
                 EcdsaCurve::P384 => agree_curve!(p384),
                 EcdsaCurve::P521 => agree_curve!(p521),
                 #[cfg(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))]
-                curve => super::brainpool::agree(curve, self.private.expose_secret(), peer_sec1),
+                curve => super::brainpool::derive_shared_secret(
+                    curve,
+                    self.private.expose_secret(),
+                    peer_sec1,
+                ),
                 #[cfg(all(
                     feature = "brainpool",
                     not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
                 ))]
-                curve => {
-                    super::portable_brainpool::agree(curve, self.private.expose_secret(), peer_sec1)
-                }
+                curve => super::portable_brainpool::derive_shared_secret(
+                    curve,
+                    self.private.expose_secret(),
+                    peer_sec1,
+                ),
                 #[cfg(not(any(
                     feature = "brainpool",
                     all(feature = "brainpool-openssl", not(target_arch = "wasm32"))

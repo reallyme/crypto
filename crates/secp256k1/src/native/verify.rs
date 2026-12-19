@@ -25,7 +25,7 @@ pub fn verify_secp256k1(
     signature: &[u8],
     message: &[u8],
     public_key_sec1: &[u8],
-) -> Result<(), CryptoError> {
+) -> VerificationResult {
     if signature.len()
         != crypto_core::contract_constants::secp256k1::SECP256K1_ECDSA_JOSE_SIGNATURE_LEN
     {

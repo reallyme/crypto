@@ -6,7 +6,7 @@
 // source: reallyme/crypto/v1/crypto.proto
 /// Generate a fresh X-Wing-768 keypair.
 pub fn generate_x_wing_768_keypair() -> Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError> {
-    generate_keypair(ml_kem_768_public_key)
+    generate_x_wing_pair(ml_kem_768_public_key)
 }
 /// Reconstruct the same X-Wing-768 keypair from a secret seed with 256 bits of entropy.
 pub fn generate_x_wing_768_keypair_derand(

@@ -43,7 +43,7 @@ pub(super) unsafe fn derive_public_key(
     }
 }
 
-pub(super) unsafe fn sign(
+pub(super) unsafe fn sign_message(
     (secret_key, secret_key_len): (*const u8, usize),
     (message32, message32_len): (*const u8, usize),
     (aux_rand32, aux_rand32_len): (*const u8, usize),
@@ -83,7 +83,7 @@ pub(super) unsafe fn sign(
     }
 }
 
-pub(super) unsafe fn verify(
+pub(super) unsafe fn verify_signature(
     (signature, signature_len): (*const u8, usize),
     (message32, message32_len): (*const u8, usize),
     (public_key_xonly, public_key_xonly_len): (*const u8, usize),

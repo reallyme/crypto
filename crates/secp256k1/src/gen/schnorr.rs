@@ -19,7 +19,7 @@ pub fn sign_bip340_schnorr(
     let aux_rand32: &[u8; crate::BIP340_SCHNORR_AUX_RAND_LEN] = aux_rand32
         .try_into()
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_PARAMETER)?;
-    sign(secret_key, message32, aux_rand32)
+    sign_schnorr(secret_key, message32, aux_rand32)
 }
 /// Verify a BIP-340 signature with an x-only public key.
 pub fn verify_bip340_schnorr(
@@ -36,5 +36,5 @@ pub fn verify_bip340_schnorr(
     let public_key_xonly: &[u8; crate::BIP340_SCHNORR_PUBLIC_KEY_LEN] = public_key_xonly
         .try_into()
         .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
-    verify(signature, message32, public_key_xonly)
+    verify_schnorr(signature, message32, public_key_xonly)
 }

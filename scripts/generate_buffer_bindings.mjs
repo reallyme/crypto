@@ -226,7 +226,7 @@ function macBindings(document, views, files) {
   const emit = emitter("HMAC", lines, []);
   emit("authenticate", {...views.authenticate, ffiSuite: true}, "hmac::authenticate", [], false);
   const [tag, ...inputs] = views.verifyMac.inputs;
-  emit("verify", {...views.verifyMac, inputs: [...inputs, tag], ffiSuite: true}, "hmac::verify", [], false);
+  emit("verify", {...views.verifyMac, inputs: [...inputs, tag], ffiSuite: true}, "hmac::verify_tag", [], false);
   files.set("hmac.rs", format(lines));
 }
 
@@ -304,22 +304,22 @@ function compactCurveBindings(document, views, keys, swift, files, lane) {
     if (key === "X25519") {
       const pair = views.deriveAgreement;
       emit("generate_keypair", views.generateAgreement, "x25519::generate", [], false);
-      emit("generate_keypair_from_seed", {...pair, inputs: ["seed"]}, "x25519::derive", [], false);
+      emit("generate_keypair_from_seed", {...pair, inputs: ["seed"]}, "x25519::derive_keypair", [], false);
       emit("derive_shared_secret", {...views.agreement, inputs: views.agreement.inputs.toReversed()},
         "curve_buffers::derive_shared_secret", [algorithm], false);
     } else {
-      emit("generate_keypair", signature.generate_keypair, "signature_buffers::generate_keypair", [algorithm], ed);
+      emit("generate_keypair", signature.generate_keypair, "signature_buffers::generate_signing_keypair", [algorithm], ed);
       emit(ed ? "generate_keypair_from_seed" : "generate_keypair_from_secret_key",
         {...signature.generate_keypair_from_seed, inputs: [ed ? "seed" : "secret_key"]},
         "signature_buffers::generate_keypair_from_secret::<" + key + "_SECRET_KEY_LEN>", [algorithm], ed);
       emit("sign", {...signature.sign, inputs: [ed ? "secret" : "secret_key", "message"]},
-        "signature_buffers::sign", [algorithm, key + "_SECRET_KEY_LEN"], ed);
+        "signature_buffers::sign_message", [algorithm, key + "_SECRET_KEY_LEN"], ed);
       if (ed) {
         emit("verify", {...signature.verify, inputs: signature.verify.inputs.toReversed()},
-          "signature_buffers::verify", [algorithm, key + "_PUBLIC_KEY_LEN", key + "_SIGNATURE_LEN"]);
+          "signature_buffers::verify_signature", [algorithm, key + "_PUBLIC_KEY_LEN", key + "_SIGNATURE_LEN"]);
       } else {
         // Compact ECDSA checks signature length before accepting either SEC1 encoding.
-        emit("verify", signature.verify, "secp256k1::verify", [], false);
+        emit("verify", signature.verify, "secp256k1::verify_signature", [], false);
         emit("decompress_public_key", views.affine, "secp256k1::decompress", [], false);
       }
     }
@@ -358,7 +358,7 @@ function curveBindings(document, views, swift, files, lane) {
         "pub use crypto_core::contract_constants::" + module + "::" + key + "_" + width + "_LEN;");
     }
     const signature = views.signature;
-    emit("generate_keypair", signature.generate_keypair, "signature_buffers::generate_keypair", [algorithm]);
+    emit("generate_keypair", signature.generate_keypair, "signature_buffers::generate_signing_keypair", [algorithm]);
     emit("generate_keypair_from_secret_key", signature.generate_keypair_from_seed,
       "signature_buffers::generate_keypair_from_secret::<" + key + "_SECRET_KEY_LEN>", [algorithm]);
     emit("sign_der_prehash", {...signature.sign, inputs: signature.sign.inputs.toReversed(), lengthOut: "signature_len_out"},
@@ -422,7 +422,13 @@ export function nativeBufferBindings(document, lane, registry = []) {
         const generic = dsa && action === "generate_keypair_from_seed" ? "::<" + key + "_SECRET_SEED_LEN>" : "";
         // The C signing ABI takes the key before the message. Verification takes the signature last.
         const inputs = action === "sign" || action === "verify" ? shape.inputs.toReversed() : shape.inputs;
-        emit(action, {...shape, inputs}, family + "_buffers::" + (generic ? "generate_keypair_from_secret" : action) + generic, args);
+        const helper = generic ? "generate_keypair_from_secret" :
+          dsa && action === "generate_keypair" ? "generate_signing_keypair" :
+          dsa && action === "sign" ? "sign_message" :
+          dsa && action === "verify" ? "verify_signature" :
+          !dsa && action === "generate_keypair" ? "generate_kem_keypair" :
+          !dsa && action === "encapsulate" ? "encapsulate_kem" : action;
+        emit(action, {...shape, inputs}, family + "_buffers::" + helper + generic, args);
         if (action === "encapsulate") {
           emit("encapsulate_derand", {...shape, inputs: [...inputs, wing ? "seed" : "randomness"]},
             "kem_buffers::encapsulate_derand", args, false);
@@ -444,7 +450,7 @@ export function nativeBufferBindings(document, lane, registry = []) {
       ["reallyme_crypto::pbkdf2::Pbkdf2Prf::" + prf], false);
   }
   if (!kdfs.has("KMAC_256")) throw new TypeError("missing KMAC selector");
-  emitter("KMAC256", kmac, swift)("derive", views.kmac, "kmac::derive", []);
+  emitter("KMAC256", kmac, swift)("derive", views.kmac, "kmac::derive_kmac", []);
   if (lane === "ffi") {
     for (const [path, source] of transportBindings(document).rust) files.set(path, source);
     files.set("pbkdf2.rs", format(pbkdf));
@@ -455,8 +461,8 @@ export function nativeBufferBindings(document, lane, registry = []) {
   const derive = views.signature.generate_keypair_from_seed;
   emit("derive_public_key", {...derive, outputs: derive.outputs.slice(0, 1)}, "bip340_schnorr::derive_public_key", []);
   const operations = bip340Operations(views);
-  emit("sign", operations.sign, "bip340_schnorr::sign", []);
-  emit("verify", operations.verify, "bip340_schnorr::verify", []);
+  emit("sign", operations.sign, "bip340_schnorr::sign_message", []);
+  emit("verify", operations.verify, "bip340_schnorr::verify_signature", []);
   const xOnly = operations.verify.inputs[2];
   for (const action of ["encode", "decode"]) {
     emit(action + "_public_key", {...views.formatKey, inputs: [xOnly]}, "curve_buffers::convert_public_key",

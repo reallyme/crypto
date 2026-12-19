@@ -21,7 +21,7 @@ pub unsafe extern "C" fn rm_crypto_secp256k1_generate_keypair(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::signature_buffers::generate_keypair(
+            crate::signature_buffers::generate_signing_keypair(
                 crypto_core::Algorithm::Secp256k1,
                 (public_out, public_out_len),
                 (secret_out, secret_out_len),
@@ -76,7 +76,7 @@ pub unsafe extern "C" fn rm_crypto_secp256k1_sign(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::signature_buffers::sign(
+            crate::signature_buffers::sign_message(
                 crypto_core::Algorithm::Secp256k1,
                 SECP256K1_SECRET_KEY_LEN,
                 (secret_key, secret_key_len),
@@ -105,7 +105,7 @@ pub unsafe extern "C" fn rm_crypto_secp256k1_verify(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::secp256k1::verify(
+            crate::secp256k1::verify_signature(
                 (signature, signature_len),
                 (message, message_len),
                 (public_key, public_key_len),

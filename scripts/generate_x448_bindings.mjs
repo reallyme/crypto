@@ -27,19 +27,17 @@ export function x448Bindings(document, metadata) {
   const pair = "(X448PrivateKey, X448PublicKey)";
   const secret = "X448SharedSecret";
   const files = new Map();
-  function check(module, operations) {
-    const lines = [...header];
+  function check(module, operations, prelude = []) {
+    const lines = [...header, ...prelude];
     for (const [name, parameters, output] of operations) {
-      const alias = name.split("_").map(part => part[0].toUpperCase() + part.slice(1)).join("") + "Fn";
-      lines.push("type " + alias + " = fn(" + parameters.join(", ") + ") -> Result<" + output + ", CryptoError>;",
-        "const _: " + alias + " = self::" + name + ";");
+      lines.push("const _: fn(" + parameters.join(", ") + ") -> Result<" + output + ", CryptoError> = self::" + name + ";");
     }
     files.set(module + ".rs", format(lines));
   }
   check("keypair", [
     ["generate_x448_keypair", [], pair],
-    ["generate_x448_keypair_from_seed", ["&[u8; X448_PRIVATE_KEY_LEN]"], pair],
-  ]);
+    ["generate_x448_keypair_from_seed", ["&X448ScalarSeed"], pair],
+  ], ["type X448ScalarSeed = [u8; X448_PRIVATE_KEY_LEN];"]);
   check("agreement", [["derive_x448_shared_secret", [owner, "X448PublicKey"], secret]]);
   check("contract", [
     ["generate", ["&" + generate], pair],

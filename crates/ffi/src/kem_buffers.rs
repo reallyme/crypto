@@ -9,7 +9,7 @@ use crate::pointer::{read_slice, validate_disjoint_output_pair, write_fixed, wri
 use crate::status::{CryptoStatus, CRYPTO_OK};
 use crypto_core::Algorithm;
 
-pub(super) unsafe fn generate_keypair(
+pub(super) unsafe fn generate_kem_keypair(
     algorithm: Algorithm,
     (public_out, public_out_len): (*mut u8, usize),
     (secret_out, secret_out_len): (*mut u8, usize),
@@ -75,7 +75,7 @@ pub(super) unsafe fn generate_keypair_from_seed(
     }
 }
 
-pub(super) unsafe fn encapsulate(
+pub(super) unsafe fn encapsulate_kem(
     algorithm: Algorithm,
     (public_key, public_key_len): (*const u8, usize),
     (ciphertext_out, ciphertext_out_len): (*mut u8, usize),

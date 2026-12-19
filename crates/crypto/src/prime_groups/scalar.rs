@@ -61,9 +61,9 @@ impl GroupScalar {
             return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
         }
         if self.group.is_elliptic_curve() {
-            ec::multiply(self.group, base.encoding(), self.bytes.expose_secret())
+            ec::scalar_multiply(self.group, base.encoding(), self.bytes.expose_secret())
         } else {
-            dh::multiply(self.group, base.encoding(), self.bytes.expose_secret())
+            dh::scalar_multiply(self.group, base.encoding(), self.bytes.expose_secret())
         }
     }
 }

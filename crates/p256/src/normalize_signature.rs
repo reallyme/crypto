@@ -36,7 +36,7 @@ pub fn normalize_p256_ecdsa_der_low_s(signature_der: &[u8]) -> Result<Vec<u8>, C
 /// with `n - s`. This transform does not authenticate the signature.
 pub fn normalize_p256_ecdsa_jose_signature_low_s(
     signature: &[u8],
-) -> Result<[u8; P256_ECDSA_JOSE_SIGNATURE_LEN], CryptoError> {
+) -> Result<JoseSignature, CryptoError> {
     let mut normalized = <[u8; P256_ECDSA_JOSE_SIGNATURE_LEN]>::try_from(signature)
         .map_err(|_| signature_encoding_error())?;
     validate_scalar(&normalized[..SCALAR_LEN])?;

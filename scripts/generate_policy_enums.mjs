@@ -420,10 +420,11 @@ export function rsaOwners(document) {
     files.set(route + "_inputs.rs", format(lines));
     const signature = "fn(" + types.join(", ") + ") -> ";
     const proof = verify
-      ? [...header, "type PkcsVerifier = fn(" + pkcs.types.join(", ") + ") -> Result<(), CryptoError>;",
-        "const _: PkcsVerifier = self::verify_rsa_pkcs1v15;",
-        "type PssVerifier = " + signature + "Result<(), CryptoError>;",
-        "const _: PssVerifier = self::" + fn + ";"]
+      ? [...header,
+        "type ByteSlice = [u8];",
+        "type VerificationResult = Result<(), CryptoError>;",
+        "const _: fn(" + pkcs.types.map(t => t === "&[u8]" ? "&ByteSlice" : t).join(", ") + ") -> VerificationResult = self::verify_rsa_pkcs1v15;",
+        "const _: fn(" + types.map(t => t === "&[u8]" ? "&ByteSlice" : t).join(", ") + ") -> VerificationResult = self::" + fn + ";"]
       : [...header, "type RsaPublicRepresentativesResult = Result<RsaPublicRepresentatives, CryptoError>;",
         "const _: " + signature + "RsaPublicRepresentativesResult = self::" + fn + ";"];
     if (!verify) {

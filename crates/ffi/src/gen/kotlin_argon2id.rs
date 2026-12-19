@@ -13,6 +13,6 @@ pub extern "system" fn Java_me_really_crypto_ReallyMeArgon2id_deriveKeyNative<'l
     secret: JByteArray<'local>,
     salt: JByteArray<'local>,
 ) -> jbyteArray {
-    let outcome = env.with_env(|env| derive(env, kdf_version, secret, salt));
+    let outcome = env.with_env(|env| derive_native(env, kdf_version, secret, salt));
     crate::kotlin_result::finish_derivation(&mut env, outcome.into_outcome())
 }

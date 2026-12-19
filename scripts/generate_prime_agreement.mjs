@@ -354,7 +354,12 @@ export function p256Containers(document, target) {
   const expected = new Set(["PKCS8_DER", "SEC1_DER", "SPKI_DER", "PKCS8_PEM", "SEC1_PEM", "SPKI_PEM", "PRIVATE_PEM"]);
   if (entries?.[0]?.name !== prefix + "UNSPECIFIED" || entries[0].number !== 0 ||
       new Set(entries.map(entry => entry.number)).size !== entries.length) throw new TypeError("invalid P256 container enum");
-  const signatures = [...header, "type ImportedScalar = Zeroizing<[u8; P256_SECRET_KEY_LEN]>;"];
+  const signatures = [
+    ...header,
+    "type ImportedScalar = Zeroizing<[u8; P256_SECRET_KEY_LEN]>;",
+    "type SecretScalar = [u8; P256_SECRET_KEY_LEN];",
+    "type CompressedPublicKey = [u8; P256_PUBLIC_KEY_COMPRESSED_LEN];",
+  ];
   const routes = {private: [], public: []};
   for (const {name} of entries.slice(1)) {
     const key = name.slice(prefix.length);
@@ -362,13 +367,13 @@ export function p256Containers(document, target) {
     const pem = key.endsWith("_PEM");
     const owner = key.startsWith("SPKI_") ? "public" : "private";
     const method = owner + "_key_from_" + (key === "PRIVATE_PEM" ? "pem" : key.toLowerCase());
-    const type = owner === "private" ? "ImportedScalar" : "[u8; P256_PUBLIC_KEY_COMPRESSED_LEN]";
+    const type = owner === "private" ? "ImportedScalar" : "CompressedPublicKey";
     signatures.push("const _: fn(" + (pem ? "&str" : "&[u8]") + ") -> Result<" + type + ", CryptoError> = self::" + method + ";");
     const argument = pem ? "pem(document)?" : "document";
     routes[owner].push("P256KeyContainerFormat::" + name + " => crypto_p256::" + method + "(" + argument + "),");
   }
   if (expected.size) throw new TypeError("missing P256 container");
-  signatures.push("const _: fn(&[u8; P256_SECRET_KEY_LEN]) -> Result<[u8; P256_PUBLIC_KEY_COMPRESSED_LEN], CryptoError> = self::compressed_public_key_from_private_key;");
+  signatures.push("const _: fn(&SecretScalar) -> Result<CompressedPublicKey, CryptoError> = self::compressed_public_key_from_private_key;");
   if (target === "p256") return new Map([["container_signatures.rs", format(signatures)]]);
   const lines = [...header,
     "const _: fn(&CryptoP256PrivateKeyContainerImportRequest) -> Result<EcdsaKey, CryptoError> = self::import_p256_private;"];

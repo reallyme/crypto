@@ -31,7 +31,7 @@ pub unsafe extern "C" fn rm_crypto_ml_kem_512_generate_keypair(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::kem_buffers::generate_keypair(
+            crate::kem_buffers::generate_kem_keypair(
                 crypto_core::Algorithm::MlKem512,
                 (public_out, public_out_len),
                 (secret_out, secret_out_len),
@@ -86,7 +86,7 @@ pub unsafe extern "C" fn rm_crypto_ml_kem_512_encapsulate(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::kem_buffers::encapsulate(
+            crate::kem_buffers::encapsulate_kem(
                 crypto_core::Algorithm::MlKem512,
                 (public_key, public_key_len),
                 (ciphertext_out, ciphertext_out_len),

@@ -21,7 +21,7 @@ pub unsafe extern "C" fn rm_crypto_ed25519_generate_keypair(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::signature_buffers::generate_keypair(
+            crate::signature_buffers::generate_signing_keypair(
                 crypto_core::Algorithm::Ed25519,
                 (public_out, public_out_len),
                 (secret_out, secret_out_len),
@@ -76,7 +76,7 @@ pub unsafe extern "C" fn rm_crypto_ed25519_sign(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::signature_buffers::sign(
+            crate::signature_buffers::sign_message(
                 crypto_core::Algorithm::Ed25519,
                 ED25519_SECRET_KEY_LEN,
                 (secret, secret_len),
@@ -105,7 +105,7 @@ pub unsafe extern "C" fn rm_crypto_ed25519_verify(
         // SAFETY: The caller guarantees valid disjoint buffers for this call.
         // Each pointer travels with its byte length and ownership stays with the caller.
         unsafe {
-            crate::signature_buffers::verify(
+            crate::signature_buffers::verify_signature(
                 crypto_core::Algorithm::Ed25519,
                 ED25519_PUBLIC_KEY_LEN,
                 ED25519_SIGNATURE_LEN,

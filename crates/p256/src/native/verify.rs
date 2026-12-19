@@ -21,7 +21,7 @@ pub fn verify_p256_sha256_message_der_interoperable(
     signature_der: &[u8],
     message: &[u8],
     public_key_sec1: &[u8],
-) -> Result<(), CryptoError> {
+) -> VerificationResult {
     let pk = super::encoding::parse_public_key(public_key_sec1)?;
 
     let vk = VerifyingKey::from(pk);

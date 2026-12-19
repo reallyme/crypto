@@ -139,8 +139,9 @@ export function xWingBindings(document) {
     const path = module + ".rs";
     if (!providers.has(path)) providers.set(path, [...header]);
     const args = module === "generate" ? inputs : ["XWingSuite::MlKem768", ...inputs];
-    const implementation = method === "generate_key_pair" ? "generate_keypair" :
-      method === "derive_key_pair" ? "generate_keypair_derand" : method;
+    const implementation = method === "generate_key_pair" ? "generate_x_wing_pair" :
+      method === "derive_key_pair" ? "generate_keypair_derand" :
+      method === "encapsulate" ? "encapsulate_with_fresh_randomness" : method;
     providers.get(path).push(...declaration, implementation + "(" + [...args, callback].join(", ") + ")", "}");
     const project = tuple ? ".map(|value| (" + shape.outputs.map(field => "value." + field).join(", ") + "))" : "";
     facade.push(...declaration, "crate::operations::kem::" + method + "(" + [selector, ...inputs].join(", ") + ")" + project, "}");
@@ -248,7 +249,7 @@ export function latticeProviders(document, pkg) {
         lines.push("type EncapsulationResult = Result<(Vec<u8>, Zeroizing<Vec<u8>>), CryptoError>;",
           "type SharedSecretResult = Result<Zeroizing<Vec<u8>>, CryptoError>;",
           "const _: fn(" + inputs(operations.encapsulate) + ") -> EncapsulationResult = encapsulate::" + id + "_encapsulate;",
-          '#[cfg(any(kani, feature = "test-vectors"))]',
+          '#[cfg(feature = "test-vectors")]',
           "const _: fn(" + inputs({inputs: views.kemConformanceInputs}) + ") -> EncapsulationResult = encapsulate::" + id + "_encapsulate_derand;",
           "const _: fn(" + inputs(operations.decapsulate) + ") -> SharedSecretResult = encapsulate::" + id + "_decapsulate;");
       }
@@ -433,7 +434,7 @@ export function slhProviders(document, facade = false) {
     if (operation === "generate") {
       lines.push("generate_with_rng(algorithm, &mut OsSecureRandom)");
     } else {
-      const backend = pair ? "derive" : method + "_with_parameter_set";
+      const backend = pair ? "derive_keypair_for_parameter_set" : method + "_with_parameter_set";
       lines.push("match algorithm {");
       for (const id of suites) {
         const parameter = nativeName(id.slice("SLH_DSA_".length));

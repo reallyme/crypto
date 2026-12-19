@@ -454,9 +454,8 @@ export function ecdsaVerification(document) {
   const types = {curve: "EcdsaCurve", input: "EcdsaInput<'_>", options: "EcdsaEncoding"};
   const parameters = fields => fields.map(f => f.type === "TYPE_BYTES" ? "&[u8]" : types[f.name]).join(", ");
   return format([...header,
-    "type PublicKeyValidator = fn(" + parameters(validation) + ") -> Result<(), CryptoError>;",
-    "const _: PublicKeyValidator = self::validate_public_key;",
-    "type ExplicitVerifier = fn(" + parameters([...key, ...verify.slice(1)]) + ") -> Result<(), CryptoError>;",
-    "const _: ExplicitVerifier = self::verify;",
+    "type VerificationResult = Result<(), CryptoError>;",
+    "const _: fn(" + parameters(validation) + ") -> VerificationResult = self::validate_public_key;",
+    "const _: fn(" + parameters([...key, ...verify.slice(1)]) + ") -> VerificationResult = self::verify;",
   ]);
 }

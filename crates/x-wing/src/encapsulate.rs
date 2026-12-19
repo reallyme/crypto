@@ -105,7 +105,7 @@ fn encapsulate_derand(
     Ok((ciphertext, shared_secret))
 }
 
-fn encapsulate(
+fn encapsulate_with_fresh_randomness(
     suite: XWingSuite,
     public_key: &[u8],
     ml_kem_encapsulate_fn: MlKemEncapsulateFn,

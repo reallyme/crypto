@@ -12,8 +12,8 @@ use crate::random::FixedRandomness;
 use crate::types::HpkeDerandSenderExportRequest;
 use crate::types::{HpkeSenderExportOutput, HpkeSenderExportRequest};
 use crate::validation::{
-    kem_parameters, require_export_suite, validate_export_length, validate_key_schedule_inputs,
-    validate_public_key,
+    check_public_key, kem_parameters, require_export_suite, validate_export_length,
+    validate_key_schedule_inputs,
 };
 use crate::CryptoError;
 
@@ -51,7 +51,7 @@ fn sender_export_with_randomness(
     randomness: &[u8],
 ) -> Result<HpkeSenderExportOutput, CryptoError> {
     require_export_suite(request.suite)?;
-    validate_public_key(request.suite, request.recipient_public_key)?;
+    check_public_key(request.suite, request.recipient_public_key)?;
     validate_key_schedule_inputs(request.suite.kdf, request.info, &[])?;
     validate_export_length(request.suite, request.output_length)?;
     if randomness.len() != request.suite.encapsulation_randomness_len()? {

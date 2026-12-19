@@ -12,7 +12,7 @@ pub fn kmac_256_derive(
     customization: &Uint8Array,
     output_length: &JsValue,
 ) -> Result<Uint8Array, JsValue> {
-    derive(
+    derive_kmac(
         key,
         context,
         customization,

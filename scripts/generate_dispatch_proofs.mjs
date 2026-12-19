@@ -377,8 +377,8 @@ export function operationProofs(views, document) {
   // as the type proof so a field swap cannot silently change what is verified.
   const args = verification.ed448.map(field => "&request." + field.name);
   files.set("ed448_verify.rs", format([...header,
-    "type Ed448Verifier = fn(" + args.map(() => "&[u8]").join(", ") + ") -> Result<(), CryptoError>;",
-    "const _: Ed448Verifier = self::verify;",
+    "type VerificationResult = Result<(), CryptoError>;",
+    "const _: fn(" + args.map(() => "&[u8]").join(", ") + ") -> VerificationResult = self::verify;",
   ]));
   files.set("ed448_verify_request.rs", format([...header,
     "/// Verify ordinary Ed448 with empty context, preserving typed provider failures.",

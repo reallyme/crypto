@@ -27,7 +27,7 @@ use crate::identifiers::HpkeSuite;
 use crate::random::FixedRandomness;
 use crate::types::{HpkePskIdRef, HpkePskRef};
 use crate::validation::{
-    kem_parameters, require_sealing_suite, validate_psk_schedule, validate_public_key,
+    check_public_key, kem_parameters, require_sealing_suite, validate_psk_schedule,
 };
 use crate::CryptoError;
 
@@ -110,7 +110,7 @@ pub(crate) fn setup_sender_psk_with_randomness(
     randomness: &[u8],
 ) -> Result<HpkePskSenderSetupOutput, CryptoError> {
     require_sealing_suite(request.suite)?;
-    validate_public_key(request.suite, request.recipient_public_key)?;
+    check_public_key(request.suite, request.recipient_public_key)?;
     validate_psk_schedule(
         request.suite.kdf,
         request.info,

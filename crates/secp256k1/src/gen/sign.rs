@@ -16,7 +16,7 @@ pub fn sign_secp256k1(secret_key: &[u8], message: &[u8]) -> Result<Vec<u8>, Cryp
     output
         .try_reserve_exact(SECP256K1_ECDSA_JOSE_SIGNATURE_LEN)
         .map_err(|_| CryptoError::BACKEND_INTERNAL)?;
-    let signature: [u8; SECP256K1_ECDSA_JOSE_SIGNATURE_LEN] = sign(key, message)?;
+    let signature: [u8; SECP256K1_ECDSA_JOSE_SIGNATURE_LEN] = sign_message(key, message)?;
     output.extend_from_slice(&signature);
     Ok(output)
 }

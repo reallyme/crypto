@@ -10,7 +10,8 @@ include!("../gen/secret_material/policy_views.rs");
 
 /// Return the reviewed material policy for one semantic operation.
 #[must_use]
-pub const fn operation_secret_material_policy(
+#[inline]
+pub fn operation_secret_material_policy(
     operation: SecretMaterialOperation,
 ) -> OperationSecretMaterialPolicy {
     match operation {
@@ -60,14 +61,14 @@ pub const fn operation_secret_material_policy(
     }
 }
 
-include!("../gen/secret_material/random_policy.rs");
+include!("../gen/secret_material_random_policy.rs");
 
 /// Bind a reviewed policy in production code without retaining runtime data.
 ///
 /// Keeping this call in every semantic entry point makes policy omissions
 /// mechanically searchable and prevents tests from being the only evidence.
 #[inline]
-pub(crate) const fn bind_operation_policy(
+pub(crate) fn bind_operation_policy(
     operation: SecretMaterialOperation,
 ) -> OperationSecretMaterialPolicy {
     operation_secret_material_policy(operation)
