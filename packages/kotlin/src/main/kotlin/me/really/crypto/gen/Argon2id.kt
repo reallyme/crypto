@@ -42,10 +42,11 @@ public object ReallyMeArgon2id {
         }
     }
 
-    private val supportedVersions = setOf(
-        Argon2idKdfVersion.ARGON2ID_KDF_VERSION_V1,
-        Argon2idKdfVersion.ARGON2ID_KDF_VERSION_V2,
-    )
+    private val supportedVersions =
+        setOf(
+            Argon2idKdfVersion.ARGON2ID_KDF_VERSION_V1,
+            Argon2idKdfVersion.ARGON2ID_KDF_VERSION_V2,
+        )
 
     @JvmStatic
     private external fun deriveKeyNative(kdfVersion: Int, secret: ByteArray, salt: ByteArray): ByteArray?

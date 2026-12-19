@@ -104,7 +104,11 @@ internal object JwkProvider {
             when (spec.kty) {
                 "EC" -> {
                     if (!fields.hasX() || !fields.hasY()) throw ReallyMeCryptoException.InvalidInput()
-                    compressEcPublicKey(algorithm, codecBase64urlDecode(fields.x, spec), codecBase64urlDecode(fields.y, spec))
+                    compressEcPublicKey(
+                        algorithm,
+                        codecBase64urlDecode(fields.x, spec),
+                        codecBase64urlDecode(fields.y, spec),
+                    )
                 }
                 "AKP" -> {
                     if (!fields.hasPublicKey()) throw ReallyMeCryptoException.InvalidInput()
@@ -180,13 +184,14 @@ internal object JwkProvider {
         var offset = 0
         while (offset < json.length) {
             val scalar = json.codePointAt(offset)
-            remaining -= when {
-                scalar <= 0x7f -> 1
-                scalar <= 0x7ff -> 2
-                scalar in 0xd800..0xdfff -> throw ReallyMeCryptoException.InvalidInput()
-                scalar <= 0xffff -> 3
-                else -> 4
-            }
+            remaining -=
+                when {
+                    scalar <= 0x7f -> 1
+                    scalar <= 0x7ff -> 2
+                    scalar in 0xd800..0xdfff -> throw ReallyMeCryptoException.InvalidInput()
+                    scalar <= 0xffff -> 3
+                    else -> 4
+                }
             if (remaining < 0) throw ReallyMeCryptoException.InvalidInput()
             offset += Character.charCount(scalar)
         }

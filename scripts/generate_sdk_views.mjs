@@ -375,8 +375,7 @@ function nativeLoaders(values, key, lane) {
       continue;
     }
     const name = bundled ? "loadBundledLibrary" : "loadLibrary";
-    if (!bundled) lines.push("    internal fun isAbsolutePath(path: String): Boolean =",
-      "        '\\u0000' !in path && java.io.File(path).isAbsolute", "");
+    if (!bundled) lines.push("    internal fun isAbsolutePath(path: String): Boolean = '\\u0000' !in path && java.io.File(path).isAbsolute", "");
     const parameter = bundled ? "" : "path: String";
     const arg = bundled ? "" : "path";
     lines.push(bundled ? "    /** Load from Android packaging or the verified desktop resource. */" :
@@ -384,8 +383,7 @@ function nativeLoaders(values, key, lane) {
       "    @JvmStatic", "    public fun " + name + "(" + parameter + ") {",
       "        val status = " + name + "Status(" + arg + ")",
       "        if (status != ReallyMeNativeStatus.OK) throw status.toFacadeError()", "    }", "",
-      "    @JvmStatic", "    public fun " + name + "Status(" + parameter + "): ReallyMeNativeStatus {");
-    lines.push("        return RustNativeLoader." + name + "Status(" + arg + ")", "    }", "");
+      "    @JvmStatic", "    public fun " + name + "Status(" + parameter + "): ReallyMeNativeStatus = RustNativeLoader." + name + "Status(" + arg + ")", "");
   }
   return [...lines.slice(0, -1), "}", ""];
 }

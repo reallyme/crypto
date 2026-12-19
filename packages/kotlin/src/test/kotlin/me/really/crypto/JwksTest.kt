@@ -42,9 +42,17 @@ class JwksTest {
 
     @Test
     fun typedDocumentRejectsOversizedCoordinatesBeforeDecoding() {
-        val key = ReallyMeJwkDocument(
-            ReallyMeJwkAlgorithm.ED25519, "OKP", "EdDSA", "sig", "Ed25519", "A".repeat(1_048_576), null, null,
-        )
+        val key =
+            ReallyMeJwkDocument(
+                ReallyMeJwkAlgorithm.ED25519,
+                "OKP",
+                "EdDSA",
+                "sig",
+                "Ed25519",
+                "A".repeat(1_048_576),
+                null,
+                null,
+            )
         assertFailsWith<ReallyMeCryptoException.InvalidInput> { ReallyMeJwk.publicKeyBytes(key) }
     }
 
@@ -59,9 +67,10 @@ class JwksTest {
         assertFailsWith<ReallyMeCryptoException.InvalidInput> { ReallyMeJwks(keys) }
         assertFailsWith<UnsupportedOperationException> { (set.keys as MutableList).clear() }
 
-        val inconsistent = object : List<ReallyMeJwkDocument> by keys {
-            override val size: Int = 1
-        }
+        val inconsistent =
+            object : List<ReallyMeJwkDocument> by keys {
+                override val size: Int = 1
+            }
         assertFailsWith<ReallyMeCryptoException.InvalidInput> { ReallyMeJwks(inconsistent) }
     }
 }

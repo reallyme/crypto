@@ -36,12 +36,9 @@ public object ReallyMeRustNativeProvider {
     }
 
     @JvmStatic
-    public fun loadBundledLibraryStatus(): ReallyMeNativeStatus {
-        return RustNativeLoader.loadBundledLibraryStatus()
-    }
+    public fun loadBundledLibraryStatus(): ReallyMeNativeStatus = RustNativeLoader.loadBundledLibraryStatus()
 
-    internal fun isAbsolutePath(path: String): Boolean =
-        '\u0000' !in path && java.io.File(path).isAbsolute
+    internal fun isAbsolutePath(path: String): Boolean = '\u0000' !in path && java.io.File(path).isAbsolute
 
     /** Load only a trusted absolute path. The library executes in this process. */
     @JvmStatic
@@ -51,7 +48,5 @@ public object ReallyMeRustNativeProvider {
     }
 
     @JvmStatic
-    public fun loadLibraryStatus(path: String): ReallyMeNativeStatus {
-        return RustNativeLoader.loadLibraryStatus(path)
-    }
+    public fun loadLibraryStatus(path: String): ReallyMeNativeStatus = RustNativeLoader.loadLibraryStatus(path)
 }

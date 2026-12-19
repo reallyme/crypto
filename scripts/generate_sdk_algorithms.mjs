@@ -361,8 +361,9 @@ function multicodecKeys(document, metadata) {
     const signature = "  public static func " + name + "(for algorithm: ReallyMeMulticodecKeyAlgorithm) -> " + type;
     swift.push("", ...(signature.length > 97 ? [signature, "  {"] : [signature + " {"]), "    switch algorithm {",
       ...keys.map(key => "    case ." + key.member + ": " + key[name]), "    }", "  }");
-    kotlin.push("", "    public fun " + name + "(algorithm: ReallyMeMulticodecKeyAlgorithm): " + jvm + " =",
-      "        algorithm." + name + (name === "prefix" ? "()" : ""));
+    const declaration = "    public fun " + name + "(algorithm: ReallyMeMulticodecKeyAlgorithm): " + jvm + " =";
+    const expression = "algorithm." + name + (name === "prefix" ? "()" : "");
+    kotlin.push("", declaration + (declaration.length + 1 + expression.length <= 120 ? " " : "\n        ") + expression);
   }
   kotlin.push("", "    public fun algorithmForCodecName(codecName: String): ReallyMeMulticodecKeyAlgorithm =",
     "        publicKeyAlgorithms.firstOrNull { it.codecName == codecName }",

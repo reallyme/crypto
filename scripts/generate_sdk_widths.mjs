@@ -293,6 +293,7 @@ export function pbkdf2Limits(metadata, lane, document, projection) {
     const count = recommended || key.endsWith("ITERATIONS");
     if (recommended) {
       const indent = lane === "typescript" ? "" : lane === "swift" ? "  " : "    ";
+      if (lane === "kotlin") lines.push("");
       lines.push(indent + "/** Suggested minimum for new password keys. Existing records use the admission floor. */");
     }
     const budget = key.endsWith("EVALUATIONS");

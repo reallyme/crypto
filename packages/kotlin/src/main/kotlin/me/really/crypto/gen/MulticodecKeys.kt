@@ -109,11 +109,9 @@ public object ReallyMeMulticodec {
 
     public fun codecName(algorithm: ReallyMeMulticodecKeyAlgorithm): String = algorithm.codecName
 
-    public fun algorithmName(algorithm: ReallyMeMulticodecKeyAlgorithm): String =
-        algorithm.algorithmName
+    public fun algorithmName(algorithm: ReallyMeMulticodecKeyAlgorithm): String = algorithm.algorithmName
 
-    public fun prefix(algorithm: ReallyMeMulticodecKeyAlgorithm): ByteArray =
-        algorithm.prefix()
+    public fun prefix(algorithm: ReallyMeMulticodecKeyAlgorithm): ByteArray = algorithm.prefix()
 
     public fun expectedPublicKeyLength(algorithm: ReallyMeMulticodecKeyAlgorithm): Int? =
         algorithm.expectedPublicKeyLength

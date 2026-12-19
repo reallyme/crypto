@@ -187,7 +187,7 @@ export function kotlinArgon(document) {
     const prefix = input.toUpperCase();
     return "            " + input + ".size !in " + prefix + "_MIN_LENGTH.." + prefix + "_MAX_LENGTH";
   }).join(" ||\n");
-  const profiles = versions.map(v => "        Argon2idKdfVersion.ARGON2ID_KDF_VERSION_" + v + ",").join("\n");
+  const profiles = versions.map(v => "            Argon2idKdfVersion.ARGON2ID_KDF_VERSION_" + v + ",").join("\n");
   return header.join("\n") + "\n\n" + `package me.really.crypto
 
 import me.really.crypto.v1.Argon2idKdfVersion
@@ -220,9 +220,10 @@ ${checks}
         }
     }
 
-    private val supportedVersions = setOf(
+    private val supportedVersions =
+        setOf(
 ${profiles}
-    )
+        )
 
     @JvmStatic
     private external fun deriveKeyNative(kdfVersion: Int, ${params}): ByteArray?

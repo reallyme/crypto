@@ -30,9 +30,8 @@ internal object MultikeyProvider {
         }
     }
 
-    internal fun encode(algorithm: ReallyMeMulticodecKeyAlgorithm, publicKey: ByteArray): String {
-        return codecOperation { ReallyMeCodec.multikeyEncode(algorithm.codecName, publicKey) }
-    }
+    internal fun encode(algorithm: ReallyMeMulticodecKeyAlgorithm, publicKey: ByteArray): String =
+        codecOperation { ReallyMeCodec.multikeyEncode(algorithm.codecName, publicKey) }
 
     internal fun parse(multikey: String): ReallyMeParsedMultikey {
         val parsed =
