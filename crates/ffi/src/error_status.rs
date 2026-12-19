@@ -110,7 +110,7 @@ fn project(error: CryptoError, context: Context) -> CryptoStatus {
             }
         }
         CryptoErrorReason::CRYPTO_ERROR_REASON_PRIMITIVE_INVALID_SHARED_SECRET => {
-            if matches!(context, Context::KeyAgreement) {
+            if matches!(context, Context::KeyAgreement | Context::KemEncapsulation) {
                 CRYPTO_INVALID_KEY
             } else {
                 CRYPTO_INTERNAL_ERROR

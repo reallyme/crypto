@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use codec_pem::{decode_pem, PemDecodePolicy, PemLabel};
-use crypto_core::CryptoError;
+use crypto_core::{sec1_encodings, CryptoError};
 use p256::elliptic_curve::sec1::ToSec1Point;
+use p256::pkcs8::der::Decode;
+use p256::pkcs8::spki::SubjectPublicKeyInfoRef;
 use p256::pkcs8::{DecodePrivateKey, DecodePublicKey};
 use p256::{PublicKey, SecretKey};
 use zeroize::Zeroizing;
@@ -42,6 +44,11 @@ pub fn public_key_from_spki_der(
     der: &[u8],
 ) -> Result<[u8; P256_PUBLIC_KEY_COMPRESSED_LEN], CryptoError> {
     validate_der_input(der)?;
+    let spki =
+        SubjectPublicKeyInfoRef::from_der(der).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
+    if !sec1_encodings::p256(spki.subject_public_key.raw_bytes()) {
+        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
+    }
     let public_key =
         PublicKey::from_public_key_der(der).map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
     public_key_to_compressed(public_key)

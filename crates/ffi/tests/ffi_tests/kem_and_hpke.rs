@@ -251,6 +251,25 @@ fn x_wing_ffi_covers_supplied_key_encaps_decaps_and_encoding() {
     };
     assert_eq!(encode_status, status::CRYPTO_OK);
     assert_eq!(encoded, public);
+
+    // Non-contributory X25519 suffix must map to CRYPTO_INVALID_KEY, never CRYPTO_INTERNAL_ERROR.
+    let mut non_contributory = public;
+    non_contributory[x_wing::X_WING_768_PUBLIC_KEY_LEN - 32..].fill(0);
+    let mut ct_sentinel = [0xAAu8; x_wing::X_WING_768_CIPHERTEXT_LEN];
+    let mut ss_sentinel = [0xBBu8; x_wing::X_WING_SHARED_SECRET_LEN];
+    let bad_status = unsafe {
+        x_wing::rm_crypto_x_wing_768_encapsulate(
+            non_contributory.as_ptr(),
+            non_contributory.len(),
+            ct_sentinel.as_mut_ptr(),
+            ct_sentinel.len(),
+            ss_sentinel.as_mut_ptr(),
+            ss_sentinel.len(),
+        )
+    };
+    assert_eq!(bad_status, status::CRYPTO_INVALID_KEY);
+    assert_eq!(ct_sentinel, [0xAAu8; x_wing::X_WING_768_CIPHERTEXT_LEN]);
+    assert_eq!(ss_sentinel, [0xBBu8; x_wing::X_WING_SHARED_SECRET_LEN]);
 }
 
 #[test]

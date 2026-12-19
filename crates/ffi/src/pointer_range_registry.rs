@@ -138,6 +138,23 @@ pub(super) fn register_output_range<T>(
     len_bytes: usize,
     kind: OutputRangeKind,
 ) -> Result<(), CryptoStatus> {
+    register_output_range_inner(ptr, len_bytes, kind, false)
+}
+
+pub(super) fn register_output_range_if_absent<T>(
+    ptr: *mut T,
+    len_bytes: usize,
+    kind: OutputRangeKind,
+) -> Result<(), CryptoStatus> {
+    register_output_range_inner(ptr, len_bytes, kind, true)
+}
+
+fn register_output_range_inner<T>(
+    ptr: *mut T,
+    len_bytes: usize,
+    kind: OutputRangeKind,
+    allow_exact_reregistration: bool,
+) -> Result<(), CryptoStatus> {
     if len_bytes == 0 {
         return Ok(());
     }
@@ -153,11 +170,12 @@ pub(super) fn register_output_range<T>(
                 validate_disjoint_ranges(input.ptr, input.len, ptr.cast::<u8>(), len_bytes)?;
             }
             for output in &ranges.outputs[..ranges.output_count] {
-                // Validation helpers may register the same output more than
-                // once while checking a multi-output ABI. Re-registration is
-                // safe only for the same parameter: a byte buffer must never
-                // impersonate a produced-length pointer with identical bytes.
-                if output.range.ptr == ptr.cast::<u8>().cast_const()
+                // Only pairwise disjoint-output validators that already proved
+                // their two parameters disjoint may idempotently ensure a
+                // previously registered parameter is present. Distinct output
+                // registrations must fail closed on exact aliasing too.
+                if allow_exact_reregistration
+                    && output.range.ptr == ptr.cast::<u8>().cast_const()
                     && output.range.len == len_bytes
                 {
                     if output.kind == kind {
@@ -210,4 +228,30 @@ pub(super) fn validate_registered_inputs_against_output<T>(
             Ok(())
         })
         .map_err(|_| CRYPTO_INVALID_ARGUMENT)?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        begin_input_range_call, register_output_range, register_output_range_if_absent,
+        OutputRangeKind,
+    };
+    use crate::status::CRYPTO_INVALID_ARGUMENT;
+
+    #[test]
+    fn duplicate_output_registration_rejects_same_kind_exact_aliasing() {
+        let _guard = begin_input_range_call();
+        let mut buf = [0u8; 32];
+        assert!(register_output_range(buf.as_mut_ptr(), buf.len(), OutputRangeKind::Bytes).is_ok());
+        assert_eq!(
+            register_output_range(buf.as_mut_ptr(), buf.len(), OutputRangeKind::Bytes),
+            Err(CRYPTO_INVALID_ARGUMENT)
+        );
+        assert!(register_output_range_if_absent(
+            buf.as_mut_ptr(),
+            buf.len(),
+            OutputRangeKind::Bytes
+        )
+        .is_ok());
+    }
 }

@@ -37,6 +37,18 @@ fn disabled_signature_algorithm_fails_closed() {
     }
 }
 
+#[cfg(not(feature = "slh-dsa"))]
+#[test]
+fn disabled_slh_dsa_fails_closed_before_key_parsing() {
+    let err = crypto_dispatch::verify(crypto_core::Algorithm::SlhDsaSha2_128s, &[], b"msg", &[])
+        .expect_err("disabled SLH-DSA dispatch must fail closed");
+
+    assert_eq!(
+        err,
+        crypto_dispatch::CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM
+    );
+}
+
 #[cfg(all(
     target_arch = "wasm32",
     feature = "wasm",

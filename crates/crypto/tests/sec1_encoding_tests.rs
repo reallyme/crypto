@@ -16,11 +16,19 @@ use zeroize::Zeroizing;
 #[test]
 fn explicit_verification_and_agreement_reject_compact_point_aliases() -> Result<(), CryptoError> {
     const MESSAGE: &[u8] = b"strict explicit ECDSA SEC1 boundary";
-    for (curve, width) in [
+    let mut curves = vec![
         (EcdsaCurve::P256, 32usize),
         (EcdsaCurve::P384, 48),
         (EcdsaCurve::P521, 66),
-    ] {
+    ];
+    #[cfg(any(feature = "brainpool", feature = "brainpool-openssl"))]
+    curves.extend_from_slice(&[
+        (EcdsaCurve::BrainpoolP256r1, 32),
+        (EcdsaCurve::BrainpoolP320r1, 40),
+        (EcdsaCurve::BrainpoolP384r1, 48),
+        (EcdsaCurve::BrainpoolP512r1, 64),
+    ]);
+    for (curve, width) in curves {
         for scalar in [1, 2] {
             let mut secret = Zeroizing::new(vec![0u8; width]);
             *secret

@@ -109,10 +109,19 @@ pub(crate) fn expected_public_key_len(algorithm: Algorithm) -> Result<usize, Cry
         | Algorithm::SlhDsaShake192s
         | Algorithm::SlhDsaShake192f
         | Algorithm::SlhDsaShake256s
-        | Algorithm::SlhDsaShake256f => algorithm
-            .slh_dsa_sizes()
-            .map(|sizes| sizes.public_key)
-            .ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM),
+        | Algorithm::SlhDsaShake256f => {
+            #[cfg(feature = "slh-dsa")]
+            {
+                algorithm
+                    .slh_dsa_sizes()
+                    .map(|sizes| sizes.public_key)
+                    .ok_or(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            }
+            #[cfg(not(feature = "slh-dsa"))]
+            {
+                Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM)
+            }
+        }
         Algorithm::MlKem512 => {
             #[cfg(feature = "ml-kem-512")]
             {

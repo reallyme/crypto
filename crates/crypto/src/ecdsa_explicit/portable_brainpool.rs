@@ -46,6 +46,7 @@ pub(super) fn public_from_private(curve: EcdsaCurve, bytes: &[u8]) -> Result<Vec
 }
 
 pub(super) fn validate_public(curve: EcdsaCurve, bytes: &[u8]) -> Result<(), CryptoError> {
+    super::verify::validate_public_key_encoding(curve, bytes)?;
     with_curve!(curve, C, {
         elliptic_curve::PublicKey::<C>::from_sec1_bytes(bytes)
             .map(|_| ())
@@ -95,6 +96,7 @@ pub(super) fn verify(
     signature: &[u8],
     encoding: EcdsaEncoding,
 ) -> Result<(), CryptoError> {
+    super::verify::validate_public_key_encoding(curve, public)?;
     with_curve!(curve, C, {
         let key = ecdsa::VerifyingKey::<C>::from_sec1_bytes(public)
             .map_err(|_| CryptoError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
@@ -113,6 +115,7 @@ pub(super) fn agree(
     private: &[u8],
     public: &[u8],
 ) -> Result<SecretSlice<u8>, CryptoError> {
+    super::verify::validate_public_key_encoding(curve, public)?;
     with_curve!(curve, C, {
         let private = elliptic_curve::SecretKey::<C>::from_slice(private)
             .map_err(|_| CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY)?;

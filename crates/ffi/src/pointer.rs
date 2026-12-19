@@ -17,8 +17,8 @@ mod pointer_range_proof_tests;
 
 pub(crate) use range_registry::begin_input_range_call;
 use range_registry::{
-    register_input_range, register_output_range, validate_registered_inputs_against_output,
-    OutputRangeKind,
+    register_input_range, register_output_range, register_output_range_if_absent,
+    validate_registered_inputs_against_output, OutputRangeKind,
 };
 
 const MAX_FFI_SLICE_LEN: usize = isize::MAX.unsigned_abs();
@@ -299,10 +299,12 @@ pub(crate) fn validate_disjoint_output_pair(
     {
         return status;
     }
-    if let Err(status) = register_output_range(first_ptr, first_len, OutputRangeKind::Bytes) {
+    if let Err(status) =
+        register_output_range_if_absent(first_ptr, first_len, OutputRangeKind::Bytes)
+    {
         return status;
     }
-    match register_output_range(second_ptr, second_len, OutputRangeKind::Bytes) {
+    match register_output_range_if_absent(second_ptr, second_len, OutputRangeKind::Bytes) {
         Ok(()) => crate::status::CRYPTO_OK,
         Err(status) => status,
     }
@@ -389,14 +391,14 @@ pub(crate) fn validate_disjoint_len_outputs(first: *mut usize, second: *mut usiz
     ) {
         return status;
     }
-    if let Err(status) = register_output_range(
+    if let Err(status) = register_output_range_if_absent(
         first,
         core::mem::size_of::<usize>(),
         OutputRangeKind::Length,
     ) {
         return status;
     }
-    match register_output_range(
+    match register_output_range_if_absent(
         second,
         core::mem::size_of::<usize>(),
         OutputRangeKind::Length,

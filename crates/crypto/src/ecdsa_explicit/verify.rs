@@ -9,9 +9,10 @@ use super::{digest::with_digest, CryptoError, EcdsaCurve, EcdsaEncoding, EcdsaIn
 
 include!("../gen/ecdsa_verification.rs");
 
-// The backend also accepts compact (0x05) points. All explicit NIST entry
-// points must enforce the same wire shapes as their primitive counterparts,
-// including fixed-width verification and the private owner's ECDH method.
+// The backend also accepts compact (0x05) points. All explicit NIST and
+// portable Brainpool entry points must enforce the same wire shapes as their
+// primitive and OpenSSL counterparts, including fixed-width verification and
+// the private owner's ECDH method.
 pub(super) fn validate_public_key_encoding(
     curve: EcdsaCurve,
     public: &[u8],
@@ -20,7 +21,19 @@ pub(super) fn validate_public_key_encoding(
         EcdsaCurve::P256 => sec1_encodings::p256(public),
         EcdsaCurve::P384 => sec1_encodings::p384(public),
         EcdsaCurve::P521 => sec1_encodings::p521(public),
-        _ => return Ok(()),
+        _ => {
+            let width = curve.scalar_len()?;
+            match public.first().copied() {
+                Some(0x02 | 0x03) => width.checked_add(1) == Some(public.len()),
+                Some(0x04) => {
+                    width
+                        .checked_mul(2)
+                        .and_then(|length| length.checked_add(1))
+                        == Some(public.len())
+                }
+                _ => false,
+            }
+        }
     };
     if valid {
         Ok(())

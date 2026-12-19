@@ -83,3 +83,28 @@ fn direct_der_imports_reject_empty_and_oversized_documents() {
         assert!(public_key_from_spki_der(der).is_err());
     }
 }
+
+#[test]
+fn spki_der_import_rejects_compact_sec1_point_alias() {
+    use p256::pkcs8::der::{asn1::BitStringRef, Decode, Encode};
+    use p256::pkcs8::spki::SubjectPublicKeyInfoRef;
+    use p256::pkcs8::EncodePublicKey;
+
+    let mut scalar = [0u8; 32];
+    scalar[31] = 7;
+    let secret = SecretKey::from_slice(&scalar).unwrap();
+    let valid_spki = secret.public_key().to_public_key_der().unwrap();
+    let parsed = SubjectPublicKeyInfoRef::from_der(valid_spki.as_bytes()).unwrap();
+    let mut compact_point = [0u8; 33];
+    compact_point[0] = 0x05;
+    compact_point[1..].copy_from_slice(&parsed.subject_public_key.raw_bytes()[1..33]);
+    let compact_spki = SubjectPublicKeyInfoRef {
+        algorithm: parsed.algorithm,
+        subject_public_key: BitStringRef::from_bytes(&compact_point).unwrap(),
+    };
+    let compact_der = compact_spki.to_der().unwrap();
+    assert_eq!(
+        public_key_from_spki_der(&compact_der),
+        Err(crypto_core::CryptoError::PRIMITIVE_INVALID_KEY)
+    );
+}
