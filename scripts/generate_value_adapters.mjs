@@ -366,14 +366,21 @@ function appendBinaryAdapters(lines, adapters) {
   }
 }
 
+// Each native envelope has one admission function for both wire directions.
+function nativeEnvelopes(records) {
+  const [items] = records.get("CryptoProviderCapabilitySet");
+  return [
+    ["CryptoVerificationResult", "checkedVerification", "verificationResult"],
+    [items.kind + "Set", "checkedCapabilities", "providerCapabilitySet"],
+  ];
+}
+
 // Keep each binary decoder paired with its encoder and the same checked projection.
 // Java's generated field constant includes the actual tag in the JWKS byte budget.
 export function kotlinBoundaryAdapters(records, statuses) {
   const [keys] = records.get("JsonWebKeySet");
-  const [items] = records.get("CryptoProviderCapabilitySet");
+  const [[verification], [providers]] = nativeEnvelopes(records);
   const [algorithm, status] = records.get("CryptoVerificationResult");
-  const verification = "CryptoVerificationResult";
-  const providers = items.kind + "Set";
   const set = keys.kind + "Set";
   const sdk = "ReallyMeJwkKey";
   const lines = [
@@ -416,8 +423,7 @@ export function kotlinBoundaryAdapters(records, statuses) {
   for (const [wire, type, encode, decode, name] of [
     [keys.kind, sdk, "toProto", "fromProto", ""],
     [set, "List<" + sdk + ">", "toProto" + set, "fromProto", ""],
-    [verification, verification, "checkedVerification", "checkedVerification", "verificationResult"],
-    [providers, providers, "checkedCapabilities", "checkedCapabilities", "providerCapabilitySet"],
+    ...nativeEnvelopes(records).map(([wire, check, name]) => [wire, wire, check, check, name]),
   ]) {
     const annotation = name ? ["    @JvmStatic"] : [];
     const parameter = wire === set ? "values" : "value";
@@ -457,6 +463,33 @@ export function swiftJwkAdapters(records) {
       "  public static func toProto" + name + "Bytes(_ value: " + type + ")",
       "    throws(ReallyMeCryptoError) -> [UInt8]", "  {",
       "    try serialized(toProto(value))", "  }", "");
+  }
+  return lines;
+}
+
+export function swiftEnvelopeAdapters(records, statuses) {
+  const [algorithm, status, error] = records.get("CryptoVerificationResult");
+  const [[verification]] = nativeEnvelopes(records);
+  const prefix = "ReallyMeProto";
+  const lines = [];
+  const member = key => "." + statuses.get(key).split("_").at(-1).toLowerCase();
+  for (const failure of [false, true]) {
+    const outcome = failure ? member("ERROR") : "valid ? " + member("VALID") + " : " + member("INVALID");
+    lines.push("  public static func verification" + (failure ? "Error" : "Result") + "ToProto(",
+      "    algorithm: " + prefix + algorithm.kind + ",", failure ? "    error: ReallyMeCryptoError" : "    valid: Bool",
+      "  ) throws(ReallyMeCryptoError) -> " + prefix + verification + " {",
+      "    var value = " + prefix + verification + "()", "    value." + algorithm.key + " = algorithm",
+      "    value." + status.key + " = " + outcome,
+      ...(failure ? ["    value." + error.key + " = toProto(error)"] : []),
+      "    return try checkedVerification(value)", "  }", "");
+  }
+  for (const [wire, check, name] of nativeEnvelopes(records)) {
+    lines.push("  public static func " + name + "ToProtoBytes(_ value: " + prefix + wire + ")",
+      "    throws(ReallyMeCryptoError) -> [UInt8]", "  {",
+      "    try serialized(" + check + "(value))", "  }", "",
+      "  public static func " + name + "(fromProtoBytes bytes: [UInt8])",
+      "    throws(ReallyMeCryptoError) -> " + prefix + wire, "  {",
+      "    try " + check + "(decoded(bytes))", "  }", "");
   }
   return lines;
 }

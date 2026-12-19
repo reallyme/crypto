@@ -5,7 +5,7 @@
 import { profileVersions } from "./generate_argon_views.mjs";
 import { wireLimits } from "./generate_wire_limits.mjs";
 import { values } from "./generate_algorithm_views.mjs";
-import { jwkValueAdapters, kotlinBoundaryAdapters, kotlinKeyAdapters, kotlinValueAdapter, selectorChecks, statusAdapters, swiftJwkAdapters, swiftValueAdapter, valueAdapters } from "./generate_value_adapters.mjs";
+import { jwkValueAdapters, kotlinBoundaryAdapters, kotlinKeyAdapters, kotlinValueAdapter, selectorChecks, statusAdapters, swiftEnvelopeAdapters, swiftJwkAdapters, swiftValueAdapter, valueAdapters } from "./generate_value_adapters.mjs";
 
 // The SDK preserves presence, argument order and ownership. A new wire member
 // must receive an explicit projection decision before appearing in a client.
@@ -415,6 +415,7 @@ export function facadeViews(document, metadata, header) {
   swiftAdapters.push(...swiftJwkAdapters(records));
   const statuses = values(document, "CryptoVerificationStatus");
   const checks = selectorChecks(records, document, statuses);
+  swiftAdapters.push(...swiftEnvelopeAdapters(records, statuses));
   const packagePath = "packages/kotlin/src/main/kotlin/me/really/crypto/";
   return new Map([
     ["packages/kotlin-android/src/main/kotlin/me/really/crypto/AndroidPlatformKeyModels.kt", prefix + androidModels(records)],

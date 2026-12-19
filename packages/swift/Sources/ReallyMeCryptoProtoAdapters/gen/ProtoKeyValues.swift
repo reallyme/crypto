@@ -258,4 +258,49 @@ extension ReallyMeCryptoProtoAdapters {
   {
     try serialized(toProto(value))
   }
+
+  public static func verificationResultToProto(
+    algorithm: ReallyMeProtoCryptoAlgorithmIdentifier,
+    valid: Bool
+  ) throws(ReallyMeCryptoError) -> ReallyMeProtoCryptoVerificationResult {
+    var value = ReallyMeProtoCryptoVerificationResult()
+    value.algorithm = algorithm
+    value.status = valid ? .valid : .invalid
+    return try checkedVerification(value)
+  }
+
+  public static func verificationErrorToProto(
+    algorithm: ReallyMeProtoCryptoAlgorithmIdentifier,
+    error: ReallyMeCryptoError
+  ) throws(ReallyMeCryptoError) -> ReallyMeProtoCryptoVerificationResult {
+    var value = ReallyMeProtoCryptoVerificationResult()
+    value.algorithm = algorithm
+    value.status = .error
+    value.error = toProto(error)
+    return try checkedVerification(value)
+  }
+
+  public static func verificationResultToProtoBytes(_ value: ReallyMeProtoCryptoVerificationResult)
+    throws(ReallyMeCryptoError) -> [UInt8]
+  {
+    try serialized(checkedVerification(value))
+  }
+
+  public static func verificationResult(fromProtoBytes bytes: [UInt8])
+    throws(ReallyMeCryptoError) -> ReallyMeProtoCryptoVerificationResult
+  {
+    try checkedVerification(decoded(bytes))
+  }
+
+  public static func providerCapabilitySetToProtoBytes(_ value: ReallyMeProtoCryptoProviderCapabilitySet)
+    throws(ReallyMeCryptoError) -> [UInt8]
+  {
+    try serialized(checkedCapabilities(value))
+  }
+
+  public static func providerCapabilitySet(fromProtoBytes bytes: [UInt8])
+    throws(ReallyMeCryptoError) -> ReallyMeProtoCryptoProviderCapabilitySet
+  {
+    try checkedCapabilities(decoded(bytes))
+  }
 }
