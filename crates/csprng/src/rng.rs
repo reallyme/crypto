@@ -6,26 +6,12 @@ use crypto_core::{CryptoError, RngOutputKind};
 use getrandom::{rand_core::TryRng, SysRng};
 use zeroize::Zeroize;
 
-/// A source of cryptographically secure random bytes.
-pub trait SecureRandom {
-    /// Fills `output` with secure random bytes, tagging any error with `kind`.
-    /// Returns an error if entropy is unavailable.
-    fn fill_secure(&mut self, output: &mut [u8], kind: RngOutputKind) -> Result<(), CryptoError>;
-}
+include!("gen/random_provider.rs");
 
-/// [`SecureRandom`] implementation backed by the operating system's CSPRNG.
-#[derive(Default)]
-pub struct OsSecureRandom;
-
-impl SecureRandom for OsSecureRandom {
-    fn fill_secure(&mut self, output: &mut [u8], kind: RngOutputKind) -> Result<(), CryptoError> {
-        kind.validate_length(output.len())?;
-        fill_guarded(output, |bytes| {
-            SysRng
-                .try_fill_bytes(bytes)
-                .map_err(|_| CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
-        })
-    }
+fn fill_os(bytes: &mut [u8]) -> Result<(), CryptoError> {
+    SysRng
+        .try_fill_bytes(bytes)
+        .map_err(|_| CryptoError::PROVIDER_RANDOMNESS_UNAVAILABLE)
 }
 
 // The provider borrows caller storage, so the ordinary owned result

@@ -120,7 +120,33 @@ function requestOwner() {
 
 export function randomProducts(document) {
   randomBindings(document);
-  const owners = [...header], outputs = [...header], generate = [...header];
+  const provider = format([...header,
+    "/// Entropy source for a request purpose and a caller-supplied output width.",
+    "pub trait SecureRandom {",
+    "/// Fill the entire destination or return a typed error.",
+    "fn fill_secure(&mut self, output: &mut [u8], kind: RngOutputKind) -> Result<(), CryptoError>; }",
+    "/// Operating-system entropy with exact named widths and guarded caller storage.",
+    "#[derive(Default)] pub struct OsSecureRandom;",
+    "impl SecureRandom for OsSecureRandom {",
+    "fn fill_secure(&mut self, output: &mut [u8], kind: RngOutputKind) -> Result<(), CryptoError> {",
+    "kind.validate_length(output.len())?; fill_guarded(output, fill_os) } }"]);
+  const owners = [...header,
+    "/// Clearing fixed-width output bound to its admitted purpose.",
+    "#[derive(ZeroizeOnDrop)] pub struct RandomBytes<const N: usize> {",
+    "bytes: [u8; N], #[zeroize(skip)] purpose: Option<RngOutputKind>, }",
+    "impl<const N: usize> RandomBytes<N> {",
+    "/// Borrow the bytes without transferring cleanup responsibility.",
+    "pub const fn as_bytes(&self) -> &[u8; N] { &self.bytes }",
+    "pub(crate) fn generate(rng: &mut impl SecureRandom, kind: RngOutputKind) -> Result<Self, CryptoError> {",
+    "kind.validate_length(N)?;",
+    "if N < crypto_core::contract_constants::csprng::RANDOM_BYTES_MIN_LENGTH {",
+    "return Err(CryptoError::PRIMITIVE_INVALID_LENGTH); }",
+    "let mut result = Self { bytes: [0; N], purpose: None };",
+    "rng.fill_secure(&mut result.bytes, kind)?; result.purpose = Some(kind); Ok(result) } }"];
+  const outputs = [...header], generate = [...header,
+    "/// Generate a nonempty fixed-width output for an admitted purpose.",
+    "pub fn generate_bytes<const N: usize>(rng: &mut impl SecureRandom, kind: RngOutputKind)",
+    "-> Result<RandomBytes<N>, CryptoError> { RandomBytes::generate(rng, kind) }"];
   for (const [key, category] of products) {
     const kind = nativeName(key);
     const name = kind === "Aes256GcmKey" ? kind + "Material" : kind;
@@ -138,7 +164,14 @@ export function randomProducts(document) {
       "/// Borrow the fixed-width output without allocating a second copy.",
       "pub " + (secret ? "" : "const ") + "fn as_bytes(&self) -> &" + array + " {",
       secret ? "self.bytes.expose_secret()" : "&self.bytes", "}",
-      "pub(crate) fn new(bytes: " + storage + ") -> Self { Self { bytes," + (guarded ? "live: true," : "") + "} }");
+      "pub(crate) fn generate(rng: &mut impl SecureRandom) -> Result<Self, CryptoError> {",
+      "let kind = RngOutputKind::" + kind + ";",
+      "kind.validate_length(" + width + ")?;",
+      "let mut output = Self { bytes: " + (secret ? "SecretBox::new(Box::new([0; " + width + "]))" : "[0; " + width + "]") +
+        "," + (guarded ? "live: false," : "") + " };",
+      "crate::rng::fill_guarded(" + (secret ? "output.bytes.expose_secret_mut()" : "&mut output.bytes") +
+        ", |bytes| rng.fill_secure(bytes, kind))?;",
+      ...(guarded ? ["output.live = true;"] : []), "Ok(output) }");
     if (guarded) owners.push('#[cfg(feature = "proto")] pub(crate) fn is_live(&self) -> bool { self.live }');
     owners.push("}");
     if (salt) {
@@ -154,9 +187,8 @@ export function randomProducts(document) {
     outputs.push("random_result(RngOutputKind::" + kind + ", value.as_bytes()) } }");
     generate.push("/// Generate a fresh " + key.replaceAll("_", "-") + " using the supplied secure provider.",
       "pub fn " + method + "(rng: &mut impl SecureRandom) -> Result<" + name + ", CryptoError> {",
-      "let output = " + (secret ? "generate_secret" : "generate_bytes") + "::<" + width + ">(rng, RngOutputKind::" + kind + ")?;",
-      "Ok(" + name + "::new(output" + (secret ? "" : ".into_bytes()") + ")) }");
+      name + "::generate(rng) }");
   }
-  return new Map([["proto_helpers_requests.rs", requestOwner()],
+  return new Map([["proto_helpers_requests.rs", requestOwner()], ["random_provider.rs", provider],
     ["random_products.rs", format(owners)], ["random_outputs.rs", format(outputs)], ["random_generators.rs", format(generate)]]);
 }
