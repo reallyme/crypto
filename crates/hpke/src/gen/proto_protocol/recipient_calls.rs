@@ -22,7 +22,7 @@ pub struct P256BaseRecipientImportInputs {
 impl P256BaseRecipientImportInputs {
     /// Import the scalar and expose only its public association.
     pub fn import(&self) -> Result<P256BaseRecipientOutput, HpkeError> {
-        with_public_descriptor(P256RecipientKey::import(self.private_key.as_slice())?)
+        with_public_descriptor(P256RecipientKey::import_scalar(&self.private_key)?)
     }
 }
 /// Fresh fixed-profile generation with no serialized entropy source.

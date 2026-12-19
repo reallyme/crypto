@@ -19,15 +19,13 @@ impl TryFrom<&CryptoHpkeP256BaseRecipientImportRequest> for P256BaseRecipientImp
     type Error = HpkeError;
 
     fn try_from(value: &CryptoHpkeP256BaseRecipientImportRequest) -> Result<Self, Self::Error> {
-        if value.private_key.len() != PRIVATE_KEY_LEN {
-            return Err(HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY);
-        }
+        let scalar = P256RecipientKey::scalar_bytes(&value.private_key)?;
         let mut owner = Self {
             private_key: Zeroizing::new([0; PRIVATE_KEY_LEN]),
         };
         // The exact-width check precedes the fixed-array copy. Range validation
         // remains native and no scalar normalization or padding is performed.
-        owner.private_key.copy_from_slice(&value.private_key);
+        owner.private_key.copy_from_slice(scalar);
         Ok(owner)
     }
 }

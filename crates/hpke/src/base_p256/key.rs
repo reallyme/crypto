@@ -8,31 +8,17 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 
 use super::{storage, HpkeError, Kem, P256BaseRng, SystemRandom, PRIVATE_KEY_LEN, PUBLIC_KEY_LEN};
 
-/// Validated recipient key with a public-key association and no private export.
-/// Private bytes live in a secrecy owner and are cleared when it is dropped.
-///
-/// ```compile_fail
-/// fn duplicate(value: &crypto_hpke::base_p256::P256RecipientKey) -> crypto_hpke::base_p256::P256RecipientKey { value.clone() }
-/// ```
-/// ```compile_fail
-/// fn serialize(value: &crypto_hpke::base_p256::P256RecipientKey) { let _ = serde_json::to_vec(value); }
-/// ```
-/// ```compile_fail
-/// fn disclose(value: &crypto_hpke::base_p256::P256RecipientKey) { let _ = format!("{value:?}"); }
-/// ```
-pub struct P256RecipientKey {
-    private: SecretSlice<u8>,
-    public: [u8; PUBLIC_KEY_LEN],
-}
+include!("../gen/p256_recipient.rs");
 
 impl P256RecipientKey {
-    /// Import an RFC 9180 big-endian private scalar, checking its range.
-    /// The caller retains responsibility for clearing its borrowed source.
-    pub fn import(private: &[u8]) -> Result<Self, HpkeError> {
+    pub(crate) fn scalar_bytes(bytes: &[u8]) -> Result<&[u8; PRIVATE_KEY_LEN], HpkeError> {
+        bytes
+            .try_into()
+            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)
+    }
+
+    pub(crate) fn import_scalar(private: &[u8; PRIVATE_KEY_LEN]) -> Result<Self, HpkeError> {
         crypto_core::with_sensitive_stack(|| {
-            if private.len() != PRIVATE_KEY_LEN {
-                return Err(HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY);
-            }
             let parsed = <Kem as KemTrait>::PrivateKey::from_bytes(private)
                 .map_err(|_| HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
             let public = Kem::sk_to_pk(&parsed).to_bytes();
@@ -43,30 +29,14 @@ impl P256RecipientKey {
         })
     }
 
-    /// Generate a fresh key using operating-system entropy and RFC 9180
-    /// `DeriveKeyPair`, keeping the IKM and serialized scalar guarded.
-    pub fn generate() -> Result<Self, HpkeError> {
-        Self::generate_with_rng(&mut SystemRandom)
-    }
-
-    /// Generate a key using an injected cryptographic entropy source.
-    pub fn generate_with_rng(rng: &mut impl P256BaseRng) -> Result<Self, HpkeError> {
-        crypto_core::with_sensitive_stack(|| {
-            let mut ikm = Zeroizing::new([0; PRIVATE_KEY_LEN]);
-            rng.fill(&mut ikm)?;
-            let (private, public) = Kem::derive_keypair(ikm.as_slice());
-            let mut owner = Self::empty()?;
-            owner.public.copy_from_slice(public.to_bytes().as_slice());
-            // Write directly through the secrecy owner, avoiding an owned scalar
-            // serialization temporary. Its size is fixed by this concrete KEM.
-            private.write_exact(owner.private.expose_secret_mut());
-            Ok(owner)
-        })
-    }
-
-    /// RFC 9180 uncompressed public key corresponding to the owned scalar.
-    pub fn public_key(&self) -> &[u8; PUBLIC_KEY_LEN] {
-        &self.public
+    fn derive(ikm: &[u8; PRIVATE_KEY_LEN]) -> Result<Self, HpkeError> {
+        let (private, public) = Kem::derive_keypair(ikm.as_slice());
+        let mut owner = Self::empty()?;
+        owner.public.copy_from_slice(public.to_bytes().as_slice());
+        // Write directly through the secrecy owner, avoiding an owned scalar
+        // serialization temporary. Its size is fixed by this concrete KEM.
+        private.write_exact(owner.private.expose_secret_mut());
+        Ok(owner)
     }
 
     pub(super) fn private_key(&self) -> &[u8] {

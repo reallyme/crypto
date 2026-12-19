@@ -45,10 +45,35 @@ function secretOutputs(read, selector, outputs) {
 
 // Recipient generation has no wire parameters. A new modifier, private
 // output or RNG field must be reviewed before any adapter can accept it.
-function recipientCalls(read) {
+function recipientCalls(read, outputs) {
   const [secret] = read("HpkeP256BaseRecipientImportRequest", "private_key");
   read("HpkeP256BaseRecipientGenerateRequest", "");
   const [association] = read("HpkeP256BasePublicKey", "public_key");
+  const owner = "P256RecipientKey";
+  const checks = ["Clone", "core::fmt::Debug"].flatMap(trait => [
+    "///", "/// ```compile_fail", "/// fn require<T: " + trait + ">() {}",
+    "/// require::<crypto_hpke::base_p256::" + owner + ">();", "/// ```",
+  ]);
+  outputs.set("p256_recipient.rs", [...header,
+    "/// Validated recipient with a public association and non-exportable, clearing scalar storage.",
+    ...checks,
+    "///", "/// ```compile_fail",
+    "/// fn serialize(key: &crypto_hpke::base_p256::P256RecipientKey) { let _ = serde_json::to_vec(key); }",
+    "/// ```",
+    "pub struct " + owner + " { private: SecretSlice<u8>, public: [u8; PUBLIC_KEY_LEN] }",
+    "impl " + owner + " {",
+    "/// Import a big-endian P-256 scalar. The caller retains responsibility for the source.",
+    "pub fn import(" + secret.name + ": &[u8]) -> Result<Self, HpkeError> {",
+    "Self::import_scalar(Self::scalar_bytes(" + secret.name + ")?) }",
+    "/// Generate a fresh recipient with operating-system entropy.",
+    "pub fn generate() -> Result<Self, HpkeError> { Self::generate_with_rng(&mut SystemRandom) }",
+    "/// Derive a recipient from one fresh KEM seed supplied by the provider.",
+    "pub fn generate_with_rng(rng: &mut impl P256BaseRng) -> Result<Self, HpkeError> {",
+    "crypto_core::with_sensitive_stack(|| { let mut seed = Zeroizing::new([0; PRIVATE_KEY_LEN]);",
+    "rng.fill(&mut seed)?; Self::derive(&seed) }) }",
+    "/// RFC 9180 uncompressed public association for this recipient.",
+    "pub fn " + association.name + "(&self) -> &[u8; PUBLIC_KEY_LEN] { &self.public }",
+    "}"]);
   return [...header,
     "/// The non-exportable native owner and its public-only descriptor.",
     "pub type P256BaseRecipientOutput = (P256RecipientKey, CryptoHpkeP256BasePublicKey);",
@@ -64,7 +89,7 @@ function recipientCalls(read) {
     "impl P256BaseRecipientImportInputs {",
     "/// Import the scalar and expose only its public association.",
     "pub fn import(&self) -> Result<P256BaseRecipientOutput, HpkeError> {",
-    "with_public_descriptor(P256RecipientKey::import(self." + secret.name + ".as_slice())?) } }",
+    "with_public_descriptor(P256RecipientKey::import_scalar(&self." + secret.name + ")?) } }",
     "/// Fresh fixed-profile generation with no serialized entropy source.",
     "#[derive(Debug, Clone, Copy, PartialEq, Eq)]",
     "pub struct P256BaseRecipientGenerateInputs;",
@@ -169,7 +194,7 @@ export function hpkeProofs(document, target) {
       "fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError>;",
       "}"]);
     outputs.set("proto_protocol/base_calls.rs", [...baseCalls(seal, open), ...baseCapabilities(read)]);
-    outputs.set("proto_protocol/recipient_calls.rs", recipientCalls(read));
+    outputs.set("proto_protocol/recipient_calls.rs", recipientCalls(read, outputs));
     outputs.set("proto_protocol/content_calls.rs", contentCalls(read));
     const slices = fields => fields.map(() => "&[u8]").join(", ");
     const params = seal.map(field => field.name + ": &[u8]").join(", ");
