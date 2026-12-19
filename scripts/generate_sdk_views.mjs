@@ -11,6 +11,7 @@ import { sdkOperations } from "./generate_sdk_operations.mjs";
 import { byteReader, kotlinStatus, pbkdf2Limits, primitiveWidths, swiftStatus } from "./generate_sdk_widths.mjs";
 import { kotlinFacade, kotlinFixedSignatures, kotlinPostQuantum } from "./generate_kotlin_facade.mjs";
 import { swiftFacade } from "./generate_swift_facade.mjs";
+import { swiftBip340, typescriptBip340 } from "./generate_bip340_bindings.mjs";
 import { kotlinArgon, swiftArgon, typescriptArgon } from "./generate_argon_views.mjs";
 import { latticeApi, typescriptFacade, typescriptResponses } from "./generate_typescript_facade.mjs";
 import { kotlinAead, platformGcm, swiftAead } from "./generate_aead_bindings.mjs";
@@ -52,6 +53,7 @@ export function sdkViews(document, lane) {
     files.set("FixedSignatures.kt", kotlinFixedSignatures(document));
   }
   if (lane === "swift") files.set("Argon2id.swift", swiftArgon(document));
+  if (lane === "swift") files.set("Bip340Schnorr.swift", swiftBip340(bufferProjections(document)));
   if (lane === "swift") files.set("SecureEnclavePostQuantum.swift", enclaveFactories(options));
   if (lane === "android") files.set("HardwareProfiles.kt", hardwareProfiles(options, metadata));
   if (lane === "android") files.set("AndroidPlatformKeyTypes.kt", androidKeystore(document, metadata));
@@ -104,6 +106,7 @@ export function sdkViews(document, lane) {
     files.set("identityProviders.ts", identityProviders(document));
     files.set("latticeApi.ts", latticeApi(document));
     files.set("argon2id.ts", typescriptArgon(document));
+    files.set("bip340Schnorr.ts", typescriptBip340(bufferProjections(document)));
     files.set("operations.ts", typescriptFacade(document));
     files.set("operationResponse.ts", typescriptResponses(document));
     files.set("bundledWasmFunctions.ts", bundledWasmBindings(document));

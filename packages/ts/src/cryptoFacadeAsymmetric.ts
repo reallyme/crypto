@@ -4,7 +4,7 @@
 
 import type { AsymmetricOperations } from "./gen/operations.js";
 import type { ReallyMeSignatureAlgorithm } from "./gen/algorithms.js";
-import { ReallyMeBip340Schnorr } from "./bip340Schnorr.js";
+import { ReallyMeBip340Schnorr } from "./gen/bip340Schnorr.js";
 import { ReallyMeEd25519, ReallyMeSecp256k1, ReallyMeX25519 } from "./gen/identityProviders.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { ReallyMeHpke } from "./hpke.js";

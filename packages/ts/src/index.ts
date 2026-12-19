@@ -11,7 +11,7 @@ export { ReallyMeAead } from "./aead.js";
 export { ReallyMeAesKw } from "./gen/keyWrap.js";
 export { Argon2idKdfVersion } from "./proto/generated/reallyme/crypto/v1/crypto_pb.js";
 export { ReallyMeArgon2id } from "./gen/argon2id.js";
-export { ReallyMeBip340Schnorr } from "./bip340Schnorr.js";
+export { ReallyMeBip340Schnorr } from "./gen/bip340Schnorr.js";
 export { HPKE_AEAD_TAG_LENGTH, HPKE_INFO_MAX_LENGTH, HPKE_P256_PRIVATE_KEY_LENGTH, HPKE_P256_PUBLIC_KEY_LENGTH, HPKE_X25519_PRIVATE_KEY_LENGTH, HPKE_X25519_PUBLIC_KEY_LENGTH, ReallyMeHpke, } from "./hpke.js";
 export type { ReallyMeHpkeSealedMessage as ReallyMeHpkeProviderSealedMessage } from "./hpke.js";
 export { ReallyMeJwk } from "./jwk.js";
