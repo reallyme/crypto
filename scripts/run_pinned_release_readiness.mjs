@@ -42,7 +42,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_kotlin_jwk.mjs", "f41e94e8608b1933cd1d4617cdc5f4615ca72a11a44c47d10d37acf355e76be9"],
   ["scripts/generate_dispatch_proofs.mjs", "42eaa31ac4264ec89fba31b48fd1c22a6aa29e1bf388ec9723aaec28307bfc6e"],
   ["scripts/generate_jwk_profiles.mjs", "aa4b2a94bde222649ab5076e1257e5fa4e1805bbf6d85f67fd81fde17ac37978"],
-  ["scripts/generate_sdk_algorithms.mjs", "2e7f1ca667953eb8103e00081028c20c8f600bdaaeb06911bdbcb335b3ea6db4"],
+  ["scripts/generate_sdk_algorithms.mjs", "d02121c6f510d94398842ea07f74e3ca2dc84c2879529852f6af40ed3bb9f862"],
   ["scripts/generate_wasm_declarations.mjs", "4bd0177b8b7ada4a4ef1ce4870e5c43365d35d2150ea1fb4c293685c97befe53"],
   ["scripts/generate_value_adapters.mjs", "e251e0e6920e99329e7bda538d9b051fe0f93ba6ea0f59a2423b071ec68d752f"],
   ["scripts/generate_native_adapters.mjs", "712c4dc10f4d2d933f128be19ecb4488e3b347cdeed320900fc3728b1b3efab1"],

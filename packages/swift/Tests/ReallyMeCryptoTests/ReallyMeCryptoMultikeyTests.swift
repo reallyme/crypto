@@ -3,10 +3,29 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import Foundation
+import ReallyMeCodec
 import ReallyMeCrypto
 import XCTest
 
 extension ReallyMeCryptoTests {
+  func testMultikeyRegistryMatchesCodec() throws {
+    let codec = try installReallyMeCodecProviderForTest()
+    let algorithms = ReallyMeMulticodec.publicKeyAlgorithms
+    XCTAssertEqual(algorithms.count, 14)
+    for algorithm in algorithms {
+      let name = ReallyMeMulticodec.codecName(for: algorithm)
+      let metadata = try codec.multicodecPrefixForName(name)
+      XCTAssertEqual(metadata.keyMaterialKind, .publicKey)
+      XCTAssertEqual(metadata.name, name)
+      XCTAssertEqual(metadata.algorithmName, ReallyMeMulticodec.algorithmName(for: algorithm))
+      XCTAssertEqual(metadata.prefix, ReallyMeMulticodec.prefix(for: algorithm))
+      XCTAssertEqual(
+        metadata.expectedKeyLength.map { Int($0) },
+        ReallyMeMulticodec.expectedPublicKeyLength(for: algorithm)
+      )
+    }
+  }
+
   func testMultikeyVectorRoundTrips() throws {
     try installReallyMeCodecProviderForTest()
     let vector = try Self.loadSupportedJwkMultikeyVector(algorithm: "Ed25519")

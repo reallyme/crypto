@@ -23,79 +23,68 @@ public enum ReallyMeMulticodecKeyAlgorithm: String, CaseIterable, Sendable {
   case mlKem1024PublicKey = "mlkem-1024-pub"
 }
 
-extension ReallyMeMulticodec {
-  static func spec(for algorithm: ReallyMeMulticodecKeyAlgorithm) -> ReallyMeMulticodecKeySpec {
+public enum ReallyMeMulticodec {
+  public static let publicKeyAlgorithms = ReallyMeMulticodecKeyAlgorithm.allCases
+
+  public static func codecName(for algorithm: ReallyMeMulticodecKeyAlgorithm) -> String {
+    algorithm.rawValue
+  }
+
+  public static func algorithmName(for algorithm: ReallyMeMulticodecKeyAlgorithm) -> String {
     switch algorithm {
-    case .ed25519PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "Ed25519",
-        prefix: [0xed, 0x01], expectedPublicKeyLength: 32
-      )
-    case .x25519PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "X25519",
-        prefix: [0xec, 0x01], expectedPublicKeyLength: 32
-      )
-    case .p256PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "P-256",
-        prefix: [0x80, 0x24], expectedPublicKeyLength: 33
-      )
-    case .p384PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "P-384",
-        prefix: [0x81, 0x24], expectedPublicKeyLength: 49
-      )
-    case .p521PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "P-521",
-        prefix: [0x82, 0x24], expectedPublicKeyLength: 67
-      )
-    case .ed448PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "Ed448",
-        prefix: [0x83, 0x24], expectedPublicKeyLength: 57
-      )
-    case .rsaPublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "RSA",
-        prefix: [0x85, 0x24], expectedPublicKeyLength: nil
-      )
-    case .secp256k1PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "secp256k1",
-        prefix: [0xe7, 0x01], expectedPublicKeyLength: 33
-      )
-    case .mlDsa44PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "ML-DSA-44",
-        prefix: [0x90, 0x24], expectedPublicKeyLength: 1312
-      )
-    case .mlDsa65PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "ML-DSA-65",
-        prefix: [0x91, 0x24], expectedPublicKeyLength: 1952
-      )
-    case .mlDsa87PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "ML-DSA-87",
-        prefix: [0x92, 0x24], expectedPublicKeyLength: 2592
-      )
-    case .mlKem512PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "ML-KEM-512",
-        prefix: [0x8b, 0x24], expectedPublicKeyLength: 800
-      )
-    case .mlKem768PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "ML-KEM-768",
-        prefix: [0x8c, 0x24], expectedPublicKeyLength: 1184
-      )
-    case .mlKem1024PublicKey:
-      ReallyMeMulticodecKeySpec(
-        algorithm: algorithm, algorithmName: "ML-KEM-1024",
-        prefix: [0x8d, 0x24], expectedPublicKeyLength: 1568
-      )
+    case .ed25519PublicKey: "Ed25519"
+    case .x25519PublicKey: "X25519"
+    case .p256PublicKey: "P-256"
+    case .p384PublicKey: "P-384"
+    case .p521PublicKey: "P-521"
+    case .ed448PublicKey: "Ed448"
+    case .rsaPublicKey: "RSA"
+    case .secp256k1PublicKey: "secp256k1"
+    case .mlDsa44PublicKey: "ML-DSA-44"
+    case .mlDsa65PublicKey: "ML-DSA-65"
+    case .mlDsa87PublicKey: "ML-DSA-87"
+    case .mlKem512PublicKey: "ML-KEM-512"
+    case .mlKem768PublicKey: "ML-KEM-768"
+    case .mlKem1024PublicKey: "ML-KEM-1024"
+    }
+  }
+
+  public static func prefix(for algorithm: ReallyMeMulticodecKeyAlgorithm) -> [UInt8] {
+    switch algorithm {
+    case .ed25519PublicKey: [0xed, 0x01]
+    case .x25519PublicKey: [0xec, 0x01]
+    case .p256PublicKey: [0x80, 0x24]
+    case .p384PublicKey: [0x81, 0x24]
+    case .p521PublicKey: [0x82, 0x24]
+    case .ed448PublicKey: [0x83, 0x24]
+    case .rsaPublicKey: [0x85, 0x24]
+    case .secp256k1PublicKey: [0xe7, 0x01]
+    case .mlDsa44PublicKey: [0x90, 0x24]
+    case .mlDsa65PublicKey: [0x91, 0x24]
+    case .mlDsa87PublicKey: [0x92, 0x24]
+    case .mlKem512PublicKey: [0x8b, 0x24]
+    case .mlKem768PublicKey: [0x8c, 0x24]
+    case .mlKem1024PublicKey: [0x8d, 0x24]
+    }
+  }
+
+  public static func expectedPublicKeyLength(for algorithm: ReallyMeMulticodecKeyAlgorithm) -> Int?
+  {
+    switch algorithm {
+    case .ed25519PublicKey: 32
+    case .x25519PublicKey: 32
+    case .p256PublicKey: 33
+    case .p384PublicKey: 49
+    case .p521PublicKey: 67
+    case .ed448PublicKey: 57
+    case .rsaPublicKey: nil
+    case .secp256k1PublicKey: 33
+    case .mlDsa44PublicKey: 1312
+    case .mlDsa65PublicKey: 1952
+    case .mlDsa87PublicKey: 2592
+    case .mlKem512PublicKey: 800
+    case .mlKem768PublicKey: 1184
+    case .mlKem1024PublicKey: 1568
     }
   }
 }

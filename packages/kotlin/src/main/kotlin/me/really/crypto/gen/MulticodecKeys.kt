@@ -102,3 +102,23 @@ public enum class ReallyMeMulticodecKeyAlgorithm(
 
     public fun prefix(): ByteArray = prefixBytes.copyOf()
 }
+
+public object ReallyMeMulticodec {
+    public val publicKeyAlgorithms: List<ReallyMeMulticodecKeyAlgorithm> =
+        ReallyMeMulticodecKeyAlgorithm.entries
+
+    public fun codecName(algorithm: ReallyMeMulticodecKeyAlgorithm): String = algorithm.codecName
+
+    public fun algorithmName(algorithm: ReallyMeMulticodecKeyAlgorithm): String =
+        algorithm.algorithmName
+
+    public fun prefix(algorithm: ReallyMeMulticodecKeyAlgorithm): ByteArray =
+        algorithm.prefix()
+
+    public fun expectedPublicKeyLength(algorithm: ReallyMeMulticodecKeyAlgorithm): Int? =
+        algorithm.expectedPublicKeyLength
+
+    public fun algorithmForCodecName(codecName: String): ReallyMeMulticodecKeyAlgorithm =
+        publicKeyAlgorithms.firstOrNull { it.codecName == codecName }
+            ?: throw ReallyMeCryptoException.UnsupportedAlgorithm()
+}

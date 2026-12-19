@@ -6,6 +6,7 @@ package me.really.crypto
 
 import com.google.gson.JsonParser
 import me.really.codec.ReallyMeCodec
+import me.really.codec.ReallyMeKeyMaterialKind
 import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
 import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
 import me.really.crypto.v1.CryptoErrorReason
@@ -590,6 +591,25 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
                 requireRustNativeBytes(envelope)
             }
             assertContentEquals(ByteArray(envelope.size), envelope)
+        }
+    }
+
+    @Test
+    fun multikeyRegistryMatchesCodec() {
+        val algorithms = ReallyMeMulticodec.publicKeyAlgorithms
+        assertEquals(14, algorithms.size)
+        for (algorithm in algorithms) {
+            val name = ReallyMeMulticodec.codecName(algorithm)
+            val metadata = ReallyMeCodec.multicodecPrefixForName(name)
+            assertEquals(ReallyMeKeyMaterialKind.PUBLIC_KEY, metadata.keyMaterialKind)
+            assertEquals(name, metadata.name)
+            assertEquals(algorithm, ReallyMeMulticodec.algorithmForCodecName(name))
+            assertEquals(metadata.algorithmName, ReallyMeMulticodec.algorithmName(algorithm))
+            assertEquals(metadata.expectedKeyLength, ReallyMeMulticodec.expectedPublicKeyLength(algorithm)?.toLong())
+            val prefix = ReallyMeMulticodec.prefix(algorithm)
+            assertContentEquals(metadata.prefix(), prefix)
+            prefix.fill(0)
+            assertContentEquals(metadata.prefix(), ReallyMeMulticodec.prefix(algorithm))
         }
     }
 

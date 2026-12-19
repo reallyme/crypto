@@ -318,7 +318,7 @@ function multicodecKeys(document, metadata) {
   const { BinaryWriter } = require("@bufbuild/protobuf/wire");
   const modules = parseContractConstantsDescriptor(metadata).modules;
   const selected = new Map(publicCodecs(document).map(item => [item.id.replace(/^ML_/u, "ML"), item]));
-  const seen = new Set(), cases = [], specs = [], members = [];
+  const seen = new Set(), cases = [], keys = [], members = [];
   for (const {name, number} of CodecMulticodecNameSchema.values) {
     const key = name.replace(/^CODEC_MULTICODEC_NAME_/u, "");
     if (!selected.has(key)) continue;
@@ -338,24 +338,41 @@ function multicodecKeys(document, metadata) {
     const local = family + "_PUBLIC_KEY";
     const member = swiftCase(local);
     cases.push('  case ' + member + ' = "' + text + '"');
-    specs.push("    case ." + member + ":", "      ReallyMeMulticodecKeySpec(",
-      '        algorithm: algorithm, algorithmName: "' + displayName + '",',
-      "        prefix: [" + swiftBytes + "], expectedPublicKeyLength: " + (size ?? "nil"), "      )");
+    keys.push({member, algorithmName: JSON.stringify(displayName), prefix: "[" + swiftBytes + "]",
+      expectedPublicKeyLength: size ?? "nil"});
     members.push("    " + local + "(", '        "' + text + '",', '        "' + displayName + '",',
       "        byteArrayOf(" + kotlinBytes + "),", "        " + (size ?? "null") + ",", "    ),");
   }
   if (selected.size) throw new TypeError("missing public key in Codec registry");
+  // A name or length lookup should not have to build a prefix array.
+  const swift = ["", "/// Recognized key identifiers do not imply provider support.",
+    "public enum ReallyMeMulticodecKeyAlgorithm: String, CaseIterable, Sendable {", ...cases, "}", "",
+    "public enum ReallyMeMulticodec {",
+    "  public static let publicKeyAlgorithms = ReallyMeMulticodecKeyAlgorithm.allCases", "",
+    "  public static func codecName(for algorithm: ReallyMeMulticodecKeyAlgorithm) -> String {",
+    "    algorithm.rawValue", "  }"];
+  const kotlin = ["", "public object ReallyMeMulticodec {",
+    "    public val publicKeyAlgorithms: List<ReallyMeMulticodecKeyAlgorithm> =",
+    "        ReallyMeMulticodecKeyAlgorithm.entries", "",
+    "    public fun codecName(algorithm: ReallyMeMulticodecKeyAlgorithm): String = algorithm.codecName"];
+  for (const [name, type, jvm] of [["algorithmName", "String", "String"], ["prefix", "[UInt8]", "ByteArray"],
+    ["expectedPublicKeyLength", "Int?", "Int?"]]) {
+    const signature = "  public static func " + name + "(for algorithm: ReallyMeMulticodecKeyAlgorithm) -> " + type;
+    swift.push("", ...(signature.length > 97 ? [signature, "  {"] : [signature + " {"]), "    switch algorithm {",
+      ...keys.map(key => "    case ." + key.member + ": " + key[name]), "    }", "  }");
+    kotlin.push("", "    public fun " + name + "(algorithm: ReallyMeMulticodecKeyAlgorithm): " + jvm + " =",
+      "        algorithm." + name + (name === "prefix" ? "()" : ""));
+  }
+  kotlin.push("", "    public fun algorithmForCodecName(codecName: String): ReallyMeMulticodecKeyAlgorithm =",
+    "        publicKeyAlgorithms.firstOrNull { it.codecName == codecName }",
+    "            ?: throw ReallyMeCryptoException.UnsupportedAlgorithm()", "}");
   return {
-    swift: ["", "/// Recognized key identifiers do not imply provider support.",
-      "public enum ReallyMeMulticodecKeyAlgorithm: String, CaseIterable, Sendable {", ...cases, "}", "",
-      "extension ReallyMeMulticodec {",
-      "  static func spec(for algorithm: ReallyMeMulticodecKeyAlgorithm) -> ReallyMeMulticodecKeySpec {",
-      "    switch algorithm {", ...specs, "    }", "  }", "}"],
+    swift: [...swift, "}"],
     kotlin: ["", "/** Recognized key identifiers do not imply provider support. */",
       "public enum class ReallyMeMulticodecKeyAlgorithm(", "    public val codecName: String,",
       "    public val algorithmName: String,", "    private val prefixBytes: ByteArray,",
       "    public val expectedPublicKeyLength: Int?,", ") {", ...members, "    ;", "",
-      "    public fun prefix(): ByteArray = prefixBytes.copyOf()", "}"],
+      "    public fun prefix(): ByteArray = prefixBytes.copyOf()", "}", ...kotlin],
   };
 }
 
