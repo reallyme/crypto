@@ -752,7 +752,7 @@ test("variable-width derived keys require guarded byte fields and transfer owner
 });
 
 test("incremental hash owners reject selector, input, counter and lifecycle drift", () => {
-  assert.deepEqual([...incrementalBindings(document).keys()].sort(), ["sha2-256", "sha3-256"]);
+  assert.deepEqual([...incrementalBindings(document).keys()].sort(), ["crypto", "sha2-256", "sha3-256"]);
   for (const [name, mutate] of [
     ["IncrementalHashStartRequest", fields => { fields[0].typeName = ".reallyme.crypto.v1.KdfAlgorithm"; }],
     ["IncrementalHashUpdateRequest", fields => { fields[0].type = "TYPE_STRING"; }],

@@ -17,18 +17,7 @@ pub use crypto_core::contract_constants::key_identifier::SUBJECT_KEY_IDENTIFIER_
 /// Local upper bound for subjectPublicKey BIT STRING value bytes.
 pub use crypto_core::contract_constants::key_identifier::SUBJECT_PUBLIC_KEY_MAX_LEN;
 
-/// Clearing key-identifier owner; its output is an identifier, not a signature.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct SubjectKeyIdentifier {
-    bytes: [u8; SUBJECT_KEY_IDENTIFIER_LEN],
-}
-
-impl SubjectKeyIdentifier {
-    /// Borrow the 20-byte key identifier.
-    pub fn as_bytes(&self) -> &[u8; SUBJECT_KEY_IDENTIFIER_LEN] {
-        &self.bytes
-    }
-}
+include!("gen/subject_identifier.rs");
 
 /// Hash the exact subjectPublicKey BIT STRING value, excluding ASN.1 tag,
 /// length and unused-bit-count octet. ASN.1 extraction and validation are the

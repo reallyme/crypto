@@ -274,6 +274,8 @@ export function requestViews(document, pkg) {
   }
   if (!pkg || ["crypto", "sha2", "sha3", "sha2-256", "sha3-256"].includes(pkg)) {
     if (!pkg || pkg === "crypto") {
+      const modules = parseContractConstantsDescriptor(sdkMetadata()).modules;
+      generatedFiles.set(outputRoot("crypto") + "subject_identifier.rs", format(protectedDigest(document, modules, "key_identifier")));
       for (const family of ["sha2", "sha3"]) {
         const aliases = hashProfiles(document).filter(profile => profile.family === family)
           .map(({id, operation}) => "pub use crate::operations::hash::" + id + " as " + operation + ";");

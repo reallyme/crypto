@@ -18,9 +18,11 @@ export function incrementalBindings(document) {
   message(files, "CryptoIncrementalHashFinalizeRequest", "");
   message(files, "CryptoHashResult", "algorithm:CryptoAlgorithmIdentifier digest:BYTES");
   const outputs = new Map();
-  for (const {key, module, variant} of hashProfiles(document)) {
+  const contexts = [];
+  for (const {key, module, variant, family} of hashProfiles(document)) {
     if (key !== "SHA2_256" && key !== "SHA3_256") continue;
     const name = variant + "Hasher";
+    contexts.push({key, family, name});
     const limit = key + "_MAX_INPUT_BYTES";
     outputs.set(module.replace("_", "-"), [...nativeHeader,
       "use crypto_proto::contract_constants::incremental_hash::" + limit + ";",
@@ -45,7 +47,47 @@ export function incrementalBindings(document) {
       "pub fn finalize(mut self) -> Result<" + variant + "Digest, CryptoError> {",
       "self.backend.finish(self.processed_bytes) } }"]);
   }
+  outputs.set("crypto", incrementalContext(contexts));
   return outputs;
+}
+
+// Derive the final label from the same profile that constructed the state.
+// Consuming finalize moves the leaf, so each leaf must own its destructor.
+function incrementalContext(contexts) {
+  const states = [], start = [], update = [], finish = [], cleanup = [];
+  for (const {key, family, name} of contexts) {
+    const cfg = '#[cfg(feature = "' + family + '")]';
+    const variant = name.split("_")[0];
+    const type = "crate::" + family + "::" + name;
+    const algorithm = "HashAlgorithm::HASH_ALGORITHM_" + key;
+    states.push(cfg, variant + "(" + type + "),");
+    start.push(cfg, "Some(" + algorithm + ") => State::" + variant + "(" + type + "::new()),");
+    update.push(cfg, "State::" + variant + "(state) => { state.update(request.input.as_slice())?; state.processed_bytes() },");
+    finish.push(cfg, "State::" + variant + "(state) => (" + algorithm +
+      ", crypto_proto::SecretBytes::try_from_slice(state.finalize()?.as_bytes())?),");
+    cleanup.push(cfg, "const _: () = assert!(core::mem::needs_drop::<" + type + ">());",
+      cfg, "const _: fn() = require_drop_cleanup::<" + type + ">;");
+  }
+  return [...nativeHeader,
+    "fn require_drop_cleanup<T: ZeroizeOnDrop>() {}", ...cleanup,
+    "/// Caller-owned transcript. Only the inputs and final digest cross the wire.",
+    "#[derive(Zeroize)] pub struct IncrementalHash { state: State }",
+    "#[derive(Zeroize)] enum State {", ...states, "}",
+    "// Each active variant owns a clearing leaf, including after a consuming finalize.",
+    "impl ZeroizeOnDrop for IncrementalHash {}",
+    "impl IncrementalHash {",
+    "/// Reject unknown and unavailable algorithms before starting a transcript.",
+    "pub fn start(request: &CryptoIncrementalHashStartRequest) -> Result<Self, CryptoError> {",
+    "let state = match request.algorithm.as_known() {", ...start,
+    "_ => return Err(CryptoError::PROVIDER_UNSUPPORTED_ALGORITHM), }; Ok(Self { state }) }",
+    "/// Return the cumulative length only after the leaf accepts the whole chunk.",
+    "pub fn update(&mut self, request: &CryptoIncrementalHashUpdateRequest) -> Result<CryptoIncrementalHashUpdateResult, CryptoError> {",
+    "let processed_bytes = match &mut self.state {", ...update, "}; Ok(CryptoIncrementalHashUpdateResult { processed_bytes }) }",
+    "/// Consume the transcript and label the digest with its original selector.",
+    "pub fn finalize(self, _request: &CryptoIncrementalHashFinalizeRequest) -> Result<CryptoHashResult, CryptoError> {",
+    "let (algorithm, digest) = match self.state {", ...finish, "};",
+    "Ok(CryptoHashResult { algorithm: MessageField::some(CryptoAlgorithmIdentifier {",
+    "algorithm: Some(Algorithm::Hash(EnumValue::from(algorithm))), }), digest, }) } }"];
 }
 
 export function digestBindings(document) {
@@ -107,8 +149,9 @@ export function digestBindings(document) {
 export function protectedDigest(document, modules, target) {
   const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
   const signing = target === "p256";
-  const width = signing ? "P256_SHA256_DIGEST_LEN" : "DIGEST_BYTES";
-  const name = signing ? "P256Sha256Digest" : "Poseidon2Digest";
+  const identifier = target === "key_identifier";
+  const width = identifier ? "SUBJECT_KEY_IDENTIFIER_LEN" : signing ? "P256_SHA256_DIGEST_LEN" : "DIGEST_BYTES";
+  const name = identifier ? "SubjectKeyIdentifier" : signing ? "P256Sha256Digest" : "Poseidon2Digest";
   const lines = [...nativeHeader];
   const read = byteReader(modules, target);
   if (signing) {
@@ -123,6 +166,10 @@ export function protectedDigest(document, modules, target) {
       lines.push("///", "/// ```compile_fail", "/// fn require<T: " + path + ">() {}",
         "/// require::<crypto_p256::" + name + ">();", "/// ```");
     }
+  } else if (identifier) {
+    message(files, "CryptoSubjectKeyIdentifierResult", "identifier:BYTES");
+    if (read(width) !== 20) throw new TypeError("invalid method (1) identifier digest width");
+    lines.push("/// Clearing owner for the RFC 5280 method (1) subject key identifier.");
   } else if (target === "poseidon2") {
     message(files, "CryptoPoseidon2HashRequest", "input:BYTES");
     message(files, "CryptoPoseidon2HashResult", "digest:BYTES");

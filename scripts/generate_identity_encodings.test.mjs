@@ -179,6 +179,7 @@ test("protected digests reject width drift and keep the circuit encoding output-
     ["p256", "sha2_256", "SHA2_256_DIGEST_LENGTH"],
     ["p256", "p256", "P256_SHA256_DIGEST_LEN"],
     ["poseidon2", "poseidon2", "DIGEST_BYTES"],
+    ["key_identifier", "key_identifier", "SUBJECT_KEY_IDENTIFIER_LEN"],
   ]) {
     const changed = structuredClone(modules);
     changed.find(item => item.name === family).constants.find(item => item.name === width).value = 31;
