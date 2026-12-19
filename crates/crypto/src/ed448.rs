@@ -43,22 +43,12 @@ pub fn require_support(operation: Ed448Operation) -> Result<(), CryptoError> {
     }
 }
 
-/// Non-exporting signing boundary. The provider owns key generation, private
-/// storage and its cleanup; no private bytes cross this interface.
-pub trait OpaqueEd448Signer {
-    /// Public key associated with the opaque private key.
-    fn public_key(&self) -> &[u8; PUBLIC_KEY_LEN];
-    /// Sign exact message bytes using ordinary Ed448 with empty context.
-    fn sign_message(&self, message: &[u8]) -> Result<[u8; SIGNATURE_LEN], CryptoError>;
-}
+include!("gen/ed448_provider.rs");
 
-/// Obtain an opaque signature and verify its key association and exact message
-/// before returning it. Unsupported targets fail before calling the provider.
-pub fn sign_with_provider(
+fn verified_signature(
     provider: &impl OpaqueEd448Signer,
     message: &[u8],
 ) -> Result<[u8; SIGNATURE_LEN], CryptoError> {
-    require_support(Ed448Operation::OpaqueSign)?;
     let public = provider.public_key();
     // A failed provider may have returned arbitrary bytes. Keep the local
     // buffer guarded until the message and public key have been verified.

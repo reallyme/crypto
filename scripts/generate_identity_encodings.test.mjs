@@ -18,6 +18,7 @@ import { ecdsaDomains } from "./generate_domain_views.mjs";
 import { identityProviders } from "./generate_prime_agreement.mjs";
 import { latticeSuites, slhWidths } from "./generate_lattice_widths.mjs";
 import { androidPlatformHandles, swiftPlatformHandles } from "./generate_platform_handles.mjs";
+import { signingOwner } from "./generate_signing_owners.mjs";
 import { nativeSignatures } from "./generate_transport_bindings.mjs";
 import { x448Bindings } from "./generate_x448_bindings.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
@@ -269,6 +270,25 @@ test("signing owners require the exact import, generation and borrowed signing c
     service.method.find(method => method.name === "Sign").inputType = ".reallyme.crypto.v1.CryptoNativeKeyGenerateRequest";
     assert.throws(() => nativeSignatures(descriptor, metadata), /unexpected signing owner/u);
   }
+});
+
+test("opaque signing requires unary borrowed operations and the exact prehash contract", () => {
+  for (const family of ["Ecdsa", "Ed448"]) {
+    for (const operation of ["PublicKey", "Sign"]) {
+      for (const field of ["clientStreaming", "serverStreaming", "outputType"]) {
+        const changed = structuredClone(descriptor);
+        const service = changed.file.flatMap(file => file.service ?? []).find(item => item.name === family + "Service");
+        service.method.find(item => item.name === operation)[field] =
+          field === "outputType" ? ".reallyme.crypto.v1.CryptoNativeVerificationResult" : true;
+        assert.throws(() => signingOwner(descriptor, service, family + "Key", new Map()), /unexpected signing owner/u);
+        assert.throws(() => nativeSignatures(descriptor, changed), /invalid native provider boundary/u);
+      }
+    }
+  }
+  const changed = structuredClone(descriptor);
+  const prehash = changed.file.flatMap(file => file.messageType ?? []).find(type => type.name === "CryptoEcdsaPrehashInput");
+  prehash.field[1].name = "message";
+  assert.throws(() => nativeSignatures(changed, descriptor), /changed dispatch message/u);
 });
 
 test("platform handles reject drift in secret output policy and authentication prompts", () => {

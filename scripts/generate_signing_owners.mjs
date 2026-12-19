@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { ecdsaSigningInput } from "./generate_curve_widths.mjs";
 import { message } from "./generate_argon_views.mjs";
 import { format, header } from "./generate_rust_views.mjs";
 
@@ -19,7 +20,7 @@ export function signingOwner(document, service, owner, outputs) {
   fields(generate, ed ? "" : curve);
   const imported = fields(family + "KeyImportRequest", ed ? "seed:BYTES" : curve + " scalar:BYTES");
   const secret = imported.at(-1).name;
-  fields(family + "PublicKey", ed ? "public_key:BYTES" : curve + " sec1:BYTES");
+  const publicKey = fields(family + "PublicKey", ed ? "public_key:BYTES" : curve + " sec1:BYTES");
   const request = family + (ed ? "Ordinary" : "") + "SignRequest";
   const signing = fields(request, ed ? "message:BYTES" : "input:CryptoEcdsaInput options:CryptoEcdsaSignOptions");
   fields("NativeSignatureResult", "signature:BYTES");
@@ -28,9 +29,22 @@ export function signingOwner(document, service, owner, outputs) {
     fields("EcdsaAgreementRequest", "peer_sec1:BYTES");
     fields("NativeAgreementResult", "shared_secret:BYTES");
   }
-  const method = service.method.find(item => item.name === "Sign");
-  if (method?.inputType !== ".reallyme.crypto.v1.Crypto" + request ||
-      !method.options?.["[reallyme.crypto.sdk.v1.borrow_key]"]) throw new TypeError("unexpected signing owner");
+  const schema = ".reallyme.crypto.v1.Crypto";
+  for (const [name, input, output] of [["Sign", request, "NativeSignatureResult"],
+    ["PublicKey", "NativePublicKeyRequest", family + "PublicKey"]]) {
+    const matches = service.method.filter(item => item.name === name);
+    const [method] = matches;
+    if (matches.length !== 1 || method.inputType !== schema + input || method.outputType !== schema + output ||
+        method.clientStreaming || method.serverStreaming || method.options?.["[reallyme.crypto.sdk.v1.borrow_key]"] !== true) {
+      throw new TypeError("unexpected signing owner");
+    }
+  }
+  fields("NativePublicKeyRequest", "");
+  const callback = ed ? signing : ecdsaSigningInput(document);
+  const argumentsList = ed ? signing[0].name + ": &[u8]" : signing[0].name + ": EcdsaInput<'_>, " + callback.at(-1).name + ": EcdsaEncoding";
+  const result = ed ? "[u8; SIGNATURE_LEN]" : "Vec<u8>";
+  const signature = argumentsList + ") -> Result<" + result + ", CryptoError>";
+  outputs.set(id + "_provider.rs", opaqueSigner(family, publicKey, callback, argumentsList, result));
   const args = ed ? "" : "curve: EcdsaCurve";
   const prefix = ed ? "" : args + ", ";
   const key = ed ? "" : "curve, ";
@@ -61,10 +75,10 @@ export function signingOwner(document, service, owner, outputs) {
   lines.push(ed ? "/// RFC 8032 compressed public key." : "/// Uncompressed SEC1 point.",
     "pub fn public_key(&self) -> &[u8" + (ed ? "; PUBLIC_KEY_LEN" : "") + "] { &self.public }");
   if (ed) lines.push("/// Sign exact message bytes with empty context.",
-    "pub fn sign(&self, message: &[u8]) -> Result<[u8; SIGNATURE_LEN], CryptoError> {",
+    "pub fn sign(&self, " + signature + " {",
     "if self.destroyed { return Err(CryptoError::PRIMITIVE_INVALID_PRIVATE_KEY); } self.sign_live(message) }");
   else lines.push("/// Sign an explicit message or prehash with the requested representation.",
-    "pub fn sign(&self, input: EcdsaInput<'_>, encoding: EcdsaEncoding) -> Result<Vec<u8>, CryptoError> {",
+    "pub fn sign(&self, " + signature + " {",
     "self.require_live()?; self.sign_input(input, encoding) }",
     "/// Return the fixed-width raw ECDH x-coordinate in a clearing owner. No KDF is applied.",
     "pub fn agree(&self, peer_sec1: &[u8]) -> Result<SecretSlice<u8>, CryptoError> { self.require_live()?; self.agree_sec1(peer_sec1) }");
@@ -96,4 +110,30 @@ export function signingOwner(document, service, owner, outputs) {
       "Ok(CryptoNativeSignatureResult { signature: " + call + ".into() }) }");
   }
   outputs.set(id + "_signing.rs", format(adapter));
+}
+
+// Only the prehash branch reaches an ECDSA device. Both callers use the
+// same public input as the software owner, including the encoding decision.
+function opaqueSigner(family, publicKey, callback, args, result) {
+  const ed = family === "Ed448";
+  const provider = "Opaque" + family + "Signer";
+  const lines = [...header,
+    "/// Non-exporting signer. The provider owns private storage and its cleanup.",
+    "pub trait " + provider + " {"];
+  for (const field of publicKey) {
+    if (field.name === "curve") lines.push("/// Curve of the associated private key.", "fn curve(&self) -> EcdsaCurve;");
+    else lines.push("/// Associated " + (ed ? "RFC 8032" : "SEC1") + " public key.",
+      "fn public_key(&self) -> &[u8" + (ed ? "; PUBLIC_KEY_LEN" : "") + "];");
+  }
+  const types = new Map([["hash", "EcdsaHash"], ["encoding", "EcdsaEncoding"]]);
+  const parameters = callback.map(field => field.name + ": " + (field.type === "TYPE_BYTES" ? "&[u8]" : types.get(field.name)));
+  lines.push(ed ? "/// Sign the exact ordinary Ed448 message with empty context." :
+    "/// Sign this digest without rehashing it and return the requested encoding.",
+    "fn sign_" + (ed ? "message" : "prehash") + "(&self, " + parameters.join(", ") + ") -> Result<" + result + ", CryptoError>;",
+    "}", "/// Verify the returned signature against the exact input and the provider's public key.",
+    "pub fn sign_with_provider(provider: &impl " + provider + ", " + args + ") -> Result<" + result + ", CryptoError> {",
+    ...(ed ? ["require_support(Ed448Operation::OpaqueSign)?;"] : []),
+    "verified_signature(provider, " + (ed ? "message" : "input, encoding") + ") }");
+  if (ed) lines.push("const _: fn(Ed448Operation) -> Result<(), CryptoError> = self::require_support;");
+  return format(lines);
 }

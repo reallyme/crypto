@@ -6,25 +6,9 @@ use super::{
     digest::with_digest, verify, CryptoError, EcdsaCurve, EcdsaEncoding, EcdsaHash, EcdsaInput,
 };
 
-/// Non-exporting platform signing boundary. The provider receives a digest
-/// exactly once and must return the explicitly requested signature encoding.
-pub trait OpaqueEcdsaSigner {
-    /// Curve of the associated opaque private key.
-    fn curve(&self) -> EcdsaCurve;
-    /// SEC1 public key associated with that private key.
-    fn public_key(&self) -> &[u8];
-    /// Sign the provided prehash, without hashing it again.
-    fn sign_prehash(
-        &self,
-        hash: EcdsaHash,
-        digest: &[u8],
-        encoding: EcdsaEncoding,
-    ) -> Result<Vec<u8>, CryptoError>;
-}
+include!("../gen/ecdsa_provider.rs");
 
-/// Hash a message once or validate its prehash, request an opaque signature,
-/// then verify the provider's encoding, key association and exact input.
-pub fn sign_with_provider(
+fn verified_signature(
     provider: &impl OpaqueEcdsaSigner,
     input: EcdsaInput<'_>,
     encoding: EcdsaEncoding,

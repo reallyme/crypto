@@ -428,11 +428,11 @@ export function androidKeystore(document, metadata) {
 
 // The raw verifier flattens the public key, but keeps the message/prehash
 // oneof intact. A digest must never be routed through the message hash path.
-export function ecdsaVerification(document) {
+export function ecdsaSigningInput(document) {
   const read = contract(document);
   read("EcdsaMessageInput", "hash:.reallyme.crypto.v1.HashAlgorithm message");
-  read("EcdsaPrehashInput", "hash:.reallyme.crypto.v1.HashAlgorithm digest");
-  read("EcdsaSignOptions", "encoding:.reallyme.crypto.v1.EcdsaEncoding");
+  const prehash = read("EcdsaPrehashInput", "hash:.reallyme.crypto.v1.HashAlgorithm digest");
+  const [encoding] = read("EcdsaSignOptions", "encoding:.reallyme.crypto.v1.EcdsaEncoding");
   const input = document.file.filter(f => f.package === "reallyme.crypto.v1")
     .flatMap(f => f.messageType ?? []).find(m => m.name === "CryptoEcdsaInput");
   if (input?.oneofDecl?.length !== 1 || input.oneofDecl[0].name !== "input" || input.field?.length !== 2 ||
@@ -441,6 +441,12 @@ export function ecdsaVerification(document) {
         f.typeName === ".reallyme.crypto.v1.CryptoEcdsa" + nativeName(name.toUpperCase()) + "Input"))) {
     throw new TypeError("invalid ECDSA input selector");
   }
+  return [...prehash, encoding];
+}
+
+export function ecdsaVerification(document) {
+  ecdsaSigningInput(document);
+  const read = contract(document);
   const key = read("EcdsaPublicKey", "curve:EcdsaCurveIdentifier sec1");
   const validation = read("EcdsaPublicKeyValidationRequest", "curve:EcdsaCurveIdentifier public_key_sec1");
   const verify = read("EcdsaVerifyRequest", "public_key:EcdsaPublicKey input:EcdsaInput signature options:EcdsaSignOptions");
