@@ -28,3 +28,17 @@ fn output_limit_is_checked_before_key_extraction() -> Result<(), CryptoError> {
     assert_eq!(calls, 1);
     Ok(())
 }
+
+#[test]
+fn partial_expansion_cannot_release_output() {
+    type Key = super::HkdfOutput<SHA2_256_DIGEST_LENGTH>;
+    fn requires_cleanup<T: zeroize::ZeroizeOnDrop>() {}
+    requires_cleanup::<Key>();
+    assert!(core::mem::needs_drop::<Key>());
+    let result = Key::try_fill(|bytes| {
+        assert_eq!(bytes, &[0; SHA2_256_DIGEST_LENGTH]);
+        bytes[0] = 1;
+        Err(CryptoError::BACKEND_INTERNAL)
+    });
+    assert_eq!(result.err(), Some(CryptoError::BACKEND_INTERNAL));
+}

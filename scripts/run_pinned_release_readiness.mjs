@@ -57,7 +57,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_sdk_errors.mjs", "ff69edc7cefa59f8e3e629930645a8ab74f4769b48ffe989f3ad73bc7674dd29"],
   ["scripts/generate_hpke_proofs.mjs", "8da8640950befd32e91810a0f2806b003c6237447540901755c28525f8e5cca4"],
   ["scripts/generate_prime_agreement.mjs", "2e757a30c72ea54f8fbd2b201b814877ff014920dda1b64697c0f56da309254c"],
-  ["scripts/generate_hkdf_views.mjs", "f286f8bebd2d2431aec8406224b18c0602e719604c056e3476b9ed13dd2d8046"],
+  ["scripts/generate_hkdf_views.mjs", "2bbb5a2fa4c3403fc1e39ec937e94f64786f5195d568df9b72e92e0694d6e522"],
   ["scripts/generate_kdf_operations.mjs", "c0635505c0e2e2650ad02bfab789228e0f3689cfb1278cda4917c169a042a3b3"],
   ["scripts/generate_hash_operations.mjs", "ef36afc633bf1de4e5bc5d9b75094052454810f11348d9280ce506f6106ae196"],
   ["scripts/generate_identity_encodings.mjs", "fd61d3944cf70eebccca07597cef33c76e64bc4e1c2b45a544b14a386948b4d3"],

@@ -16,28 +16,10 @@ impl core::fmt::Debug for HkdfInfo {
     }
 }
 
-/// Fixed-length HKDF output keying material, zeroized on drop.
-#[derive(Zeroize, ZeroizeOnDrop)]
-pub struct HkdfOutput<const N: usize> {
-    bytes: [u8; N],
-}
-
-impl<const N: usize> HkdfOutput<N> {
-    /// Borrow the `N`-byte derived output.
-    pub fn as_bytes(&self) -> &[u8; N] {
-        &self.bytes
+pub(crate) fn validate_ikm(ikm: &HkdfInputKeyMaterial) -> Result<(), CryptoError> {
+    ikm.validate()?;
+    if ikm.as_bytes().is_empty() {
+        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
     }
-
-    /// Consumes the output and returns an owned zeroizing array.
-    pub fn into_zeroizing(self) -> Zeroizing<[u8; N]> {
-        Zeroizing::new(self.bytes)
-    }
-
-    pub(crate) fn from_array(bytes: [u8; N]) -> Self {
-        Self { bytes }
-    }
-
-    pub(crate) fn as_mut_bytes(&mut self) -> &mut [u8; N] {
-        &mut self.bytes
-    }
+    Ok(())
 }

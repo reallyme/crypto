@@ -14,44 +14,27 @@ use crate::material::{
 /// Maximum output length permitted by RFC 5869 for HKDF-SHA384.
 pub use crypto_core::contract_constants::hkdf::HKDF_SHA384_MAX_OUTPUT_LENGTH;
 
-/// Runs the HKDF-SHA384 extract step and returns its fixed-size secret PRK.
-pub fn extract_sha384(
+include!("gen/sha384.rs");
+
+fn extract(
     salt: Option<&HkdfSalt>,
     ikm: &HkdfInputKeyMaterial,
 ) -> Result<HkdfSha384Prk, CryptoError> {
-    ikm.validate()?;
-    if ikm.as_bytes().is_empty() {
-        return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_KEY);
-    }
-
-    if let Some(value) = salt {
-        value.validate()?;
-    }
     let (prk, _) = Hkdf::<Sha384>::extract(salt.map(HkdfSalt::as_bytes), ikm.as_bytes());
     // Extract returns a separate PRK copy in addition to the HMAC state.
     // Wipe that copy after transferring it to the typed secret owner.
     let prk = Zeroizing::new(prk);
-    let mut output = HkdfSha384Prk::from_array([0u8; HKDF_SHA384_PRK_LENGTH]);
-    output.as_mut_bytes().copy_from_slice(prk.as_ref());
-    Ok(output)
+    HkdfSha384Prk::import(prk.as_ref())
 }
 
-/// Runs HKDF-SHA384 expand from an extracted PRK.
-pub fn expand_sha384<const N: usize>(
+fn expand<const N: usize>(
     prk: &HkdfSha384Prk,
     info: &HkdfInfo,
 ) -> Result<HkdfOutput<N>, CryptoError> {
-    if N == 0 || N > HKDF_SHA384_MAX_OUTPUT_LENGTH {
-        return Err(crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH);
-    }
-
-    prk.validate()?;
-    info.validate()?;
     let hkdf = Hkdf::<Sha384>::from_prk(prk.as_bytes())
         .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_KEY)?;
-    // Expansion writes through the clearing owner on both success and error.
-    let mut output = HkdfOutput::from_array([0u8; N]);
-    hkdf.expand(info.as_bytes(), output.as_mut_bytes())
-        .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_LENGTH)?;
-    Ok(output)
+    HkdfOutput::try_fill(|output| {
+        hkdf.expand(info.as_bytes(), output)
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)
+    })
 }

@@ -18,11 +18,7 @@ include!("gen/derive_requests.rs");
 include!("gen/provider.rs");
 
 fn validate_request<const N: usize>(request: &DeriveRequest<'_>) -> Result<(), CryptoError> {
-    request.ikm.validate()?;
-    if request.ikm.as_bytes().is_empty() {
-        return Err(CryptoError::PRIMITIVE_INVALID_KEY);
-    }
-
+    crate::material::validate_ikm(request.ikm)?;
     request.info.validate()?;
     if let Some(salt) = request.salt {
         salt.validate()?;
@@ -47,9 +43,7 @@ fn derive_checked<const N: usize>(
     if N > maximum {
         return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
     }
-    let mut output = HkdfOutput::from_array([0u8; N]);
-    expand(request, output.as_mut_bytes())?;
-    Ok(output)
+    HkdfOutput::try_fill(|output| expand(request, output))
 }
 
 fn expand_sha2_256(request: &DeriveRequest<'_>, output: &mut [u8]) -> Result<(), CryptoError> {

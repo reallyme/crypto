@@ -38,8 +38,18 @@ export function hkdfMaterial(document) {
     "pub fn as_bytes(&self) -> &[u8; HKDF_SHA384_PRK_LENGTH] { &self.bytes }",
     "pub(crate) fn validate(&self) -> Result<(), CryptoError> {",
     "if !self.live { return Err(CryptoError::PRIMITIVE_INVALID_KEY); } Ok(()) }",
-    "pub(crate) fn from_array(bytes: [u8; HKDF_SHA384_PRK_LENGTH]) -> Self { Self {bytes, live: true} }",
-    "pub(crate) fn as_mut_bytes(&mut self) -> &mut [u8; HKDF_SHA384_PRK_LENGTH] { &mut self.bytes } }");
+    "pub(crate) fn import(bytes: &[u8]) -> Result<Self, CryptoError> {",
+    "let source: &[u8; HKDF_SHA384_PRK_LENGTH] = bytes.try_into().map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;",
+    "Ok(Self { bytes: *source, live: true }) } }",
+    "/// Fixed-width output. A failed expansion drops the partially filled owner.",
+    "#[derive(Zeroize, ZeroizeOnDrop)] pub struct HkdfOutput<const N: usize> { bytes: [u8; N] }",
+    "impl<const N: usize> HkdfOutput<N> {",
+    "/// Borrow the derived key without copying.",
+    "pub fn as_bytes(&self) -> &[u8; N] { &self.bytes }",
+    "/// Return the derived bytes in a clearing array.",
+    "pub fn into_zeroizing(self) -> Zeroizing<[u8; N]> { Zeroizing::new(self.bytes) }",
+    "pub(crate) fn try_fill(fill: impl FnOnce(&mut [u8; N]) -> Result<(), CryptoError>) -> Result<Self, CryptoError> {",
+    "let mut output = Self { bytes: [0; N] }; fill(&mut output.bytes)?; Ok(output) } }");
   const files = document.file.filter(file => file.package === "reallyme.crypto.v1");
   const request = message(files, "CryptoHkdfNativeDeriveRequest", "inputs:CryptoHkdfDeriveInputs output_length:UINT32");
   const result = message(files, "CryptoHkdfNativeDeriveResult", "suite:CryptoHkdfSuiteIdentifier derived_key:BYTES");
@@ -57,7 +67,28 @@ export function hkdfMaterial(document) {
     "let derived = self.derive()?; Ok(CryptoHkdfNativeDeriveResult {",
     result[0].name + ": MessageField::some(CryptoHkdfSuiteIdentifier::from(self.as_request().suite)),",
     result[1].name + ": crypto_proto::SecretBytes::try_from_slice(derived.as_bytes())?, }) } }"]);
-  return new Map([["material.rs", format(lines)], ["input_owners.rs", inputs], ["native_inputs.rs", native]]);
+  const parameters = new Map([
+    ["input_key_material", ["ikm", "&HkdfInputKeyMaterial"]], ["salt", ["salt", "Option<&HkdfSalt>"]],
+    ["pseudorandom_key", ["prk", "&HkdfSha384Prk"]], ["info", ["info", "&HkdfInfo"]],
+  ]);
+  const extract = fields("ExtractSha384Request").toReversed();
+  const expand = fields("ExpandSha384Request").slice(0, -1);
+  const args = list => list.map(field => parameters.get(field.name).join(": ")).join(", ");
+  const sha384 = format([...header,
+    "const _: [(); HKDF_SHA384_PRK_LENGTH] = [(); core::mem::size_of::<sha2::digest::Output<Sha384>>()];",
+    "// RFC 5869 encodes the block counter in a single octet.",
+    "const _: () = assert!(matches!(HKDF_SHA384_PRK_LENGTH.checked_mul(255), Some(HKDF_SHA384_MAX_OUTPUT_LENGTH)));",
+    "pub(crate) fn validate_expansion(length: usize) -> Result<(), CryptoError> {",
+    "if !(crypto_core::contract_constants::hkdf::HKDF_MIN_OUTPUT_LENGTH..=HKDF_SHA384_MAX_OUTPUT_LENGTH).contains(&length) {",
+    "return Err(CryptoError::PRIMITIVE_INVALID_LENGTH); } Ok(()) }",
+    "/// Extract a protected SHA-384 pseudorandom key, preserving optional salt.",
+    "pub fn extract_sha384(" + args(extract) + ") -> Result<HkdfSha384Prk, CryptoError> {",
+    "crate::material::validate_ikm(ikm)?; if let Some(value) = salt { value.validate()?; } extract(salt, ikm) }",
+    "/// Expand a live pseudorandom key into a fixed-width clearing owner.",
+    "pub fn expand_sha384<const N: usize>(" + args(expand) + ") -> Result<HkdfOutput<N>, CryptoError> {",
+    "validate_expansion(N)?; prk.validate()?; info.validate()?; expand(prk, info) }"]);
+  return new Map([["material.rs", format(lines)], ["input_owners.rs", inputs],
+    ["native_inputs.rs", native], ["sha384.rs", sha384]]);
 }
 
 // Only public selectors can opt out of wiping. Every other stored field

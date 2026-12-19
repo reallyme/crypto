@@ -6,7 +6,7 @@
 
 use crate::{
     DeriveRequest, DomainKeyPurpose, DomainTag, HkdfInfo, HkdfInputKeyMaterial, HkdfSalt,
-    HkdfSha384Prk, HkdfSuite, HKDF_SHA384_MAX_OUTPUT_LENGTH, HKDF_SHA384_PRK_LENGTH,
+    HkdfSha384Prk, HkdfSuite,
 };
 use buffa::{EnumValue, MessageField};
 use crypto_core::CryptoError;
@@ -103,15 +103,11 @@ impl<const N: usize> TryFrom<&CryptoHkdfExpandSha384Request> for HkdfExpandSha38
     fn try_from(value: &CryptoHkdfExpandSha384Request) -> Result<Self, Self::Error> {
         let length = usize::try_from(value.output_length)
             .map_err(|_| CryptoError::PRIMITIVE_INVALID_LENGTH)?;
-        if length != N || N == 0 || N > HKDF_SHA384_MAX_OUTPUT_LENGTH {
+        if length != N {
             return Err(CryptoError::PRIMITIVE_INVALID_LENGTH);
         }
-        if value.pseudorandom_key.len() != HKDF_SHA384_PRK_LENGTH {
-            return Err(CryptoError::PRIMITIVE_INVALID_KEY);
-        }
-        // Copy directly through the final clearing owner, never a raw PRK local.
-        let mut prk = HkdfSha384Prk::from_array([0; HKDF_SHA384_PRK_LENGTH]);
-        prk.as_mut_bytes().copy_from_slice(&value.pseudorandom_key);
+        crate::sha384::validate_expansion(N)?;
+        let prk = HkdfSha384Prk::import(&value.pseudorandom_key)?;
         Ok(Self {
             prk,
             info: read_info(&value.info)?,

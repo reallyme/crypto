@@ -117,10 +117,35 @@ impl HkdfSha384Prk {
         }
         Ok(())
     }
-    pub(crate) fn from_array(bytes: [u8; HKDF_SHA384_PRK_LENGTH]) -> Self {
-        Self { bytes, live: true }
+    pub(crate) fn import(bytes: &[u8]) -> Result<Self, CryptoError> {
+        let source: &[u8; HKDF_SHA384_PRK_LENGTH] = bytes
+            .try_into()
+            .map_err(|_| CryptoError::PRIMITIVE_INVALID_KEY)?;
+        Ok(Self {
+            bytes: *source,
+            live: true,
+        })
     }
-    pub(crate) fn as_mut_bytes(&mut self) -> &mut [u8; HKDF_SHA384_PRK_LENGTH] {
-        &mut self.bytes
+}
+/// Fixed-width output. A failed expansion drops the partially filled owner.
+#[derive(Zeroize, ZeroizeOnDrop)]
+pub struct HkdfOutput<const N: usize> {
+    bytes: [u8; N],
+}
+impl<const N: usize> HkdfOutput<N> {
+    /// Borrow the derived key without copying.
+    pub fn as_bytes(&self) -> &[u8; N] {
+        &self.bytes
+    }
+    /// Return the derived bytes in a clearing array.
+    pub fn into_zeroizing(self) -> Zeroizing<[u8; N]> {
+        Zeroizing::new(self.bytes)
+    }
+    pub(crate) fn try_fill(
+        fill: impl FnOnce(&mut [u8; N]) -> Result<(), CryptoError>,
+    ) -> Result<Self, CryptoError> {
+        let mut output = Self { bytes: [0; N] };
+        fill(&mut output.bytes)?;
+        Ok(output)
     }
 }
