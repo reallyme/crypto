@@ -103,10 +103,14 @@ pub(super) fn encode_form(
 /// feature. No unguarded table or exponent-window buffer is constructed.
 pub(super) fn pow(base: &BoxedMontyForm, exponent: &BoxedUint) -> Zeroizing<BoxedMontyForm> {
     let mut result = Zeroizing::new(BoxedMontyForm::one(base.params()));
+    let mut product = Zeroizing::new(BoxedMontyForm::one(base.params()));
     let mut multiplier = <BoxedMontyForm as MontyForm>::Multiplier::from(base.params());
+    let copy_all = crypto_bigint::Choice::TRUE;
     for bit in (0..exponent.bits_precision()).rev() {
         MontyMultiplier::square_assign(&mut multiplier, &mut result);
-        let mut product = Zeroizing::new((*result).clone());
+        product
+            .as_montgomery_mut()
+            .ct_assign(result.as_montgomery(), copy_all);
         MontyMultiplier::mul_assign(&mut multiplier, &mut product, base);
         result
             .as_montgomery_mut()

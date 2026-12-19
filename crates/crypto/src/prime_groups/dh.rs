@@ -49,22 +49,24 @@ fn operation(
     scalar: &[u8],
     offset: Option<&[u8]>,
 ) -> Result<SecretSlice<u8>, CryptoError> {
-    let params = field::params(group.modulus())?;
-    let base = field::form(base, &params)?;
-    let exponent = field::integer(scalar, field::precision(group.scalar_len())?)?;
-    // The public subgroup storage width fixes the complete scan, independently
-    // of a private exponent's leading zeros.
-    let result = field::pow(&base, &exponent);
-    let result = if let Some(offset) = offset {
-        let offset = field::form(offset, &params)?;
-        // A BoxedMontyForm assignment would free its previous allocation
-        // without clearing it. Retain each value in its own erasing owner.
-        Zeroizing::new(&*result * &*offset)
-    } else {
-        result
-    };
-    if bool::from(result.ct_eq(&BoxedMontyForm::one(&params))) || bool::from(result.is_zero()) {
-        return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
-    }
-    field::encode_form(&result, group.field_len())
+    crypto_core::with_sensitive_stack(|| {
+        let params = field::params(group.modulus())?;
+        let base = field::form(base, &params)?;
+        let exponent = field::integer(scalar, field::precision(group.scalar_len())?)?;
+        // The public subgroup storage width fixes the complete scan, independently
+        // of a private exponent's leading zeros.
+        let result = field::pow(&base, &exponent);
+        let result = if let Some(offset) = offset {
+            let offset = field::form(offset, &params)?;
+            // A BoxedMontyForm assignment would free its previous allocation
+            // without clearing it. Retain each value in its own erasing owner.
+            Zeroizing::new(&*result * &*offset)
+        } else {
+            result
+        };
+        if bool::from(result.ct_eq(&BoxedMontyForm::one(&params))) || bool::from(result.is_zero()) {
+            return Err(CryptoError::PRIMITIVE_INVALID_PARAMETER);
+        }
+        field::encode_form(&result, group.field_len())
+    })
 }

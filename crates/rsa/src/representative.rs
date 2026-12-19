@@ -25,7 +25,7 @@
 use crate::{key::parse_public_key, RsaPublicKeyDerEncoding};
 use crypto_bigint::{
     modular::{BoxedMontyForm, BoxedMontyParams},
-    BoxedUint, CtAssign, MontyForm, MontyMultiplier,
+    BoxedUint, MontyForm, MontyMultiplier,
 };
 use crypto_core::CryptoError;
 use secrecy::{ExposeSecret, ExposeSecretMut, SecretSlice};
@@ -59,13 +59,14 @@ pub fn rsa_public_representatives(
     let mut multiplier = <BoxedMontyForm as MontyForm>::Multiplier::from(&params);
     // The bounded public exponent controls the loop. Guard complete working
     // values and reuse clearing multiplier scratch instead of a power table.
-    for bit in (0..key.exponent().bits_precision()).rev() {
+    // Because the RSA public exponent is public, skipping leading zero bits
+    // and only multiplying on set bits avoids unnecessary Montgomery work
+    // without allocating inside the loop.
+    for bit in (0..key.exponent().bit_width_vartime()).rev() {
         MontyMultiplier::square_assign(&mut multiplier, &mut result);
-        let mut product = Zeroizing::new((*result).clone());
-        MontyMultiplier::mul_assign(&mut multiplier, &mut product, &base);
-        result
-            .as_montgomery_mut()
-            .ct_assign(product.as_montgomery(), key.exponent().bit(bit));
+        if key.exponent().bit_vartime(bit) {
+            MontyMultiplier::mul_assign(&mut multiplier, &mut result, &base);
+        }
     }
     let ordinary = Zeroizing::new(result.retrieve());
     let complement = Zeroizing::new(key.modulus().wrapping_sub(&ordinary));

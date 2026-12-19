@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use core::ffi::c_ulong;
+use core::sync::atomic::{AtomicU8, Ordering};
 
 // Stable Rust does not expose ARM FPU features to `cfg`, and C libraries may
 // use the wider NEON bank even when Rust code does not. Linux and Android
@@ -11,6 +12,13 @@ const AT_HWCAP: c_ulong = 16;
 const HWCAP_VFP: c_ulong = 1 << 6;
 const HWCAP_NEON: c_ulong = 1 << 12;
 const HWCAP_VFPD32: c_ulong = 1 << 19;
+
+const MODE_UNINITIALIZED: u8 = 0;
+const MODE_GENERAL: u8 = 1;
+const MODE_VFP_D16: u8 = 2;
+const MODE_VFP_D32: u8 = 3;
+
+static CACHED_MODE: AtomicU8 = AtomicU8::new(MODE_UNINITIALIZED);
 
 unsafe extern "C" {
     // SAFETY: getauxval takes its key by value, has no pointer arguments and
@@ -28,15 +36,27 @@ pub(in super::super) enum RetiredRegisters {
 impl RetiredRegisters {
     #[inline(never)]
     pub(in super::super) fn detect() -> Self {
-        let capabilities = getauxval(AT_HWCAP);
-        if capabilities & HWCAP_VFP == 0 {
-            Self::General
-        } else if capabilities & (HWCAP_VFPD32 | HWCAP_NEON) != 0 {
-            // Kernels that predate HWCAP_VFPD32 still report NEON, which
-            // requires all 32 doubleword registers.
-            Self::VfpD32
+        let cached = CACHED_MODE.load(Ordering::Relaxed);
+        let mode = if cached != MODE_UNINITIALIZED {
+            cached
         } else {
-            Self::VfpD16
+            let capabilities = getauxval(AT_HWCAP);
+            let detected = if capabilities & HWCAP_VFP == 0 {
+                MODE_GENERAL
+            } else if capabilities & (HWCAP_VFPD32 | HWCAP_NEON) != 0 {
+                // Kernels that predate HWCAP_VFPD32 still report NEON, which
+                // requires all 32 doubleword registers.
+                MODE_VFP_D32
+            } else {
+                MODE_VFP_D16
+            };
+            CACHED_MODE.store(detected, Ordering::Relaxed);
+            detected
+        };
+        match mode {
+            MODE_VFP_D32 => Self::VfpD32,
+            MODE_VFP_D16 => Self::VfpD16,
+            _ => Self::General,
         }
     }
 
@@ -72,6 +92,10 @@ extern "C" fn clear_general() {
     );
 }
 
+// Encode VFP doubleword moves directly so soft-float ARM targets without an
+// assembler FPU directive still assemble cleanly. Each word is the A32/T32
+// `vmov d<n>, r0, r0` encoding (0xec400b10 | D:Vm, with D set for d16-d31);
+// both instruction sets use the same 32-bit value.
 #[unsafe(naked)]
 unsafe extern "C" fn clear_vfp16() {
     core::arch::naked_asm!(
@@ -80,22 +104,18 @@ unsafe extern "C" fn clear_vfp16() {
         "mov r2, #0",
         "mov r3, #0",
         "mov r12, #0",
-        "vmov d0, r0, r0",
-        "vmov d1, r0, r0",
-        "vmov d2, r0, r0",
-        "vmov d3, r0, r0",
-        "vmov d4, r0, r0",
-        "vmov d5, r0, r0",
-        "vmov d6, r0, r0",
-        "vmov d7, r0, r0",
+        ".inst 0xec400b10", // vmov d0, r0, r0
+        ".inst 0xec400b11", // vmov d1, r0, r0
+        ".inst 0xec400b12", // vmov d2, r0, r0
+        ".inst 0xec400b13", // vmov d3, r0, r0
+        ".inst 0xec400b14", // vmov d4, r0, r0
+        ".inst 0xec400b15", // vmov d5, r0, r0
+        ".inst 0xec400b16", // vmov d6, r0, r0
+        ".inst 0xec400b17", // vmov d7, r0, r0
         "bx lr",
     );
 }
 
-// The assembler rejects d16-d31 on D16 targets, although the CPU may still
-// provide them. Each word is the A32/T32 `vmov d<n>, r0, r0` encoding
-// (0xec400b10 | D:Vm, with D set for d16-d31); both instruction sets use the
-// same 32-bit value.
 #[unsafe(naked)]
 unsafe extern "C" fn clear_vfp32() {
     core::arch::naked_asm!(
@@ -104,14 +124,14 @@ unsafe extern "C" fn clear_vfp32() {
         "mov r2, #0",
         "mov r3, #0",
         "mov r12, #0",
-        "vmov d0, r0, r0",
-        "vmov d1, r0, r0",
-        "vmov d2, r0, r0",
-        "vmov d3, r0, r0",
-        "vmov d4, r0, r0",
-        "vmov d5, r0, r0",
-        "vmov d6, r0, r0",
-        "vmov d7, r0, r0",
+        ".inst 0xec400b10", // vmov d0, r0, r0
+        ".inst 0xec400b11", // vmov d1, r0, r0
+        ".inst 0xec400b12", // vmov d2, r0, r0
+        ".inst 0xec400b13", // vmov d3, r0, r0
+        ".inst 0xec400b14", // vmov d4, r0, r0
+        ".inst 0xec400b15", // vmov d5, r0, r0
+        ".inst 0xec400b16", // vmov d6, r0, r0
+        ".inst 0xec400b17", // vmov d7, r0, r0
         ".inst 0xec400b30", // vmov d16, r0, r0
         ".inst 0xec400b31", // vmov d17, r0, r0
         ".inst 0xec400b32", // vmov d18, r0, r0

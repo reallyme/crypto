@@ -24,6 +24,14 @@ pub fn verify_ed25519(public: &[u8], message: &[u8], signature: &[u8]) -> Result
     if !crate::validate_public_key::is_canonical_point_encoding(&public_point, pubkey) {
         return Err(invalid_signature());
     }
+    // Require a prime-order public point in every provider lane. Because the
+    // basepoint B and a torsion-free public key A both lie in the prime-order
+    // subgroup E[L], any linear combination [s]B - [k]A is guaranteed to lie in
+    // E[L]; `verify_strict`'s exact compressed-point equality against R then
+    // proves R is canonical and torsion-free without a second L-multiplication.
+    if !public_point.is_torsion_free() {
+        return Err(invalid_signature());
+    }
     let vk = VerifyingKey::from_bytes(pubkey).map_err(|_| invalid_signature())?;
 
     let sig_bytes: &[u8; crypto_core::contract_constants::ed25519::ED25519_SIGNATURE_LENGTH] =
@@ -32,17 +40,6 @@ pub fn verify_ed25519(public: &[u8], message: &[u8], signature: &[u8]) -> Result
             .map_err(|_| crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE)?;
 
     let sig = Signature::from_bytes(sig_bytes);
-    let mut r_bytes = [0_u8; ED25519_POINT_LENGTH];
-    r_bytes.copy_from_slice(&sig_bytes[..ED25519_POINT_LENGTH]);
-    let r_point = CompressedEdwardsY(r_bytes)
-        .decompress()
-        .ok_or_else(invalid_signature)?;
-
-    // Require prime-subgroup points in every provider lane. This rules out
-    // mixed-order encodings that can pass a cofactored verification equation.
-    if !public_point.is_torsion_free() || !r_point.is_torsion_free() {
-        return Err(invalid_signature());
-    }
 
     // `verify_strict` rejects signature malleability and small-order /
     // non-canonical public keys, matching the strict verification the rest

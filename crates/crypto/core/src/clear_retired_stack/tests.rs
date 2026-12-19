@@ -92,3 +92,30 @@ fn unwinding_drops_backend_owners() {
     assert!(result.is_err());
     assert!(dropped.get());
 }
+
+#[test]
+fn sensitive_boundaries_fit_documented_worker_thread_stacks() {
+    let standard = std::thread::Builder::new()
+        .stack_size(128 * 1024)
+        .spawn(|| {
+            let input = Zeroizing::new([0x21u8; 64]);
+            let output = with_sensitive_stack(|| Zeroizing::new(*input));
+            assert_eq!(*output, *input);
+        });
+    assert!(standard.is_ok());
+    if let Ok(handle) = standard {
+        assert!(handle.join().is_ok());
+    }
+
+    let large = std::thread::Builder::new()
+        .stack_size(256 * 1024)
+        .spawn(|| {
+            let input = Zeroizing::new([0x42u8; 64]);
+            let output = with_sensitive_large_stack(|| Zeroizing::new(*input));
+            assert_eq!(*output, *input);
+        });
+    assert!(large.is_ok());
+    if let Ok(handle) = large {
+        assert!(handle.join().is_ok());
+    }
+}
