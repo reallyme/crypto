@@ -14,9 +14,12 @@ export function checkGeneratedOwners(schema, source) {
     const type = message === "CryptoKeyPair" && field === "secret_key"
       ? "PrivateBytes" : kind === "bytes" ? "SecretBytes" : "SecretString";
     const slot = optional ? `::core::option::Option<crate::${type}>` : `crate::${type}`;
+    const zeroizeCall = optional
+      ? `::buffa::sensitive::zeroize_option(&mutself.${field})`
+      : `::buffa::sensitive::Zeroize::zeroize(&mutself.${field})`;
     if (owner === undefined || !owner.includes(`impl::buffa::sensitive::ZeroizeOnDropfor${message}{}`) ||
       !owner.includes(`impl::core::ops::Dropfor${message}{`) ||
-      !owner.includes(`::buffa::sensitive::Zeroize::zeroize(&mutself.${field})`) ||
+      !owner.includes(zeroizeCall) ||
       !(owner.includes(`pub${field}:${slot},`) || owner.includes(`pub${field}:::buffa::sensitive::List<crate::${type}>,`))) {
       return `${message}.${field}`;
     }

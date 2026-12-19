@@ -14,13 +14,13 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "dbc175711c970416442fa0f43c7a77f52e34d342c3c490c1ce76836bfcf1089e";
+  "01774f6973ade71bcd049ece759cfd480f484841a568a0ef15ecf8bcb1599f58";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/load_release_readiness_core.mjs", "f010639263303996d178319492543befcd718adf9788246a7323d2302e8dba68"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
-  ["scripts/generate_protobuf.mjs", "804df42fbd8c2898b4cc282bcfef188606faf6560f84c40e962b76029d744062"],
+  ["scripts/generate_protobuf.mjs", "e4b8ad75b201ea6aa311b8be61fe9c3930d7575f0df1d575623e5f3f0b90fce4"],
   ["scripts/generate_facade_views.mjs", "a9d4bd7d523aaa5657938d17ca900edbe456608fc914c60b48fd729a6e9ef134"],
   ["scripts/generate_jwk_views.mjs", "94a190def77b68932cc8aa456c84db22d8d2957564f4772dc5e6c4c2f96c0106"],
   ["scripts/generate_request_views.mjs", "e24d1c0233104008d2103704b167c078afb83128fd9d3e261a027810e1038a31"],
@@ -82,7 +82,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_buffer_bindings.mjs", "5aa25ad89c089de2860eb53ef39299eafa6900b991df589282b0d534ead57fb5"],
   ["scripts/check_local_proto_tools.mjs", "3f1dc5ec8bead4194323253597ce00aea41a4dd206f81b36c65ea7151e2e3c8c"],
   ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],
-  ["scripts/native_buffa_readiness.mjs", "e658cd0418bd8400ea8ebdc23a0c97ee4f28f3cb2e4406fdc7ada84201e3f164"],
+  ["scripts/native_buffa_readiness.mjs", "2f82a4052663458855a4c2c4894d84d0a43e5d60668da32de484c4bcda9d4f5a"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "3e3521d7c046cca2318ef4a63f2b5dd456ed347ccd4d0c2c6e16f253e1f3de7e"],
   ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],

@@ -1141,7 +1141,6 @@ pub mod reallyme {
                     pub type CryptoPlatformKeyCapabilitiesResultOwnedView =
                         crate::GuardedOwnedView<CryptoPlatformKeyCapabilitiesResultView<'static>>;
                 }
-                pub use crate::generated::raw::reallyme::crypto::v1::__buffa::register_types;
             }
             pub use self::__buffa::view::{
                 AndroidPlatformKeyPolicyOwnedView, AndroidPlatformKeyPolicyView,
