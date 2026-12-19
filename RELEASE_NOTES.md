@@ -1,5 +1,57 @@
 # Release Notes
 
+## 0.6.0
+
+- Rust protobuf bindings use `reallyme-buffa` 0.1.4. The generated
+  `v1::__buffa::register_types` helper for Protobuf JSON `Any` registration
+  is no longer exported.
+
+- Swift, Kotlin and TypeScript callers use `ReallyMeCrypto.authenticate` and
+  `ReallyMeCrypto.verifyMac` with an explicit MAC algorithm. The per-hash
+  HMAC and HKDF entry points have been removed. For HKDF, use
+  `ReallyMeCrypto.deriveHkdf` with the requested hash.
+- Android key limits are available on `ReallyMeAndroidKeyLimits`. Existing
+  Android Keystore handles retain their version, purpose and security codes.
+
+- C and WASM callers select SLH-DSA-SHA2-128s through the same protobuf suite
+  argument as all other SLH-DSA variants. The fixed-suite exports
+  have been removed. C public-key encoding and decoding now take the suite
+  as their first argument. Swift callers use `deriveSlhDsaKeyPair` with the
+  chosen signature algorithm.
+
+- Rust operation families, HPKE support states, HKDF hashes and domain
+  purposes, PBKDF2 PRFs and explicit ECDSA hashes use their protobuf
+  discriminants. Use the typed conversions instead of relying on declaration
+  order. The unused FFI Rust helpers `KeypairBuffers` and `IntoKeypairResult`
+  have been removed.
+
+- Rust P-256 Secure Enclave ECDH handles now use the Swift wire prefix
+  `SE:`. Re-encode stored Rust handles from their original application tags.
+  The previous literal `U0U6` prefix is no longer recognized.
+
+- Requires Codec 0.5.0 or a compatible patch release across all platforms.
+- Borrow generated AES keys, ML-KEM and ML-DSA seeds and generic random
+  bytes with `as_bytes()`. The consuming `into_bytes()` methods no longer
+  expose unmanaged copies. `RandomBytesRequest::fill` clears partial writes
+  on provider failure.
+- Use the dispatch registry for signing, key agreement and encapsulation.
+  The underlying algorithm adapters and traits are now private.
+- Generate native borrowed operation requests from the protobuf contracts.
+  Keys and HPKE contexts remain caller-owned.
+- Generate JWK projections for Rust, Swift, Kotlin and TypeScript. Reject
+  mixed key families before serializing public keys.
+- Rust `PublicKeyToJwkInputs` and `MultikeyToJwkInputs` now borrow key data.
+  Keep the protobuf request alive until conversion finishes.
+- Convert protobuf options directly with `JwkOptions::try_from` in place of
+  `ProtectedJwkOptions`. Rust JWK owners now clear fields on drop. Callers using
+  struct update syntax must specify an explicit `kid` or construct default
+  options and assign fields. Borrow fields or use `take` when transferring ownership.
+- Rust policy, platform-key, ECDSA curve and encoding, Ed448 operation,
+  RSA hash and DER encoding, and prime-group enums now use their protobuf
+  numbers. C ABI selectors are unchanged.
+  Migrate stored numeric IDs by variant name before upgrading. For example,
+  AEAD seal changes from 0 to 100. Zero is reserved for unspecified values.
+
 ## 0.5.7
 
 - Adds read-only P-256 capability queries for Swift Secure Enclave and Android

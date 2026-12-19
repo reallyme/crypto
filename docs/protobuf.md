@@ -155,11 +155,11 @@ separate cleanup obligations. Read [memory ownership](../SECURITY.md).
 ## Generation
 
 Normal Cargo builds use committed generated code. To regenerate locally, use
-Buf 1.76.0 and Buffa 0.1.3:
+Buf 1.76.0 and Buffa 0.1.4.
 
 ```sh
-cargo install reallyme-protoc-gen-buffa --version '=0.1.3' --locked
-cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.3' --locked
+cargo install reallyme-protoc-gen-buffa --version '=0.1.4' --locked
+cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.4' --locked
 npm ci --prefix packages/ts
 bash scripts/install_local_proto_tools.sh
 export PATH="$PWD/.build/crypto-proto-tools/bin:$PATH"
@@ -167,7 +167,7 @@ buf lint
 node scripts/generate_protobuf.mjs
 ```
 
-SDK generation also requires protoc 37.0, protoc-gen-swift 1.43.0 and
+SDK generation also requires protoc 37.0, protoc-gen-swift 1.44.0 and
 protoc-gen-es 2.17.0. The installer and generator check the local tools;
 `--rust-only` skips SDK generation. Outputs go to `crates/proto/src/generated`,
 `packages/ts/src/proto/generated` and `gen/`.

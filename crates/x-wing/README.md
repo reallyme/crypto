@@ -12,7 +12,7 @@ separate X25519 contributory-behavior rejection for the ciphertext component.
 Low-order X25519 ciphertext components therefore feed the combiner instead of
 creating an additional decapsulation-failure oracle.
 
-All secret outputs are returned in `Zeroizing<Vec<u8>>`. Deterministic keygen
-and encapsulation entry points exist so conformance vectors can be reproduced
-exactly; production callers should use the randomized keygen and encapsulation
-functions.
+All secret outputs are returned in `Zeroizing<Vec<u8>>`.
+Only the `test-vectors` feature exposes deterministic encapsulation. Leave it
+disabled in production. Use randomized key generation for new keys and the
+seed-based constructor only to reconstruct an existing key or replay a vector.

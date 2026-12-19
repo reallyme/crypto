@@ -171,6 +171,7 @@ val hpkeMessage = ReallyMeCrypto.sealHpke(
 ## Test
 
 ```sh
+npm ci --prefix contracts/native --ignore-scripts
 cd packages/kotlin
 ./gradlew check
 ```

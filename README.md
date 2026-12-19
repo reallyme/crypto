@@ -136,7 +136,7 @@ cargo add 'reallyme-crypto@^0.5.4' --features native,dispatch,ed25519
 Development and CI use Rust `1.100.1`, including its matching Cargo, Clippy and
 rustfmt components.
 
-The Rust crates require Rust `1.100.0` or newer. Buffa 0.1.3 requires
+The Rust crates require Rust `1.100.0` or newer. Buffa 0.1.4 requires
 this compiler version.
 
 When default features are disabled, enable one backend lane and each algorithm
@@ -235,19 +235,17 @@ Keystore and protocol boundaries that already own SHA-256 hashing construct a
 `crypto_p256::sign_p256_sha256_digest_low_s_der` and
 `crypto_p256::verify_p256_sha256_digest_low_s_der`. The fixed-size, zeroizing
 digest owner makes message-to-digest conversion explicit and prevents
-accidental substitution; the verifier requires canonical low-S DER. The former
-standalone-crate `sign_p256_der_prehash`, `verify_p256_der_prehash`,
-`sign_p256_digest_der`, and `verify_p256_digest_der` names remain
-behavior-compatible but are deprecated because their untyped byte slices do
-not distinguish messages from digests. P-384 and P-521 ECDH are available in
+accidental substitution. The verifier requires canonical low-S DER.
+The generic P-256 signing operation uses `sign_p256_sha256_message_der`
+and preserves the backend's S value for byte-for-byte interoperability.
+
+P-384 and P-521 ECDH are available in
 both Rust lanes; the Swift, Kotlin, and TypeScript facades expose their
 manifest-declared provider-backed P-384/P-521 ECDH surfaces.
 
-For standalone X25519 and secp256k1 random key generation, prefer
+For standalone X25519 and secp256k1 random key generation, use
 `try_generate_x25519_keypair` and `try_generate_secp256k1_keypair`. These
-return typed errors when operating-system entropy is unavailable. The legacy
-infallible functions remain for compatibility; the dispatch API uses the
-fallible path.
+return typed errors when operating-system entropy is unavailable.
 
 The Swift package also includes a P-256 ECDH Secure Enclave / Keychain API for
 applications that need non-exportable private-key residency, such as JOSE/JWE
@@ -298,7 +296,7 @@ use reallyme_crypto::dispatch::{generate_keypair, sign, verify};
 let (public_key, secret_key) = generate_keypair(Algorithm::Ed25519)?;
 let signature = sign(Algorithm::Ed25519, &secret_key, b"message")?;
 verify(Algorithm::Ed25519, &public_key, b"message", &signature)?;
-# Ok::<(), reallyme_crypto::dispatch::AlgorithmError>(())
+# Ok::<(), reallyme_crypto::dispatch::CryptoError>(())
 ```
 
 Swift:

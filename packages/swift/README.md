@@ -111,6 +111,14 @@ secrets. Secure Enclave residency prevents private-key export; it does not add
 per-operation user-presence or biometric authorization. Applications that
 require an interactive policy must enforce that policy before invoking ECDH.
 
+On Apple OS versions 26 and later, the Secure Enclave factories on
+`ReallyMeCrypto` return native CryptoKit private keys. Use
+`generateSecureEnclaveMlDsa65SigningKey` or `generateSecureEnclaveMlDsa87SigningKey`
+for signatures and `generateSecureEnclaveMlKem768DecapsulationKey` or
+`generateSecureEnclaveMlKem1024DecapsulationKey` for decapsulation. Each factory
+accepts an access control policy and authentication context. Enclave presence
+alone leaves per-algorithm availability unknown until key creation succeeds.
+
 ## Secure Enclave Signing
 
 Use the handle-backed P-256 signing API when a user-presence or biometric-gated

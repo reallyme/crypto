@@ -68,17 +68,16 @@ Some Rust helper APIs are intentionally lane-scoped. P-256 raw scalar import is
 available in both native and wasm lanes through
 `p256::generate_p256_keypair_from_secret_key`; it validates an existing private
 scalar and is not random key generation. Keystore and protocol boundaries that
-already own SHA-256 hashing use `p256::sign_p256_digest_der`; it accepts exactly
-one 32-byte digest, signs that digest without hashing it again, and returns a
-deterministic low-S DER signature. `p256::verify_p256_digest_der` verifies that
-same canonical representation. P-384 and P-521 ECDH are available
+already own SHA-256 hashing construct a `p256::P256Sha256Digest` from exactly
+32 bytes. Use `p256::sign_p256_sha256_digest_low_s_der` and
+`p256::verify_p256_sha256_digest_low_s_der` for canonical DER signatures
+over that digest without hashing it again. P-384 and P-521 ECDH are available
 in both Rust lanes; the Swift, Kotlin, and TypeScript facades expose their
 manifest-declared provider-backed P-384/P-521 ECDH surfaces.
 
-For standalone X25519 and secp256k1 random key generation, prefer
+For standalone X25519 and secp256k1 random key generation, use
 `try_generate_x25519_keypair` and `try_generate_secp256k1_keypair`. These
-return typed errors when operating-system entropy is unavailable. The deprecated `generate_*` aliases also return `Result` in 0.4; use `?` or
-an explicit match when migrating from 0.3.
+return typed errors when operating-system entropy is unavailable.
 
 The Swift package also includes a P-256 ECDH Secure Enclave / Keychain API for
 applications that need non-exportable private-key residency, such as JOSE/JWE
@@ -206,9 +205,8 @@ assert_eq!(opened.as_slice(), plaintext);
 # fn main() {}
 ```
 
-MLS and HPKE derive nonces from their protocol key schedules. The focused
-AES-256-GCM facade therefore accepts an explicit typed nonce and deliberately
-does not offer a random-nonce overload:
+MLS and HPKE derive nonces from their protocol key schedules. The typed
+AES-256-GCM requests require an explicit nonce. Never reuse a nonce with the same key.
 
 ```rust
 // This example requires the `aes` feature.

@@ -13,7 +13,7 @@ dependencies {
 ```
 
 The package reuses the Kotlin facade sources from `packages/kotlin`,
-requires `me.really:codec-android:[0.4.9,0.5.0)` and Kotlin stdlib 2.4.21, and bundles
+requires `me.really:codec-android:[0.5.0,0.6.0)` and Kotlin stdlib 2.4.21, and bundles
 `libcrypto_ffi.so` for the standard Android ABIs:
 
 - `arm64-v8a`
@@ -35,7 +35,7 @@ compile against `compileSdk = 37` and Java 21 bytecode. The release artifact is
 the supported consumption boundary for app developers; local source builds should use
 the same Android SDK/NDK versions as CI.
 
-The packaged `assets/reallyme-crypto/native-manifest.json` is a release and
+The packaged `assets/reallyme-crypto/native-manifest.pb` is a release and
 external-verification artifact for the bundled JNI libraries. Android runtime
 loading still uses `System.loadLibrary("crypto_ffi")` from the app's signed
 native library locations; it does not parse the manifest at runtime.
@@ -73,6 +73,14 @@ The platform-key API requires Android API 31. A StrongBox request is strict and 
 downgrades to TEE. Software-backed or indeterminate-security-level keys are
 rejected. Other AAR cryptography remains available from `minSdk` 26.
 
+`ReallyMeAndroidHardwareKeys` generates, loads and deletes native AndroidKeyStore
+keys for AES-128/256-GCM, HMAC-SHA256, RSA-2048 PSS with SHA-256, RSA-2048 OAEP
+with SHA-256 and MGF1-SHA256 (API 35+), and ML-DSA-44/65/87 (API 37+).
+Use the same operation, application tag and security level to reload a key.
+Serialize changes to each tag across application processes. StrongBox support
+is device-specific. TEE feature versions cannot establish StrongBox support.
+Key creation and loading require the requested hardware security level.
+
 Policies can require biometric or device-credential authentication, an unlocked
 device, user confirmation, and a generation-time attestation challenge. For
 per-use biometric flows, wrap `newSigningOperation` or
@@ -98,10 +106,11 @@ dependency-resolution conflict instead of duplicate `me.really.crypto` classes.
 Build the release AAR with a locally staged JNI directory:
 
 ```sh
+npm ci --prefix contracts/native --ignore-scripts
 scripts/build_android_native_resources.sh build/android-jniLibs
 node scripts/write_native_manifest.mjs \
   build/android-jniLibs \
-  build/android-native-assets/reallyme-crypto/native-manifest.json
+  build/android-native-assets/reallyme-crypto/native-manifest.pb
 packages/kotlin-android/gradlew -p packages/kotlin-android \
   verifyAndroidJniLibs \
   bundleReleaseAar \
