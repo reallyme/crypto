@@ -1335,7 +1335,7 @@ assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacade.swift", "Real
 assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "deriveArgon2idKey");
 assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "auxRand32: [UInt8]");
 assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "public func deriveKeyPair(");
-assertContains("packages/swift/Sources/ReallyMeCrypto/CryptoFacadeInstancePrimitives.swift", "deriveSlhDsaKeyPair");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/SlhDsaParameters.swift", "public func deriveSlhDsaKeyPair");
 assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "public static func deriveKemKeyPair(");
 assertContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "public func deriveKemKeyPair(");
 assertNotContains("packages/swift/Sources/ReallyMeCrypto/gen/CryptoFacadeOperations.swift", "seed: [UInt8]");
@@ -1379,7 +1379,7 @@ assertContains(
   "kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave",
 );
 assertContains("packages/swift/Sources/ReallyMeCrypto/GenerateRustKeyPair.swift", "bestEffortClear(&publicKey)");
-assertContains("packages/swift/Sources/ReallyMeCrypto/SignSlhDsaWithRustCAbi.swift", "bestEffortClear(&secretKey)");
+assertContains("packages/swift/Sources/ReallyMeCrypto/gen/SlhDsaParameters.swift", "return try rustKeyPair(");
 assertContains("packages/swift/Sources/ReallyMeCrypto/EncapsulateWithRustCAbi.swift", "bestEffortClear(&sharedSecret)");
 assertContains("packages/swift/Sources/ReallyMeCrypto/gen/LatticeSuites.swift", "try library.loadXWing768GenerateKeyPairDerand()");
 assertContains(

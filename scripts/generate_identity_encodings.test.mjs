@@ -10,7 +10,7 @@ import { parseContractConstantsDescriptor } from "./generate_contract_constants.
 import { curveKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { identityProviders } from "./generate_prime_agreement.mjs";
-import { latticeSuites } from "./generate_lattice_widths.mjs";
+import { latticeSuites, slhWidths } from "./generate_lattice_widths.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
 const descriptor = sdkDescriptor();
@@ -133,4 +133,12 @@ test("Swift seed providers require their selector and exact byte argument order"
     [fields[1].number, fields[2].number] = [fields[2].number, fields[1].number];
     assert.throws(() => latticeSuites(swapped, "swift"), /invalid native request/u);
   }
+});
+
+test("Swift SLH-DSA validates signature order before generating native calls", () => {
+  const swapped = structuredClone(descriptor);
+  const fields = swapped.file.flatMap(file => file.messageType ?? [])
+    .find(item => item.name === "CryptoSignatureVerifyRequest").field;
+  [fields[1].number, fields[2].number] = [fields[2].number, fields[1].number];
+  assert.throws(() => slhWidths(swapped, descriptor, "swift"), /invalid native request signature_verify/u);
 });

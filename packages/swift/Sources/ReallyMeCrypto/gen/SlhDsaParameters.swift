@@ -100,3 +100,142 @@ extension ReallyMeSignatureAlgorithm {
     }
   }
 }
+
+/// Pure FIPS 205 SLH-DSA operations backed by the Rust C ABI.
+public struct ReallyMeRustCAbiSlhDsa: Sendable {
+  private let generateKeyPairFunction: SlhDsaSuiteGenerateKeyPairFunction
+  private let deriveKeyPairFunction: SlhDsaSuiteDeriveKeyPairFunction
+  private let signFunction: SlhDsaSuiteSignFunction
+  private let verifyFunction: SlhDsaSuiteVerifyFunction
+
+  public init(library: ReallyMeRustCAbiLibrary) throws(ReallyMeCryptoError) {
+    generateKeyPairFunction = try library.loadSlhDsaSuiteGenerateKeyPair()
+    deriveKeyPairFunction = try library.loadSlhDsaSuiteDeriveKeyPair()
+    signFunction = try library.loadSlhDsaSuiteSign()
+    verifyFunction = try library.loadSlhDsaSuiteVerify()
+  }
+
+  public func generateKeyPair(
+    _ algorithm: ReallyMeSignatureAlgorithm
+  ) throws(ReallyMeCryptoError) -> ReallyMeSignatureKeyPair {
+    let parameters = try SlhDsaParameters(algorithm)
+    let suite = Int32(parameters.suite.rawValue)
+    return try rustKeyPair(
+      publicKeyLength: parameters.publicKey, secretKeyLength: parameters.secretKey,
+      result: ReallyMeSignatureKeyPair.init(publicKey:secretKey:)
+    ) { publicBuffer, secretBuffer in
+      generateKeyPairFunction(
+        suite,
+        publicBuffer.baseAddress, publicBuffer.count,
+        secretBuffer.baseAddress, secretBuffer.count
+      )
+    }
+  }
+
+  public func deriveKeyPair(
+    _ algorithm: ReallyMeSignatureAlgorithm,
+    skSeed: [UInt8],
+    skPrf: [UInt8],
+    pkSeed: [UInt8]
+  ) throws(ReallyMeCryptoError) -> ReallyMeSignatureKeyPair {
+    let parameters = try SlhDsaParameters(algorithm)
+    let suite = Int32(parameters.suite.rawValue)
+    guard skSeed.count == parameters.seed,
+      skPrf.count == parameters.seed,
+      pkSeed.count == parameters.seed
+    else {
+      throw ReallyMeCryptoError.invalidInput
+    }
+    return try rustKeyPair(
+      publicKeyLength: parameters.publicKey, secretKeyLength: parameters.secretKey,
+      result: ReallyMeSignatureKeyPair.init(publicKey:secretKey:)
+    ) { publicBuffer, secretBuffer in
+      skSeed.withUnsafeBufferPointer { skSeedBuffer in
+        skPrf.withUnsafeBufferPointer { skPrfBuffer in
+          pkSeed.withUnsafeBufferPointer { pkSeedBuffer in
+            deriveKeyPairFunction(
+              suite,
+              skSeedBuffer.baseAddress, skSeedBuffer.count,
+              skPrfBuffer.baseAddress, skPrfBuffer.count,
+              pkSeedBuffer.baseAddress, pkSeedBuffer.count,
+              publicBuffer.baseAddress, publicBuffer.count,
+              secretBuffer.baseAddress, secretBuffer.count
+            )
+          }
+        }
+      }
+    }
+  }
+
+  public func sign(
+    _ algorithm: ReallyMeSignatureAlgorithm,
+    message: [UInt8],
+    secretKey: [UInt8]
+  ) throws(ReallyMeCryptoError) -> [UInt8] {
+    let parameters = try SlhDsaParameters(algorithm)
+    let suite = Int32(parameters.suite.rawValue)
+    let buffers = RustSignatureBuffers(
+      publicKeyLength: parameters.publicKey, secretKeyLength: parameters.secretKey,
+      signatureLength: parameters.signature
+    )
+    return try buffers.sign(message: message, secretKey: secretKey) {
+      secretKey, message, signature in
+      signFunction(
+        suite,
+        secretKey.baseAddress, secretKey.count,
+        message.baseAddress, message.count,
+        signature.baseAddress, signature.count
+      )
+    }
+  }
+
+  public func verify(
+    _ algorithm: ReallyMeSignatureAlgorithm,
+    signature: [UInt8],
+    message: [UInt8],
+    publicKey: [UInt8]
+  ) throws(ReallyMeCryptoError) {
+    let parameters = try SlhDsaParameters(algorithm)
+    let suite = Int32(parameters.suite.rawValue)
+    let buffers = RustSignatureBuffers(
+      publicKeyLength: parameters.publicKey, secretKeyLength: parameters.secretKey,
+      signatureLength: parameters.signature
+    )
+    try buffers.verify(signature: signature, message: message, publicKey: publicKey) {
+      publicKey, message, signature in
+      verifyFunction(
+        suite,
+        publicKey.baseAddress, publicKey.count,
+        message.baseAddress, message.count,
+        signature.baseAddress, signature.count
+      )
+    }
+  }
+}
+
+extension ReallyMeCrypto {
+  /// Derive a key pair from the three exact-width FIPS 205 seed components.
+  public static func deriveSlhDsaKeyPair(
+    _ algorithm: ReallyMeSignatureAlgorithm,
+    skSeed: [UInt8],
+    skPrf: [UInt8],
+    pkSeed: [UInt8],
+    rustCAbiLibrary: ReallyMeRustCAbiLibrary
+  ) throws(ReallyMeCryptoError) -> ReallyMeSignatureKeyPair {
+    try ReallyMeRustCAbiSlhDsa(library: rustCAbiLibrary).deriveKeyPair(
+      algorithm, skSeed: skSeed, skPrf: skPrf, pkSeed: pkSeed
+    )
+  }
+
+  public func deriveSlhDsaKeyPair(
+    _ algorithm: ReallyMeSignatureAlgorithm,
+    skSeed: [UInt8],
+    skPrf: [UInt8],
+    pkSeed: [UInt8]
+  ) throws(ReallyMeCryptoError) -> ReallyMeSignatureKeyPair {
+    try Self.deriveSlhDsaKeyPair(
+      algorithm, skSeed: skSeed, skPrf: skPrf, pkSeed: pkSeed,
+      rustCAbiLibrary: requireRustCAbiLibrary()
+    )
+  }
+}

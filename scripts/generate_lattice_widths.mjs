@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { swiftEd25519, swiftSeedOperations } from "./generate_swift_seed_providers.mjs";
+import { swiftEd25519, swiftSeedOperations, swiftSlhProvider } from "./generate_swift_seed_providers.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
 import { bufferProjections, slhOperations } from "./generate_buffer_bindings.mjs";
 import { format, header } from "./generate_rust_views.mjs";
@@ -99,6 +99,8 @@ export function slhWidths(document, metadata, lane) {
     "    switch self {");
   for (const id of signatures) lines.push("    case ." + swiftCase(id) + ":", "      ." + swiftProto(id));
   lines.push("    }", "  }", "}", "");
+  const views = bufferProjections(document);
+  lines.push(...swiftSlhProvider(slhOperations(views), views.signature));
   return ["SlhDsaParameters.swift", lines.join("\n")];
 }
 

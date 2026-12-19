@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "d7dbc7349d4c3da79e2a4b05b6a46b191098edb802607513541514490c4c59f3";
+  "b453efacda5d1b53e6f87c119edf4bc5c626225f5e60f52c0eb6990f1ebad96f";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -63,8 +63,8 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_identity_encodings.mjs", "fd61d3944cf70eebccca07597cef33c76e64bc4e1c2b45a544b14a386948b4d3"],
   ["scripts/generate_bip340_bindings.mjs", "5a03818e656d7eafce0cd11a5a3fe831f7c1192915fa0bd28cec3e5184af0f39"],
   ["scripts/generate_curve_keypairs.mjs", "39de2faa385d8b6a83a0a93e3412c49c45a2f009bf326847b166065ec4f2e569"],
-  ["scripts/generate_swift_seed_providers.mjs", "8a295d7171258d60c4cb9d0e96c17bc3e3c1b67c6e53d43d07bda95135f27d7c"],
-  ["scripts/generate_lattice_widths.mjs", "9fe8507c4bbadf954e0b59b681f81859a8c215f899b13a1b8770202a1d76c8cc"],
+  ["scripts/generate_swift_seed_providers.mjs", "59d3d4be7209ae39f2cee4dc1d0a797f1b19c55ab04665c44881df0edc948101"],
+  ["scripts/generate_lattice_widths.mjs", "a45fc26801109254328e10cd50a3693fbbc0267347b4217021a9370a358fffb7"],
   ["scripts/generate_json_admission.mjs", "d6a000fef055e0748a62f6d54a0cf8e416077b6a93dd440b3dfbd058d6a22305"],
   ["scripts/generate_curve_widths.mjs", "05e0bc29a808e7a4d9387a96bfa350d68f1ed4ec0e795d40dfaaf6e06eaa9aca"],
   ["scripts/generate_sdk_widths.mjs", "fb77288c5fb7afcc50ea0223aac902cdf83a6588a69a4dd853477747c4bd352c"],

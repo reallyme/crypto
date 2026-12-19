@@ -102,14 +102,36 @@ public struct ReallyMeRustCAbiMlDsa: Sendable {
     throws(ReallyMeCryptoError) -> [UInt8]
   {
     let suite = try rustSuite(for: algorithm)
-    return try suite.sign(message: message, secretKey: secretKey)
+    let buffers = RustSignatureBuffers(
+      publicKeyLength: suite.publicKeyLength, secretKeyLength: suite.secretKeyLength,
+      signatureLength: suite.signatureLength
+    )
+    return try buffers.sign(message: message, secretKey: secretKey) {
+      secretKey, message, signature in
+      suite.signFunction(
+        secretKey.baseAddress, secretKey.count,
+        message.baseAddress, message.count,
+        signature.baseAddress, signature.count
+      )
+    }
   }
 
   public func verify(_ algorithm: ReallyMeSignatureAlgorithm, signature: [UInt8], message: [UInt8], publicKey: [UInt8])
     throws(ReallyMeCryptoError)
   {
     let suite = try rustSuite(for: algorithm)
-    try suite.verify(signature: signature, message: message, publicKey: publicKey)
+    let buffers = RustSignatureBuffers(
+      publicKeyLength: suite.publicKeyLength, secretKeyLength: suite.secretKeyLength,
+      signatureLength: suite.signatureLength
+    )
+    try buffers.verify(signature: signature, message: message, publicKey: publicKey) {
+      publicKey, message, signature in
+      suite.verifyFunction(
+        publicKey.baseAddress, publicKey.count,
+        message.baseAddress, message.count,
+        signature.baseAddress, signature.count
+      )
+    }
   }
 }
 
@@ -166,13 +188,35 @@ public struct ReallyMeRustCAbiEd25519: Sendable {
   public func sign(message: [UInt8], secretKey: [UInt8])
     throws(ReallyMeCryptoError) -> [UInt8]
   {
-    return try suite.sign(message: message, secretKey: secretKey)
+    let buffers = RustSignatureBuffers(
+      publicKeyLength: suite.publicKeyLength, secretKeyLength: suite.secretKeyLength,
+      signatureLength: suite.signatureLength
+    )
+    return try buffers.sign(message: message, secretKey: secretKey) {
+      secretKey, message, signature in
+      suite.signFunction(
+        secretKey.baseAddress, secretKey.count,
+        message.baseAddress, message.count,
+        signature.baseAddress, signature.count
+      )
+    }
   }
 
   public func verify(signature: [UInt8], message: [UInt8], publicKey: [UInt8])
     throws(ReallyMeCryptoError)
   {
-    try suite.verify(signature: signature, message: message, publicKey: publicKey)
+    let buffers = RustSignatureBuffers(
+      publicKeyLength: suite.publicKeyLength, secretKeyLength: suite.secretKeyLength,
+      signatureLength: suite.signatureLength
+    )
+    try buffers.verify(signature: signature, message: message, publicKey: publicKey) {
+      publicKey, message, signature in
+      suite.verifyFunction(
+        publicKey.baseAddress, publicKey.count,
+        message.baseAddress, message.count,
+        signature.baseAddress, signature.count
+      )
+    }
   }
 }
 
