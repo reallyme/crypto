@@ -68,3 +68,27 @@ fn shared_jwk_metadata_policy() {
             .expect("valid JWKS key must decode");
     }
 }
+
+#[test]
+fn jwks_rejects_duplicate_decoded_names_including_extensions() {
+    for input in [
+        r#"{"keys":[],"k\u0065ys":[]}"#,
+        r#"{"issuer":null,"keys":[],"issu\u0065r":"different"}"#,
+        r#"{"keys":[],"extra":{},"extra":null}"#,
+    ] {
+        assert!(serde_json::from_str::<Jwks>(input).is_err());
+    }
+}
+
+#[test]
+fn jwks_counts_extensions_and_nulls_toward_the_member_limit() {
+    let mut members = String::from(r#""keys":[]"#);
+    for name in 'a'..='o' {
+        members.push_str(&format!(r#","{name}":null"#));
+    }
+    let at_limit = format!("{{{members}}}");
+    let set = serde_json::from_str::<Jwks>(&at_limit).expect("16 distinct set members");
+    assert!(set.keys().is_empty());
+    let surplus = format!(r#"{{{members},"extra":null}}"#);
+    assert!(serde_json::from_str::<Jwks>(&surplus).is_err());
+}

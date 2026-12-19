@@ -61,6 +61,30 @@ macro_rules! reject_scalar_values {
     };
 }
 
+// Track decoded names before reading values so escaped spellings and ignored
+// extensions cannot bypass the schema limit or hide duplicate members.
+fn member_names<E: SerdeError>() -> Result<Vec<SecretString>, E> {
+    let mut names = Vec::new();
+    names
+        .try_reserve_exact(MAX_JWK_MEMBER_COUNT)
+        .map_err(|_| E::custom(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;
+    Ok(names)
+}
+
+fn record_member<E: SerdeError>(
+    names: &mut Vec<SecretString>,
+    name: SecretString,
+) -> Result<(), E> {
+    if names.len() >= MAX_JWK_MEMBER_COUNT {
+        return Err(E::custom(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED));
+    }
+    if names.contains(&name) {
+        return Err(E::custom(JwtError::PRIMITIVE_MALFORMED_JSON));
+    }
+    names.push(name);
+    Ok(())
+}
+
 pub(super) struct JwkVisitor {
     pub(super) expected: Option<&'static str>,
 }
@@ -72,27 +96,15 @@ impl<'de> Visitor<'de> for JwkVisitor {
     }
     fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<PublicJwkJsonFields, M::Error> {
         let mut fields = PublicJwkJsonFields::default();
-        // The fixed member bound allows one fallible allocation. Keep the
-        // guarded names in place until family validation is complete.
-        let mut seen = Vec::new();
-        seen.try_reserve_exact(MAX_JWK_MEMBER_COUNT)
-            .map_err(|_| M::Error::custom(JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED))?;
+        let mut seen = member_names::<M::Error>()?;
         while let Some(Text(name)) = map.next_key::<Text>()? {
-            if seen.len() >= MAX_JWK_MEMBER_COUNT {
-                return Err(M::Error::custom(
-                    JwtError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED,
-                ));
-            }
             if super::is_private_member(&name) {
                 // Reject before visiting even null or syntactically invalid
                 // values. Private material must never enter an admission tree.
                 return Err(M::Error::custom(JwtError::PRIMITIVE_INVALID_PARAMETER));
             }
             let target = super::jwk_member(&mut fields, name.as_str());
-            if seen.contains(&name) {
-                return Err(M::Error::custom(JwtError::PRIMITIVE_MALFORMED_JSON));
-            }
-            seen.push(name);
+            record_member::<M::Error>(&mut seen, name)?;
             if let Some((slot, optional)) = target {
                 *slot = if optional {
                     map.next_value::<Option<Text>>()
@@ -195,11 +207,11 @@ impl<'de> Visitor<'de> for SetVisitor {
     }
     fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<Self::Value, M::Error> {
         let mut set = None;
+        let mut seen = member_names::<M::Error>()?;
         while let Some(Text(name)) = map.next_key::<Text>()? {
-            if name.as_str() == super::JWKS_MEMBER {
-                if set.is_some() {
-                    return Err(M::Error::custom(JwtError::PRIMITIVE_MALFORMED_JSON));
-                }
+            let is_keys = name.as_str() == super::JWKS_MEMBER;
+            record_member::<M::Error>(&mut seen, name)?;
+            if is_keys {
                 set = Some(map.next_value::<Keys>()?.0);
             } else {
                 let _value = map.next_value::<buffa_types::sensitive::Value>()?;
