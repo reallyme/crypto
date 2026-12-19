@@ -11,7 +11,19 @@ pub struct P256BaseSealed {
     /// AES-128-GCM ciphertext followed by its tag.
     pub ciphertext: Vec<u8>,
 }
-type SealResult = Result<P256BaseSealed, P256BaseError>;
-type OpenResult = Result<P256BasePlaintext, P256BaseError>;
-const _: fn(&[u8], &[u8], &[u8]) -> SealResult = self::seal;
+type SealResult = Result<P256BaseSealed, HpkeError>;
+type OpenResult = Result<P256BasePlaintext, HpkeError>;
+/// Seal a fixed-profile record using fresh OS entropy.
+pub fn seal(recipient_public_key: &[u8], info: &[u8], plaintext: &[u8]) -> SealResult {
+    seal_with_rng(recipient_public_key, info, plaintext, &mut SystemRandom)
+}
+/// Seal with injected entropy. Admission precedes any entropy request.
+pub fn seal_with_rng(
+    recipient_public_key: &[u8],
+    info: &[u8],
+    plaintext: &[u8],
+    rng: &mut impl P256BaseRng,
+) -> SealResult {
+    seal_record(recipient_public_key, info, plaintext, rng)
+}
 const _: fn(&P256RecipientKey, &[u8], &[u8], &[u8]) -> OpenResult = self::open;

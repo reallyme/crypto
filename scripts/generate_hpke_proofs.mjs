@@ -142,11 +142,38 @@ export function hpkeProofs(document, target) {
     const seal = read("HpkeP256BaseSealRequest", "recipient_public_key info plaintext");
     const open = read("HpkeP256BaseOpenRequest", "encapsulated_key info ciphertext");
     const sealed = read("HpkeP256BaseSealedResult", "encapsulated_key ciphertext");
-    read("HpkeP256BaseOpenResult", "plaintext");
+    const [plaintext] = read("HpkeP256BaseOpenResult", "plaintext");
+    outputs.set("p256_plaintext.rs", [...header,
+      "/// Authenticated plaintext. The caller must guard any copies of the borrowed bytes.",
+      "///", "/// ```compile_fail", "/// fn diagnostic<T: core::fmt::Debug>() {}",
+      "/// diagnostic::<crypto_hpke::base_p256::P256BasePlaintext>();", "/// ```",
+      "#[derive(Zeroize, ZeroizeOnDrop)]",
+      "pub struct P256BasePlaintext { " + plaintext.name + ": Zeroizing<Vec<u8>> }",
+      "impl P256BasePlaintext {",
+      "pub(super) fn new(" + plaintext.name + ": Zeroizing<Vec<u8>>) -> Self { Self { " + plaintext.name + " } }",
+      "/// Borrow authenticated bytes without transferring ownership.",
+      "pub fn as_slice(&self) -> &[u8] { self." + plaintext.name + ".as_slice() }",
+      "/// Number of authenticated plaintext bytes.",
+      "pub fn len(&self) -> usize { self.as_slice().len() }",
+      "/// Whether the authenticated record has no plaintext.",
+      "pub fn is_empty(&self) -> bool { self.as_slice().is_empty() }",
+      '#[cfg(feature = "proto")]',
+      "pub(crate) fn into_guarded(mut self) -> Zeroizing<Vec<u8>> { core::mem::take(&mut self." + plaintext.name + ") }",
+      "}"]);
+    // Both fixed-profile generation and sealing consume exactly one KEM seed.
+    // Neither protobuf request may acquire a caller-specified seed.
+    outputs.set("p256_entropy.rs", [...header,
+      "/// Supply fresh cryptographic entropy for one fixed-profile KEM operation.",
+      "pub trait P256BaseRng {",
+      "/// Fill the entire seed or return the original provider failure.",
+      "fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError>;",
+      "}"]);
     outputs.set("proto_protocol/base_calls.rs", [...baseCalls(seal, open), ...baseCapabilities(read)]);
     outputs.set("proto_protocol/recipient_calls.rs", recipientCalls(read));
     outputs.set("proto_protocol/content_calls.rs", contentCalls(read));
     const slices = fields => fields.map(() => "&[u8]").join(", ");
+    const params = seal.map(field => field.name + ": &[u8]").join(", ");
+    const values = seal.map(field => field.name).join(", ");
     outputs.set("p256_base.rs", [...header,
       "/// RFC 9180 encapsulated key and ciphertext with authentication tag.",
       "pub struct P256BaseSealed {",
@@ -154,9 +181,13 @@ export function hpkeProofs(document, target) {
         ? "/// Uncompressed ephemeral P-256 public key.\npub enc: [u8; PUBLIC_KEY_LEN],"
         : "/// AES-128-GCM ciphertext followed by its tag.\npub " + field.name + ": Vec<u8>,"),
       "}",
-      "type SealResult = Result<P256BaseSealed, P256BaseError>;",
-      "type OpenResult = Result<P256BasePlaintext, P256BaseError>;",
-      "const _: fn(" + slices(seal) + ") -> SealResult = self::seal;",
+      "type SealResult = Result<P256BaseSealed, HpkeError>;",
+      "type OpenResult = Result<P256BasePlaintext, HpkeError>;",
+      "/// Seal a fixed-profile record using fresh OS entropy.",
+      "pub fn seal(" + params + ") -> SealResult { seal_with_rng(" + values + ", &mut SystemRandom) }",
+      "/// Seal with injected entropy. Admission precedes any entropy request.",
+      "pub fn seal_with_rng(" + params + ", rng: &mut impl P256BaseRng) -> SealResult {",
+      "seal_record(" + values + ", rng) }",
       "const _: fn(&P256RecipientKey, " + slices(open) + ") -> OpenResult = self::open;",
     ]);
   }

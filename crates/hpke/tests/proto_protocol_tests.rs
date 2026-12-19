@@ -513,12 +513,10 @@ mod base {
             .open(&recipient)
             .expect("borrow native owner");
         assert_eq!(plaintext.as_slice(), wire.plaintext.as_slice());
-        assert_eq!(
-            CryptoHpkeP256BaseOpenResult::try_from(&plaintext)
-                .expect("clearing result")
-                .plaintext,
-            wire.plaintext
-        );
+        let allocation = plaintext.as_slice().as_ptr();
+        let result = CryptoHpkeP256BaseOpenResult::try_from(plaintext).expect("clearing result");
+        assert_eq!(result.plaintext.as_slice().as_ptr(), allocation);
+        assert_eq!(result.plaintext, wire.plaintext);
         assert!(open.info.push(0).is_ok());
         assert_eq!(
             P256BaseOpenInputs::try_from(&open)

@@ -7,9 +7,7 @@
 #![cfg(all(feature = "proto", feature = "base-p256-aes128gcm"))]
 #![allow(missing_docs, clippy::expect_used)]
 
-use crypto_hpke::base_p256::{
-    open, seal_with_rng, P256BaseRandomError, P256BaseRng, P256RecipientKey, PRIVATE_KEY_LEN,
-};
+use crypto_hpke::base_p256::{open, seal_with_rng, P256BaseRng, P256RecipientKey, PRIVATE_KEY_LEN};
 use crypto_hpke::proto_protocol::{P256BaseRecipientGenerateInputs, P256BaseRecipientImportInputs};
 use crypto_hpke::HpkeError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
@@ -31,7 +29,7 @@ struct Fixed {
     calls: usize,
 }
 impl P256BaseRng for Fixed {
-    fn fill(&mut self, output: &mut [u8]) -> Result<(), P256BaseRandomError> {
+    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError> {
         assert_eq!(output.len(), PRIVATE_KEY_LEN);
         assert_eq!(output.len(), self.bytes.len());
         self.calls = self.calls.checked_add(1).expect("bounded fixture counter");
@@ -41,9 +39,9 @@ impl P256BaseRng for Fixed {
 }
 struct Fails;
 impl P256BaseRng for Fails {
-    fn fill(&mut self, output: &mut [u8]) -> Result<(), P256BaseRandomError> {
+    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError> {
         output.fill(0xa5);
-        Err(P256BaseRandomError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+        Err(HpkeError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     }
 }
 

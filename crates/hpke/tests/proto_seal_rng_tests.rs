@@ -7,9 +7,7 @@
 #![cfg(all(feature = "proto", feature = "base-p256-aes128gcm"))]
 #![allow(missing_docs, clippy::expect_used)]
 
-use crypto_hpke::base_p256::{
-    self, P256BaseRandomError, P256BaseRng, P256RecipientKey, PRIVATE_KEY_LEN,
-};
+use crypto_hpke::base_p256::{self, P256BaseRng, P256RecipientKey, PRIVATE_KEY_LEN};
 use crypto_hpke::proto_protocol::P256BaseSealInputs;
 use crypto_hpke::HpkeError;
 use crypto_proto::generated::proto::reallyme::crypto::v1::CryptoHpkeP256BaseSealRequest;
@@ -17,7 +15,7 @@ use zeroize::Zeroizing;
 
 struct Fixed(Zeroizing<Vec<u8>>);
 impl P256BaseRng for Fixed {
-    fn fill(&mut self, output: &mut [u8]) -> Result<(), P256BaseRandomError> {
+    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError> {
         assert_eq!(output.len(), PRIVATE_KEY_LEN);
         assert_eq!(output.len(), self.0.len());
         output.copy_from_slice(&self.0);
@@ -26,9 +24,9 @@ impl P256BaseRng for Fixed {
 }
 struct Fails;
 impl P256BaseRng for Fails {
-    fn fill(&mut self, output: &mut [u8]) -> Result<(), P256BaseRandomError> {
+    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError> {
         output.fill(0xa5);
-        Err(P256BaseRandomError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+        Err(HpkeError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     }
 }
 fn fixture() -> serde_json::Value {

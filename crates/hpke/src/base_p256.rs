@@ -33,24 +33,15 @@ pub use crypto_core::contract_constants::hpke_base_p256::PUBLIC_KEY_LEN;
 /// AES-GCM authentication tag length.
 pub use crypto_core::contract_constants::hpke_base_p256::TAG_LEN;
 
-/// Canonical schema-owned failure for the bounded Base-mode interface.
-pub use crypto_core::CryptoError as P256BaseError;
+use crate::HpkeError;
 
-/// Injectable cryptographic entropy source. Implementations must supply fresh,
-/// unpredictable bytes on every successful call.
-pub trait P256BaseRng {
-    /// Fill all requested bytes, or return the canonical provider failure.
-    fn fill(&mut self, output: &mut [u8]) -> Result<(), P256BaseRandomError>;
-}
-
-/// Canonical schema-owned failure returned by injected entropy providers.
-pub use crypto_core::CryptoError as P256BaseRandomError;
+include!("gen/p256_entropy.rs");
 
 struct SystemRandom;
 
 impl P256BaseRng for SystemRandom {
-    fn fill(&mut self, output: &mut [u8]) -> Result<(), P256BaseRandomError> {
-        getrandom::fill(output).map_err(|_| P256BaseRandomError::PROVIDER_RANDOMNESS_UNAVAILABLE)
+    fn fill(&mut self, output: &mut [u8; PRIVATE_KEY_LEN]) -> Result<(), HpkeError> {
+        getrandom::fill(output).map_err(|_| HpkeError::PROVIDER_RANDOMNESS_UNAVAILABLE)
     }
 }
 

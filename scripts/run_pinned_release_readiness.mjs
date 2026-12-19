@@ -55,7 +55,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_typescript_facade.mjs", "c9d1ba908ed9a4939feaaf571be43e5d8e3315cb5ce9387af01317a0e8d58939"],
   ["scripts/generate_transport_bindings.mjs", "726f41940ae2d3d7f186d1bb1493d75862c2b8d0a108a9f2b5de032ca10fd55d"],
   ["scripts/generate_sdk_errors.mjs", "ff69edc7cefa59f8e3e629930645a8ab74f4769b48ffe989f3ad73bc7674dd29"],
-  ["scripts/generate_hpke_proofs.mjs", "3434e91388bb06dc90dd04aa2e50164c2923e069b98840324797bbda3009d610"],
+  ["scripts/generate_hpke_proofs.mjs", "2ff299faadcbaf297da36c90bcee0c9ae428e9e3d3a3c4c43b698c47eefc19af"],
   ["scripts/generate_prime_agreement.mjs", "2e757a30c72ea54f8fbd2b201b814877ff014920dda1b64697c0f56da309254c"],
   ["scripts/generate_hkdf_views.mjs", "83a8c7fce86bd8f050b200321813210e6e22f776680ae2866577d993c189497f"],
   ["scripts/generate_kdf_operations.mjs", "42f0a741dd86619705bc21753e0afb2e282b6afd74ef82f2efee996b534eb368"],

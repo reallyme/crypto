@@ -6,7 +6,7 @@ use hpke::{Deserializable, Kem as KemTrait, OpModeR, OpModeS, Serializable};
 use zeroize::Zeroizing;
 
 use super::{
-    storage, Aead, Kdf, Kem, P256BaseError, P256BasePlaintext, P256BaseRng, P256RecipientKey,
+    storage, Aead, HpkeError, Kdf, Kem, P256BasePlaintext, P256BaseRng, P256RecipientKey,
     SystemRandom, INFO_MAX_LEN, PLAINTEXT_MAX_LEN, PRIVATE_KEY_LEN, PUBLIC_KEY_LEN, TAG_LEN,
 };
 use crate::random::FixedRandomness;
@@ -16,14 +16,7 @@ const UNCOMPRESSED_POINT_PREFIX: u8 =
 
 include!("../gen/p256_base.rs");
 
-/// Encrypt one record with fresh OS entropy, exact `info`, and empty AAD.
-pub fn seal(public: &[u8], info: &[u8], plaintext: &[u8]) -> SealResult {
-    seal_with_rng(public, info, plaintext, &mut SystemRandom)
-}
-
-/// Encrypt one record with injected entropy. Inputs are validated before
-/// entropy is requested or plaintext is copied into clearing storage.
-pub fn seal_with_rng(
+fn seal_record(
     public: &[u8],
     info: &[u8],
     plaintext: &[u8],
@@ -31,16 +24,16 @@ pub fn seal_with_rng(
 ) -> SealResult {
     crypto_core::with_sensitive_stack(|| {
         validate_bounds(info, plaintext.len())?;
-        validate_point_encoding(public, P256BaseError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
+        validate_point_encoding(public, HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
         let public = <Kem as KemTrait>::PublicKey::from_bytes(public)
-            .map_err(|_| P256BaseError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
+            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PUBLIC_KEY)?;
         let ciphertext_length = plaintext
             .len()
             .checked_add(TAG_LEN)
-            .ok_or(P256BaseError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
+            .ok_or(HpkeError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED)?;
         let mut ciphertext = storage::buffer(ciphertext_length)?;
         let mut randomness = Zeroizing::new([0; PRIVATE_KEY_LEN]);
-        rng.fill(randomness.as_mut_slice())?;
+        rng.fill(&mut randomness)?;
         let mut fixed = FixedRandomness::new(randomness.as_slice());
         let (enc, mut context) = hpke::setup_sender_with_rng::<Aead, Kdf, Kem>(
             &OpModeS::Base,
@@ -48,15 +41,15 @@ pub fn seal_with_rng(
             info,
             &mut fixed,
         )
-        .map_err(|_| P256BaseError::BACKEND_INTERNAL)?;
+        .map_err(|_| HpkeError::BACKEND_INTERNAL)?;
         if !fixed.was_consumed_exactly() {
-            return Err(P256BaseError::BACKEND_INTERNAL);
+            return Err(HpkeError::BACKEND_INTERNAL);
         }
         let (message, tag_storage) = ciphertext.split_at_mut(plaintext.len());
         message.copy_from_slice(plaintext);
         let tag = context
             .seal_inout_detached(message.into(), &[])
-            .map_err(|_| P256BaseError::BACKEND_INTERNAL)?;
+            .map_err(|_| HpkeError::BACKEND_INTERNAL)?;
         tag_storage.copy_from_slice(tag.to_bytes().as_slice());
         let mut encoded = [0; PUBLIC_KEY_LEN];
         enc.write_exact(&mut encoded);
@@ -80,30 +73,30 @@ pub fn open(
         let plaintext_length = ciphertext
             .len()
             .checked_sub(TAG_LEN)
-            .ok_or(P256BaseError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
+            .ok_or(HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
         validate_bounds(info, plaintext_length)?;
-        validate_point_encoding(enc, P256BaseError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
+        validate_point_encoding(enc, HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
         let enc = <Kem as KemTrait>::EncappedKey::from_bytes(enc)
-            .map_err(|_| P256BaseError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
+            .map_err(|_| HpkeError::PRIMITIVE_MALFORMED_CIPHERTEXT)?;
         let private = <Kem as KemTrait>::PrivateKey::from_bytes(recipient.private_key())
-            .map_err(|_| P256BaseError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
+            .map_err(|_| HpkeError::PRIMITIVE_INVALID_PRIVATE_KEY)?;
         let mut context =
             hpke::setup_receiver::<Aead, Kdf, Kem>(&OpModeR::Base, &private, &enc, info)
-                .map_err(|_| P256BaseError::PRIMITIVE_AUTHENTICATION_FAILED)?;
+                .map_err(|_| HpkeError::PRIMITIVE_AUTHENTICATION_FAILED)?;
         crate::open_record::open_record(&mut context, &[], ciphertext).map(P256BasePlaintext::new)
     })
 }
 
-fn validate_point_encoding(point: &[u8], invalid: P256BaseError) -> Result<(), P256BaseError> {
+fn validate_point_encoding(point: &[u8], invalid: HpkeError) -> Result<(), HpkeError> {
     if point.len() != PUBLIC_KEY_LEN || point.first() != Some(&UNCOMPRESSED_POINT_PREFIX) {
         return Err(invalid);
     }
     Ok(())
 }
 
-fn validate_bounds(info: &[u8], plaintext_length: usize) -> Result<(), P256BaseError> {
+fn validate_bounds(info: &[u8], plaintext_length: usize) -> Result<(), HpkeError> {
     if info.len() > INFO_MAX_LEN || plaintext_length > PLAINTEXT_MAX_LEN {
-        return Err(P256BaseError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
+        return Err(HpkeError::PRIMITIVE_RESOURCE_LIMIT_EXCEEDED);
     }
     Ok(())
 }

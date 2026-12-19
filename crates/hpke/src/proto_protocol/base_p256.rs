@@ -60,13 +60,13 @@ impl TryFrom<&P256BaseSealed> for CryptoHpkeP256BaseSealedResult {
         Ok(output)
     }
 }
-impl TryFrom<&P256BasePlaintext> for CryptoHpkeP256BaseOpenResult {
+impl TryFrom<P256BasePlaintext> for CryptoHpkeP256BaseOpenResult {
     type Error = HpkeError;
-    fn try_from(value: &P256BasePlaintext) -> Result<Self, Self::Error> {
+    fn try_from(value: P256BasePlaintext) -> Result<Self, Self::Error> {
         check_length(value.as_slice())?;
-        let mut output = Self::default();
-        copy_into(&mut output.plaintext, value.as_slice())?;
-        Ok(output)
+        Ok(Self {
+            plaintext: value.into_guarded().into(),
+        })
     }
 }
 fn check_bounds(info: &[u8], plaintext_length: usize) -> Result<(), HpkeError> {
