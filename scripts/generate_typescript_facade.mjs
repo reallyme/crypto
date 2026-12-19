@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { bufferProjections, slhOperations } from "./generate_buffer_bindings.mjs";
+import { label, values } from "./generate_algorithm_views.mjs";
 import { rsaDerEncodings } from "./generate_sdk_algorithms.mjs";
 import { header } from "./generate_rust_views.mjs";
 import { responseTransports, sdkOperations } from "./generate_sdk_operations.mjs";
@@ -86,4 +88,75 @@ export function typescriptResponses(document) {
       "export const " + method + " = operations." + method + ";");
   }
   return [...lines, ""].join("\n");
+}
+
+// Default and injected providers must pass through the same suite admission
+// and output checks, including alias rejection for secret provider buffers.
+export function latticeApi(document) {
+  const views = bufferProjections(document);
+  const derive = [...slhOperations(views)].find(item => item.method === "derive_keypair");
+  if (!derive) throw new TypeError("missing SLH-DSA seed projection");
+  const lines = [...header, "",
+    'import type { ReallyMeKemAlgorithm, ReallyMeSignatureAlgorithm } from "./algorithms.js";',
+    'import type { ReallyMeKemEncapsulation, ReallyMeKemKeyPair, ReallyMeSignatureKeyPair } from "./sdk-models.js";',
+    'import { mlDsaSuiteWithProvider, mlKemSuiteWithProvider, xWingSuiteWithProvider, slhDsaSuiteWithProvider } from "./latticeSuites.js";',
+    'import { requireReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";',
+    'import { signatureOperations } from "../signatureOperations.js";',
+    'import { ReallyMeCryptoError } from "../errors.js";',
+    'import { kemOperations } from "../kemOperations.js";'];
+  for (const [family, name, algorithm] of [["signature", "MlDsa", "Signature"], ["signature", "SlhDsa", "Signature"], ["kem", "MlKem", "Kem"], ["kem", "XWing", "Kem"]]) {
+    const owner = name[0].toLowerCase() + name.slice(1);
+    const operations = family === "signature" ? "signatureOperations" : "kemOperations";
+    const slh = name === "SlhDsa";
+    const results = new Map([
+      ["public_key secret_key", "ReallyMe" + algorithm + "KeyPair"],
+      ["ciphertext shared_secret", "ReallyMeKemEncapsulation"],
+      ["shared_secret", "Uint8Array"], ["signature", "Uint8Array"], ["", "void"],
+    ]);
+    lines.push("", "export const ReallyMe" + name + " = Object.freeze({");
+    for (const [operation, {inputs, outputs}] of Object.entries(views[family])) {
+      const method = operation === "generate_keypair" ? "generateKeyPair" :
+        operation === "generate_keypair_from_seed" ? "deriveKeyPair" : operation;
+      const parts = slh && method === "deriveKeyPair" ? derive.inputs : inputs;
+      const fields = parts.map(key => key.replace(/_([a-z])/gu, (_, c) => c.toUpperCase()));
+      const operationName = slh && method === "deriveKeyPair" ? "deriveSlhKeyPair" : method;
+      const result = results.get(outputs.join(" "));
+      if (!result) throw new TypeError("unsupported lattice result: " + operation);
+      for (const injected of [false, true]) {
+        const provider = injected ? "provider" : "requireReallyMeWasmProvider()";
+        if (method === "deriveKeyPair") lines.push(slh ?
+          "  /** Derive from the three equal-width FIPS 205 seed components. */" :
+          "  /** Reconstruct from a high-entropy secret seed. Never use a password. */");
+        lines.push("  " + method + (injected ? "WithProvider" : "") + "(",
+          ...(injected ? ["    provider: ReallyMeWasmProvider,"] : []),
+          "    algorithm: ReallyMe" + algorithm + "Algorithm,",
+          ...fields.map(field => "    " + field + ": Uint8Array,"),
+          "  ): " + result + " {",
+          "    const suite = " + owner + "SuiteWithProvider(algorithm, " + provider + ");",
+          "    return " + operations + "." + operationName + "(" + ["suite", ...fields].join(", ") + ");",
+          "  },");
+      }
+    }
+    lines.push("});");
+  }
+  // Resolve the family before requesting a provider, including for plain JS
+  // callers that can supply identifiers outside the generated union.
+  for (const [selector, type, families] of [
+    ["kemApi", "KemAlgorithm", { ML_KEM: "MlKem", X_WING: "XWing" }],
+    ["postQuantumSignatureApi", "SignatureAlgorithm", { ML_DSA: "MlDsa", SLH_DSA: "SlhDsa" }],
+  ]) {
+    const result = Object.values(families).map(family => "typeof ReallyMe" + family).join(" | ");
+    lines.push("", "export function " + selector + "(algorithm: ReallyMe" + type + "): " + result + " {",
+      "  switch (algorithm) {");
+    for (const id of values(document, type).keys()) {
+      const match = Object.entries(families).find(([prefix]) => id.startsWith(prefix + "_"));
+      if (!match) {
+        if (type === "SignatureAlgorithm") continue; // Classical algorithms use separate native providers.
+        throw new TypeError("unreviewed KEM facade provider");
+      }
+      lines.push('    case "' + label(id) + '": return ReallyMe' + match[1] + ';');
+    }
+    lines.push('    default: throw new ReallyMeCryptoError("unsupported-algorithm");', "  }", "}");
+  }
+  return lines.join("\n") + "\n";
 }

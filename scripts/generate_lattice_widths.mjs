@@ -378,57 +378,6 @@ export function latticeSuites(document, lane) {
   return [swift ? "LatticeSuites.swift" : kotlin ? "LatticeSuites.kt" : "latticeSuites.ts", lines.join("\n")];
 }
 
-// Default and injected providers must pass through the same suite admission
-// and output checks, including alias rejection for secret provider buffers.
-export function latticeApi(document) {
-  const views = bufferProjections(document);
-  const derive = [...slhOperations(views)].find(item => item.method === "derive_keypair");
-  if (!derive) throw new TypeError("missing SLH-DSA seed projection");
-  const lines = [...header, "",
-    'import type { ReallyMeKemAlgorithm, ReallyMeSignatureAlgorithm } from "./algorithms.js";',
-    'import type { ReallyMeKemEncapsulation, ReallyMeKemKeyPair, ReallyMeSignatureKeyPair } from "./sdk-models.js";',
-    'import { mlDsaSuiteWithProvider, mlKemSuiteWithProvider, xWingSuiteWithProvider, slhDsaSuiteWithProvider } from "./latticeSuites.js";',
-    'import { requireReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";',
-    'import { signatureOperations } from "../signatureOperations.js";',
-    'import { kemOperations } from "../kemOperations.js";'];
-  for (const [family, name, algorithm] of [["signature", "MlDsa", "Signature"], ["signature", "SlhDsa", "Signature"], ["kem", "MlKem", "Kem"], ["kem", "XWing", "Kem"]]) {
-    const owner = name[0].toLowerCase() + name.slice(1);
-    const operations = family === "signature" ? "signatureOperations" : "kemOperations";
-    const slh = name === "SlhDsa";
-    const results = new Map([
-      ["public_key secret_key", "ReallyMe" + algorithm + "KeyPair"],
-      ["ciphertext shared_secret", "ReallyMeKemEncapsulation"],
-      ["shared_secret", "Uint8Array"], ["signature", "Uint8Array"], ["", "void"],
-    ]);
-    lines.push("", "export const ReallyMe" + name + " = Object.freeze({");
-    for (const [operation, {inputs, outputs}] of Object.entries(views[family])) {
-      const method = operation === "generate_keypair" ? "generateKeyPair" :
-        operation === "generate_keypair_from_seed" ? "deriveKeyPair" : operation;
-      const parts = slh && method === "deriveKeyPair" ? derive.inputs : inputs;
-      const fields = parts.map(key => key.replace(/_([a-z])/gu, (_, c) => c.toUpperCase()));
-      const operationName = slh && method === "deriveKeyPair" ? "deriveSlhKeyPair" : method;
-      const result = results.get(outputs.join(" "));
-      if (!result) throw new TypeError("unsupported lattice result: " + operation);
-      for (const injected of [false, true]) {
-        const provider = injected ? "provider" : "requireReallyMeWasmProvider()";
-        if (method === "deriveKeyPair") lines.push(slh ?
-          "  /** Derive from the three equal-width FIPS 205 seed components. */" :
-          "  /** Reconstruct from a high-entropy secret seed. Never use a password. */");
-        lines.push("  " + method + (injected ? "WithProvider" : "") + "(",
-          ...(injected ? ["    provider: ReallyMeWasmProvider,"] : []),
-          "    algorithm: ReallyMe" + algorithm + "Algorithm,",
-          ...fields.map(field => "    " + field + ": Uint8Array,"),
-          "  ): " + result + " {",
-          "    const suite = " + owner + "SuiteWithProvider(algorithm, " + provider + ");",
-          "    return " + operations + "." + operationName + "(" + ["suite", ...fields].join(", ") + ");",
-          "  },");
-      }
-    }
-    lines.push("});");
-  }
-  return lines.join("\n") + "\n";
-}
-
 // Use the same named inputs as the C ABI. Each RustCrypto parameter type must
 // exist at compile time, and each approved SHA2/SHAKE pair must be complete.
 export function slhProviders(document, facade = false) {

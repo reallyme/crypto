@@ -8,7 +8,7 @@ import { ReallyMeBip340Schnorr } from "./bip340Schnorr.js";
 import { ReallyMeEd25519 } from "./ed25519.js";
 import { ReallyMeCryptoError } from "./errors.js";
 import { ReallyMeHpke } from "./hpke.js";
-import { ReallyMeMlDsa, ReallyMeMlKem, ReallyMeSlhDsa, ReallyMeXWing } from "./gen/latticeApi.js";
+import { kemApi, postQuantumSignatureApi, ReallyMeMlDsa } from "./gen/latticeApi.js";
 import { ReallyMeP256Ecdh, ReallyMeP384Ecdh, ReallyMeP521Ecdh } from "./gen/primeAgreement.js";
 import { ReallyMeP256Ecdsa, ReallyMeP384Ecdsa, ReallyMeP521Ecdsa } from "./gen/primeSignature.js";
 import { ReallyMeRsa } from "./rsa.js";
@@ -43,31 +43,10 @@ export const createReallyMeAsymmetricFacade = (
         return ReallyMeSecp256k1.generateKeyPair();
       case BIP340_SCHNORR:
         return ReallyMeBip340Schnorr.generateKeyPair();
-      case "ML-DSA-44":
-      case "ML-DSA-65":
-      case "ML-DSA-87":
-        return ReallyMeMlDsa.generateKeyPairWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-        );
-      case "SLH-DSA-SHA2-128s":
-      case "SLH-DSA-SHA2-128f":
-      case "SLH-DSA-SHA2-192s":
-      case "SLH-DSA-SHA2-192f":
-      case "SLH-DSA-SHA2-256s":
-      case "SLH-DSA-SHA2-256f":
-      case "SLH-DSA-SHAKE-128s":
-      case "SLH-DSA-SHAKE-128f":
-      case "SLH-DSA-SHAKE-192s":
-      case "SLH-DSA-SHAKE-192f":
-      case "SLH-DSA-SHAKE-256s":
-      case "SLH-DSA-SHAKE-256f":
-        return ReallyMeSlhDsa.generateKeyPairWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-        );
       default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
+        return postQuantumSignatureApi(algorithm).generateKeyPairWithProvider(
+          resolveWasmProvider(), algorithm,
+        );
     }
   },
 
@@ -89,31 +68,12 @@ export const createReallyMeAsymmetricFacade = (
         return ReallyMeSecp256k1.deriveKeyPair(secretKey);
       case BIP340_SCHNORR:
         return ReallyMeBip340Schnorr.deriveKeyPair(secretKey);
-      case "ML-DSA-44":
-      case "ML-DSA-65":
-      case "ML-DSA-87":
-        return ReallyMeMlDsa.deriveKeyPairWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          secretKey,
-        );
-      case "SLH-DSA-SHA2-128s":
-      case "SLH-DSA-SHA2-128f":
-      case "SLH-DSA-SHA2-192s":
-      case "SLH-DSA-SHA2-192f":
-      case "SLH-DSA-SHA2-256s":
-      case "SLH-DSA-SHA2-256f":
-      case "SLH-DSA-SHAKE-128s":
-      case "SLH-DSA-SHAKE-128f":
-      case "SLH-DSA-SHAKE-192s":
-      case "SLH-DSA-SHAKE-192f":
-      case "SLH-DSA-SHAKE-256s":
-      case "SLH-DSA-SHAKE-256f":
-        // SLH-DSA deterministic derivation uses three FIPS seed components,
-        // so it deliberately does not fit this single-secret import shape.
-        throw new ReallyMeCryptoError("unsupported-algorithm");
       default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
+        // SLH-DSA requires three independent seed components.
+        if (postQuantumSignatureApi(algorithm) !== ReallyMeMlDsa) {
+          throw new ReallyMeCryptoError("unsupported-algorithm");
+        }
+        return ReallyMeMlDsa.deriveKeyPairWithProvider(resolveWasmProvider(), algorithm, secretKey);
     }
   },
 
@@ -130,35 +90,10 @@ export const createReallyMeAsymmetricFacade = (
         return ReallyMeP521Ecdsa.sign(message, secretKey);
       case SECP256K1_ECDSA:
         return ReallyMeSecp256k1.sign(message, secretKey);
-      case "ML-DSA-44":
-      case "ML-DSA-65":
-      case "ML-DSA-87":
-        return ReallyMeMlDsa.signWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          message,
-          secretKey,
-        );
-      case "SLH-DSA-SHA2-128s":
-      case "SLH-DSA-SHA2-128f":
-      case "SLH-DSA-SHA2-192s":
-      case "SLH-DSA-SHA2-192f":
-      case "SLH-DSA-SHA2-256s":
-      case "SLH-DSA-SHA2-256f":
-      case "SLH-DSA-SHAKE-128s":
-      case "SLH-DSA-SHAKE-128f":
-      case "SLH-DSA-SHAKE-192s":
-      case "SLH-DSA-SHAKE-192f":
-      case "SLH-DSA-SHAKE-256s":
-      case "SLH-DSA-SHAKE-256f":
-        return ReallyMeSlhDsa.signWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          message,
-          secretKey,
-        );
       default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
+        return postQuantumSignatureApi(algorithm).signWithProvider(
+          resolveWasmProvider(), algorithm, message, secretKey,
+        );
     }
   },
 
@@ -187,39 +122,10 @@ export const createReallyMeAsymmetricFacade = (
       case BIP340_SCHNORR:
         ReallyMeBip340Schnorr.verify(signature, message, publicKey);
         return;
-      case "ML-DSA-44":
-      case "ML-DSA-65":
-      case "ML-DSA-87":
-        ReallyMeMlDsa.verifyWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          signature,
-          message,
-          publicKey,
-        );
-        return;
-      case "SLH-DSA-SHA2-128s":
-      case "SLH-DSA-SHA2-128f":
-      case "SLH-DSA-SHA2-192s":
-      case "SLH-DSA-SHA2-192f":
-      case "SLH-DSA-SHA2-256s":
-      case "SLH-DSA-SHA2-256f":
-      case "SLH-DSA-SHAKE-128s":
-      case "SLH-DSA-SHAKE-128f":
-      case "SLH-DSA-SHAKE-192s":
-      case "SLH-DSA-SHAKE-192f":
-      case "SLH-DSA-SHAKE-256s":
-      case "SLH-DSA-SHAKE-256f":
-        ReallyMeSlhDsa.verifyWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          signature,
-          message,
-          publicKey,
-        );
-        return;
       default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
+        return postQuantumSignatureApi(algorithm).verifyWithProvider(
+          resolveWasmProvider(), algorithm, signature, message, publicKey,
+        );
     }
   },
 
@@ -278,87 +184,19 @@ export const createReallyMeAsymmetricFacade = (
   },
 
   generateKemKeyPair(algorithm) {
-    switch (algorithm) {
-      case "X-Wing-768":
-        return ReallyMeXWing.generateKeyPairWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-        );
-      case "ML-KEM-512":
-      case "ML-KEM-768":
-      case "ML-KEM-1024":
-        return ReallyMeMlKem.generateKeyPairWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-        );
-      default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
-    }
+    return kemApi(algorithm).generateKeyPairWithProvider(resolveWasmProvider(), algorithm);
   },
 
   deriveKemKeyPair(algorithm, secretKey) {
-    switch (algorithm) {
-      case "X-Wing-768":
-        return ReallyMeXWing.deriveKeyPairWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          secretKey,
-        );
-      case "ML-KEM-512":
-      case "ML-KEM-768":
-      case "ML-KEM-1024":
-        return ReallyMeMlKem.deriveKeyPairWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          secretKey,
-        );
-      default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
-    }
+    return kemApi(algorithm).deriveKeyPairWithProvider(resolveWasmProvider(), algorithm, secretKey);
   },
 
   encapsulate(algorithm, publicKey) {
-    switch (algorithm) {
-      case "X-Wing-768":
-        return ReallyMeXWing.encapsulateWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          publicKey,
-        );
-      case "ML-KEM-512":
-      case "ML-KEM-768":
-      case "ML-KEM-1024":
-        return ReallyMeMlKem.encapsulateWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          publicKey,
-        );
-      default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
-    }
+    return kemApi(algorithm).encapsulateWithProvider(resolveWasmProvider(), algorithm, publicKey);
   },
 
   decapsulate(algorithm, ciphertext, secretKey) {
-    switch (algorithm) {
-      case "X-Wing-768":
-        return ReallyMeXWing.decapsulateWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          ciphertext,
-          secretKey,
-        );
-      case "ML-KEM-512":
-      case "ML-KEM-768":
-      case "ML-KEM-1024":
-        return ReallyMeMlKem.decapsulateWithProvider(
-          resolveWasmProvider(),
-          algorithm,
-          ciphertext,
-          secretKey,
-        );
-      default:
-        throw new ReallyMeCryptoError("unsupported-algorithm");
-    }
+    return kemApi(algorithm).decapsulateWithProvider(resolveWasmProvider(), algorithm, ciphertext, secretKey);
   },
 
   sealHpke(suite, recipientPublicKey, info, aad, plaintext) {

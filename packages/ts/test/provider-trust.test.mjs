@@ -11,6 +11,9 @@ import {
   ReallyMeSlhDsa, ReallyMeXWing, createReallyMeWasmProvider,
 } from "../dist/index.js";
 import { createWasmProviderFromModule } from "../dist/wasmProvider.js";
+import { createReallyMeCryptoFacade } from "../dist/cryptoFacade.js";
+import { REALLYME_SIGNATURE_ALGORITHMS } from "../dist/gen/algorithms.js";
+import { postQuantumSignatureApi } from "../dist/gen/latticeApi.js";
 import { kemOperations } from "../dist/kemOperations.js";
 import { mlKemSuiteWithProvider, xWingSuiteWithProvider } from "../dist/gen/latticeSuites.js";
 import { signatureOperations } from "../dist/signatureOperations.js";
@@ -222,4 +225,39 @@ test("KEM bindings reject cross-family selectors and aliased decapsulation outpu
     assertError(() => kemOperations.decapsulate({ ...suite, decapsulate: () => malformed }, ciphertext, secretKey));
     assert.deepEqual(malformed, bytes(malformed.length));
   }
+});
+
+test("KEM facade rejects unknown selectors before resolving a provider", () => {
+  let resolutions = 0;
+  const api = createReallyMeCryptoFacade(() => {
+    resolutions += 1;
+    return trustedProvider;
+  });
+  for (const unknown of ["ML-KEM-999", "X-Wing-999", "__proto__", null]) {
+    assertError(() => api.generateKemKeyPair(unknown), "unsupported-algorithm");
+    assertError(() => api.deriveKemKeyPair(unknown, empty), "unsupported-algorithm");
+    assertError(() => api.encapsulate(unknown, empty), "unsupported-algorithm");
+    assertError(() => api.decapsulate(unknown, empty, empty), "unsupported-algorithm");
+  }
+  assert.equal(resolutions, 0);
+});
+
+test("post-quantum signature routing preserves the separate SLH-DSA seed contract", () => {
+  let resolutions = 0;
+  const api = createReallyMeCryptoFacade(() => {
+    resolutions += 1;
+    return trustedProvider;
+  });
+  for (const algorithm of REALLYME_SIGNATURE_ALGORITHMS) {
+    if (algorithm.startsWith("ML-DSA-")) {
+      assert.equal(postQuantumSignatureApi(algorithm), ReallyMeMlDsa);
+    } else if (algorithm.startsWith("SLH-DSA-")) {
+      assert.equal(postQuantumSignatureApi(algorithm), ReallyMeSlhDsa);
+      assertError(() => api.deriveKeyPair(algorithm, bytes(32)), "unsupported-algorithm");
+    } else {
+      assertError(() => postQuantumSignatureApi(algorithm), "unsupported-algorithm");
+    }
+  }
+  assertError(() => api.sign("ML-DSA-999", empty, empty), "unsupported-algorithm");
+  assert.equal(resolutions, 0);
 });

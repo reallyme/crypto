@@ -10,6 +10,7 @@ import type { ReallyMeKemEncapsulation, ReallyMeKemKeyPair, ReallyMeSignatureKey
 import { mlDsaSuiteWithProvider, mlKemSuiteWithProvider, xWingSuiteWithProvider, slhDsaSuiteWithProvider } from "./latticeSuites.js";
 import { requireReallyMeWasmProvider, type ReallyMeWasmProvider } from "../wasmProvider.js";
 import { signatureOperations } from "../signatureOperations.js";
+import { ReallyMeCryptoError } from "../errors.js";
 import { kemOperations } from "../kemOperations.js";
 
 export const ReallyMeMlDsa = Object.freeze({
@@ -283,3 +284,34 @@ export const ReallyMeXWing = Object.freeze({
     return kemOperations.decapsulate(suite, ciphertext, secretKey);
   },
 });
+
+export function kemApi(algorithm: ReallyMeKemAlgorithm): typeof ReallyMeMlKem | typeof ReallyMeXWing {
+  switch (algorithm) {
+    case "ML-KEM-512": return ReallyMeMlKem;
+    case "ML-KEM-768": return ReallyMeMlKem;
+    case "ML-KEM-1024": return ReallyMeMlKem;
+    case "X-Wing-768": return ReallyMeXWing;
+    default: throw new ReallyMeCryptoError("unsupported-algorithm");
+  }
+}
+
+export function postQuantumSignatureApi(algorithm: ReallyMeSignatureAlgorithm): typeof ReallyMeMlDsa | typeof ReallyMeSlhDsa {
+  switch (algorithm) {
+    case "ML-DSA-44": return ReallyMeMlDsa;
+    case "ML-DSA-65": return ReallyMeMlDsa;
+    case "ML-DSA-87": return ReallyMeMlDsa;
+    case "SLH-DSA-SHA2-128s": return ReallyMeSlhDsa;
+    case "SLH-DSA-SHA2-128f": return ReallyMeSlhDsa;
+    case "SLH-DSA-SHA2-192s": return ReallyMeSlhDsa;
+    case "SLH-DSA-SHA2-192f": return ReallyMeSlhDsa;
+    case "SLH-DSA-SHA2-256s": return ReallyMeSlhDsa;
+    case "SLH-DSA-SHA2-256f": return ReallyMeSlhDsa;
+    case "SLH-DSA-SHAKE-128s": return ReallyMeSlhDsa;
+    case "SLH-DSA-SHAKE-128f": return ReallyMeSlhDsa;
+    case "SLH-DSA-SHAKE-192s": return ReallyMeSlhDsa;
+    case "SLH-DSA-SHAKE-192f": return ReallyMeSlhDsa;
+    case "SLH-DSA-SHAKE-256s": return ReallyMeSlhDsa;
+    case "SLH-DSA-SHAKE-256f": return ReallyMeSlhDsa;
+    default: throw new ReallyMeCryptoError("unsupported-algorithm");
+  }
+}
