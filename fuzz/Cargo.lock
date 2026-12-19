@@ -1726,6 +1726,7 @@ dependencies = [
 name = "reallyme-crypto-p256"
 version = "0.6.0"
 dependencies = [
+ "der",
  "ecdsa",
  "p256",
  "reallyme-codec",
@@ -1819,8 +1820,10 @@ dependencies = [
 name = "reallyme-crypto-secp256k1"
 version = "0.6.0"
 dependencies = [
+ "der",
  "ecdsa",
  "k256",
+ "reallyme-codec",
  "reallyme-crypto-core",
  "reallyme-crypto-proto",
  "sha2",

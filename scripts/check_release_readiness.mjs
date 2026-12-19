@@ -438,6 +438,10 @@ const assertCodecDependencyProvenance = () => {
       `codec-der = { package = "reallyme-codec", version = "${codecCaretRequirement}", default-features = false, features = ["der"], optional = true }`,
     ],
     [
+      "crates/secp256k1/Cargo.toml",
+      `codec-der = { package = "reallyme-codec", version = "${codecCaretRequirement}", default-features = false, features = ["der"] }`,
+    ],
+    [
       "crates/p256/Cargo.toml",
       `codec-der = { package = "reallyme-codec", version = "${codecCaretRequirement}", default-features = false, features = ["der"] }`,
     ],
@@ -1921,6 +1925,9 @@ assertContains("fuzz/fuzz_targets/key_encodings.rs", "secp256k1_ecdsa_der_to_jos
 assertNotContains("crates/p256/src/lib.rs", "der_to_jose_signature_permissive");
 assertNotContains("crates/secp256k1/src/lib.rs", "der_to_jose_signature_permissive");
 assertNotContains("fuzz/fuzz_targets/key_encodings.rs", "der_to_jose_signature_permissive");
+for (const curve of ["p256", "secp256k1"]) {
+  assertContains(`crates/${curve}/src/gen/signature_transcode.rs`, "codec_der::der::decode_unsigned_integer_pair");
+}
 assertContains("crates/p256/src/jose_signature.rs", "P256_CURVE_ORDER");
 assertContains("crates/secp256k1/src/jose_signature.rs", "SECP256K1_CURVE_ORDER");
 assertContains(

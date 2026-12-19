@@ -7,12 +7,8 @@ use crypto_core::CryptoError;
 /// Length in bytes of an ES256 JOSE signature (`r || s`).
 pub use crypto_core::contract_constants::p256::P256_ECDSA_JOSE_SIGNATURE_LEN;
 
-pub(crate) const SCALAR_LEN: usize = 32;
-const DER_SEQUENCE_TAG: u8 = 0x30;
-const DER_INTEGER_TAG: u8 = 0x02;
-const DER_LONG_FORM_MASK: u8 = 0x80;
-const DER_PAIR_DEPTH: usize = crypto_core::contract_constants::p256::DER_PAIR_DEPTH;
-const DER_PAIR_ELEMENTS: usize = crypto_core::contract_constants::p256::DER_PAIR_ELEMENTS;
+pub(crate) const SCALAR_LEN: usize = crypto_core::contract_constants::p256::P256_SECRET_KEY_LEN;
+
 // The P-256 subgroup order from FIPS 186-5. JOSE transcoding remains available
 // without a native provider feature, so scalar validation cannot depend on the
 // optional `p256` backend. Signature scalars are public, making an ordinary
@@ -22,33 +18,10 @@ pub(crate) const P256_CURVE_ORDER: [u8; SCALAR_LEN] = [
     0xbc, 0xe6, 0xfa, 0xad, 0xa7, 0x17, 0x9e, 0x84, 0xf3, 0xb9, 0xca, 0xc2, 0xfc, 0x63, 0x25, 0x51,
 ];
 
-/// Converts a DER-encoded P-256 ECDSA signature to JOSE `r || s` form.
-///
-/// This parser requires canonical DER and valid nonzero scalars below the
-/// P-256 subgroup order. Non-canonical encodings such as redundant positive
-/// INTEGER padding or long-form lengths for short values are rejected.
-pub fn p256_ecdsa_der_to_jose_signature(
-    der: &[u8],
-) -> Result<[u8; P256_ECDSA_JOSE_SIGNATURE_LEN], CryptoError> {
-    der_to_jose_signature(der)
-}
-
-/// Converts a JOSE `r || s` P-256 ECDSA signature to DER form.
-///
-/// Both scalars must be nonzero and below the P-256 subgroup order.
-pub fn p256_ecdsa_jose_signature_to_der(raw: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    jose_signature_to_der(raw)
-}
+include!("gen/signature_transcode.rs");
 
 pub(crate) fn signature_encoding_error() -> CryptoError {
     crypto_core::CryptoError::PRIMITIVE_INVALID_SIGNATURE
-}
-
-fn strip_leading_zero(mut bytes: &[u8]) -> &[u8] {
-    while bytes.len() > 1 && bytes[0] == 0x00 {
-        bytes = &bytes[1..];
-    }
-    bytes
 }
 
 pub(crate) fn validate_scalar(bytes: &[u8]) -> Result<(), CryptoError> {
@@ -59,111 +32,4 @@ pub(crate) fn validate_scalar(bytes: &[u8]) -> Result<(), CryptoError> {
         return Err(signature_encoding_error());
     }
     Ok(())
-}
-
-// Codec returns unsigned magnitudes: a required DER sign octet is already
-// removed, so a high first bit here is valid and must not be rejected.
-fn left_pad_scalar(bytes: &[u8]) -> Result<[u8; SCALAR_LEN], CryptoError> {
-    let mut out = [0u8; SCALAR_LEN];
-    let start = SCALAR_LEN
-        .checked_sub(bytes.len())
-        .ok_or_else(signature_encoding_error)?;
-    out.get_mut(start..)
-        .ok_or_else(signature_encoding_error)?
-        .copy_from_slice(bytes);
-    validate_scalar(&out)?;
-    Ok(out)
-}
-
-fn der_integer_bytes(bytes: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    let bytes = strip_leading_zero(bytes);
-    if !bytes.is_empty() && (bytes[0] & DER_LONG_FORM_MASK) != 0 {
-        let capacity = bytes
-            .len()
-            .checked_add(1)
-            .ok_or_else(signature_encoding_error)?;
-        let mut out = Vec::with_capacity(capacity);
-        out.push(0x00);
-        out.extend_from_slice(bytes);
-        Ok(out)
-    } else {
-        Ok(bytes.to_vec())
-    }
-}
-
-fn write_len(out: &mut Vec<u8>, len: usize) -> Result<(), CryptoError> {
-    if len < usize::from(DER_LONG_FORM_MASK) {
-        out.push(u8::try_from(len).map_err(|_| signature_encoding_error())?);
-        return Ok(());
-    }
-
-    if len <= usize::from(u8::MAX) {
-        out.push(0x81);
-        out.push(u8::try_from(len).map_err(|_| signature_encoding_error())?);
-        return Ok(());
-    }
-
-    if len <= usize::from(u16::MAX) {
-        let len16 = u16::try_from(len).map_err(|_| signature_encoding_error())?;
-        out.push(0x82);
-        out.extend_from_slice(&len16.to_be_bytes());
-        return Ok(());
-    }
-
-    Err(signature_encoding_error())
-}
-
-fn der_to_jose_signature(der: &[u8]) -> Result<[u8; P256_ECDSA_JOSE_SIGNATURE_LEN], CryptoError> {
-    let limits = codec_der::der::DerLimits::new(
-        crate::P256_SIGNATURE_DER_MAX_LEN,
-        DER_PAIR_DEPTH,
-        DER_PAIR_ELEMENTS,
-        SCALAR_LEN,
-    )
-    .map_err(|_| signature_encoding_error())?;
-    let pair = codec_der::der::decode_unsigned_integer_pair(der, limits)
-        .map_err(|_| signature_encoding_error())?;
-    let r = left_pad_scalar(pair.first())?;
-    let s = left_pad_scalar(pair.second())?;
-    let mut out = [0u8; P256_ECDSA_JOSE_SIGNATURE_LEN];
-    out.get_mut(..SCALAR_LEN)
-        .ok_or_else(signature_encoding_error)?
-        .copy_from_slice(&r);
-    out.get_mut(SCALAR_LEN..)
-        .ok_or_else(signature_encoding_error)?
-        .copy_from_slice(&s);
-    Ok(out)
-}
-
-fn jose_signature_to_der(raw: &[u8]) -> Result<Vec<u8>, CryptoError> {
-    if raw.len() != P256_ECDSA_JOSE_SIGNATURE_LEN {
-        return Err(signature_encoding_error());
-    }
-
-    validate_scalar(&raw[..SCALAR_LEN])?;
-    validate_scalar(&raw[SCALAR_LEN..])?;
-    let r = der_integer_bytes(&raw[..SCALAR_LEN])?;
-    let s = der_integer_bytes(&raw[SCALAR_LEN..])?;
-    let capacity = r
-        .len()
-        .checked_add(s.len())
-        .and_then(|len| len.checked_add(6))
-        .ok_or_else(signature_encoding_error)?;
-    let mut seq = Vec::with_capacity(capacity);
-    seq.push(DER_INTEGER_TAG);
-    write_len(&mut seq, r.len())?;
-    seq.extend_from_slice(&r);
-    seq.push(DER_INTEGER_TAG);
-    write_len(&mut seq, s.len())?;
-    seq.extend_from_slice(&s);
-
-    let mut out = Vec::with_capacity(
-        seq.len()
-            .checked_add(4)
-            .ok_or_else(signature_encoding_error)?,
-    );
-    out.push(DER_SEQUENCE_TAG);
-    write_len(&mut out, seq.len())?;
-    out.extend_from_slice(&seq);
-    Ok(out)
 }

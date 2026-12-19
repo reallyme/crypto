@@ -43,6 +43,7 @@ wasm = [
 ]
 
 [dependencies]
+der-core = { package = "der", version = "=0.8.3", default-features = false }
 crypto-core = { package = "reallyme-crypto-core", version = "^0.6.0", path = "../crypto/core" }
 codec-der = { package = "reallyme-codec", version = "^0.5.0", default-features = false, features = ["der"] }
 codec-pem = { package = "reallyme-codec-pem", version = "^0.5.0", optional = true }

@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "4221096d62e0a92cfb517045be9f2d0b31949a18";
 const RELEASE_READINESS_CORE_SHA256 =
   "2e200704940b08f5a2167cccf5763ade4b177cb707c85f552a5b82c6f232c6dc";
 const LOCAL_CHECKER_SHA256 =
-  "24b4ae18b13b563cd9e7530316127651794d729f7a51c89cdd863f098e6aec77";
+  "cacfc64439645f9556bf2ef1c9123b1fd5104e382a3bc81ad1c035983ee212d7";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -23,7 +23,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_protobuf.mjs", "4a54025344f1347853e5cb9b23883b12d62a308156d54f0d2a68084cbeff44b2"],
   ["scripts/generate_facade_views.mjs", "7b7811ba7d3592b5f8b626990fd0ec9460fbda7786a938ed1ac5f3b9bdb116de"],
   ["scripts/generate_jwk_views.mjs", "a89ed98b304ae8f4313c8f091a8e6b8eca5824869506eaab7546864115fb8ec4"],
-  ["scripts/generate_request_views.mjs", "4c99fe8d4a914bb7968b8a45b22001d3fe390975ef71aca44d93c4ad3ae0cfd1"],
+  ["scripts/generate_request_views.mjs", "10bc47fdde9444b2ac7ae1eb20ce2fa5c4b48b4d378f150aef2e810fa698e68a"],
   ["scripts/generate_key_wrap_views.mjs", "de69302676ee252464f44a9d9c4262d6e195b1e7e8016eb3ed4c7b0be067deec"],
   ["packages/ts/scripts/protoc-gen-crypto-views.mjs", "bce454e5013b0271c6985a901f83c6a31ac684ed94362b143eff22a60b19c1ab"],
   ["scripts/generate_aead_views.mjs", "c8e177df43029da8c77a2c8d81c733f04621efff496f0b097feade02264a4592"],
@@ -62,7 +62,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_hash_operations.mjs", "9faf66c63e343255a139c35d79b6bb037b0b7949d2e51bd6ff918162e5ef502f"],
   ["scripts/generate_identity_encodings.mjs", "fd61d3944cf70eebccca07597cef33c76e64bc4e1c2b45a544b14a386948b4d3"],
   ["scripts/generate_bip340_bindings.mjs", "5a03818e656d7eafce0cd11a5a3fe831f7c1192915fa0bd28cec3e5184af0f39"],
-  ["scripts/generate_curve_keypairs.mjs", "cd6ee6983df6ad5b810f03e014a4c4ead1173aaec2e660d96371cf0514894035"],
+  ["scripts/generate_curve_keypairs.mjs", "39de2faa385d8b6a83a0a93e3412c49c45a2f009bf326847b166065ec4f2e569"],
   ["scripts/generate_lattice_widths.mjs", "71d88269ca2c78233ac1597e1b46f9b99dcdb71421458216c9ab6bd5371effe5"],
   ["scripts/generate_json_admission.mjs", "d6a000fef055e0748a62f6d54a0cf8e416077b6a93dd440b3dfbd058d6a22305"],
   ["scripts/generate_curve_widths.mjs", "05e0bc29a808e7a4d9387a96bfa350d68f1ed4ec0e795d40dfaaf6e06eaa9aca"],

@@ -7,7 +7,7 @@ import test from "node:test";
 import { bip340Operations, bip340Provider } from "./generate_bip340_bindings.mjs";
 import { bufferProjections } from "./generate_buffer_bindings.mjs";
 import { parseContractConstantsDescriptor } from "./generate_contract_constants.mjs";
-import { curveKeypairs, nistAgreement, secpAgreement } from "./generate_curve_keypairs.mjs";
+import { curveKeypairs, nistAgreement, secpAgreement, signatureTranscode } from "./generate_curve_keypairs.mjs";
 import { identityEncodings } from "./generate_identity_encodings.mjs";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 
@@ -88,4 +88,21 @@ test("ECDH output widths and standalone peer encodings cannot be substituted", (
   const request = changed.file.flatMap(file => file.messageType ?? []).find(item => item.name === "CryptoSecp256k1AgreementRequest");
   request.field.find(field => field.name === "peer_public_key_sec1").name = "peer_public_key";
   assert.throws(() => secpAgreement(changed, descriptor), /changed dispatch message/u);
+});
+
+test("JOSE bindings require both encoding selectors and matching scalar widths", () => {
+  for (const [provider, name] of [["p256", "CryptoEcdsaSignatureTranscodeRequest"],
+    ["secp256k1", "CryptoSecp256k1SignatureTranscodeRequest"]]) {
+    for (const selector of ["source_encoding", "target_encoding"]) {
+      const changed = structuredClone(descriptor);
+      const request = changed.file.flatMap(file => file.messageType ?? []).find(item => item.name === name);
+      request.field.find(field => field.name === selector).typeName = ".reallyme.crypto.v1.KeyAlgorithm";
+      assert.throws(() => signatureTranscode(changed, descriptor, provider), /changed dispatch message/u);
+    }
+    const changed = structuredClone(descriptor);
+    const modules = changed.file.flatMap(file => file.options?.["[reallyme.crypto.contract.v1.constant_registry]"]?.modules ?? []);
+    const module = modules.find(item => item.nativeModule === provider);
+    module.constants.find(item => item.nativeName.endsWith("_ECDSA_JOSE_SIGNATURE_LEN")).unsignedValue = "63";
+    assert.throws(() => signatureTranscode(descriptor, changed, provider), /inconsistent JOSE width/u);
+  }
 });

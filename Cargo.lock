@@ -2305,12 +2305,14 @@ dependencies = [
 name = "reallyme-crypto-secp256k1"
 version = "0.6.0"
 dependencies = [
+ "der",
  "ecdsa",
  "getrandom 0.4.4",
  "hex",
  "hex-literal",
  "k256",
  "reallyme-buffa",
+ "reallyme-codec",
  "reallyme-crypto-core",
  "reallyme-crypto-proto",
  "sha2",
