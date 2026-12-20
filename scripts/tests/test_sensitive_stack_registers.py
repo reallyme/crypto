@@ -29,7 +29,7 @@ def armv7_leaves() -> str:
     # Independent ABI contract: r4-r11 and d8-d15 are preserved; d16-d31 are
     # spelled as their A32/T32 words because D16 assemblers reject the names.
     general = [f'mov r{i}, #0' for i in (0, 1, 2, 3, 12)]
-    low = [f'vmov d{i}, r0, r0' for i in range(8)]
+    low = [f'.inst 0x{0xec400b10 + i:08x}' for i in range(8)]
     upper = [f'.inst 0x{0xec400b30 + i:08x}' for i in range(16)]
     prefix = '_RN9registers12architecture'
     leaves = {
@@ -55,7 +55,7 @@ class RegisterTests(unittest.TestCase):
         source = armv7_leaves()
         for changed in (source.replace('".inst 0xec400b3f"\n', ''),
                         source.replace('.inst 0xec400b3f', '.inst 0xec400b18'),
-                        source.replace('"vmov d7, r0, r0"', '"vmov d8, r0, r0"'),
+                        source.replace('".inst 0xec400b17"', '".inst 0xec400b18"'),
                         source.replace('"it eq"\n"beq _RN9registers12architecture11clear_vfp32"',
                                        '"beq _RN9registers12architecture11clear_vfp32"'),
                         source.replace('"mov r12, #0"', '"mov r4, #0"'),

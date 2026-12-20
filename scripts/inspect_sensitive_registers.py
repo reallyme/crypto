@@ -44,7 +44,9 @@ def expected_register_instructions(target: str, kind: str) -> list[str]:
         general = [f"mov r{i}, #0" for i in (0, 1, 2, 3, 12)]
         if kind == "clear_general":
             return general + ["bx lr"]
-        low = [f"vmov d{i}, r0, r0" for i in range(8)]
+        # The ARM leaves encode VMOV directly so the assembler need not
+        # enable VFP on targets that select the floating-point bank at runtime.
+        low = [f".inst 0x{0xec400b10 | index:08x}" for index in range(8)]
         if kind == "clear_vfp16":
             return general + low + ["bx lr"]
         require(kind == "clear_vfp32", "STACK_REGISTER_ROUTINE_UNREVIEWED")

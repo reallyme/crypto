@@ -70,6 +70,27 @@ done:
 
 
 class CallbackSourceTests(unittest.TestCase):
+    def test_helper_payload_is_disjoint_only_at_the_proven_call_site(self) -> None:
+        for offset, extra, allowed in ((8, "", True), (7, "", False),
+                                       (8, "call void @write(ptr %cell)", False)):
+            for displacement in (0, 16, -8, 18446744073709551608):
+                store = "store <2 x i64> zeroinitializer, ptr %arg"
+                if displacement:
+                    store = (f"%at = getelementptr inbounds nuw i8, ptr %arg, i64 {displacement}\n"
+                             "store <2 x i64> zeroinitializer, ptr %at")
+                ir = (function("small", "ret void")
+                      + function("write", store + "\nret void", "ptr %arg")
+                      + function("other", "call void @write(ptr %unknown)\nret void", "ptr %unknown")
+                      + function("root", "%cell = alloca [48 x i8]\nstore ptr @small, ptr %cell\n"
+                                 f"%tail = getelementptr inbounds nuw i8, ptr %cell, i64 {offset}\n"
+                                 f"call void @write(ptr %tail)\n{extra}\n"
+                                 "%callback = load ptr, ptr %cell\ncall void %callback()\nret void"))
+                functions, _attrs = definitions(ir)
+                edges = {name: direct_calls(body) for name, (_, body) in functions.items()}
+                callbacks = ClosedCallbacks(ir, functions, edges, {}, 8, signature)
+                with self.subTest(offset=offset, extra=extra, displacement=displacement):
+                    self.assertEqual(callbacks.closed("root", "%callback"), allowed and displacement in (0, 16))
+
     def test_argument_slots_cannot_supply_a_pointer_to_a_fresh_local_cell(self) -> None:
         for attributes, disjoint in (("noalias readonly", True), ("readonly", False),
                                      ("noalias", False), ("", False)):
@@ -319,6 +340,37 @@ class CallbackSourceTests(unittest.TestCase):
         self.check(error_cleanup())
         for width in (4, 8):
             self.assertTrue(null_error_returns(*constructor(width), width))
+
+    def test_register_select_preserves_only_an_existing_null_fact(self) -> None:
+        header, body = constructor(8)
+        for bits, instructions in (
+            (64, r"xor ${0:q}, ${3:q}\0Acmovnz ${1:q}, ${5:q}"),
+            (32, r"xor ${0:k}, ${3:k}\0Acmovnz ${1:k}, ${5:k}"),
+            (16, r"xor ${0:w}, ${3:w}\0Acmovz ${1:k}, ${5:k}"),
+        ):
+            select = (f'%sel = tail call {{ i{bits}, i16 }} asm inteldialect "{instructions}", '
+                      f'"=&r,=r,0,r,1,r,~{{dirflag}},~{{fpsr}},~{{flags}}"(i{bits} 0, i{bits} 1, i16 0, i16 1) #121')
+            case = body.replace("store i64 1", select + "\n  store i64 1")
+            with self.subTest(bits=bits):
+                self.assertTrue(null_error_returns(header, case, 8))
+                for changed in (case.replace("store ptr null", "store ptr @payload"),
+                                case.replace("xor ", "mov "),
+                                case.replace("~{flags}", "~{memory}"),
+                                case.replace("cmov", r"call bad\0Acmov")):
+                    self.assertFalse(null_error_returns(header, changed, 8))
+
+    def test_arm_select_rejects_extra_memory_effects(self) -> None:
+        header, body = constructor(8)
+        for width, instructions in (
+            (64, r"eor ${0:x}, ${2:x}, ${3:x}\0Acmp ${0:x}, 0\0Acsel ${1:x}, ${5:x}, ${6:x}, NE"),
+            (16, r"eor ${0:w}, ${2:w}, ${3:w}\0Atst ${0:w}, 0xffff\0Acsel ${1:w}, ${5:w}, ${6:w}, EQ"),
+        ):
+            select = (f'%sel = tail call {{ i32, i16 }} asm "{instructions}", '
+                      f'"=&r,=r,r,r,1,r,r,~{{cc}}"(i{width} %lhs, i{width} 0, i16 1, i16 0, i16 1) #118')
+            case = body.replace("store i64 1", select + "\n  store i64 1")
+            self.assertTrue(null_error_returns(header, case, 8))
+            self.assertFalse(null_error_returns(header, case.replace("csel", "str"), 8))
+            self.assertFalse(null_error_returns(header, case.replace("~{cc}", "~{memory}"), 8))
 
     def test_copying_a_success_payload_does_not_mutate_the_error_source(self) -> None:
         source = error_cleanup().replace('%object = alloca [24 x i8]',

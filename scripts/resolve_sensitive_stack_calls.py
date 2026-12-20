@@ -327,18 +327,66 @@ class ClosedCallbacks:
 
     def cell_stores(self, location: tuple[str, str, int], writer: str,
                     visited: frozenset[str], *, reader: tuple[str, str] | None = None,
+                    trailing: frozenset[str] = frozenset(),
                     ignored_writes: frozenset[tuple[str, str]] = frozenset()) -> list[tuple[str, str]] | None:
-        key = location, writer, visited, reader, ignored_writes
+        key = location, writer, visited, reader, ignored_writes, trailing
         if not self.cell_solver_running:
             return self.scan_cell_stores(location, writer, visited, reader=reader,
-                                         ignored_writes=ignored_writes)
+                                         ignored_writes=ignored_writes, trailing=trailing)
         if key not in self.mutation_cache:
             self.mutation_cache[key] = self.scan_cell_stores(
-                location, writer, visited, reader=reader, ignored_writes=ignored_writes)
+                location, writer, visited, reader=reader, ignored_writes=ignored_writes, trailing=trailing)
         return self.mutation_cache[key]
+
+    def forward_field(self, writer: str, value: str) -> tuple[str, int] | None:
+        field = re.fullmatch(
+            rf"getelementptr inbounds nuw i8, ptr (%{SYMBOL}), i(32|64) (\d+)",
+            self.values[writer].get(value, ""),
+        )
+        if not field:
+            return None
+        # GEP indices are sign extended or truncated to the pointer width.
+        bits = min(int(field[2]), self.pointer_bytes * 8)
+        offset = int(field[3])
+        return (field[1], offset) if offset < 1 << (bits - 1) else None
+
+    def trailing_arguments(self, writer: str, child: str, args: list[str],
+                           location: tuple[str, str, int]) -> frozenset[str]:
+        # Keep the offset of a local payload passed to a shared helper. Other
+        # calls can have unrelated arguments, so this fact is call-site local.
+        if writer != location[0] or not self.values[writer].get(location[1], "").startswith("alloca "):
+            return frozenset()
+        end = location[2] + self.pointer_bytes
+        trailing = set()
+        for arg, parameter in zip(args, self.parameters[child]):
+            if not parameter or not arg.startswith("ptr "):
+                continue
+            value = operand(arg)
+            if value is None:
+                continue
+            field = self.forward_field(writer, value)
+            if field and field[0] == location[1] and field[1] >= end:
+                trailing.add(parameter)
+        # A recursive invocation could receive a different pointer. Limit
+        # these call-site facts to leaves with only direct LLVM intrinsics.
+        if trailing and any(not re.search(r"\bcall\b[^@%]*@llvm\.", line)
+                            for line in self.functions[child][1].splitlines()
+                            if re.search(r"\b(?:call|invoke|callbr)\b", line)):
+            return frozenset()
+        return frozenset(trailing)
+
+    def is_trailing_store(self, writer: str, destination: str | None, trailing: frozenset[str]) -> bool:
+        if not trailing or not destination:
+            return False
+        if destination in trailing:
+            return True
+        # Only nonnegative, nonwrapping byte offsets preserve the lower bound.
+        field = self.forward_field(writer, destination)
+        return field is not None and field[0] in trailing
 
     def scan_cell_stores(self, location: tuple[str, str, int], writer: str,
                          visited: frozenset[str], *, reader: tuple[str, str] | None = None,
+                         trailing: frozenset[str] = frozenset(),
                          ignored_writes: frozenset[tuple[str, str]] = frozenset()) -> list[tuple[str, str]] | None:
         if writer in visited:
             return []
@@ -369,7 +417,10 @@ class ClosedCallbacks:
                 if fields is None or len(fields) < 2:
                     return None
                 width = stored_width(fields[0], self.pointer_bytes)
-                if self.may_write_cell(writer, operand(fields[1]), location, width):
+                destination = operand(fields[1])
+                if self.is_trailing_store(writer, destination, trailing):
+                    continue
+                if self.may_write_cell(writer, destination, location, width):
                     return None
             called = re.search(rf"\b(?:call|invoke)\b[^\n@]*@({SYMBOL})\(", line)
             if called is None:
@@ -450,6 +501,7 @@ class ClosedCallbacks:
                 # pointers loaded from it. A callee can also reach globals
                 # without receiving this cell as a direct argument.
                 nested = self.cell_stores(location, child, visited, reader=reader,
+                                          trailing=self.trailing_arguments(writer, child, args, location),
                                           ignored_writes=ignored_writes)
                 if nested is None:
                     return None

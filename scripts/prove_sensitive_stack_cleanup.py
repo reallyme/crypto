@@ -97,6 +97,32 @@ def unresolved_aliases(body: str, positions: dict[str, int]) -> set[str]:
             return unknown
 
 
+def register_only_select(line: str) -> bool:
+    # These integer-only conditional moves cannot mutate the result slot.
+    # Check the complete template and constraints, including tied inputs.
+    x86 = (
+        (64, r"xor ${0:q}, ${3:q}\0Acmovnz ${1:q}, ${5:q}"),
+        (32, r"xor ${0:k}, ${3:k}\0Acmovnz ${1:k}, ${5:k}"),
+        (16, r"xor ${0:w}, ${3:w}\0Acmovz ${1:k}, ${5:k}"),
+    )
+    arm64 = (
+        (64, r"eor ${0:x}, ${2:x}, ${3:x}\0Acmp ${0:x}, 0\0Acsel ${1:x}, ${5:x}, ${6:x}, NE"),
+        (16, r"eor ${0:w}, ${2:w}, ${3:w}\0Atst ${0:w}, 0xffff\0Acsel ${1:w}, ${5:w}, ${6:w}, EQ"),
+    )
+    for width, instructions in x86:
+        template = f'{{ i{width}, i16 }} asm inteldialect "{instructions}", ' + (
+            '"=&r,=r,0,r,1,r,~{dirflag},~{fpsr},~{flags}"')
+        inputs = ", ".join(rf"i{bits} (?:%{SYMBOL}|-?\d+)" for bits in (width, width, 16, 16))
+        if re.fullmatch(rf"%{SYMBOL} = (?:tail )?call {re.escape(template)}\({inputs}\) #\d+", line):
+            return True
+    for width, instructions in arm64:
+        template = f'{{ i32, i16 }} asm "{instructions}", "=&r,=r,r,r,1,r,r,~{{cc}}"'
+        inputs = ", ".join(rf"i{bits} (?:%{SYMBOL}|-?\d+)" for bits in (width, width, 16, 16, 16))
+        if re.fullmatch(rf"%{SYMBOL} = (?:tail )?call {re.escape(template)}\({inputs}\) #\d+", line):
+            return True
+    return False
+
+
 def null_error_returns(header: str, body: str, width: int) -> bool:
     """On every normal Err return, the optional boxed source must be null.
 
@@ -132,6 +158,8 @@ def null_error_returns(header: str, body: str, width: int) -> bool:
                 return False
             if store and store[3] in uncertain:
                 return False
+            if "asm " in line and register_only_select(line):
+                continue
             if "asm " in line or "atomicrmw " in line or "cmpxchg " in line:
                 return False
             if re.search(rf"\b(?:call|invoke)\b[^\n@]*?(%{SYMBOL})\(", line):

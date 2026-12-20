@@ -49,8 +49,11 @@ fn operation(
     scalar: &[u8],
     offset: Option<&[u8]>,
 ) -> Result<SecretSlice<u8>, CryptoError> {
+    // Only the built-in public modulus is needed for parameter setup. Finish
+    // its recursive big-integer arithmetic before entering the bounded frame
+    // that owns all secret-dependent work.
+    let params = field::params(group.modulus())?;
     crypto_core::with_sensitive_stack(|| {
-        let params = field::params(group.modulus())?;
         let base = field::form(base, &params)?;
         let exponent = field::integer(scalar, field::precision(group.scalar_len())?)?;
         // The public subgroup storage width fixes the complete scan, independently
