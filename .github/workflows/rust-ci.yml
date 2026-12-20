@@ -68,6 +68,17 @@ jobs:
       - name: Install locked TypeScript dependencies for SDK projections
         run: npm ci --prefix packages/ts --ignore-scripts --no-audit --no-fund
 
+      # Generator tests invoke rustfmt concurrently. Provision it before any
+      # worker can trigger an implicit rustup installation.
+      - name: Install Rust formatter for generator tests
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: 1.100.1
+          components: rustfmt
+
+      - name: Verify formatter availability
+        run: rustfmt --version
+
       - name: Verify release readiness pins
         run: node scripts/run_pinned_release_readiness.mjs --check-pins
 

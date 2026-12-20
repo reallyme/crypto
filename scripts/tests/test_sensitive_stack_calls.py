@@ -359,6 +359,16 @@ class CallbackSourceTests(unittest.TestCase):
                                 case.replace("cmov", r"call bad\0Acmov")):
                     self.assertFalse(null_error_returns(header, changed, 8))
 
+    def test_armv7_mask_is_register_only(self) -> None:
+        header, body = constructor(4)
+        mask = (r'%mask = tail call i32 asm sideeffect "rsbs ${0}, ${1}, #0\0Asbcs ${0}, ${0}, ${0}", '
+                r'"=r,r,~{cc}"(i32 %input) #138, !noalias !99')
+        case = body.replace("store i32 1", mask + "\n  store i32 1")
+        self.assertTrue(null_error_returns(header, case, 4))
+        for changed in (case.replace("sbcs", "str"), case.replace("~{cc}", "~{memory}"),
+                        case.replace("store ptr null", "store ptr @payload")):
+            self.assertFalse(null_error_returns(header, changed, 4))
+
     def test_arm_select_rejects_extra_memory_effects(self) -> None:
         header, body = constructor(8)
         for width, instructions in (

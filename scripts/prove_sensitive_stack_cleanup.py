@@ -98,8 +98,13 @@ def unresolved_aliases(body: str, positions: dict[str, int]) -> set[str]:
 
 
 def register_only_select(line: str) -> bool:
-    # These integer-only conditional moves cannot mutate the result slot.
+    # These integer-only selections cannot mutate the result slot.
     # Check the complete template and constraints, including tied inputs.
+    arm_mask = (r'i32 asm sideeffect "rsbs ${0}, ${1}, #0\0Asbcs ${0}, ${0}, ${0}", '
+                r'"=r,r,~{cc}"')
+    if re.fullmatch(rf"%{SYMBOL} = (?:tail )?call {re.escape(arm_mask)}"
+                    rf"\(i32 %{SYMBOL}\) #\d+(?:, !noalias !\d+)?", line):
+        return True
     x86 = (
         (64, r"xor ${0:q}, ${3:q}\0Acmovnz ${1:q}, ${5:q}"),
         (32, r"xor ${0:k}, ${3:k}\0Acmovnz ${1:k}, ${5:k}"),
