@@ -110,7 +110,7 @@ function main() {
     return result.stdout;
   };
   for (const executable of ["protoc-gen-reallyme-buffa", "protoc-gen-reallyme-buffa-packaging"]) {
-    if (run(executable, ["--version"]).trim() !== `${executable} 0.1.4`) fail("generator-version");
+    if (run(executable, ["--version"]).trim() !== `${executable} 0.1.5`) fail("generator-version");
   }
   if (run("buf", ["--version"]).trim() !== "1.76.0") fail("buf-version");
   const document = JSON.parse(run("buf", ["build", "--as-file-descriptor-set", "-o", "-#format=json"]));

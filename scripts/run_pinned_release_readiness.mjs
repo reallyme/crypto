@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "bbc691f2c24b5356796f7f6dde605376b3c783ce";
 const RELEASE_READINESS_CORE_SHA256 =
   "67f6aa98c1bf85c5defcf2fe41d076e4f50f3ab46a1fad9577fa0a168e029f7f";
 const LOCAL_CHECKER_SHA256 =
-  "e045fe82ae942182cd474d92a937343a9339df08041364ab91c7d6aa2b60ab78";
+  "e4def84b7fd9b3917bef8e9a1a873d2738783bce19e5cafaf6930c4f464c2c86";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -22,7 +22,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
   ["scripts/publish_crates_in_order.mjs", "c514163a0da10776d437f30c0dc6135121bebca6b20de45ce4048d41f180f935"],
   ["scripts/publish_retry_policy.mjs", "2a49eb365ccc0f1f4a1d40a02b7ed4287d3f7f6ca30fc06794e56d3e7e6dc7b3"],
-  ["scripts/generate_protobuf.mjs", "e4b8ad75b201ea6aa311b8be61fe9c3930d7575f0df1d575623e5f3f0b90fce4"],
+  ["scripts/generate_protobuf.mjs", "857a60a0f853731cc2f6384c86f4d5184f3c1b71d65d26c40488e928d77a4983"],
   ["scripts/generate_facade_views.mjs", "a9d4bd7d523aaa5657938d17ca900edbe456608fc914c60b48fd729a6e9ef134"],
   ["scripts/generate_jwk_views.mjs", "93dec7e28453c100e9e9bc2ca413399eb645ceff80661911099c1a4c4bbe7781"],
   ["scripts/generate_request_views.mjs", "0d253e59d5ff01e66ab6b262c9633111b1c1434069c9f3d884e9eca61f3e81ba"],

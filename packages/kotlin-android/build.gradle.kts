@@ -411,7 +411,7 @@ dependencies {
         version { strictly("[0.25.0,0.26.0)") }
     }
     implementation("me.really:codec-android") {
-        version { strictly("[0.5.0,0.6.0)") }
+        version { strictly("[0.5.1,0.6.0)") }
     }
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
