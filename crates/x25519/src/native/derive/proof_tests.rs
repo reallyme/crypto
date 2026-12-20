@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::{agree, derive_x25519_shared_secret, release_shared_secret};
+use super::{agree_shared_secret, derive_x25519_shared_secret, release_shared_secret};
 use crypto_core::contract_constants::x25519::{
     X25519_PRIVATE_KEY_LEN, X25519_PUBLIC_KEY_LEN, X25519_SHARED_SECRET_LEN,
 };
@@ -28,7 +28,7 @@ fn x25519_release_requires_backend_contribution() {
 }
 
 #[kani::proof]
-#[kani::stub(agree, unexpected_agreement)]
+#[kani::stub(agree_shared_secret, unexpected_agreement)]
 fn x25519_rejects_mismatched_key_lengths_before_agreement() {
     let private: [u8; X25519_PRIVATE_KEY_LEN + 1] = kani::any();
     let public: [u8; X25519_PUBLIC_KEY_LEN + 1] = kani::any();

@@ -215,16 +215,24 @@ def instrument_schedule(package):
     )
     schedule.write_text(source, encoding="utf-8")
 
-    # The one-stage KDF exposes its derived outputs at the same construction
-    # point. There is no two-stage extraction secret to capture here.
+    # The one-stage KDF splits the digest into borrowed slices before wrapping
+    # them in the AEAD context. It has no separate extraction secret.
     schedule = src / "kdf" / "one_stage_kdf.rs"
     source = schedule.read_text(encoding="utf-8")
-    if source.count(finish) != 1:
+    split = "    let (exporter_secret, _) = rest.split_at(exporter_secret_len);\n"
+    if source.count(split + "\n    AeadCtx::new(") != 1 or source.count(split) != 1:
         raise VerificationError("one-stage HPKE schedule layout changed")
-    observation = OBSERVATION.replace("Some(sched_context)", "None").replace(
-        "Some(observed_secret.as_slice())", "None"
-    )
-    schedule.write_text(source.replace(finish, observation + finish), encoding="utf-8")
+    observation = """
+    crate::schedule_observer::observe(crate::schedule_observer::Schedule {
+        shared_secret: shared_secret.0.as_slice(),
+        context: None,
+        secret: None,
+        key,
+        base_nonce: Some(base_nonce),
+        exporter_secret,
+    });
+"""
+    schedule.write_text(source.replace(split, split + observation), encoding="utf-8")
 
 
 def instrument_record_nonce(package):

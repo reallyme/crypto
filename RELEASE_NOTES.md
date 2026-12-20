@@ -2,7 +2,7 @@
 
 ## 0.6.0
 
-- Rust protobuf bindings use `reallyme-buffa` 0.1.4. The generated
+- Rust protobuf bindings use `reallyme-buffa` 0.1.5. The generated
   `v1::__buffa::register_types` helper for Protobuf JSON `Any` registration
   is no longer exported.
 
@@ -29,7 +29,7 @@
   `SE:`. Re-encode stored Rust handles from their original application tags.
   The previous literal `U0U6` prefix is no longer recognized.
 
-- Requires Codec 0.5.0 or a compatible patch release across all platforms.
+- Requires Codec 0.5.1 or a compatible patch release across all platforms.
 - Borrow generated AES keys, ML-KEM and ML-DSA seeds and generic random
   bytes with `as_bytes()`. The consuming `into_bytes()` methods no longer
   expose unmanaged copies. `RandomBytesRequest::fill` clears partial writes

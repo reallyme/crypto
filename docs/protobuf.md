@@ -155,11 +155,11 @@ separate cleanup obligations. Read [memory ownership](../SECURITY.md).
 ## Generation
 
 Normal Cargo builds use committed generated code. To regenerate locally, use
-Buf 1.76.0 and Buffa 0.1.4.
+Buf 1.76.0 and Buffa 0.1.5.
 
 ```sh
-cargo install reallyme-protoc-gen-buffa --version '=0.1.4' --locked
-cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.4' --locked
+cargo install reallyme-protoc-gen-buffa --version '=0.1.5' --locked
+cargo install reallyme-protoc-gen-buffa-packaging --version '=0.1.5' --locked
 npm ci --prefix packages/ts
 bash scripts/install_local_proto_tools.sh
 export PATH="$PWD/.build/crypto-proto-tools/bin:$PATH"

@@ -136,7 +136,7 @@ cargo add 'reallyme-crypto@^0.5.4' --features native,dispatch,ed25519
 Development and CI use Rust `1.100.1`, including its matching Cargo, Clippy and
 rustfmt components.
 
-The Rust crates require Rust `1.100.0` or newer. Buffa 0.1.4 requires
+The Rust crates require Rust `1.100.0` or newer. Buffa 0.1.5 requires
 this compiler version.
 
 When default features are disabled, enable one backend lane and each algorithm
