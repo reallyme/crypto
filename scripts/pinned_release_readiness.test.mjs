@@ -201,14 +201,46 @@ const captureRunner = `data:text/javascript,${encodeURIComponent(`
 test("full invocations use verified local inputs and preserve checker modes and status", (context) => {
   const root = fixture(context);
   replaceChecker(root, 'process.stdout.write(JSON.stringify(process.argv.slice(2))); process.exit(73);\n');
-  for (const args of [[], ["--generated-freshness"], ["--release-packages"],
-    ["--ci-policy"], ["--typescript-source"], ["--swift-source"], ["--kotlin-source"]]) {
+  for (const args of [[], ["--ci-policy"]]) {
     const result = verifyPins(root, args, { preload: captureRunner });
     assert.equal(result.error, undefined);
     assert.equal(result.status, 73, result.stderr);
     assert.deepEqual(JSON.parse(result.stdout).args, args);
     assert.equal(JSON.parse(result.stdout).publicRepo, "true");
     assert.equal(result.stderr, "");
+  }
+});
+
+test("scoped jobs authenticate workflows first and cannot issue full source receipts", (context) => {
+  const root = fixture(context);
+  const preload = `data:text/javascript,${encodeURIComponent(`
+    import child from "node:child_process";
+    import { syncBuiltinESMExports } from "node:module";
+    let verified = false;
+    child.spawnSync = (command, [path, ...args], { env }) => {
+      if (command !== process.execPath) process.exit(96);
+      if (path === ".release-readiness/scripts/run-consumer-check.mjs" &&
+          args.length === 1 && args[0] === "--check-workflows") {
+        verified = true;
+        return { status: 0 };
+      }
+      if (!verified || path !== "scripts/check_release_readiness.mjs" ||
+          env.RELEASE_READINESS_SOURCE_POLICY_FD !== undefined ||
+          !env.RELEASE_READINESS_CORE_URL.endsWith("/.release-readiness/core.mjs") ||
+          env.RELEASE_READINESS_ENFORCED_VERSION !== "0.9.24") process.exit(97);
+      process.stdout.write(JSON.stringify(args));
+      return { status: 73 };
+    };
+    syncBuiltinESMExports();
+  `)}`;
+  for (const mode of ["--generated-freshness", "--release-packages",
+    "--typescript-source", "--swift-source", "--kotlin-source"]) {
+    const blocked = verifyPins(root, [mode], { preload: captureRunner });
+    assert.equal(blocked.status, 1);
+    assert.match(blocked.stderr, /shared workflow verification failed/u);
+    const result = verifyPins(root, [mode], { preload, env: { RELEASE_READINESS_SOURCE_POLICY_FD: "3" } });
+    assert.equal(result.status, 73, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout), [mode]);
   }
 });
 

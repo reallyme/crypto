@@ -210,8 +210,7 @@ if (checkerArguments.length > 1 || checkerArguments.some((mode) => !checkerModes
 const checkerMode = checkerArguments[0];
 const releasePackagesMode = checkerMode === "--release-packages";
 const generatedFreshnessMode = checkerMode === "--generated-freshness";
-const managedPolicy = managedCoreUrl !== undefined && checkerMode === undefined;
-const ciPolicyMode = checkerMode === "--ci-policy" || managedPolicy;
+const managedPolicy = checkerMode === undefined || checkerMode === "--ci-policy";
 const sdkSourceMode = checkerMode?.endsWith("-source") === true ? checkerMode : undefined;
 
 const requiredLanes = ["swift", "kotlin_jvm", "kotlin_android", "typescript_wasm"];
@@ -2814,14 +2813,12 @@ const repositoryPolicy = {
   ],
 };
 
-// Each attested SDK job runs the real source policy and its verification
-// commands. Routing selects an owner; it never substitutes a successful no-op.
-// The official runner requires evidence for every language in the tracked tree,
-// including when CI requests only the source checks.
-assertRustSourcePolicy(repositoryPolicy.rustSource);
-assertTypeScriptSourcePolicy(repositoryPolicy.typescriptSource);
-assertSwiftSourcePolicy(repositoryPolicy.swiftSource);
-assertKotlinSourcePolicy(repositoryPolicy.kotlinSource);
+// Full policy runs collect every source receipt. Package and generation
+// jobs verify their own outputs against the independently checked source.
+if (managedPolicy) assertRustSourcePolicy(repositoryPolicy.rustSource);
+if (managedPolicy || sdkSourceMode === "--typescript-source") assertTypeScriptSourcePolicy(repositoryPolicy.typescriptSource);
+if (managedPolicy || sdkSourceMode === "--swift-source") assertSwiftSourcePolicy(repositoryPolicy.swiftSource);
+if (managedPolicy || sdkSourceMode === "--kotlin-source") assertKotlinSourcePolicy(repositoryPolicy.kotlinSource);
 if (sdkSourceMode !== undefined) process.exit(0);
 
 const assertReleaseWorkflowCredentialGates = () => {

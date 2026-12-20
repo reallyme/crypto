@@ -296,11 +296,34 @@ class ClosedCallbacks:
                        location: tuple[str, str, int], width: int | None) -> bool:
         points = self.pointer(owner, destination)
         if points is None:
+            if (owner == location[0] and self.values[owner].get(location[1], "").startswith("alloca ")
+                    and self.loaded_from_immutable_argument(owner, destination)):
+                return False
             from resolve_sensitive_allocation_origins import allocation_origins
             origins = allocation_origins(self, owner, destination)
             if origins is not None and location[:2] not in origins:
                 return False
         return overlaps(points, location, width, self.pointer_bytes)
+
+    def loaded_from_immutable_argument(self, owner: str, destination: str | None) -> bool:
+        # A pointer read from a readonly, noalias argument slot predates this
+        # invocation's allocations. The pointee itself may be writable. This
+        # proves disjointness only for a local alloca, never a callback target.
+        if destination is None:
+            return False
+        values = self.values[owner]
+        load = re.match(rf"load ptr, ptr (%{SYMBOL})(?:,|$)", values.get(destination, ""))
+        if load is None:
+            return False
+        slot = load[1]
+        field = re.fullmatch(
+            rf"getelementptr inbounds(?: nuw| nusw)* i8, ptr (%{SYMBOL}), i(?:32|64) \d+(?:,.*)?",
+            values.get(slot, ""),
+        )
+        base = field[1] if field else slot
+        return any(arg.startswith("ptr ") and operand(arg) == base
+                   and has_attribute(arg, "noalias") and has_attribute(arg, "readonly")
+                   for arg in arguments(self.functions[owner][0]))
 
     def cell_stores(self, location: tuple[str, str, int], writer: str,
                     visited: frozenset[str], *, reader: tuple[str, str] | None = None,

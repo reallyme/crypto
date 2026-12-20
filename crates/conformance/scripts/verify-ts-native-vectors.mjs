@@ -51,7 +51,7 @@ import { fileURLToPath } from "node:url";
 import { ml_dsa44, ml_dsa65, ml_dsa87 } from "@noble/post-quantum/ml-dsa.js";
 import { ml_kem1024, ml_kem512, ml_kem768 } from "@noble/post-quantum/ml-kem.js";
 import "../../../packages/ts/scripts/install-codec-wasm-provider.mjs";
-import { ReallyMeJwk } from "../../../packages/ts/dist/jwk.js";
+import { ReallyMeJwk } from "../../../packages/ts/dist/index.js";
 
 const ErrorCode = Object.freeze({
   InvalidJson: "InvalidJson",

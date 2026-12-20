@@ -70,6 +70,24 @@ done:
 
 
 class CallbackSourceTests(unittest.TestCase):
+    def test_argument_slots_cannot_supply_a_pointer_to_a_fresh_local_cell(self) -> None:
+        for attributes, disjoint in (("noalias readonly", True), ("readonly", False),
+                                     ("noalias", False), ("", False)):
+            for offset in ("", "%slot = getelementptr inbounds i8, ptr %arg, i64 16\n"):
+                slot = "%slot" if offset else "%arg"
+                body = ("%cell = alloca ptr\nstore ptr @small, ptr %cell\n"
+                        + offset + f"%out = load ptr, ptr {slot}\n"
+                        "call void @llvm.memcpy.p0.p0.i64(ptr %out, ptr %src, i64 512, i1 false)\n"
+                        "%callback = load ptr, ptr %cell\ncall void %callback()\nret void")
+                ir = function("small", "ret void") + function("root", body, f"ptr {attributes} %arg, ptr %src")
+                functions, _attrs = definitions(ir)
+                callbacks = ClosedCallbacks(ir, functions, {}, {}, 8, signature, roots={"root"})
+                with self.subTest(attributes=attributes, slot=slot):
+                    self.assertEqual(callbacks.closed("root", "%callback"), disjoint)
+                    self.assertFalse(callbacks.closed("root", "%out"))
+                    self.assertTrue(callbacks.may_write_cell("root", "%out", ("", "global", 0), 512))
+                    self.assertTrue(callbacks.may_write_cell("root", "%cell", ("root", "%cell", 0), 1))
+
     def test_allocator_spelling_cannot_create_an_ownership_fact(self) -> None:
         for name in ('__rust_alloc', 'pretend__rust_realloc'):
             source = (function(name, 'ret ptr %input', 'ptr %input')

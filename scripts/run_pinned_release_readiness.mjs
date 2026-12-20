@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "bbc691f2c24b5356796f7f6dde605376b3c783ce";
 const RELEASE_READINESS_CORE_SHA256 =
   "67f6aa98c1bf85c5defcf2fe41d076e4f50f3ab46a1fad9577fa0a168e029f7f";
 const LOCAL_CHECKER_SHA256 =
-  "e4def84b7fd9b3917bef8e9a1a873d2738783bce19e5cafaf6930c4f464c2c86";
+  "dc772efba79fa4ad55b6a93cce3b376a10d2805610decd8ea898117b9c51246c";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -335,11 +335,28 @@ if (suppliedArguments.has("--check-pins")) {
 // the identical file again adds an availability dependency without adding an
 // integrity guarantee; policy upgrades must update the package core and pin.
 const officialRunner = ".release-readiness/scripts/run-consumer-check.mjs";
-const checker = spawnSync(process.execPath, [officialRunner, ...checkerArguments], {
+// Artifact jobs validate a specific output independently of the full CI
+// source-policy receipts. Always authenticate the same package and workflow
+// configuration first. Only the official full run can attest all SDKs.
+const scoped = ["--generated-freshness", "--release-packages", "--swift-source",
+  "--typescript-source", "--kotlin-source"].includes(checkerArguments[0]);
+const runnerEnvironment = { ...process.env, RELEASE_READINESS_PUBLIC_REPO: "true" };
+if (scoped) {
+  const workflows = spawnSync(process.execPath, [officialRunner, "--check-workflows"], {
+    cwd: repositoryRoot, env: runnerEnvironment, stdio: "inherit",
+  });
+  if (workflows.error || workflows.status !== 0) fail("shared workflow verification failed");
+  const { loadReleaseReadinessCore } = await import("./load_release_readiness_core.mjs");
+  const core = await loadReleaseReadinessCore();
+  runnerEnvironment.RELEASE_READINESS_CORE_URL = new URL("../.release-readiness/core.mjs", import.meta.url).href;
+  runnerEnvironment.RELEASE_READINESS_ENFORCED_VERSION = core.RELEASE_READINESS_VERSION;
+  delete runnerEnvironment.RELEASE_READINESS_SOURCE_POLICY_FD;
+}
+const checker = spawnSync(process.execPath, [scoped ? LOCAL_CHECKER_PATH : officialRunner, ...checkerArguments], {
   cwd: repositoryRoot,
   // Local runs need the verified caller's path coverage for workflow_call
   // jobs. On Actions the runner derives visibility from the event payload.
-  env: { ...process.env, RELEASE_READINESS_PUBLIC_REPO: "true" },
+  env: runnerEnvironment,
   stdio: "inherit",
 });
 if (checker.error !== undefined) {
