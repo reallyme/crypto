@@ -163,9 +163,21 @@ def null_error_returns(header: str, body: str, width: int) -> bool:
                 return False
             if store and store[3] in uncertain:
                 return False
-            if "asm " in line and register_only_select(line):
-                continue
-            if "asm " in line or "atomicrmw " in line or "cmpxchg " in line:
+            if "asm " in line:
+                if register_only_select(line):
+                    continue
+                # The portable selection backend uses a compiler barrier on a
+                # local integer. Require an empty instruction stream and an
+                # independent scratch allocation, never the result pointer.
+                barrier = re.fullmatch(
+                    rf'call void asm sideeffect "", "r,~\{{memory\}}"\(ptr nonnull (%{SYMBOL})\)'
+                    r' #\d+(?:, !noalias !\d+)?', line)
+                if barrier and re.search(
+                        rf"^\s*{re.escape(barrier[1])} = alloca \[(?:4|8) x i8\], align (?:4|8)$",
+                        body, re.M):
+                    continue
+                return False
+            if "atomicrmw " in line or "cmpxchg " in line:
                 return False
             if re.search(rf"\b(?:call|invoke)\b[^\n@]*?(%{SYMBOL})\(", line):
                 return False
