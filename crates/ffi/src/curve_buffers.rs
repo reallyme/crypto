@@ -2,7 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::pointer::{read_slice, validate_output_len_pair, write_fixed, write_len};
+use crate::pointer::{
+    read_slice, validate_disjoint_input_output_pair, validate_output_len_pair, write_fixed,
+    write_len,
+};
 use crate::signature_status::{sign_status, verify_status};
 use crate::status::{CryptoStatus, CRYPTO_BUFFER_TOO_SMALL, CRYPTO_INVALID_KEY, CRYPTO_OK};
 use crypto_core::Algorithm;
@@ -123,6 +126,11 @@ pub(super) unsafe fn convert_public_key(
     (input, input_len): (*const u8, usize),
     (out, out_len): (*mut u8, usize),
 ) -> CryptoStatus {
+    // Reject overlapping buffers even when malformed key bytes would prevent a write.
+    let status = validate_disjoint_input_output_pair(input, input_len, out, out_len);
+    if status != CRYPTO_OK {
+        return status;
+    }
     let public_key =
         // SAFETY: The C caller keeps this input readable and initialized for the stated length until the call
         // returns. read_slice bounds and registers the borrowed range; ownership stays with the caller.

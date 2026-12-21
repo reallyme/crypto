@@ -3,6 +3,36 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #[test]
+fn ed25519_decode_rejects_overlap_before_key_validation() {
+    const WIDTH: usize = ed25519::ED25519_PUBLIC_KEY_LEN;
+    // The fuzz harness zero-pads short inputs before exercising in-place decoding.
+    let mut malformed = [0_u8; WIDTH];
+    malformed[0] = 0x0a;
+    let mut valid = [0x66_u8; WIDTH];
+    valid[0] = 0x58; // Compressed Ed25519 base point.
+
+    for (key, expected) in [(malformed, status::CRYPTO_INVALID_KEY), (valid, status::CRYPTO_OK)] {
+        let mut storage = [0_u8; WIDTH * 2];
+        storage[..WIDTH].copy_from_slice(&key);
+        let original = storage;
+        for offset in [0, 1, WIDTH - 1, WIDTH] {
+            let ptr = storage.as_mut_ptr();
+            // SAFETY: Both ranges are initialized and in bounds in the same live allocation.
+            // The ABI must reject overlap before borrowing the input or writing the output.
+            let result = unsafe {
+                ed25519::rm_crypto_ed25519_decode_public_key(ptr, WIDTH, ptr.add(offset), WIDTH)
+            };
+            if offset == WIDTH {
+                assert_eq!(result, expected);
+            } else {
+                assert_eq!(result, status::CRYPTO_INVALID_ARGUMENT);
+                assert_eq!(storage, original);
+            }
+        }
+    }
+}
+
+#[test]
 fn ed25519_ffi_covers_keygen_sign_verify_and_encoding() {
     let message = b"ed25519 ffi";
     let mut public = [0u8; ed25519::ED25519_PUBLIC_KEY_LEN];
