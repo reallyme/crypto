@@ -197,6 +197,9 @@ kotlin {
         main {
             kotlin.srcDir("../../gen/kotlin")
         }
+        test {
+            kotlin.srcDir("../../contracts/vectors/gen/kotlin")
+        }
     }
 }
 
@@ -363,6 +366,12 @@ dependencies {
 
     testImplementation("org.junit.jupiter:junit-jupiter-api:6.1.3")
     testImplementation(kotlin("test"))
+    // Only test fixtures use serialization. Keep the compiler plugin off the main classpath.
+    add(
+        "kotlinCompilerPluginClasspathTest",
+        "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0",
+    )
+    testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:6.1.3")
 }
 

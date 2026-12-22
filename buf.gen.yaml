@@ -516,7 +516,7 @@ plugins:
     strategy: all
     opt: [swift-fixtures]
   - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
-    out: crates/conformance/platform/kotlin/src/test/kotlin/me/really/crypto/conformance/gen
+    out: contracts/vectors/gen/kotlin
     strategy: all
     opt: [kotlin-fixtures]
   - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]

@@ -629,8 +629,8 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
 
         assertEquals("ed25519-pub", parsed.algorithm.codecName)
         assertEquals(vector.alg, parsed.algorithmName)
-        assertEquals(vector.publicKeyLength, parsed.expectedPublicKeyLength)
-        assertEquals(vector.publicKeyLength, parsed.publicKey.size)
+        assertEquals(Math.toIntExact(vector.publicKeyLength.toLong()), parsed.expectedPublicKeyLength)
+        assertEquals(Math.toIntExact(vector.publicKeyLength.toLong()), parsed.publicKey.size)
         assertEquals(multikey, ReallyMeMultikey.encode(parsed.algorithm, parsed.publicKey))
     }
 
@@ -639,7 +639,7 @@ class ReallyMeCryptoTest : ReallyMeCryptoTestSupport() {
         jwkVectors().forEach { vector ->
             val algorithm = ReallyMeJwkAlgorithm.entries.first { it.algorithmName == vector.alg }
             val publicKey = base64UrlBytes(vector.publicKey)
-            assertEquals(vector.publicKeyLength, publicKey.size)
+            assertEquals(Math.toIntExact(vector.publicKeyLength.toLong()), publicKey.size)
 
             val jwk = ReallyMeJwk.toJwk(algorithm, publicKey)
             assertContentEquals(publicKey, ReallyMeJwk.publicKeyBytes(jwk))

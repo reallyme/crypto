@@ -17,7 +17,6 @@ buildscript {
 plugins {
     id("org.jlleitschuh.gradle.ktlint") version "15.0.1"
     kotlin("jvm") version "2.5.0"
-    kotlin("plugin.serialization") version "2.5.0"
 }
 
 apply(from = file("../../../../gradle/ktlint-dependencies.gradle.kts"))
@@ -34,6 +33,11 @@ dependencyLocking {
 }
 
 kotlin {
+    sourceSets {
+        test {
+            kotlin.srcDir("../../../../contracts/vectors/gen/kotlin")
+        }
+    }
     jvmToolchain(21)
     compilerOptions {
         allWarningsAsErrors.set(true)
@@ -42,6 +46,11 @@ kotlin {
 
 dependencies {
     testImplementation(kotlin("test"))
+    // Only test fixtures use serialization. Keep the compiler plugin off the main classpath.
+    add(
+        "kotlinCompilerPluginClasspathTest",
+        "org.jetbrains.kotlin:kotlin-serialization-compiler-plugin-embeddable:2.5.0",
+    )
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     testImplementation("org.junit.jupiter:junit-jupiter-api:6.1.3")
     testImplementation("org.bouncycastle:bcprov-jdk18on:1.87")

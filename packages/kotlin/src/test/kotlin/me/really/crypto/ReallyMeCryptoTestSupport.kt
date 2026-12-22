@@ -4,6 +4,9 @@
 
 package me.really.crypto
 
+import me.really.crypto.conformance.JwkVector
+import me.really.crypto.conformance.JwkVectors
+import me.really.crypto.conformance.decodeFixture
 import me.really.crypto.proto.ReallyMeCryptoProtoAdapters
 import me.really.crypto.proto.ReallyMeCryptoWireErrorBranch
 import me.really.crypto.v1.CryptoErrorReason
@@ -161,122 +164,9 @@ abstract class ReallyMeCryptoTestSupport {
         return match.groupValues[1].toInt()
     }
 
-    protected data class JwkVector(
-        val alg: String,
-        val publicKey: String,
-        val publicKeyLength: Int,
-        val jwkJcs: String,
-        val multikey: String?,
-        val multikeyStatus: String,
-    )
-
-    protected fun jwkVectors(): List<JwkVector> {
+    internal fun jwkVectors(): List<JwkVector> {
         val vectorPath = Path.of("..", "..", "vectors", "jwk.json")
-        val text = Files.readString(vectorPath)
-        return topLevelVectorObjects(text)
-            .map { entry ->
-                JwkVector(
-                    alg = jsonStringField(entry, "alg"),
-                    publicKey = jsonStringField(entry, "public_key"),
-                    publicKeyLength = jsonNumberField(entry, "public_key_length"),
-                    jwkJcs = jsonStringField(entry, "jwk_jcs"),
-                    multikey = jsonOptionalStringField(entry, "multikey"),
-                    multikeyStatus = jsonStringField(entry, "multikey_status"),
-                )
-            }.toList()
-    }
-
-    protected fun topLevelVectorObjects(text: String): List<String> {
-        val vectorsIndex = text.indexOf("\"vectors\"")
-        if (vectorsIndex < 0) {
-            throw IllegalStateException("missing jwk vectors array")
-        }
-        val arrayStart = text.indexOf('[', vectorsIndex)
-        if (arrayStart < 0) {
-            throw IllegalStateException("missing jwk vectors array")
-        }
-
-        val objects = mutableListOf<String>()
-        var depth = 0
-        var start = -1
-        var inString = false
-        var escaping = false
-        var index = arrayStart + 1
-        while (index < text.length) {
-            val char = text[index]
-            if (inString) {
-                if (escaping) {
-                    escaping = false
-                } else if (char == '\\') {
-                    escaping = true
-                } else if (char == '"') {
-                    inString = false
-                }
-            } else {
-                when (char) {
-                    '"' -> inString = true
-                    '{' -> {
-                        if (depth == 0) {
-                            start = index
-                        }
-                        depth += 1
-                    }
-                    '}' -> {
-                        depth -= 1
-                        if (depth == 0 && start >= 0) {
-                            objects.add(text.substring(start, index + 1))
-                            start = -1
-                        }
-                    }
-                    ']' ->
-                        if (depth == 0) {
-                            return objects
-                        }
-                }
-            }
-            index += 1
-        }
-        throw IllegalStateException("unterminated jwk vectors array")
-    }
-
-    protected fun jsonStringField(text: String, fieldName: String): String {
-        val fieldIndex = text.indexOf("\"$fieldName\"")
-        if (fieldIndex < 0) {
-            throw IllegalStateException("missing string field")
-        }
-        val colon = text.indexOf(':', fieldIndex)
-        val firstQuote = text.indexOf('"', colon + 1)
-        if (colon < 0 || firstQuote < 0) {
-            throw IllegalStateException("missing string field")
-        }
-        val out = StringBuilder()
-        var index = firstQuote + 1
-        var escaping = false
-        while (index < text.length) {
-            val char = text[index]
-            if (escaping) {
-                out.append(
-                    when (char) {
-                        '"', '\\', '/' -> char
-                        'b' -> '\b'
-                        'f' -> '\u000C'
-                        'n' -> '\n'
-                        'r' -> '\r'
-                        't' -> '\t'
-                        else -> throw IllegalStateException("unsupported escape")
-                    },
-                )
-                escaping = false
-            } else if (char == '\\') {
-                escaping = true
-            } else if (char == '"') {
-                return out.toString()
-            } else {
-                out.append(char)
-            }
-            index += 1
-        }
-        throw IllegalStateException("unterminated string field")
+        return decodeFixture<JwkVectors>(Files.readString(vectorPath)).vectors
     }
 
     protected enum class YMutation {
@@ -285,7 +175,8 @@ abstract class ReallyMeCryptoTestSupport {
     }
 
     protected fun mutatedEcJwkJson(jwkJcs: String, mutation: YMutation): String {
-        val encodedY = jsonStringField(jwkJcs, "y")
+        val encodedY = JwkProtoJson.decode(jwkJcs).y
+        require(encodedY.isNotEmpty())
         val y = base64UrlBytes(encodedY)
         when (mutation) {
             YMutation.SAME_PARITY -> y[0] = (y[0].toInt() xor 0x02).toByte()
@@ -295,45 +186,6 @@ abstract class ReallyMeCryptoTestSupport {
             """"y":"$encodedY"""",
             """"y":"${base64UrlString(y)}"""",
         )
-    }
-
-    protected fun jsonOptionalStringField(text: String, fieldName: String): String? {
-        val fieldIndex = text.indexOf("\"$fieldName\"")
-        if (fieldIndex < 0) {
-            throw IllegalStateException("missing optional string field")
-        }
-        val colon = text.indexOf(':', fieldIndex)
-        if (colon < 0) {
-            throw IllegalStateException("missing optional string field")
-        }
-        var index = colon + 1
-        while (index < text.length && text[index].isWhitespace()) {
-            index += 1
-        }
-        if (text.startsWith("null", index)) {
-            return null
-        }
-        return jsonStringField(text, fieldName)
-    }
-
-    protected fun jsonNumberField(text: String, fieldName: String): Int {
-        val fieldIndex = text.indexOf("\"$fieldName\"")
-        if (fieldIndex < 0) {
-            throw IllegalStateException("missing number field")
-        }
-        val colon = text.indexOf(':', fieldIndex)
-        if (colon < 0) {
-            throw IllegalStateException("missing number field")
-        }
-        var index = colon + 1
-        while (index < text.length && text[index].isWhitespace()) {
-            index += 1
-        }
-        val start = index
-        while (index < text.length && text[index].isDigit()) {
-            index += 1
-        }
-        return text.substring(start, index).toInt()
     }
 
     protected fun vectorCaseField(vectorName: String, caseName: String, fieldName: String): ByteArray {

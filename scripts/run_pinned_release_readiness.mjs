@@ -84,7 +84,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_buffer_bindings.mjs", "5aa25ad89c089de2860eb53ef39299eafa6900b991df589282b0d534ead57fb5"],
   ["scripts/check_local_proto_tools.mjs", "3f1dc5ec8bead4194323253597ce00aea41a4dd206f81b36c65ea7151e2e3c8c"],
   ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],
-  ["scripts/native_buffa_readiness.mjs", "2964caa17b3aa7a3c68885510fd470eb7e733ec8893e3003a414a8c99fdee49b"],
+  ["scripts/native_buffa_readiness.mjs", "20dc5d6c802359aa24f744b0e677124d47d208ec2d303a03f260e312e0a61eca"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "3e3521d7c046cca2318ef4a63f2b5dd456ed347ccd4d0c2c6e16f253e1f3de7e"],
   ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],
