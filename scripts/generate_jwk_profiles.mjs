@@ -10,9 +10,13 @@ import { parseContractConstantsDescriptor } from "./generate_contract_constants.
 // SDK options import the real key enum without adding development-only
 // metadata to the published protobuf modules.
 export function sdkDescriptor() {
-  const config = { version: "v2", modules: [{path: "contracts/sdk"}, {path: "crates/proto/proto"}] };
+  const config = `version: v2
+modules:
+  - path: contracts/sdk
+  - path: crates/proto/proto
+`;
   return JSON.parse(execFileSync("buf", [
-    "build", "--config", JSON.stringify(config), "--exclude-source-info", "--as-file-descriptor-set", "-o", "-#format=json",
+    "build", "--config", config, "--exclude-source-info", "--as-file-descriptor-set", "-o", "-#format=json",
   ], { cwd: new URL("../", import.meta.url), timeout: 30000, maxBuffer: 16_777_216 }));
 }
 

@@ -25,12 +25,6 @@ const fail = (code) => { throw new ProtobufGenerationError(code); };
 const HEADER = "// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited\n//\n// SPDX-License-Identifier: MIT OR Apache-2.0\n\n";
 const snake = (name) => name.replace(/([A-Z]+)([A-Z][a-z])/gu, "$1_$2").replace(/([a-z0-9])([A-Z])/gu, "$1_$2").toLowerCase();
 const FIXTURE_DIRECTORY = "crates/proto/tests/fixtures/guarded";
-const FIXTURE_OPTIONS = ["views=true", "lazy_views=true", "json=true", "reflection=true", "zeroize=true",
-  "unknown_fields=false", "deny_unknown_json_fields=true", "deny_view_json=.guarded_fixture.Child",
-  "borrowed_views_only_in=.guarded_fixture.Child",
-  "bytes_type_custom_in=.guarded_fixture=crate::SecretBytes", "string_type_custom_in=.guarded_fixture=crate::SecretString",
-  "custom_type_impls=false", "json_policy_type=crate::SecretBytes", "json_policy_type=crate::SecretString",
-  ...["Timestamp", "Duration", "Value", "Struct", "ListValue"].map((name) => `extern_path=.google.protobuf.${name}=::buffa_types::sensitive::${name}`)];
 
 /** Native generator configuration is derived from the whole schema, never Rust output. */
 export function nativeOptions(document) {
@@ -152,10 +146,16 @@ function main() {
   if (config === original && !original.includes(rustConfig)) fail("configuration");
   if (config !== original) writeFileSync(configPath, config);
   if (rustOnly) {
-    run("buf", ["generate", "--template", JSON.stringify({ version: "v2", inputs: [{ directory: ".", exclude_types: ["reallyme.crypto.contract.v1.**"] }], plugins: [
-      { local: "protoc-gen-reallyme-buffa", out: "crates/proto/src/generated/buffa", strategy: "all", opt: options },
-      { local: "protoc-gen-reallyme-buffa-packaging", out: "crates/proto/src/generated/buffa", strategy: "all" },
-    ] })]);
+    // Both lanes use the same descriptor-derived plugin settings. Only
+    // the full lane may execute SDK plugins from the workspace template.
+    const rustTemplate = `version: v2
+inputs:
+  - directory: .
+    exclude_types:
+      - reallyme.crypto.contract.v1.**
+plugins:
+${rustConfig}`;
+    run("buf", ["generate", "--template", rustTemplate]);
   } else {
     run(process.execPath, ["scripts/check_local_proto_tools.mjs"]);
     run("buf", ["generate"]);
@@ -165,10 +165,7 @@ function main() {
   }
   // A separate local schema exercises imported guarded types without adding
   // them to the production descriptor or sending fixtures to hosted plugins.
-  run("buf", ["generate", FIXTURE_DIRECTORY, "--template", JSON.stringify({ version: "v2", plugins: [
-    { local: "protoc-gen-reallyme-buffa", out: `${FIXTURE_DIRECTORY}/generated`, strategy: "all", opt: FIXTURE_OPTIONS },
-    { local: "protoc-gen-reallyme-buffa-packaging", out: `${FIXTURE_DIRECTORY}/generated`, strategy: "all" },
-  ] })]);
+  run("buf", ["generate", FIXTURE_DIRECTORY, "--template", `${FIXTURE_DIRECTORY}/buf.gen.yaml`]);
   const facade = run("rustfmt", ["--edition", "2021", "--emit", "stdout"], publicFacade(document));
   const facadePath = resolve(root, "crates/proto/src/generated/public.rs");
   let before = "";

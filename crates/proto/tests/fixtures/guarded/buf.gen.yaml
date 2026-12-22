@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+version: v2
+plugins:
+  - local: protoc-gen-reallyme-buffa
+    out: crates/proto/tests/fixtures/guarded/generated
+    strategy: all
+    opt:
+      - views=true
+      - lazy_views=true
+      - json=true
+      - reflection=true
+      - zeroize=true
+      - unknown_fields=false
+      - deny_unknown_json_fields=true
+      - deny_view_json=.guarded_fixture.Child
+      - borrowed_views_only_in=.guarded_fixture.Child
+      - bytes_type_custom_in=.guarded_fixture=crate::SecretBytes
+      - string_type_custom_in=.guarded_fixture=crate::SecretString
+      - custom_type_impls=false
+      - json_policy_type=crate::SecretBytes
+      - json_policy_type=crate::SecretString
+      - extern_path=.google.protobuf.Timestamp=::buffa_types::sensitive::Timestamp
+      - extern_path=.google.protobuf.Duration=::buffa_types::sensitive::Duration
+      - extern_path=.google.protobuf.Value=::buffa_types::sensitive::Value
+      - extern_path=.google.protobuf.Struct=::buffa_types::sensitive::Struct
+      - extern_path=.google.protobuf.ListValue=::buffa_types::sensitive::ListValue
+  - local: protoc-gen-reallyme-buffa-packaging
+    out: crates/proto/tests/fixtures/guarded/generated
+    strategy: all
