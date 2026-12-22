@@ -84,6 +84,46 @@ test("CI policy and generation modes do not launch repository tests", async () =
   }
 });
 
+test("the managed checker rejects malformed dependency maps and local Codec aliases", async () => {
+  const core = new URL("../.release-readiness/core.mjs", import.meta.url).href;
+  const { RELEASE_READINESS_VERSION } = await loadReleaseReadinessCore(core);
+  const root = fileURLToPath(new URL("../", import.meta.url));
+  // Change only the manifest seen by this child, leaving the tracked package and pins intact.
+  const preload = `
+    import fs from "node:fs";
+    import { resolve } from "node:path";
+    import { syncBuiltinESMExports } from "node:module";
+    const read = fs.readFileSync;
+    fs.readFileSync = (path, encoding) => {
+      const bytes = read(path, encoding);
+      if (typeof path !== "string" || resolve(path) !== resolve("packages/ts/package.json") ||
+          encoding !== "utf8") return bytes;
+      const pkg = JSON.parse(bytes);
+      pkg.dependencies = JSON.parse(process.env.TEST_DEPENDENCIES);
+      return JSON.stringify(pkg);
+    };
+    syncBuiltinESMExports();
+  `;
+  for (const [dependencies, reason] of [
+    [null, /must declare a dependency map/u],
+    [[], /must declare a dependency map/u],
+    [{ alias: { version: "1" } }, /versions must be strings/u],
+    [{ alias: "file:../../../codec" }, /local codec package path/u],
+    [{ "../../../codec": "1" }, /local codec package path/u],
+    [{ "@reallyme/codec": "*" }, /must depend on published/u],
+  ]) {
+    const result = spawnSync(process.execPath, [
+      "--import", `data:text/javascript,${encodeURIComponent(preload)}`, "scripts/check_release_readiness.mjs", "--ci-policy",
+    ], { cwd: root, encoding: "utf8", timeout: 10_000, env: {
+      ...process.env, RELEASE_READINESS_CORE_URL: core, RELEASE_READINESS_ENFORCED_VERSION: RELEASE_READINESS_VERSION,
+      TEST_DEPENDENCIES: JSON.stringify(dependencies),
+    } });
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(result.stderr, reason);
+  }
+});
+
 test("the bounded wire surface admits only owned messages from the Crypto package", () => {
   const source = wireMessages({ file: [{
     name: "reallyme/crypto/v1/crypto.proto", package: "reallyme.crypto.v1",

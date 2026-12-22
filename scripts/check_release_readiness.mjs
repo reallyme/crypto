@@ -430,6 +430,7 @@ assertTextPolicy({
     },
   ],
 });
+const tsPackage = readJson("packages/ts/package.json");
 const assertCodecDependencyProvenance = () => {
   const registryCodecCargoDependencies = [
     [
@@ -498,11 +499,17 @@ const assertCodecDependencyProvenance = () => {
     }
   }
 
-  const tsPackage = readJson("packages/ts/package.json");
-  if (JSON.stringify(tsPackage.dependencies ?? {}).includes("../../../codec")) {
-    fail("packages/ts/package.json must not depend on a local codec package path");
+  const { dependencies } = tsPackage;
+  if (!dependencies || typeof dependencies !== "object" || Array.isArray(dependencies)) {
+    fail("packages/ts/package.json must declare a dependency map");
   }
-  if ((tsPackage.dependencies ?? {})["@reallyme/codec"] !== codecCaretRequirement) {
+  for (const [name, spec] of Object.entries(dependencies)) {
+    if (typeof spec !== "string") fail("packages/ts/package.json dependency versions must be strings");
+    if (name.includes("../../../codec") || spec.includes("../../../codec")) {
+      fail("packages/ts/package.json must not depend on a local codec package path");
+    }
+  }
+  if (!Object.hasOwn(dependencies, "@reallyme/codec") || dependencies["@reallyme/codec"] !== codecCaretRequirement) {
     fail(`packages/ts/package.json must depend on published @reallyme/codec ${codecCaretRequirement}`);
   }
 
@@ -966,7 +973,6 @@ assertContains(
   "provider byte readers accept owned outputs and wipe malformed independent outputs",
 );
 
-const tsPackage = readJson("packages/ts/package.json");
 if (tsPackage.version !== typescriptPackageVersion) {
   fail(`packages/ts/package.json is not versioned ${typescriptPackageVersion}`);
 }
@@ -984,12 +990,6 @@ if (
   tsPackage.repository?.directory !== "packages/ts"
 ) {
   fail("packages/ts/package.json must identify its public source directory");
-}
-if (JSON.stringify(tsPackage.dependencies ?? {}).includes("../../../codec")) {
-  fail("packages/ts/package.json must not depend on a local codec package path");
-}
-if ((tsPackage.dependencies ?? {})["@reallyme/codec"] !== codecCaretRequirement) {
-  fail(`packages/ts/package.json must depend on published @reallyme/codec ${codecCaretRequirement}`);
 }
 if ((tsPackage.scripts ?? {}).prepack !== "npm run build && node scripts/check-pack.mjs --use-built") {
   fail("packages/ts/package.json must build and validate its npm publication in prepack");

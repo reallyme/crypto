@@ -12,7 +12,6 @@ import { stagePackage } from "./pack.mjs";
 
 const packageDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repositoryDirectory = resolve(packageDirectory, "../..");
-const packageJsonPath = resolve(packageDirectory, "package.json");
 const readUtf8 = (path) => readFileSync(path, "utf8");
 const requiredFiles = [
   "package/dist/index.js",
@@ -62,7 +61,7 @@ if (sourcePrivacy.status !== 0) {
   fail("Repository privacy validation rejected the package source.");
 }
 
-const packageJson = JSON.parse(readUtf8(packageJsonPath));
+const { default: packageJson } = await import("../package.json", { with: { type: "json" } });
 const packageExports = packageJson.exports;
 if (
   typeof packageExports !== "object" ||
