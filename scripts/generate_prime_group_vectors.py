@@ -6,8 +6,8 @@
 
 import argparse
 import hashlib
-import json
 from pathlib import Path
+from runpy import run_path
 
 
 def add(left, right, p, a):
@@ -108,14 +108,17 @@ def main():
     parser.add_argument('path', type=Path)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    document = json.loads(args.path.read_text())
+    codec = run_path(str(Path(__file__).resolve().parent / "gen/fixture_records.py"))
+    document = codec["decode_prime_group_document"](args.path.read_bytes())
+    if document["schema_version"] != 1:
+        raise ValueError("unsupported vector schema")
     for row in document['groups']:
         expected = calculate(row['domain'])
         if args.check and row['answers'] != expected:
             raise ValueError('vector mismatch')
         row['answers'] = expected
     if not args.check:
-        args.path.write_text(json.dumps(document, indent=2) + '\n')
+        args.path.write_bytes(codec["encode_prime_group_document"](document).encode("utf-8"))
 
 
 if __name__ == '__main__':

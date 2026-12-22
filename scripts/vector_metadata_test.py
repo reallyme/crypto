@@ -15,6 +15,38 @@ READERS = run_path(str(ROOT / "scripts/gen/vector_metadata.py"))
 
 
 class VectorMetadataTests(unittest.TestCase):
+    def test_published_schedules_and_acvp_require_typed_unambiguous_fields(self):
+        readers = run_path(str(ROOT / "scripts/gen/fixture_records.py"))
+        external = ROOT / "vectors/external"
+        schedules = readers["decode_schedule_row"]
+        for path in (external / "hpke").glob("*.json"):
+            self.assertTrue(schedules(path.read_bytes()))
+        source = (external / "hpke/rfc9180_test_vectors.json").read_bytes()
+        for value in (b"{}", b"[null]", source.replace(b"{", b'{"mode":false,', 1),
+                      source.replace(b'"exports"', b'"missing"', 1)):
+            with self.assertRaises(ValueError):
+                schedules(value)
+        acvp = readers["decode_acvp_document"]
+        corpus = (external / "nist-acvp/ml-kem/encap-decap/internalProjection.json").read_bytes()
+        self.assertTrue(acvp(corpus)["testGroups"])
+        with self.assertRaises(ValueError):
+            acvp(corpus.replace(b'"tests"', b'"missing"', 1))
+
+    def test_prime_group_documents_preserve_fixture_bytes_and_reject_unknown_fields(self):
+        readers = run_path(str(ROOT / "scripts/gen/fixture_records.py"))
+        source = (ROOT / "crates/crypto/tests/prime_groups/known_answers.json").read_bytes()
+        decode = readers["decode_prime_group_document"]
+        encode = readers["encode_prime_group_document"]
+        value = decode(source)
+        self.assertEqual(encode(value).encode(), source)
+        with self.assertRaises(ValueError):
+            decode(source + b" ")
+        with self.assertRaises(ValueError):
+            encode(dict(value, schema_version=True))
+        value["groups"][0]["answers"]["extra"] = ""
+        with self.assertRaises(ValueError):
+            encode(value)
+
     def test_external_inventory_requires_unique_fields_and_both_file_digests(self):
         source = (ROOT / "vectors/external/provenance.json").read_bytes()
         decode = run_path(str(ROOT / "scripts/gen/external_provenance.py"))["decode_external_provenance"]

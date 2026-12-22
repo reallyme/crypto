@@ -32,6 +32,7 @@ const pinnedInputs = [
   { path: "scripts/generate_python_readers.mjs", maximumBytes: 524_288 },
   { path: "scripts/gen/vector_metadata.py", maximumBytes: 524_288 },
   { path: "scripts/gen/external_provenance.py", maximumBytes: 524_288 },
+  { path: "scripts/gen/fixture_records.py", maximumBytes: 524_288 },
   { path: "scripts/generate_protobuf.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_facade_views.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_jwk_views.mjs", maximumBytes: 524_288 },

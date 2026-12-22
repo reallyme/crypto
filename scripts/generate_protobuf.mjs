@@ -114,6 +114,7 @@ function main() {
     writeDescriptorReader();
     writeErrorContractOutput(resolve(root, "scripts/gen/vector_metadata.py"), pythonVectorViews(fixtureDescriptor()));
     const publication = publicationReaders(publicationSchema());
+    writeErrorContractOutput(resolve(root, "scripts/gen/fixture_records.py"), publication.fixtures);
     writeErrorContractOutput(resolve(root, "scripts/gen/publication.mjs"), publication.javascript);
     writeErrorContractOutput(resolve(root, "scripts/gen/cargo_metadata.py"), publication.python);
     writeErrorContractOutput(resolve(root, "scripts/gen/external_provenance.py"), publication.external);

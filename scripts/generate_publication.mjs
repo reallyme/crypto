@@ -42,7 +42,7 @@ export function publicationReaders(document) {
     const fields = message.field.map(field => {
       const key = field.jsonName;
       const repeated = field.label === "LABEL_REPEATED";
-      if (typeof key !== "string" || !/^[a-z][a-zA-Z0-9_]*$/u.test(key) || keys.has(key) ||
+      if (typeof key !== "string" || !/^[a-zA-Z][a-zA-Z0-9_]*$/u.test(key) || keys.has(key) ||
           (!repeated && field.label !== "LABEL_OPTIONAL") || (!repeated && option(field, "absent_list")) ||
           (field.oneofIndex !== undefined && !field.proto3Optional)) throw new TypeError("invalid publication field");
       keys.add(key);
@@ -64,6 +64,7 @@ export function publicationReaders(document) {
   }
   for (const message of file.messageType) {
     const array = option(message, "array_input");
+    if (option(message, "python_fixture")) continue;
     if (!array && !option(message, "input")) continue;
     if (array && option(message, "input")) throw new TypeError("ambiguous publication input");
     const check = visit(message, []);
@@ -90,7 +91,6 @@ export function decode${message.name}(source) {
   return value;
 }`);
   }
-  if (validators.size !== file.messageType.length) throw new TypeError("unreachable publication schema");
   const definitions = Array.from(validators.values()).join("\n\n");
   const javascript = `// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 //
@@ -107,8 +107,18 @@ ${definitions}
 
 ${readers.join("\n\n")}
 `;
+  // Keep native-only fixtures out of the JavaScript publication surface.
+  const fixtures = file.messageType.filter(message => option(message, "python_fixture")).map(message => {
+    const array = option(message, "array_input");
+    const canonical = option(message, "canonical_file");
+    if (array === option(message, "input") || (canonical && array)) throw new TypeError("invalid fixture shape");
+    visit(message, []);
+    return { root: message.name, array, canonical };
+  });
+  if (validators.size !== file.messageType.length) throw new TypeError("unreachable publication schema");
   return {
     javascript,
+    fixtures: pythonReaders(models, fixtures, "publication", "fixture"),
     python: pythonReaders(models, ["CargoMetadata"], "publication"),
     external: pythonReaders(models, ["ExternalProvenance"], "publication", "external provenance"),
   };

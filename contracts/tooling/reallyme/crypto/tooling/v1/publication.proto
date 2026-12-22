@@ -14,6 +14,7 @@ extend google.protobuf.MessageOptions {
   bool input = 52301;
   bool array_input = 52302;
   bool canonical_file = 52305;
+  bool python_fixture = 52306;
 }
 
 extend google.protobuf.FieldOptions {
@@ -168,4 +169,106 @@ message DerivedFile {
   string reference_archive_sha256 = 6 [json_name = "reference_archive_sha256"];
   string sha256 = 7;
   string format = 8;
+}
+
+// Parse only the fields consumed by the independent verification tools.
+// Optional fields vary across the external corpus revisions and test modes.
+message ScheduleRow {
+  option (array_input) = true;
+  option (python_fixture) = true;
+  uint32 mode = 1;
+  uint32 kem_id = 2 [json_name = "kem_id"];
+  uint32 kdf_id = 3 [json_name = "kdf_id"];
+  uint32 aead_id = 4 [json_name = "aead_id"];
+  string recipient_key = 5 [json_name = "skRm"];
+  string recipient_public_key = 6 [json_name = "pkRm"];
+  string randomness = 7 [json_name = "ikmE"];
+  string enc = 8;
+  string info = 9;
+  string shared_secret = 10 [json_name = "shared_secret"];
+  optional string key_schedule_context = 11 [json_name = "key_schedule_context"];
+  optional string secret = 12;
+  string key = 13;
+  string base_nonce = 14 [json_name = "base_nonce"];
+  string exporter_secret = 15 [json_name = "exporter_secret"];
+  optional string psk = 16;
+  optional string psk_id = 17 [json_name = "psk_id"];
+  repeated ScheduleEncryption encryptions = 18;
+  repeated ScheduleExport exports = 19;
+}
+
+message ScheduleEncryption {
+  string nonce = 1;
+  string aad = 2;
+  string pt = 3;
+  string ct = 4;
+}
+
+message ScheduleExport {
+  string exporter_context = 1 [json_name = "exporter_context"];
+  uint32 length = 2 [json_name = "L"];
+  string exported_value = 3 [json_name = "exported_value"];
+}
+
+message AcvpDocument {
+  option (input) = true;
+  option (python_fixture) = true;
+  repeated AcvpGroup test_groups = 1;
+}
+
+message AcvpGroup {
+  string function = 1;
+  string parameter_set = 2;
+  repeated AcvpCase tests = 3;
+}
+
+message AcvpCase {
+  string dk = 1;
+  optional string c = 2;
+  optional string k = 3;
+  optional string reason = 4;
+}
+
+message PrimeGroupDocument {
+  option (input) = true;
+  option (canonical_file) = true;
+  option (python_fixture) = true;
+  uint32 schema_version = 1 [json_name = "schema_version"];
+  repeated string sources = 2;
+  repeated PrimeGroupRecord groups = 3;
+}
+
+message PrimeGroupRecord {
+  string group = 1;
+  PrimeGroupDomain domain = 2;
+  PrimeGroupAnswers answers = 3;
+}
+
+message PrimeGroupDomain {
+  string p = 1;
+  string q = 2;
+  string a = 3;
+  string b = 4;
+  string generator = 5;
+}
+
+message PrimeGroupAnswers {
+  string multiple_two = 1 [json_name = "multiple_2"];
+  string multiple_three = 2 [json_name = "multiple_3"];
+  string multiple_six = 3 [json_name = "multiple_6"];
+  string multiple_eleven = 4 [json_name = "multiple_11"];
+  string multiple_twenty_two = 5 [json_name = "multiple_22"];
+  string multiple_thirty_three = 6 [json_name = "multiple_33"];
+  string multiple_sixty_six = 7 [json_name = "multiple_66"];
+  string negative_generator = 8 [json_name = "negative_generator"];
+  string reduction_input = 9 [json_name = "reduction_input"];
+  string reduction_expected = 10 [json_name = "reduction_expected"];
+  repeated FieldEncoding field_encodings = 11 [json_name = "field_encodings"];
+  string leading_zero_scalar = 12 [json_name = "leading_zero_scalar"];
+  string leading_zero_element = 13 [json_name = "leading_zero_element"];
+}
+
+message FieldEncoding {
+  string input = 1;
+  string expected = 2;
 }

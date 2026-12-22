@@ -5,7 +5,6 @@
 """Check HPKE schedules and record sequences against independent vectors."""
 
 import hashlib
-import json
 import subprocess
 import sys
 import tarfile
@@ -75,6 +74,11 @@ def read_corpus(relative_path):
     return corpus
 
 
+def schedule_rows(path):
+    decode = run_path(str(ROOT / "scripts/gen/fixture_records.py"))["decode_schedule_row"]
+    return decode(read_corpus(path))
+
+
 def rust_bytes(data):
     return "&[" + ",".join(str(byte) for byte in data) + "]"
 
@@ -135,7 +139,7 @@ def write_vectors(destination):
         (PQ_PSK_CORPUS, PQ_SUITES, (1,), 2),
     ):
         classical = path == CLASSICAL_CORPUS
-        for vector in select_vectors(json.loads(read_corpus(path)), suites, modes, rows_per_mode):
+        for vector in select_vectors(schedule_rows(path), suites, modes, rows_per_mode):
             suite = (vector["kem_id"], vector["kdf_id"], vector["aead_id"])
             count = 3 if classical else 5
             rows.append(f"Vector {{ suite: {suite}, export_count: {count},")
@@ -167,7 +171,7 @@ def write_vectors(destination):
 
 def write_rejection_vectors(destination):
     rows = ["&["]
-    for vector in select_vectors(json.loads(read_corpus(PQ_CORPUS)), PQ_SUITES, (0,), 1):
+    for vector in select_vectors(schedule_rows(PQ_CORPUS), PQ_SUITES, (0,), 1):
         for kem, private, enc, original, modified, expected in cases_for_row(vector, destination.parent):
             rows.append(f"RejectionVector {{ kem: {kem}, private: {rust_bytes(private)},")
             rows.append(f"enc: {rust_bytes(enc)}, original: {rust_bytes(original)},")
@@ -186,7 +190,7 @@ def write_acvp_vectors(destination):
 
 
 def write_x_wing_classical_vectors(destination):
-    pq = select_vectors(json.loads(read_corpus(PQ_CORPUS)), PQ_SUITES, (0,), 1)
+    pq = select_vectors(schedule_rows(PQ_CORPUS), PQ_SUITES, (0,), 1)
     x_wing = [row for row in pq if row["kem_id"] == X_WING]
     rows = ["&["]
     for private, enc, expected, alternate_enc, alternate in x_wing_classical_cases(

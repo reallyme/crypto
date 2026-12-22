@@ -5,10 +5,10 @@
 """Build checks for rejection secrets using independent standard primitives."""
 
 import hashlib
-import json
 import subprocess
+from runpy import run_path
 
-from verify import VerificationError
+from verify import ROOT, VerificationError
 
 ACVP_CORPUS = "nist-acvp/ml-kem/encap-decap/internalProjection.json"
 ML_KEM_CT_LENGTH = {"ML-KEM-512": 768, "ML-KEM-768": 1088, "ML-KEM-1024": 1568}
@@ -32,7 +32,8 @@ def rejection_secret(z, ciphertext):
 
 
 def check_acvp(corpus):
-    cases = json.loads(corpus)
+    decode = run_path(str(ROOT / "scripts/gen/fixture_records.py"))["decode_acvp_document"]
+    cases = decode(corpus)
     checked = {parameter: [0, 0] for parameter in ML_KEM_CT_LENGTH}
     kem_ids = {parameter: kem_id for kem_id, parameter in ML_KEM_PARAMETERS.items()}
     vectors = []
