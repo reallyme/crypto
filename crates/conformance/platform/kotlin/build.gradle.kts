@@ -35,7 +35,7 @@ dependencyLocking {
 kotlin {
     sourceSets {
         test {
-            kotlin.srcDir("../../../../contracts/vectors/gen/kotlin")
+            kotlin.srcDir("../../../../contracts/vectors/src/testFixtures/kotlin")
         }
     }
     jvmToolchain(21)

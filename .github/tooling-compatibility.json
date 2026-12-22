@@ -16,6 +16,7 @@
         "packages/kotlin-android/src/release"
       ],
       "testSourceRoots": [
+        "contracts/vectors/src/testFixtures",
         "crates/conformance/platform/kotlin/src/test",
         "packages/kotlin/src/test",
         "packages/kotlin-android/src/androidTest"

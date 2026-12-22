@@ -50,7 +50,7 @@ test("Fixture projections reject ambiguous, foreign and unsupported fields", () 
 
 test("Kotlin fixture types retain exact wire names, unsigned counts and optional presence", () => {
   const source = kotlinVectorViews(document, fixtures);
-  const path = "../contracts/vectors/gen/kotlin/VectorFixtures.kt";
+  const path = "../contracts/vectors/src/testFixtures/kotlin/VectorFixtures.kt";
   assert.equal(source, readFileSync(new URL(path, import.meta.url), "utf8"));
   assert.match(source, /val iterations: UInt/u);
   assert.match(source, /val multikey: String\? = null/u);
