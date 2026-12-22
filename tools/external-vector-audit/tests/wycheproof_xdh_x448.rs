@@ -15,7 +15,7 @@
 #![forbid(unsafe_code)]
 
 pub mod support;
-#[path = "../src/wycheproof.rs"]
+#[path = "support/wycheproof.rs"]
 mod wycheproof;
 
 use crypto_x448::{derive_x448_shared_secret, X448PrivateKey, X448PublicKey};

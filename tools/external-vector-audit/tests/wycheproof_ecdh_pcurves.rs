@@ -25,7 +25,7 @@
 #![forbid(unsafe_code)]
 
 pub mod support;
-#[path = "../src/wycheproof.rs"]
+#[path = "support/wycheproof.rs"]
 mod wycheproof;
 
 use crypto_core::CryptoError;

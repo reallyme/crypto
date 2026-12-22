@@ -24,7 +24,7 @@
 #![forbid(unsafe_code)]
 
 pub mod support;
-#[path = "../src/wycheproof.rs"]
+#[path = "support/wycheproof.rs"]
 mod wycheproof;
 
 use crypto_secp256k1::{secp256k1_ecdsa_der_to_jose_signature, verify_secp256k1};

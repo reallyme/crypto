@@ -14,7 +14,7 @@
 #![forbid(unsafe_code)]
 
 pub mod support;
-#[path = "../src/wycheproof.rs"]
+#[path = "support/wycheproof.rs"]
 mod wycheproof;
 
 use crypto_x25519::derive_x25519_shared_secret;
