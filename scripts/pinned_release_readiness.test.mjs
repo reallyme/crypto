@@ -22,6 +22,8 @@ const pinnedInputs = [
   { path: "scripts/publish_crates_in_order.mjs", maximumBytes: 524_288 },
   { path: "scripts/publish_retry_policy.mjs", maximumBytes: 524_288 },
   { path: "crates/proto/tests/fixtures/guarded/buf.gen.yaml", maximumBytes: 524_288 },
+  { path: "scripts/generate_descriptor_reader.mjs", maximumBytes: 524_288 },
+  { path: "gen/file_descriptor_set.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_protobuf.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_facade_views.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_jwk_views.mjs", maximumBytes: 524_288 },

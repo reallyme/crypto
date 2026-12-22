@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { readDescriptor } from "./generate_descriptor_reader.mjs";
 import { format, header } from "./generate_rust_views.mjs";
 import { execFileSync } from "node:child_process";
 import { family, label, nativeName, values } from "./generate_algorithm_views.mjs";
@@ -15,7 +16,7 @@ modules:
   - path: contracts/sdk
   - path: crates/proto/proto
 `;
-  return JSON.parse(execFileSync("buf", [
+  return readDescriptor(execFileSync("buf", [
     "build", "--config", config, "--exclude-source-info", "--as-file-descriptor-set", "-o", "-#format=json",
   ], { cwd: new URL("../", import.meta.url), timeout: 30000, maxBuffer: 16_777_216 }));
 }

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { readDescriptor } from "./generate_descriptor_reader.mjs";
 import { execFileSync } from "node:child_process";
 import { format, header } from "./generate_rust_views.mjs";
 
@@ -224,7 +225,7 @@ export function kotlinVectorViews(document, fixtures) {
 }
 
 export function fixtureDescriptor() {
-  return JSON.parse(execFileSync("buf", [
+  return readDescriptor(execFileSync("buf", [
     "build", "contracts/vectors", "--exclude-source-info", "--as-file-descriptor-set", "-o", "-#format=json",
   ], { cwd: new URL("../", import.meta.url), maxBuffer: 1048576, timeout: 30000 }));
 }

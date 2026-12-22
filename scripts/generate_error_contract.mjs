@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { readDescriptor } from "./generate_descriptor_reader.mjs";
 import { spawnSync } from "node:child_process";
 import { constants, closeSync, fstatSync, openSync, readSync, realpathSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -69,7 +70,7 @@ export function parseContractDescriptor(input) {
     fail("descriptor-size");
   }
   let document;
-  try { document = JSON.parse(input); } catch { fail("descriptor-json"); }
+  try { document = readDescriptor(input); } catch { fail("descriptor-json"); }
   return record(document);
 }
 

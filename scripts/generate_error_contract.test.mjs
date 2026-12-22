@@ -9,7 +9,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
 import { errorGroups } from "./generate_sdk_errors.mjs";
-import { ErrorContractGenerationError, parseErrorDescriptor, renderErrorContract, renderWireError, writeErrorContractOutput } from "./generate_error_contract.mjs";
+import { ErrorContractGenerationError, parseErrorDescriptor, parseErrorDescriptorDocument, renderErrorContract, renderWireError, writeErrorContractOutput } from "./generate_error_contract.mjs";
 
 const fixture = () => ({ file: [{
   name: "reallyme/crypto/v1/crypto.proto", package: "reallyme.crypto.v1", syntax: "proto3",
@@ -89,7 +89,10 @@ test("descriptor rejects ambiguous declarations, aliases and malformed numeric i
   rejects((d) => d.file[0].enumType.push(d.file[0].enumType[0]), "descriptor-declaration");
   rejects((d) => d.file[0].enumType[0].value.push(d.file[0].enumType[0].value[1]), "descriptor-alias");
   rejects((d) => { d.file[0].enumType[0].value[1].number = -1; }, "descriptor-number");
-  rejects((d) => { d.file[0].enumType[0].value[1].number = "100"; }, "descriptor-number");
+  const quoted = fixture();
+  quoted.file[0].enumType[0].value[1].number = "100";
+  assert.throws(() => parse(quoted), { code: "descriptor-json" });
+  assert.throws(() => parseErrorDescriptorDocument(quoted), { code: "descriptor-number" });
   rejects((d) => { d.file[0].enumType[0].value[0].name = "CRYPTO_ERROR_REASON_PRIMITIVE_ZERO"; }, "descriptor-zero");
   rejects((d) => { d.file[0].enumType[0].value[0].number = 9; }, "descriptor-owner");
   rejects((d) => { d.file[0].enumType[0].options = { allowAlias: true }; }, "descriptor-alias");
