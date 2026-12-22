@@ -92,7 +92,7 @@ export function assertNativeBuffaReadiness(context, policy) {
   if (policy.generatedFreshnessMode) assertGeneratedArtifactsFresh({
     generatedPaths: [
       "crates/conformance/src/bin/gen_vectors/gen",
-      "contracts/vectors/src/testFixtures/kotlin",
+      "packages/kotlin/src/testFixtures/kotlin",
       "crates/conformance/platform/swift/Tests/ReallyMeCryptoVectorTests/gen",
       "crates/conformance/scripts/gen",
       "contracts/native/gen",

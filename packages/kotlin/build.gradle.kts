@@ -198,7 +198,7 @@ kotlin {
             kotlin.srcDir("../../gen/kotlin")
         }
         test {
-            kotlin.srcDir("../../contracts/vectors/src/testFixtures/kotlin")
+            kotlin.srcDir("src/testFixtures/kotlin")
         }
     }
 }
