@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { pythonReaders } from "./generate_python_readers.mjs";
 import { execFileSync } from "node:child_process";
 import { readDescriptor } from "./generate_descriptor_reader.mjs";
 
@@ -90,62 +91,5 @@ ${definitions}
 
 ${readers.join("\n\n")}
 `;
-  return { javascript, python: cargoReader(models) };
-}
-
-// Native verification runs without a JavaScript or protobuf runtime. Emit
-// only the Cargo subtree from the same validated field model.
-function cargoReader(models) {
-  const checks = new Map();
-  const validator = name => "_" + name.replace(/[A-Z]/gu, letter => "_" + letter.toLowerCase());
-  function emit(name) {
-    if (checks.has(name)) return;
-    const fields = models.get(name);
-    if (!fields) throw new TypeError("unsupported Cargo metadata type");
-    const lines = fields.map(({ key, type, repeated, nullable, optional }) => {
-      const value = `record["${key}"]`;
-      if (type !== "text") emit(type);
-      const valid = item => type === "text" ? `isinstance(${item}, str)` : `${validator(type)}(${item})`;
-      let check = repeated ? `(isinstance(${value}, list) and all(${valid("item")} for item in ${value}))` : valid(value);
-      if (nullable) check = `(${value} is None or ${check})`;
-      return optional ? `("${key}" not in record or ${check})` : `"${key}" in record and ${check}`;
-    });
-    checks.set(name, `def ${validator(name)}(record: object) -> bool:
-    return (
-        isinstance(record, dict)
-        and ${lines.join("\n        and ")}
-    )`);
-  }
-  emit("isCargoMetadata");
-  return `# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
-#
-# SPDX-License-Identifier: MIT OR Apache-2.0
-
-# Generated from publication.proto by generate_publication.mjs.
-import json
-
-
-${[...checks.values()].join("\n\n\n")}
-
-
-def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise ValueError("duplicate Cargo metadata field")
-    return result
-
-
-def _reject_constant(_value: str) -> None:
-    raise ValueError("invalid Cargo metadata number")
-
-
-def decode_cargo_metadata(source: bytes | str) -> dict[str, object]:
-    try:
-        value = json.loads(source, object_pairs_hook=_unique_fields, parse_constant=_reject_constant)
-    except (RecursionError, ValueError):
-        raise ValueError("invalid Cargo metadata") from None
-    if not _is_cargo_metadata(value):
-        raise ValueError("invalid Cargo metadata")
-    return value
-`;
+  return { javascript, python: pythonReaders(models, ["CargoMetadata"], "publication") };
 }

@@ -1,0 +1,73 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+// Native verification runs without a JavaScript or protobuf runtime. Emit
+// only the requested subtrees from the same validated field model.
+export function pythonReaders(models, roots, schema) {
+  const checks = new Map();
+  const validator = name => "_" + name.replace(/[A-Z]/gu, letter => "_" + letter.toLowerCase());
+  const active = new Set();
+  function emit(name) {
+    if (checks.has(name)) return;
+    if (active.has(name)) throw new TypeError("recursive verification input");
+    active.add(name);
+    const fields = models.get(name);
+    if (!fields) throw new TypeError("unsupported verification input type");
+    const lines = fields.map(({ key, type, repeated, nullable, optional }) => {
+      const value = `record["${key}"]`;
+      function valid(item) {
+        if (type === "text") return `isinstance(${item}, str)`;
+        if (type === "uint32") return `(type(${item}) is int and 0 <= ${item} <= 0xffffffff)`;
+        emit(type);
+        return `${validator(type)}(${item})`;
+      }
+      let check = repeated ? `(isinstance(${value}, list) and all(${valid("item")} for item in ${value}))` : valid(value);
+      if (nullable) check = `(${value} is None or ${check})`;
+      return optional ? `("${key}" not in record or ${check})` : `"${key}" in record and ${check}`;
+    });
+    active.delete(name);
+    checks.set(name, `def ${validator(name)}(record: object) -> bool:
+    return (
+        isinstance(record, dict)
+        and ${lines.join("\n        and ")}
+    )`);
+  }
+  const description = schema === "publication" ? "Cargo metadata" : "vector metadata";
+  const readers = roots.map(root => {
+    const name = "is" + root;
+    emit(name);
+    return `def decode${validator(root).slice(1)}(source: bytes | str) -> dict[str, object]:
+    try:
+        value = json.loads(source, object_pairs_hook=_unique_fields, parse_constant=_reject_constant)
+    except (RecursionError, ValueError):
+        raise ValueError("invalid ${description}") from None
+    if not ${validator(name)}(value):
+        raise ValueError("invalid ${description}")
+    return value`;
+  });
+  return `# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+# Generated from ${schema}.proto by generate_${schema === "publication" ? "publication" : "vector_views"}.mjs.
+import json
+
+
+${[...checks.values()].join("\n\n\n")}
+
+
+def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("duplicate ${description} field")
+    return result
+
+
+def _reject_constant(_value: str) -> None:
+    raise ValueError("invalid ${description} number")
+
+
+${readers.join("\n\n\n")}
+`;
+}

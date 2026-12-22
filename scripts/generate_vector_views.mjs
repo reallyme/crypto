@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { pythonReaders } from "./generate_python_readers.mjs";
 import { readDescriptor } from "./generate_descriptor_reader.mjs";
 import { execFileSync } from "node:child_process";
 import { format, header } from "./generate_rust_views.mjs";
@@ -222,6 +223,26 @@ export function kotlinVectorViews(document, fixtures) {
     }
   }
   return lines.join("\n") + "\n";
+}
+
+export function pythonVectorViews(fixtures) {
+  const models = new Map();
+  for (const [name, fields] of fixtureRecords(fixtures)) {
+    const members = fields.map(field => {
+      let type;
+      if (field.type === "TYPE_STRING") type = "text";
+      if (field.type === "TYPE_UINT32") type = "uint32";
+      if (field.type === "TYPE_MESSAGE" && field.typeName?.startsWith(".reallyme.crypto.vectors.v1.")) {
+        type = "is" + field.typeName.slice(".reallyme.crypto.vectors.v1.".length);
+      }
+      return {
+        key: field.jsonName, type, repeated: field.label === "LABEL_REPEATED",
+        optional: field.proto3Optional, nullable: field.proto3Optional,
+      };
+    });
+    models.set("is" + name, members);
+  }
+  return pythonReaders(models, ["P256Vector", "RsaVector", "JwkVectors"], "vectors");
 }
 
 export function fixtureDescriptor() {

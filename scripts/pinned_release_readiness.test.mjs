@@ -29,6 +29,8 @@ const pinnedInputs = [
   { path: "contracts/tooling/reallyme/crypto/tooling/v1/publication.proto", maximumBytes: 524_288 },
   { path: "contracts/tooling/buf.yaml", maximumBytes: 524_288 },
   { path: "gen/cargo_metadata.py", maximumBytes: 524_288 },
+  { path: "scripts/generate_python_readers.mjs", maximumBytes: 524_288 },
+  { path: "gen/vector_metadata.py", maximumBytes: 524_288 },
   { path: "scripts/generate_protobuf.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_facade_views.mjs", maximumBytes: 524_288 },
   { path: "scripts/generate_jwk_views.mjs", maximumBytes: 524_288 },

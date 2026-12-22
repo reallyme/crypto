@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { sdkDescriptor } from "./generate_jwk_profiles.mjs";
-import { fixtureDescriptor, kotlinVectorViews, swiftVectorViews } from "./generate_vector_views.mjs";
+import { fixtureDescriptor, pythonVectorViews, kotlinVectorViews, swiftVectorViews } from "./generate_vector_views.mjs";
 
 const fixtures = fixtureDescriptor();
 const document = sdkDescriptor();
@@ -70,4 +70,12 @@ test("JWK conformance projections follow descriptor JSON names and reject ambigu
     Object.assign(usage, mutation);
     for (const generate of projections) assert.throws(() => generate(changed, fixtures), TypeError);
   }
+});
+
+test("Python vector readers reproduce the schema and reject unsupported field types", () => {
+  assert.equal(pythonVectorViews(fixtures), readFileSync(new URL("../gen/vector_metadata.py", import.meta.url), "utf8"));
+  const invalid = structuredClone(fixtures);
+  const item = invalid.file.flatMap(file => file.messageType).find(message => message.name === "JwkVector");
+  item.field[0].type = "TYPE_BYTES";
+  assert.throws(() => pythonVectorViews(invalid), /unsupported verification input type/u);
 });

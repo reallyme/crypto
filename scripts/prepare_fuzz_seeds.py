@@ -5,9 +5,9 @@
 """Build replay inputs from tracked conformance vectors, separate from local fuzz state."""
 
 import base64
-import json
 import sys
 from pathlib import Path
+from runpy import run_path
 
 VECTORS = Path(__file__).resolve().parents[1] / "vectors"
 
@@ -17,14 +17,15 @@ def decode(value: str) -> bytes:
 
 
 def prepare(destination: Path) -> None:
-    point = json.loads((VECTORS / "p256.json").read_bytes())
+    readers = run_path(str(VECTORS.parent / "gen/vector_metadata.py"))
+    point = readers["decode_p256_vector"]((VECTORS / "p256.json").read_bytes())
     compressed = decode(point["public_key_compressed"])
     public = decode(point["public_key_uncompressed"])
     signature = decode(point["ecdsa_signature_der"])
     message = decode(point["ecdsa_message"])
     # The reader header selects P-256, SHA-256, DER, then the signature length.
     reader = bytes([0, 0, 0, len(signature)]) + decode(point["secret_key"]) + public + signature + message
-    rsa = decode(json.loads((VECTORS / "rsa.json").read_bytes())["public_key_der"])
+    rsa = decode(readers["decode_rsa_vector"]((VECTORS / "rsa.json").read_bytes())["public_key_der"])
     # The public-key split hint is a single byte. Keep the standalone DER
     # input intact and also exercise a truncated key with a signature suffix.
     inputs = {
@@ -34,7 +35,7 @@ def prepare(destination: Path) -> None:
         "reader_primitives": [reader, reader[:-len(message) - 1], bytes(256)],
         "jwk_multikey": [b'{"kty":"EC","kty":"OKP"}', b'{"keys":['],
     }
-    for vector in json.loads((VECTORS / "jwk.json").read_bytes())["vectors"]:
+    for vector in readers["decode_jwk_vectors"]((VECTORS / "jwk.json").read_bytes())["vectors"]:
         inputs["jwk_multikey"].append(vector["jwk_jcs"].encode("utf-8"))
     for target, seeds in inputs.items():
         directory = destination / target

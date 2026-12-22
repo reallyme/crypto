@@ -8,7 +8,7 @@ import { writeErrorContractOutput } from "./generate_error_contract.mjs";
 import { readDescriptor, writeDescriptorReader } from "./generate_descriptor_reader.mjs";
 import { responseAdmission } from "./generate_wire_limits.mjs";
 import { jsonAdmission } from "./generate_json_admission.mjs";
-import { fixtureDescriptor, vectorViews } from "./generate_vector_views.mjs";
+import { fixtureDescriptor, pythonVectorViews, vectorViews } from "./generate_vector_views.mjs";
 import { aeadViews } from "./generate_aead_views.mjs";
 import { keyWrapViews } from "./generate_key_wrap_views.mjs";
 import { requestViews } from "./generate_request_views.mjs";
@@ -112,6 +112,7 @@ function main() {
   if (run("buf", ["--version"]).trim() !== "1.76.0") fail("buf-version");
   if (!rustOnly) {
     writeDescriptorReader();
+    writeErrorContractOutput(resolve(root, "gen/vector_metadata.py"), pythonVectorViews(fixtureDescriptor()));
     const publication = publicationReaders(publicationSchema());
     writeErrorContractOutput(resolve(root, "gen/publication.mjs"), publication.javascript);
     writeErrorContractOutput(resolve(root, "gen/cargo_metadata.py"), publication.python);

@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+"""Exercise the generated verification readers with the checked-in fixtures."""
+
+from pathlib import Path
+from runpy import run_path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+READERS = run_path(str(ROOT / "gen/vector_metadata.py"))
+
+
+class VectorMetadataTests(unittest.TestCase):
+    def test_required_fields_and_duplicate_keys(self):
+        for name, method in (
+            ("p256", "decode_p256_vector"),
+            ("rsa", "decode_rsa_vector"),
+            ("jwk", "decode_jwk_vectors"),
+        ):
+            with self.subTest(name=name):
+                source = (ROOT / "vectors" / (name + ".json")).read_bytes()
+                decode = READERS[method]
+                self.assertTrue(decode(source))
+                for invalid in (source[:-5], b"{}", source.replace(b"{", b'{"alg":"other",', 2)):
+                    with self.assertRaisesRegex(ValueError, "^invalid vector metadata$"):
+                        decode(invalid)
+
+    def test_nested_unsigned_length_does_not_accept_boolean_or_overflow(self):
+        source = (ROOT / "vectors/jwk.json").read_bytes()
+        for invalid in (b"true", b"-1", b"4294967296", b"null"):
+            changed, count = re.subn(rb'("public_key_length":\s*)[0-9]+', lambda match: match[1] + invalid, source, count=1)
+            self.assertEqual(count, 1)
+            with self.assertRaisesRegex(ValueError, "^invalid vector metadata$"):
+                READERS["decode_jwk_vectors"](changed)
+
+
+if __name__ == "__main__":
+    unittest.main()
