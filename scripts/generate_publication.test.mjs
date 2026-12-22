@@ -9,14 +9,16 @@ import {
   decodeCargoMetadata, decodeNativeArtifacts, decodeNativeRuns, decodePortalStatus,
   decodeWorkflowJobs, decodeWorkflowRuns,
 } from "../gen/publication.mjs";
-import { publicationReader, publicationSchema } from "./generate_publication.mjs";
+import { publicationReaders, publicationSchema } from "./generate_publication.mjs";
 
 test("publication readers reproduce exactly and reject recursive input schemas", () => {
   const schema = publicationSchema();
-  assert.equal(publicationReader(schema), readFileSync(new URL("../gen/publication.mjs", import.meta.url), "utf8"));
+  const { javascript, python } = publicationReaders(schema);
+  assert.equal(python, readFileSync(new URL("../gen/cargo_metadata.py", import.meta.url), "utf8"));
+  assert.equal(javascript, readFileSync(new URL("../gen/publication.mjs", import.meta.url), "utf8"));
   const root = schema.file[0].messageType.find(message => message.name === "CargoMetadata");
   root.field[0].typeName = ".reallyme.crypto.tooling.v1.CargoMetadata";
-  assert.throws(() => publicationReader(schema), /invalid publication message/u);
+  assert.throws(() => publicationReaders(schema), /invalid publication message/u);
 });
 
 test("Cargo preserves unrestricted, registry-specific and private packages", () => {

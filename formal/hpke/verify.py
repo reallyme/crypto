@@ -7,8 +7,8 @@
 import argparse
 import hashlib
 import io
-import json
 import re
+from runpy import run_path
 import subprocess
 import sys
 import tarfile
@@ -103,10 +103,11 @@ def prepare_backend_package(destination, lock_text, backend):
         ],
         cwd=ROOT,
     )
+    decode = run_path(str(ROOT / "gen/cargo_metadata.py"))["decode_cargo_metadata"]
     source = exactly_one(
         [
             package
-            for package in json.loads(metadata)["packages"]
+            for package in decode(metadata)["packages"]
             if package["name"] == backend["name"]
             and package["version"] == backend["version"]
             and package["source"] == CRATES_IO

@@ -8,12 +8,12 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 import re
 import shutil
 import shlex
+from runpy import run_path
 import subprocess
 import sys
 import tempfile
@@ -346,7 +346,8 @@ def inspect_operations(probe: Path, fields: str, production: dict, target: str,
     from verify_sensitive_backend_sources import reviewed_backend_sources, bind_table_symbols
     from verify_sensitive_toolchain import reviewed_toolchain
     toolchain = reviewed_toolchain(compiler, target)
-    metadata = json.loads(subprocess.check_output([
+    decode = run_path(str(ROOT / "gen/cargo_metadata.py"))["decode_cargo_metadata"]
+    metadata = decode(subprocess.check_output([
         'cargo', f'+{channel}', 'metadata', '--locked', '--offline', '--format-version', '1',
         # Only this target's selected graph belongs to the inspected build.
         '--filter-platform', target,
