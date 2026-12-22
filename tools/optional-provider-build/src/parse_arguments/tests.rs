@@ -13,7 +13,10 @@ fn arguments_are_bounded_and_exact() {
         "--out-dir",
         "/tmp/provider",
     ];
-    assert!(parse(valid.map(Into::into)).is_ok());
+    assert!(parse(valid.map(Into::into)).is_ok_and(|build| {
+        build.target() == "aarch64-apple-ios"
+            && build.output() == std::path::Path::new("/tmp/provider")
+    }));
     assert!(matches!(
         parse([].into_iter()),
         Err(ProviderBuildError::InvalidArguments)

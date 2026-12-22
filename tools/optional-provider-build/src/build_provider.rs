@@ -4,11 +4,11 @@
 
 use std::{fs, io::Write};
 
-use crate::{parse_arguments::Options, ProviderBuildError};
+use crate::{parse_arguments::ProviderBuild, ProviderBuildError};
 
 const SOURCE_PACKAGE_VERSION: &str = "400.0.3+4.0.4";
 
-pub(super) fn build(options: &Options) -> Result<(), ProviderBuildError> {
+pub(super) fn build(request: &ProviderBuild) -> Result<(), ProviderBuildError> {
     if openssl_src::version() != SOURCE_PACKAGE_VERSION {
         return Err(ProviderBuildError::SourceVersionMismatch);
     }
@@ -21,13 +21,13 @@ pub(super) fn build(options: &Options) -> Result<(), ProviderBuildError> {
     };
     let artifacts = openssl_src::Build::new()
         .host(host)
-        .target(options.target)
-        .out_dir(&options.output)
+        .target(request.target())
+        .out_dir(request.output())
         .try_build()
         .map_err(|_| ProviderBuildError::BuildFailed)?;
     // openssl-src stages the configured prefix below its install directory.
     // Keep the build tool's OPENSSL_DIR layout stable for its callers.
-    let install_dir = options.output.join("install");
+    let install_dir = request.output().join("install");
     let lib_dir = install_dir.join("lib");
     fs::rename(artifacts.include_dir(), install_dir.join("include"))
         .map_err(|_| ProviderBuildError::BuildFailed)?;
@@ -41,7 +41,7 @@ pub(super) fn build(options: &Options) -> Result<(), ProviderBuildError> {
         .write_all(b"target=")
         .map_err(|_| ProviderBuildError::RecordFailed)?;
     record
-        .write_all(options.target.as_bytes())
+        .write_all(request.target().as_bytes())
         .map_err(|_| ProviderBuildError::RecordFailed)?;
     record
         .write_all(b"\n")

@@ -6,12 +6,24 @@ use std::{ffi::OsString, path::PathBuf};
 
 use crate::ProviderBuildError;
 
-pub(super) struct Options {
-    pub(super) target: &'static str,
-    pub(super) output: PathBuf,
+pub(super) struct ProviderBuild {
+    target: &'static str,
+    output: PathBuf,
 }
 
-pub(super) fn target(value: &str) -> Result<&'static str, ProviderBuildError> {
+// The build process can only consume a checked target and output pair.
+// Keep construction inside the argument parser.
+impl ProviderBuild {
+    pub(super) fn target(&self) -> &'static str {
+        self.target
+    }
+
+    pub(super) fn output(&self) -> &std::path::Path {
+        &self.output
+    }
+}
+
+fn target(value: &str) -> Result<&'static str, ProviderBuildError> {
     match value {
         "aarch64-apple-darwin" => Ok("aarch64-apple-darwin"),
         "x86_64-apple-darwin" => Ok("x86_64-apple-darwin"),
@@ -30,7 +42,7 @@ pub(super) fn target(value: &str) -> Result<&'static str, ProviderBuildError> {
 
 pub(super) fn parse(
     arguments: impl IntoIterator<Item = OsString>,
-) -> Result<Options, ProviderBuildError> {
+) -> Result<ProviderBuild, ProviderBuildError> {
     const MAX_OUTPUT_PATH_LEN: usize = 4_096;
     let mut arguments = arguments.into_iter();
     if arguments.next().as_deref() != Some(std::ffi::OsStr::new("--target")) {
@@ -65,7 +77,7 @@ pub(super) fn parse(
     if arguments.next().is_some() {
         return Err(ProviderBuildError::InvalidArguments);
     }
-    Ok(Options {
+    Ok(ProviderBuild {
         target,
         output: PathBuf::from(output_arg),
     })
