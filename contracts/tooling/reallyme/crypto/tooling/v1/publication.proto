@@ -272,3 +272,115 @@ message FieldEncoding {
   string input = 1;
   string expected = 2;
 }
+
+message ProviderManifest {
+  option (input) = true;
+  uint32 schema_version = 1;
+  repeated string required_lanes = 2;
+  repeated ProviderAlgorithm algorithms = 3;
+}
+
+message ProviderAlgorithm {
+  string id = 1;
+  string family = 2;
+  bool package_api = 3;
+  optional string same_as = 4;
+  optional ProviderLanes lanes = 5;
+}
+
+message ProviderLanes {
+  ProviderRoute swift = 1;
+  ProviderRoute kotlin_jvm = 2 [json_name = "kotlin_jvm"];
+  ProviderRoute kotlin_android = 3 [json_name = "kotlin_android"];
+  ProviderRoute typescript_wasm = 4 [json_name = "typescript_wasm"];
+}
+
+message ProviderRoute {
+  string status = 1;
+  repeated string providers = 2;
+  bool uses_rust = 3;
+  string api = 4;
+  string fallback = 5;
+}
+
+message NegativeVectors {
+  option (input) = true;
+  uint32 schema_version = 1;
+  repeated NegativeCase cases = 2;
+}
+
+message NegativeCase {
+  string id = 1;
+  string algorithm = 2;
+  string operation = 3;
+  string positive_vector = 4;
+  string mutation = 5;
+  NegativeResult expected = 6;
+  repeated string lanes = 7;
+  NegativeEvidence evidence = 8;
+}
+
+message NegativeResult {
+  string facade_error = 1;
+  string wire_branch = 2;
+  string reason = 3;
+}
+
+message NegativeEvidence {
+  LaneEvidence rust_native = 1 [json_name = "rust-native"];
+  LaneEvidence swift_native = 2 [json_name = "swift-native"];
+  LaneEvidence kotlin_jvm_native = 3 [json_name = "kotlin-jvm-native"];
+  LaneEvidence typescript_wasm = 4 [json_name = "typescript-wasm"];
+}
+
+message LaneEvidence {
+  string path = 1;
+  string test = 2;
+  string status = 3;
+}
+
+message LifecycleVectors {
+  option (input) = true;
+  uint32 schema_version = 1;
+  repeated LifecycleCase cases = 2;
+}
+
+message LifecycleCase {
+  string id = 1;
+  string provider = 2;
+  string security_level = 3;
+  string purpose = 4;
+  string algorithm = 5;
+  string operation = 6;
+  string handle_prefix = 7;
+  TagLength tag_length = 8;
+  string scenario = 9;
+  LifecycleResult expected = 10;
+  LifecycleEvidence evidence = 11;
+  LifecycleLanes lanes = 12;
+}
+
+message TagLength {
+  uint32 min = 1;
+  uint32 max = 2;
+}
+
+message LifecycleResult {
+  string outcome = 1;
+  optional string facade_error = 2;
+  optional string wire_branch = 3;
+  optional string reason = 4;
+  repeated string assertions = 5 [(absent_list) = true];
+}
+
+message LifecycleEvidence {
+  string path = 1;
+  string test = 2;
+}
+
+message LifecycleLanes {
+  string swift = 1;
+  string kotlin_jvm = 2 [json_name = "kotlin_jvm"];
+  string kotlin_android = 3 [json_name = "kotlin_android"];
+  string typescript_wasm = 4 [json_name = "typescript_wasm"];
+}

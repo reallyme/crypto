@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   decodeExternalProvenance, encodeExternalProvenance,
+  decodeVectorManifest, decodeProviderManifest, decodeNegativeVectors, decodeLifecycleVectors,
   decodeCargoMetadata, decodeNativeArtifacts, decodeNativeRuns, decodePortalStatus,
   decodeWorkflowJobs, decodeWorkflowRuns,
 } from "./gen/publication.mjs";
@@ -71,4 +72,25 @@ test("external corpus provenance preserves exact bytes and rejects missing or am
   assert.throws(() => decodeExternalProvenance(source.replace('"sha256"', '"other"')), TypeError);
   delete record.derived_files[0].reference_archive_sha256;
   assert.throws(() => encodeExternalProvenance(record), TypeError);
+});
+
+test("verification inputs require typed provider routes and complete lane evidence", () => {
+  const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+  const source = read("vectors/manifest.json");
+  const manifest = decodeVectorManifest(source);
+  assert.throws(() => decodeVectorManifest(source.replace('"negative_vectors"', '"other"')), TypeError);
+  const providers = read("provider_manifest.json");
+  assert.ok(decodeProviderManifest(providers).algorithms.length > 0);
+  assert.throws(() => decodeProviderManifest(providers.replace('"usesRust"', '"other"')), TypeError);
+  for (const [paths, decode, field] of [
+    [manifest.negative_vectors, decodeNegativeVectors, '"rust-native"'],
+    [manifest.lifecycle_vectors, decodeLifecycleVectors, '"tagLength"'],
+  ]) {
+    assert.ok(paths.length > 0);
+    for (const path of paths) {
+      const bytes = read("vectors/" + path);
+      assert.ok(decode(bytes).cases.length > 0);
+      assert.throws(() => decode(bytes.replaceAll(field, '"other"')), TypeError);
+    }
+  }
 });

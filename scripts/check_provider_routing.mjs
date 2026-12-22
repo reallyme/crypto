@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodeProviderManifest, decodeVectorManifest } from "./gen/publication.mjs";
 import {
   closeSync,
   constants,
@@ -194,7 +195,6 @@ const readRegularSource = (path) => {
 };
 
 const readText = (path) => readRegularSource(resolve(root, path));
-const readJson = (path) => JSON.parse(readText(path));
 
 const sourceFromTree = (path) => {
   const absolute = resolve(root, path);
@@ -261,11 +261,14 @@ const sourceFilesFromTrees = (paths) => {
   return files;
 };
 
-const manifest = readJson("provider_manifest.json");
-const vectorManifest = readJson("vectors/manifest.json");
+const manifest = decodeProviderManifest(readText("provider_manifest.json"));
+const vectorManifest = decodeVectorManifest(readText("vectors/manifest.json"));
 const vectorFiles = new Set(vectorManifest.vectors);
 const algorithmById = new Map();
 for (const algorithm of manifest.algorithms) {
+  if (algorithm.lanes !== undefined && algorithm.sameAs !== undefined) {
+    fail(`${algorithm.id} declares both lanes and sameAs`);
+  }
   if (algorithmById.has(algorithm.id)) {
     fail(`provider_manifest.json declares duplicate algorithm id ${algorithm.id}`);
   }

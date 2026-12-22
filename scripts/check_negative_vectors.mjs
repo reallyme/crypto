@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodeNegativeVectors, decodeLifecycleVectors, decodeVectorManifest } from "./gen/publication.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -50,7 +51,7 @@ const fail = (message) => {
   failures.push(message);
 };
 
-const readJson = (path) => JSON.parse(readFileSync(resolve(root, path), "utf8"));
+const readText = (path) => readFileSync(resolve(root, path), "utf8");
 
 const isNonEmptyString = (value) => typeof value === "string" && value.length !== 0;
 
@@ -194,7 +195,7 @@ function validateTypedError(expected, id) {
   }
 }
 
-const manifest = readJson("vectors/manifest.json");
+const manifest = decodeVectorManifest(readText("vectors/manifest.json"));
 if (!Array.isArray(manifest.negative_vectors) || manifest.negative_vectors.length === 0) {
   fail("vectors/manifest.json must declare at least one negative vector file");
 }
@@ -216,7 +217,7 @@ for (const vectorPath of manifest.negative_vectors ?? []) {
     fail(`negative vector file ${vectorPath} does not exist`);
     continue;
   }
-  const vector = readJson(`vectors/${vectorPath}`);
+  const vector = decodeNegativeVectors(readText(`vectors/${vectorPath}`));
   if (vector.schemaVersion !== 1) {
     fail(`${vectorPath} schemaVersion must be 1`);
   }
@@ -296,7 +297,7 @@ for (const vectorPath of lifecycleVectors) {
     fail(`lifecycle vector file ${vectorPath} does not exist`);
     continue;
   }
-  const vector = readJson(`vectors/${vectorPath}`);
+  const vector = decodeLifecycleVectors(readText(`vectors/${vectorPath}`));
   if (vector.schemaVersion !== 1 || !Array.isArray(vector.cases) || vector.cases.length === 0) {
     fail(`${vectorPath} must use schemaVersion 1 and contain lifecycle cases`);
     continue;

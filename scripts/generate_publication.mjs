@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { fixtureDescriptor } from "./generate_vector_views.mjs";
 import { pythonReaders } from "./generate_python_readers.mjs";
 import { execFileSync } from "node:child_process";
 import { readDescriptor } from "./generate_descriptor_reader.mjs";
@@ -24,25 +25,28 @@ const scalar = new Map([
 
 // These are the native JSON formats emitted by external commands. In
 // particular, a numeric string cannot stand in for an exact run identifier.
-export function publicationReaders(document) {
+export function publicationReaders(document, inventory = fixtureDescriptor()) {
   const [file] = document.file;
   if (document.file.length !== 1 || file.package !== namespace || file.service || file.enumType ||
       !file.messageType?.length) throw new TypeError("invalid publication schema");
   const messages = new Map(file.messageType.map(item => ["." + namespace + "." + item.name, item]));
   const validators = new Map();
+  const owners = new Map();
   const models = new Map();
   const readers = [];
   function visit(message, ancestors) {
     if (!message?.field?.length || !/^[A-Z][a-zA-Z0-9]*$/u.test(message.name) || message.nestedType ||
         ancestors.includes(message)) throw new TypeError("invalid publication message");
     const name = "is" + message.name;
+    if (owners.has(name) && owners.get(name) !== message) throw new TypeError("ambiguous tooling record");
+    owners.set(name, message);
     if (validators.has(name)) return name;
     const keys = new Set();
     const model = [];
     const fields = message.field.map(field => {
       const key = field.jsonName;
       const repeated = field.label === "LABEL_REPEATED";
-      if (typeof key !== "string" || !/^[a-zA-Z][a-zA-Z0-9_]*$/u.test(key) || keys.has(key) ||
+      if (typeof key !== "string" || !/^[a-zA-Z][a-zA-Z0-9_-]*$/u.test(key) || keys.has(key) ||
           (!repeated && field.label !== "LABEL_OPTIONAL") || (!repeated && option(field, "absent_list")) ||
           (field.oneofIndex !== undefined && !field.proto3Optional)) throw new TypeError("invalid publication field");
       keys.add(key);
@@ -52,7 +56,7 @@ export function publicationReaders(document) {
       const nullable = option(field, "nullable");
       const optional = field.proto3Optional || option(field, "absent_list");
       model.push({ key, type, repeated, nullable, optional });
-      const value = "value." + key;
+      const value = key.includes("-") ? `value["${key}"]` : "value." + key;
       let check = repeated ? `(Array.isArray(${value}) && ${value}.every(${type}))` : `${type}(${value})`;
       if (nullable) check = `(${value} === null || ${check})`;
       const present = `Object.hasOwn(value, "${key}")`;
@@ -91,6 +95,17 @@ export function decode${message.name}(source) {
   return value;
 }`);
   }
+  // Read the existing manifest contract directly. The tooling schema
+  // must not acquire a parallel definition of the SDK fixture inventory.
+  const [vectors] = inventory.file;
+  if (vectors?.package !== "reallyme.crypto.vectors.v1") throw new TypeError("missing vector schema");
+  for (const message of vectors.messageType) messages.set("." + vectors.package + "." + message.name, message);
+  const manifest = visit(messages.get("." + vectors.package + ".Manifest"), []);
+  readers.push(`export function decodeVectorManifest(source) {
+  const value = JSON.parse(source);
+  if (!${manifest}(value)) throw new TypeError("invalid vector manifest");
+  return value;
+}`);
   const definitions = Array.from(validators.values()).join("\n\n");
   const javascript = `// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
 //
@@ -115,7 +130,7 @@ ${readers.join("\n\n")}
     visit(message, []);
     return { root: message.name, array, canonical };
   });
-  if (validators.size !== file.messageType.length) throw new TypeError("unreachable publication schema");
+  if (!file.messageType.every(message => owners.get("is" + message.name) === message)) throw new TypeError("unreachable publication schema");
   return {
     javascript,
     fixtures: pythonReaders(models, fixtures, "publication", "fixture"),

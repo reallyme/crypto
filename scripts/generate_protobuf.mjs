@@ -112,8 +112,9 @@ function main() {
   if (run("buf", ["--version"]).trim() !== "1.76.0") fail("buf-version");
   if (!rustOnly) {
     writeDescriptorReader();
-    writeErrorContractOutput(resolve(root, "scripts/gen/vector_metadata.py"), pythonVectorViews(fixtureDescriptor()));
-    const publication = publicationReaders(publicationSchema());
+    const inventory = fixtureDescriptor();
+    writeErrorContractOutput(resolve(root, "scripts/gen/vector_metadata.py"), pythonVectorViews(inventory));
+    const publication = publicationReaders(publicationSchema(), inventory);
     writeErrorContractOutput(resolve(root, "scripts/gen/fixture_records.py"), publication.fixtures);
     writeErrorContractOutput(resolve(root, "scripts/gen/publication.mjs"), publication.javascript);
     writeErrorContractOutput(resolve(root, "scripts/gen/cargo_metadata.py"), publication.python);
