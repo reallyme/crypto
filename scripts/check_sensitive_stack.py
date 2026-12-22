@@ -346,7 +346,7 @@ def inspect_operations(probe: Path, fields: str, production: dict, target: str,
     from verify_sensitive_backend_sources import reviewed_backend_sources, bind_table_symbols
     from verify_sensitive_toolchain import reviewed_toolchain
     toolchain = reviewed_toolchain(compiler, target)
-    decode = run_path(str(ROOT / "gen/cargo_metadata.py"))["decode_cargo_metadata"]
+    decode = run_path(str(ROOT / "scripts/gen/cargo_metadata.py"))["decode_cargo_metadata"]
     metadata = decode(subprocess.check_output([
         'cargo', f'+{channel}', 'metadata', '--locked', '--offline', '--format-version', '1',
         # Only this target's selected graph belongs to the inspected build.

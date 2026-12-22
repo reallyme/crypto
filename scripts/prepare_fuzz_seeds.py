@@ -17,7 +17,7 @@ def decode(value: str) -> bytes:
 
 
 def prepare(destination: Path) -> None:
-    readers = run_path(str(VECTORS.parent / "gen/vector_metadata.py"))
+    readers = run_path(str(VECTORS.parent / "scripts/gen/vector_metadata.py"))
     point = readers["decode_p256_vector"]((VECTORS / "p256.json").read_bytes())
     compressed = decode(point["public_key_compressed"])
     public = decode(point["public_key_uncompressed"])

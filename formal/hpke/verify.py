@@ -103,7 +103,7 @@ def prepare_backend_package(destination, lock_text, backend):
         ],
         cwd=ROOT,
     )
-    decode = run_path(str(ROOT / "gen/cargo_metadata.py"))["decode_cargo_metadata"]
+    decode = run_path(str(ROOT / "scripts/gen/cargo_metadata.py"))["decode_cargo_metadata"]
     source = exactly_one(
         [
             package

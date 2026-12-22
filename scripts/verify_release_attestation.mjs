@@ -3,7 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { decodeWorkflowJobs, decodeWorkflowRuns } from "../gen/publication.mjs";
+import { decodeWorkflowJobs, decodeWorkflowRuns } from "./gen/publication.mjs";
 import { appendFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";

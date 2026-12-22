@@ -2,7 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { decodeNativeArtifacts, decodeNativeRuns } from "../gen/publication.mjs";
+import { decodeNativeArtifacts, decodeNativeRuns } from "./gen/publication.mjs";
 import { spawnSync } from "node:child_process";
 import { closeSync, constants, copyFileSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync } from "node:fs";
 import { isAbsolute, join } from "node:path";

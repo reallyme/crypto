@@ -19,7 +19,7 @@
 // With no positional args every source is vendored. Positional arguments
 // select individual sources.
 
-import { decodeExternalProvenance, encodeExternalProvenance } from "../gen/publication.mjs";
+import { decodeExternalProvenance, encodeExternalProvenance } from "./gen/publication.mjs";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { mkdir, readFile, writeFile } from "node:fs/promises";

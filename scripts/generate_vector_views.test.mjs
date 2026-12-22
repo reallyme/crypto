@@ -73,7 +73,7 @@ test("JWK conformance projections follow descriptor JSON names and reject ambigu
 });
 
 test("Python vector readers reproduce the schema and reject unsupported field types", () => {
-  assert.equal(pythonVectorViews(fixtures), readFileSync(new URL("../gen/vector_metadata.py", import.meta.url), "utf8"));
+  assert.equal(pythonVectorViews(fixtures), readFileSync(new URL("./gen/vector_metadata.py", import.meta.url), "utf8"));
   const invalid = structuredClone(fixtures);
   const item = invalid.file.flatMap(file => file.messageType).find(message => message.name === "JwkVector");
   item.field[0].type = "TYPE_BYTES";

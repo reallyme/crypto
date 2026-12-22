@@ -91,6 +91,8 @@ export function assertNativeBuffaReadiness(context, policy) {
   }
   if (policy.generatedFreshnessMode) assertGeneratedArtifactsFresh({
     generatedPaths: [
+      // Tooling codecs must be reproduced alongside the SDK outputs.
+      "scripts/gen",
       "crates/conformance/src/bin/gen_vectors/gen",
       "packages/kotlin/src/testFixtures/kotlin",
       "crates/conformance/platform/swift/Tests/ReallyMeCryptoVectorTests/gen",

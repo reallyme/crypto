@@ -3,7 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { decodePortalStatus } from "../gen/publication.mjs";
+import { decodePortalStatus } from "./gen/publication.mjs";
 import { spawnSync } from "node:child_process";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

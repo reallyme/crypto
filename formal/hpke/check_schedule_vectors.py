@@ -60,7 +60,7 @@ OBSERVATION = """
 
 def read_corpus(relative_path):
     directory = ROOT / "vectors" / "external"
-    decode = run_path(str(ROOT / "gen/external_provenance.py"))["decode_external_provenance"]
+    decode = run_path(str(ROOT / "scripts/gen/external_provenance.py"))["decode_external_provenance"]
     provenance = decode((directory / "provenance.json").read_bytes())
     if provenance["schema_version"] != 1:
         raise VerificationError("unsupported external provenance schema")

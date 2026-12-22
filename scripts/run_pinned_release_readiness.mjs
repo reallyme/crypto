@@ -14,26 +14,26 @@ const RELEASE_READINESS_COMMIT = "bbc691f2c24b5356796f7f6dde605376b3c783ce";
 const RELEASE_READINESS_CORE_SHA256 =
   "67f6aa98c1bf85c5defcf2fe41d076e4f50f3ab46a1fad9577fa0a168e029f7f";
 const LOCAL_CHECKER_SHA256 =
-  "cf522376ff7191f0c209ffed6170530d88d8b307e60a099de657809ab3608df5";
+  "9b93fe6c85c89692c24fa0004bf23d2a2ffdbc0e29e325be90c4a95cdce1f149";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/load_release_readiness_core.mjs", "b96731a85732a525f98e06370417addad064c99b2c31effae6bba612128ab6ca"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
-  ["scripts/publish_crates_in_order.mjs", "0f8ed1e18a2330ae941091e6856ccce2b190179318909b4f15dcc0d0f654b5d7"],
+  ["scripts/publish_crates_in_order.mjs", "81b8fc59e98f72a4baaac7bc5d1fc72e9ed2c90b51dc35a20764f5a87d0e4002"],
   ["scripts/publish_retry_policy.mjs", "2a49eb365ccc0f1f4a1d40a02b7ed4287d3f7f6ca30fc06794e56d3e7e6dc7b3"],
   ["crates/proto/tests/fixtures/guarded/buf.gen.yaml", "e5e3d6f6616c4823f99aa07bbdb64f6b806455cf3f89d510e05c9889aa4683d6"],
-  ["scripts/generate_descriptor_reader.mjs", "6619b3ecc29e907a6492583452d4d99224c28a4696a3555937f778e3d706ad78"],
-  ["gen/file_descriptor_set.mjs", "802f9aac58be9ff0c733fc836a173aa9e79283d07d1594542536b8643655aee1"],
+  ["scripts/generate_descriptor_reader.mjs", "d11bd776b84325bea2bd05868365b51765a2a76652e3f9a2e9f31dae75b2a3e2"],
+  ["scripts/gen/file_descriptor_set.mjs", "802f9aac58be9ff0c733fc836a173aa9e79283d07d1594542536b8643655aee1"],
   ["scripts/generate_publication.mjs", "b66f8bb7f043960f595554743cf4056ed8e9176b86e2528a72288156aa4a3be3"],
-  ["gen/publication.mjs", "dfa650ed27ce4d85b4bf27ecb74f9f41338405027ab497d40b41f7952807ae39"],
+  ["scripts/gen/publication.mjs", "dfa650ed27ce4d85b4bf27ecb74f9f41338405027ab497d40b41f7952807ae39"],
   ["contracts/tooling/reallyme/crypto/tooling/v1/publication.proto", "d4da00ebadd636c2a9b3090b8b81c8fb818afc0afe7661fe1d9602e1c45fda1d"],
   ["contracts/tooling/buf.yaml", "ea5e48d0c6a5933e7fd5af913365301ed08a1fea2f3491f3a93d2e9e0221bd98"],
-  ["gen/cargo_metadata.py", "634a8576d3aa3da04e024b05857d61d15582e637f571bdfd398eb2e976fd3ab2"],
+  ["scripts/gen/cargo_metadata.py", "634a8576d3aa3da04e024b05857d61d15582e637f571bdfd398eb2e976fd3ab2"],
   ["scripts/generate_python_readers.mjs", "c23aba3c09a751393dc37240d2c93a7cee072bd4230a65a037e2c4d1538cb3b0"],
-  ["gen/vector_metadata.py", "51f0140725f81ef56686bffbf67eb859259383545b441f424871def2ce1cc1f9"],
-  ["gen/external_provenance.py", "667df7f70ce8e0ab53a92f6ff40b9da3cdcefa627421e3dc01e295fe41ac34ef"],
-  ["scripts/generate_protobuf.mjs", "5b3a9ba8e0629368fd4607d551249be99da3d6a278b5d36e931c9c45443bd4cb"],
+  ["scripts/gen/vector_metadata.py", "51f0140725f81ef56686bffbf67eb859259383545b441f424871def2ce1cc1f9"],
+  ["scripts/gen/external_provenance.py", "667df7f70ce8e0ab53a92f6ff40b9da3cdcefa627421e3dc01e295fe41ac34ef"],
+  ["scripts/generate_protobuf.mjs", "5211e8677a7d848064f12204f368b509eab79227a23377f9186739af657b71be"],
   ["scripts/generate_facade_views.mjs", "a9d4bd7d523aaa5657938d17ca900edbe456608fc914c60b48fd729a6e9ef134"],
   ["scripts/generate_jwk_views.mjs", "93dec7e28453c100e9e9bc2ca413399eb645ceff80661911099c1a4c4bbe7781"],
   ["scripts/generate_request_views.mjs", "0d253e59d5ff01e66ab6b262c9633111b1c1434069c9f3d884e9eca61f3e81ba"],
@@ -95,12 +95,12 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/generate_buffer_bindings.mjs", "5aa25ad89c089de2860eb53ef39299eafa6900b991df589282b0d534ead57fb5"],
   ["scripts/check_local_proto_tools.mjs", "3f1dc5ec8bead4194323253597ce00aea41a4dd206f81b36c65ea7151e2e3c8c"],
   ["scripts/install_local_proto_tools.sh", "acf16acbddf58d75efabe661057ec86fc92e34ee57c7a6aadf3381e12cb3bc70"],
-  ["scripts/native_buffa_readiness.mjs", "f41eb516931ad569d8214534a2b13d2e792d9a2e8e86755d319eaa17b2091507"],
+  ["scripts/native_buffa_readiness.mjs", "bd0d1d53ed9c8a6e2683e9f71640f83624da98f5524c6d7c234ba5554ac8b363"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "3e3521d7c046cca2318ef4a63f2b5dd456ed347ccd4d0c2c6e16f253e1f3de7e"],
   ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],
   ["scripts/release-readiness/tooling-compatibility.mjs", "dff55c0c24e1d67495d195fef167d7bf2911d730d51158b2616ed16674f08393"],
-  ["scripts/verify_release_attestation.mjs", "836089cc78fd143a3cac054f2bbb726819846ae1097f5cb1abe5fb4e19cc14f1"],
+  ["scripts/verify_release_attestation.mjs", "b76df8a9c15626d20cca480fe1c28a58511c931d39f1cf2899d09b22cbc653c7"],
 ];
 const RELEASE_READINESS_CORE_URL =
   `https://raw.githubusercontent.com/reallyme/release-readiness/${RELEASE_READINESS_COMMIT}/core.mjs`;

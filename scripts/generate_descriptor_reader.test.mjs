@@ -11,12 +11,12 @@ import test from "node:test";
 import { descriptorReader, readDescriptor } from "./generate_descriptor_reader.mjs";
 
 test("the descriptor reader is reproducible and runs in an npm-free checkout", t => {
-  const file = new URL("../gen/file_descriptor_set.mjs", import.meta.url);
+  const file = new URL("./gen/file_descriptor_set.mjs", import.meta.url);
   assert.equal(readFileSync(file, "utf8"), descriptorReader());
   const root = mkdtempSync(join(tmpdir(), "descriptor-reader-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const dir of ["gen", "scripts"]) mkdirSync(join(root, dir));
-  copyFileSync(file, join(root, "gen/file_descriptor_set.mjs"));
+  mkdirSync(join(root, "scripts/gen"), { recursive: true });
+  copyFileSync(file, join(root, "scripts/gen/file_descriptor_set.mjs"));
   copyFileSync(new URL("./generate_descriptor_reader.mjs", import.meta.url),
     join(root, "scripts/generate_descriptor_reader.mjs"));
   const program = `

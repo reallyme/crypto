@@ -10,7 +10,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-decode = run_path(str(ROOT / "gen/cargo_metadata.py"))["decode_cargo_metadata"]
+decode = run_path(str(ROOT / "scripts/gen/cargo_metadata.py"))["decode_cargo_metadata"]
 
 
 class CargoMetadataTests(unittest.TestCase):

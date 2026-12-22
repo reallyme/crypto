@@ -3,7 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-import { decodeCargoMetadata } from "../gen/publication.mjs";
+import { decodeCargoMetadata } from "./gen/publication.mjs";
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";

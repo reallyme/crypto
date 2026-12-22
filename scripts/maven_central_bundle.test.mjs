@@ -18,8 +18,8 @@ function fixture(t) {
   const tools = join(root, "tools");
   const output = join(root, "kept bundles");
   mkdirSync(join(repo, "scripts"), { recursive: true });
-  mkdirSync(join(repo, "gen"));
-  writeFileSync(join(repo, "gen/publication.mjs"), readFileSync(new URL("../gen/publication.mjs", import.meta.url)));
+  mkdirSync(join(repo, "scripts/gen"));
+  writeFileSync(join(repo, "scripts/gen/publication.mjs"), readFileSync(new URL("./gen/publication.mjs", import.meta.url)));
   mkdirSync(tools);
   mkdirSync(output);
   if (process.platform === "darwin") {
@@ -84,7 +84,7 @@ function fixture(t) {
   mkdirSync(join(repo, "packages/kotlin"), { recursive: true });
   writeFileSync(manifestPath, 'version = "1.2.3"\n');
   git("init", "--quiet");
-  git("add", "scripts", "packages", "gen/publication.mjs");
+  git("add", "scripts", "packages");
   git("commit", "--quiet", "-m", "Maven bundle fixture");
   const sha = git("rev-parse", "HEAD");
   writeFileSync(calls, "");
@@ -106,7 +106,7 @@ test("local publisher repairs preserve the release SHA and reject changed or unt
   const helper = join(repo, "scripts/maven-central-bundle.local.sh");
   writeFileSync(helper, readFileSync(helper, "utf8") + "\n# Local publishing repair.\n");
   assert.equal(run("1.2.3").status, 0);
-  const reader = join(repo, "gen/publication.mjs");
+  const reader = join(repo, "scripts/gen/publication.mjs");
   const original = readFileSync(reader, "utf8");
   writeFileSync(reader, original + "\n// Modified publication reader.\n");
   const drift = run("1.2.3");

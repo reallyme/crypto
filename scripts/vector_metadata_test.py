@@ -11,13 +11,13 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-READERS = run_path(str(ROOT / "gen/vector_metadata.py"))
+READERS = run_path(str(ROOT / "scripts/gen/vector_metadata.py"))
 
 
 class VectorMetadataTests(unittest.TestCase):
     def test_external_inventory_requires_unique_fields_and_both_file_digests(self):
         source = (ROOT / "vectors/external/provenance.json").read_bytes()
-        decode = run_path(str(ROOT / "gen/external_provenance.py"))["decode_external_provenance"]
+        decode = run_path(str(ROOT / "scripts/gen/external_provenance.py"))["decode_external_provenance"]
         record = decode(source)
         self.assertTrue(record["files"])
         self.assertTrue(record["derived_files"])

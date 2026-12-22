@@ -112,11 +112,11 @@ function main() {
   if (run("buf", ["--version"]).trim() !== "1.76.0") fail("buf-version");
   if (!rustOnly) {
     writeDescriptorReader();
-    writeErrorContractOutput(resolve(root, "gen/vector_metadata.py"), pythonVectorViews(fixtureDescriptor()));
+    writeErrorContractOutput(resolve(root, "scripts/gen/vector_metadata.py"), pythonVectorViews(fixtureDescriptor()));
     const publication = publicationReaders(publicationSchema());
-    writeErrorContractOutput(resolve(root, "gen/publication.mjs"), publication.javascript);
-    writeErrorContractOutput(resolve(root, "gen/cargo_metadata.py"), publication.python);
-    writeErrorContractOutput(resolve(root, "gen/external_provenance.py"), publication.external);
+    writeErrorContractOutput(resolve(root, "scripts/gen/publication.mjs"), publication.javascript);
+    writeErrorContractOutput(resolve(root, "scripts/gen/cargo_metadata.py"), publication.python);
+    writeErrorContractOutput(resolve(root, "scripts/gen/external_provenance.py"), publication.external);
   }
   const document = readDescriptor(run("buf", ["build", "--as-file-descriptor-set", "-o", "-#format=json"]));
   const policy = protoGenerationPolicy(document);

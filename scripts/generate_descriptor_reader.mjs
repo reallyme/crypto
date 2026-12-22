@@ -7,12 +7,12 @@ import { constants, lstatSync, mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const load = createRequire(import.meta.url);
-const output = new URL("../gen/file_descriptor_set.mjs", import.meta.url);
+const output = new URL("./gen/file_descriptor_set.mjs", import.meta.url);
 
 // Full generation refreshes the reader before its first use. A Rust-only
 // checkout needs only the checked-in binding and Buf, including for SDK options.
 export function readDescriptor(source) {
-  return load("../gen/file_descriptor_set.mjs").decodeDescriptor(source);
+  return load("./gen/file_descriptor_set.mjs").decodeDescriptor(source);
 }
 
 export function descriptorReader() {

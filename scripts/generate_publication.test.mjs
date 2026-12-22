@@ -9,15 +9,15 @@ import {
   decodeExternalProvenance, encodeExternalProvenance,
   decodeCargoMetadata, decodeNativeArtifacts, decodeNativeRuns, decodePortalStatus,
   decodeWorkflowJobs, decodeWorkflowRuns,
-} from "../gen/publication.mjs";
+} from "./gen/publication.mjs";
 import { publicationReaders, publicationSchema } from "./generate_publication.mjs";
 
 test("publication readers reproduce exactly and reject recursive input schemas", () => {
   const schema = publicationSchema();
   const { javascript, python, external } = publicationReaders(schema);
-  assert.equal(external, readFileSync(new URL("../gen/external_provenance.py", import.meta.url), "utf8"));
-  assert.equal(python, readFileSync(new URL("../gen/cargo_metadata.py", import.meta.url), "utf8"));
-  assert.equal(javascript, readFileSync(new URL("../gen/publication.mjs", import.meta.url), "utf8"));
+  assert.equal(external, readFileSync(new URL("./gen/external_provenance.py", import.meta.url), "utf8"));
+  assert.equal(python, readFileSync(new URL("./gen/cargo_metadata.py", import.meta.url), "utf8"));
+  assert.equal(javascript, readFileSync(new URL("./gen/publication.mjs", import.meta.url), "utf8"));
   const root = schema.file[0].messageType.find(message => message.name === "CargoMetadata");
   root.field[0].typeName = ".reallyme.crypto.tooling.v1.CargoMetadata";
   assert.throws(() => publicationReaders(schema), /invalid publication message/u);
