@@ -83,3 +83,24 @@ test("a path replacement after authentication cannot change the imported code", 
   assert.equal(core.RELEASE_READINESS_VERSION, "0.9.24");
   assert.equal(globalThis.unreviewedCoreRan, undefined);
 });
+
+test("the tooling runner refuses a changed policy before executing it", async (t) => {
+  const f = await fixture(t);
+  const runner = join(dirname(dirname(f.managed)), "scripts/release-readiness/tooling-compatibility.mjs");
+  mkdirSync(dirname(runner));
+  copyFileSync(new URL("./release-readiness/tooling-compatibility.mjs", import.meta.url), runner);
+  const url = pathToFileURL(runner);
+  const policy = await import(url.href);
+  assert.equal(typeof policy.assertToolingCompatibility, "function");
+  writeFileSync(join(dirname(f.managed), "scripts/tooling-compatibility.mjs"), "globalThis.unreviewedToolingRan = true;");
+  await assert.rejects(import(url.href + "?recheck"), f.ReadinessCoreError);
+  assert.equal(globalThis.unreviewedToolingRan, undefined);
+});
+
+test("tooling failures quote untrusted paths and omit unknown errors", async () => {
+  const { describeToolingFailure, ToolingCompatibilityError } = await import("./release-readiness/tooling-compatibility.mjs");
+  const message = describeToolingFailure(new ToolingCompatibilityError("INVALID_TOOLING_FILE", ["src/\n\x1b[31m.kt"]));
+  assert.match(message, /INVALID_TOOLING_FILE.*src.*\.kt/u);
+  assert.doesNotMatch(message, /[\n\r\x1b]/u);
+  assert.equal(describeToolingFailure(new TypeError("private detail")), "tooling compatibility failed: TOOLING_CHECK_FAILED");
+});

@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "bbc691f2c24b5356796f7f6dde605376b3c783ce";
 const RELEASE_READINESS_CORE_SHA256 =
   "67f6aa98c1bf85c5defcf2fe41d076e4f50f3ab46a1fad9577fa0a168e029f7f";
 const LOCAL_CHECKER_SHA256 =
-  "dad61b7c3cc70ffc5a1fb9f020c390a3299a83ef53ae1e102ba387a0ac3d6014";
+  "cf522376ff7191f0c209ffed6170530d88d8b307e60a099de657809ab3608df5";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -95,7 +95,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "3e3521d7c046cca2318ef4a63f2b5dd456ed347ccd4d0c2c6e16f253e1f3de7e"],
   ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],
-  ["scripts/release-readiness/tooling-compatibility.mjs", "d85475e125c45bdf95dd048f87c6695172a59a4045f4df07e3dd3e1d35394a51"],
+  ["scripts/release-readiness/tooling-compatibility.mjs", "dff55c0c24e1d67495d195fef167d7bf2911d730d51158b2616ed16674f08393"],
   ["scripts/verify_release_attestation.mjs", "836089cc78fd143a3cac054f2bbb726819846ae1097f5cb1abe5fb4e19cc14f1"],
 ];
 const RELEASE_READINESS_CORE_URL =

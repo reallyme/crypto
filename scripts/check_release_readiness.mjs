@@ -33,7 +33,8 @@ const { decodeCargoMetadata } = await import("../gen/publication.mjs");
 const { assertCryptoOperationRouteReadiness } = await import("./crypto_operation_route_readiness.mjs");
 const { LOCKED_DEPENDENCY_AUDIT, REQUIRED_WORKFLOW_GATES, publishingCredentialViolation, workflowGateViolation } =
   await import("./workflow_gate_policy.mjs");
-const { assertToolingCompatibility, ToolingCompatibilityError } = await import("./release-readiness/tooling-compatibility.mjs");
+const { assertToolingCompatibility, ToolingCompatibilityError, describeToolingFailure } =
+  await import("./release-readiness/tooling-compatibility.mjs");
 const { assertNativeBuffaReadiness } = await import("./native_buffa_readiness.mjs");
 const managedCoreUrl = process.env.RELEASE_READINESS_CORE_URL;
 const { loadReleaseReadinessCore } = await import("./load_release_readiness_core.mjs");
@@ -114,7 +115,7 @@ try {
   });
 } catch (error) {
   if (!(error instanceof ToolingCompatibilityError)) throw error;
-  fail(`tooling compatibility failed: ${error.code} ${error.details.map((detail) => JSON.stringify(detail)).join(" ")}`);
+  fail(describeToolingFailure(error));
 }
 
 readinessContext.assertPathsAbsent([
