@@ -4,7 +4,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -34,40 +35,75 @@ function copyRegularTree(source, destination) {
   }
 }
 
-function publicationTarget(value) {
+function validateTarget(value, depth = 0) {
+  if (depth > 32) throw new PackageError("INVALID_EXPORT_TARGET");
   if (typeof value === "string") {
     if (!value.startsWith("./dist/") || value.split("/").includes("..")) {
       throw new PackageError("INVALID_EXPORT_TARGET");
     }
-    return value;
+    return;
   }
   if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-    return Object.fromEntries(Object.entries(value).map(([key, target]) => [key, publicationTarget(target)]));
+    for (const target of Object.values(value)) validateTarget(target, depth + 1);
+    return;
   }
   throw new PackageError("INVALID_EXPORT_TARGET");
 }
 
 export function stagePackage(source, destination) {
-  const manifest = JSON.parse(readFileSync(join(source, "package.json"), "utf8"));
+  const input = join(source, "package.json");
+  const info = lstatSync(input);
+  if (!info.isFile() || !info.size || info.size > 1_048_576) throw new PackageError("INVALID_PACKAGE_MANIFEST");
+  // Inspect the exact manifest npm will consume. A fresh stage also keeps
+  // Node's module cache independent of earlier builds in the same process.
+  mkdirSync(destination);
+  const path = resolve(destination, "package.json");
+  copyFileSync(input, path);
+  const load = createRequire(import.meta.url);
+  const resolved = load.resolve(path);
+  let manifest;
+  try {
+    manifest = load(resolved);
+  } catch {
+    throw new PackageError("INVALID_PACKAGE_MANIFEST");
+  } finally {
+    delete load.cache[resolved];
+  }
+  const files = ["dist", "LICENSE", "README.md"];
   if (manifest === null || typeof manifest !== "object" || Array.isArray(manifest) ||
+      !Array.isArray(manifest.files) || manifest.files.length !== files.length ||
+      !files.every((name, index) => manifest.files[index] === name) ||
       manifest.name !== "@reallyme/crypto" || typeof manifest.version !== "string" ||
       !/^[0-9]+\.[0-9]+\.[0-9]+$/u.test(manifest.version) || typeof manifest.main !== "string" || typeof manifest.types !== "string" ||
       manifest.exports === null || typeof manifest.exports !== "object" || Array.isArray(manifest.exports)) {
     throw new PackageError("INVALID_PACKAGE_MANIFEST");
   }
-  // CI and local npm publish must package the same layout and metadata.
-  // Keeping the manifest intact also preserves npm's normal lifecycle hooks.
-  const published = { ...manifest, main: publicationTarget(manifest.main), types: publicationTarget(manifest.types),
-    exports: publicationTarget(manifest.exports), files: ["dist", "LICENSE", "README.md"] };
-  mkdirSync(destination);
+  validateTarget(manifest.main);
+  validateTarget(manifest.types);
+  validateTarget(manifest.exports);
   copyRegularTree(join(source, "dist"), join(destination, "dist"));
   for (const name of ["LICENSE", "README.md"]) copyRegularTree(join(source, name), join(destination, name));
-  writeFileSync(join(destination, "package.json"), `${JSON.stringify(published, null, 2)}\n`);
+  return manifest.version;
 }
 
 function checkedRun(command, args, cwd, env = process.env) {
   const result = spawnSync(command, args, { cwd, env, stdio: "inherit" });
   if (result.error !== undefined || result.status !== 0) throw new PackageError("PACKAGE_COMMAND_FAILED");
+}
+
+export function packArchive(stage, version, output, cache) {
+  mkdirSync(output, { recursive: true });
+  checkedRun("npm", ["pack", "--ignore-scripts", "--pack-destination", output], stage,
+    { ...process.env, npm_config_cache: cache });
+  const archive = join(output, `reallyme-crypto-${version}.tgz`);
+  const packed = spawnSync("tar", ["-xOzf", archive, "package/package.json"], { maxBuffer: 1_048_576 });
+  if (packed.status !== 0 || !packed.stdout.equals(readFileSync(join(packageDirectory, "package.json")))) {
+    throw new PackageError("INVALID_PACKAGE_IDENTITY");
+  }
+  checkedRun("python3", ["-B", "scripts/check_release_privacy.py", "--archive",
+    archive, "--source-root", "packages/ts", "--strip-components", "1"],
+  repositoryDirectory);
+  return archive;
 }
 
 function main() {
@@ -78,19 +114,10 @@ function main() {
   try {
     checkedRun("python3", ["-B", "scripts/check_repository_privacy.py", "--index"], repositoryDirectory);
     const stage = join(scratch, "package");
-    stagePackage(packageDirectory, stage);
+    const version = stagePackage(packageDirectory, stage);
     checkedRun("python3", ["-B", "scripts/check_release_privacy.py", "--directory", stage,
       "--source-root", "packages/ts"], repositoryDirectory);
-    mkdirSync(output, { recursive: true });
-    checkedRun("npm", ["pack", "--ignore-scripts", "--pack-destination", output], stage,
-      { ...process.env, npm_config_cache: join(scratch, "cache") });
-    const manifest = JSON.parse(readFileSync(join(stage, "package.json"), "utf8"));
-    if (manifest.name !== "@reallyme/crypto" || !/^[0-9]+\.[0-9]+\.[0-9]+$/u.test(manifest.version)) {
-      throw new PackageError("INVALID_PACKAGE_IDENTITY");
-    }
-    checkedRun("python3", ["-B", "scripts/check_release_privacy.py", "--archive",
-      join(output, `reallyme-crypto-${manifest.version}.tgz`), "--source-root", "packages/ts", "--strip-components", "1"],
-    repositoryDirectory);
+    packArchive(stage, version, output, join(scratch, "cache"));
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

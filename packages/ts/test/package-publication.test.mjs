@@ -16,7 +16,7 @@ function fixture(run) {
   try {
     const source = join(root, "source");
     mkdirSync(join(source, "dist", "wasm"), { recursive: true });
-    const manifest = { name: "@reallyme/crypto", version: "1.0.0", main: "./dist/index.js", types: "./dist/index.d.ts",
+    const manifest = { name: "@reallyme/crypto", version: "1.0.0", files: ["dist", "LICENSE", "README.md"], main: "./dist/index.js", types: "./dist/index.d.ts",
       exports: { ".": { types: "./dist/index.d.ts", default: "./dist/index.js" },
         "./wasm/reallyme_crypto_wasm.js": { default: "./dist/wasm/reallyme_crypto_wasm.js" } },
       dependencies: { "@reallyme/codec": "^0.5.1" }, scripts: { prepack: "must never execute" } };
@@ -33,7 +33,8 @@ function fixture(run) {
 
 test("publication retains public imports, dependency requirements and compiled bytes for both local and CI publishing", () => {
   fixture(({ source, destination, manifest }) => {
-    stagePackage(source, destination);
+    assert.equal(stagePackage(source, destination), manifest.version);
+    assert.deepEqual(readFileSync(join(destination, "package.json")), readFileSync(join(source, "package.json")));
     const staged = JSON.parse(readFileSync(join(destination, "package.json"), "utf8"));
     assert.deepEqual(Object.keys(staged.exports), Object.keys(manifest.exports));
     assert.equal(staged.main, "./dist/index.js");
@@ -81,5 +82,23 @@ test("standard npm publish runs build and privacy validation without uploading",
     assert.equal(readFileSync(join(source, "build-ran"), "utf8"), "yes");
     assert.equal(readFileSync(join(source, "privacy-checked"), "utf8"), "yes");
     assert.match(result.stdout + result.stderr, /dry-run/u);
+  });
+});
+
+test("staging rejects an expanded file list, linked metadata and deeply nested exports", () => {
+  fixture(({ source, destination, manifest }) => {
+    manifest.files.push("scripts");
+    writeFileSync(join(source, "package.json"), JSON.stringify(manifest));
+    assert.throws(() => stagePackage(source, destination), { code: "INVALID_PACKAGE_MANIFEST" });
+  });
+  fixture(({ source, destination }) => {
+    rmSync(join(source, "package.json"));
+    symlinkSync("LICENSE", join(source, "package.json"));
+    assert.throws(() => stagePackage(source, destination), { code: "INVALID_PACKAGE_MANIFEST" });
+  });
+  fixture(({ source, destination, manifest }) => {
+    for (let i = 0; i < 100; i++) manifest.exports = { default: manifest.exports };
+    writeFileSync(join(source, "package.json"), JSON.stringify(manifest));
+    assert.throws(() => stagePackage(source, destination), { code: "INVALID_EXPORT_TARGET" });
   });
 });

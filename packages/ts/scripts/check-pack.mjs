@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { stagePackage } from "./pack.mjs";
+import { PackageError, packArchive, stagePackage } from "./pack.mjs";
 
 const packageDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repositoryDirectory = resolve(packageDirectory, "../..");
@@ -47,7 +47,6 @@ const args = process.argv.slice(2);
 if (args.length > 1 || (args.length === 1 && args[0] !== "--use-built")) {
   fail("usage: node scripts/check-pack.mjs [--use-built]");
 }
-const packArgs = ["pack", "--dry-run", "--json", "--ignore-scripts"];
 if (args[0] !== "--use-built") {
   const build = spawnSync("npm", ["run", "build"], { cwd: packageDirectory, stdio: "inherit" });
   if (build.status !== 0) fail("The package build failed.");
@@ -86,77 +85,32 @@ assertContains("README.md", readme, "Direct raw WASM calls are unsupported for a
 const npmCacheDirectory = mkdtempSync(
   join(tmpdir(), "reallyme-crypto-npm-pack-"),
 );
-let result;
+const names = new Set();
+let failure;
 try {
   const stage = join(npmCacheDirectory, "package");
-  stagePackage(packageDirectory, stage);
+  const version = stagePackage(packageDirectory, stage);
   symlinkSync(join(packageDirectory, "node_modules"), join(stage, "node_modules"), "junction");
   const imports = spawnSync(process.execPath, ["--input-type=module", "--eval",
     'await import("./dist/index.js"); await import("./dist/proto.js"); await import("./dist/wasm/reallyme_crypto_wasm.js");',
   ], { cwd: stage, encoding: "utf8" });
-  if (imports.status !== 0) fail("The staged package entry points cannot be imported.");
-  result = spawnSync("npm", packArgs, {
-    cwd: stage,
-    encoding: "utf8",
-    env: {
-      ...process.env,
-      npm_config_cache: npmCacheDirectory,
-    },
-  });
+  if (imports.status !== 0) throw new PackageError("STAGED_IMPORT_FAILED");
+  // Inspect the actual publication, including ignored files picked up by npm.
+  const archive = packArchive(stage, version, npmCacheDirectory, join(npmCacheDirectory, "cache"));
+  const list = spawnSync("tar", ["-tzf", archive], { encoding: "utf8" });
+  if (list.status !== 0) throw new PackageError("ARCHIVE_LIST_FAILED");
+  for (const name of list.stdout.replace(/\n$/u, "").split("\n")) {
+    if (!/^package\/[a-zA-Z0-9@_.\/-]+$/u.test(name) || name.split("/").some(part => !part || part === "." || part === "..") || names.has(name)) {
+      throw new PackageError("INVALID_ARCHIVE_MEMBER");
+    }
+    names.add(name);
+  }
+} catch (error) {
+  failure = error instanceof PackageError ? error.code : "PACKAGE_IO_FAILED";
 } finally {
   rmSync(npmCacheDirectory, { force: true, recursive: true });
 }
-
-if (result.status !== 0) {
-  process.stdout.write(result.stdout);
-  process.stderr.write(result.stderr);
-  process.exit(result.status ?? 1);
-}
-
-let packEntries;
-for (let index = result.stdout.indexOf("["); index !== -1; index = result.stdout.indexOf("[", index + 1)) {
-  try {
-    packEntries = JSON.parse(result.stdout.slice(index));
-    break;
-  } catch {
-    // npm lifecycle scripts may print before the JSON array; keep scanning.
-  }
-}
-
-if (packEntries === undefined) {
-  fail("npm pack --dry-run --json returned invalid JSON.");
-}
-
-if (!Array.isArray(packEntries) || packEntries.length !== 1) {
-  fail("npm pack --dry-run --json returned an unexpected package list.");
-}
-
-const files = packEntries[0]?.files;
-if (!Array.isArray(files)) {
-  fail("npm pack --dry-run --json did not report packaged files.");
-}
-
-const names = new Set();
-for (const file of files) {
-  if (typeof file?.path !== "string" || file.path.length === 0 || file.path.includes("\0")) {
-    fail("npm pack --dry-run --json reported an invalid file path.");
-  }
-  names.add(`package/${file.path}`);
-}
-
-// npm's files allowlist can include ignored build output. Apply the repository
-// policy to the actual publication list, including force-added local state.
-const artifactPrivacy = spawnSync("python3", [
-  "-B", "scripts/check_release_privacy.py", "--paths-stdin",
-  "--source-root", "packages/ts", "--strip-components", "1",
-], {
-  cwd: repositoryDirectory,
-  input: [...names].join("\0") + "\0",
-  stdio: ["pipe", "inherit", "inherit"],
-});
-if (artifactPrivacy.status !== 0) {
-  fail("Repository privacy validation rejected the npm publication contents.");
-}
+if (failure) fail(`npm package inspection failed [${failure}]`);
 
 const missing = requiredFiles.filter((file) => !names.has(file));
 if (missing.length !== 0) {
@@ -320,5 +274,5 @@ for (const generatedExport of binaryWasmFunctions) {
 }
 
 process.stdout.write(
-  `npm pack dry run includes ${files.length} files, including reallyme_crypto_wasm_bg.wasm.\n`,
+  `npm pack includes ${names.size} files, including reallyme_crypto_wasm_bg.wasm.\n`,
 );
