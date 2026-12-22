@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodeCargoMetadata } from "../gen/publication.mjs";
 import { spawnSync } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
@@ -32,7 +33,7 @@ const metadata = (manifestPath) => {
     fail("workspace metadata could not be read");
   }
   try {
-    const value = JSON.parse(result.stdout);
+    const value = decodeCargoMetadata(result.stdout);
     if (!Array.isArray(value.packages) || !value.packages.every(
       (pkg) => typeof pkg.name === "string" && (pkg.publish === null || Array.isArray(pkg.publish)),
     )) {

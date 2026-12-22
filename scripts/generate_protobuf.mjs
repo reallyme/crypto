@@ -3,6 +3,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { publicationReader, publicationSchema } from "./generate_publication.mjs";
+import { writeErrorContractOutput } from "./generate_error_contract.mjs";
 import { readDescriptor, writeDescriptorReader } from "./generate_descriptor_reader.mjs";
 import { responseAdmission } from "./generate_wire_limits.mjs";
 import { jsonAdmission } from "./generate_json_admission.mjs";
@@ -108,7 +110,10 @@ function main() {
     if (run(executable, ["--version"]).trim() !== `${executable} 0.1.5`) fail("generator-version");
   }
   if (run("buf", ["--version"]).trim() !== "1.76.0") fail("buf-version");
-  if (!rustOnly) writeDescriptorReader();
+  if (!rustOnly) {
+    writeDescriptorReader();
+    writeErrorContractOutput(resolve(root, "gen/publication.mjs"), publicationReader(publicationSchema()));
+  }
   const document = readDescriptor(run("buf", ["build", "--as-file-descriptor-set", "-o", "-#format=json"]));
   const policy = protoGenerationPolicy(document);
   if (rustOnly) {

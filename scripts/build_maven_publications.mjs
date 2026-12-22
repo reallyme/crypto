@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodeNativeArtifacts, decodeNativeRuns } from "../gen/publication.mjs";
 import { spawnSync } from "node:child_process";
 import { closeSync, constants, copyFileSync, lstatSync, mkdirSync, openSync, readFileSync, readdirSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
@@ -37,10 +38,6 @@ function fail(message) {
 
 function record(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function parseJson(text) {
-  try { return JSON.parse(text); } catch { fail("invalid native resource metadata"); }
 }
 
 function runner(root, environment) {
@@ -132,12 +129,16 @@ async function acquireNativeResources(root, sourceSha, scratch, environment, run
     return snapshot;
   }
   const repository = "reallyme/crypto";
-  const api = (path) => parseJson(run("gh", ["api", "--hostname", "github.com", `repos/${repository}/${path}`], "could not read native-build artifact metadata"));
+  const api = (path, decode) => {
+    const text = run("gh", ["api", "--hostname", "github.com", `repos/${repository}/${path}`],
+      "could not read native-build artifact metadata");
+    try { return decode(text); } catch { fail("invalid native resource metadata"); }
+  };
   let selected;
   // The Maven preflight builds the same five JNI artifacts. Reuse its verified
   // output when no standalone native build exists for this exact commit.
   for (const workflow of NATIVE_WORKFLOWS) {
-    const response = api(`actions/workflows/${workflow}/runs?status=success&head_sha=${sourceSha}&per_page=100`);
+    const response = api(`actions/workflows/${workflow}/runs?status=success&head_sha=${sourceSha}&per_page=100`, decodeNativeRuns);
     if (!record(response) || !Array.isArray(response.workflow_runs)) fail("invalid native-build run metadata");
     const candidates = response.workflow_runs.filter((item) => record(item) && item.head_sha === sourceSha &&
       item.status === "completed" && item.conclusion === "success" && item.path === `.github/workflows/${workflow}` &&
@@ -148,7 +149,7 @@ async function acquireNativeResources(root, sourceSha, scratch, environment, run
   if (selected === undefined) {
     fail("provide KOTLIN_NATIVE_RESOURCES_DIR for this source SHA, or run JVM Native Resources to build the other desktop platforms");
   }
-  const inventory = api(`actions/runs/${selected.id}/artifacts?per_page=100`);
+  const inventory = api(`actions/runs/${selected.id}/artifacts?per_page=100`, decodeNativeArtifacts);
   if (!record(inventory) || !Array.isArray(inventory.artifacts)) fail("invalid native-build artifact metadata");
   const resources = join(scratch, "native-resources");
   mkdirSync(resources);

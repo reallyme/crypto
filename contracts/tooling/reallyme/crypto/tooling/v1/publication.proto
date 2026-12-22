@@ -1,0 +1,115 @@
+// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited
+//
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+syntax = "proto3";
+
+package reallyme.crypto.tooling.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// Project only the fields consumed by the release checks. External tools may
+// add unrelated fields, but cannot omit or coerce required evidence.
+extend google.protobuf.MessageOptions {
+  bool input = 52301;
+  bool array_input = 52302;
+}
+
+extend google.protobuf.FieldOptions {
+  bool nullable = 52303;
+  bool absent_list = 52304;
+}
+
+// Cargo uses null for unrestricted publication and [] for private packages.
+message CargoMetadata {
+  option (input) = true;
+  repeated CargoPackage packages = 1;
+  optional string workspace_root = 2 [json_name = "workspace_root"];
+  optional string target_directory = 3 [json_name = "target_directory"];
+}
+
+message CargoPackage {
+  string name = 1;
+  string version = 2;
+  repeated string publish = 3 [(nullable) = true];
+  repeated CargoDependency dependencies = 4;
+  optional string manifest_path = 5 [json_name = "manifest_path"];
+  optional string source = 6 [(nullable) = true];
+}
+
+message CargoDependency {
+  string name = 1;
+  string req = 2;
+  string source = 3 [(nullable) = true];
+  optional string package = 4 [(nullable) = true];
+  optional string kind = 5 [(nullable) = true];
+  optional string path = 6;
+}
+
+message WorkflowRun {
+  option (array_input) = true;
+  uint32 attempt = 1;
+  string conclusion = 2 [(nullable) = true];
+  uint64 database_id = 3;
+  string display_title = 4;
+  string event = 5;
+  string head_branch = 6;
+  string head_sha = 7;
+  string status = 8;
+}
+
+message WorkflowJobs {
+  option (input) = true;
+  repeated Job jobs = 1;
+}
+
+message Job {
+  string name = 1;
+  string status = 2;
+  string conclusion = 3;
+  repeated Step steps = 4 [(absent_list) = true];
+}
+
+message Step {
+  string name = 1;
+  string status = 2;
+  string conclusion = 3 [(nullable) = true];
+}
+
+message NativeRuns {
+  option (input) = true;
+  repeated NativeRun workflow_runs = 1 [json_name = "workflow_runs"];
+}
+
+message NativeRun {
+  uint64 id = 1;
+  string head_sha = 2 [json_name = "head_sha"];
+  string status = 3;
+  string conclusion = 4;
+  string path = 5;
+  Repository repository = 6;
+}
+
+message Repository {
+  string full_name = 1 [json_name = "full_name"];
+}
+
+message NativeArtifacts {
+  option (input) = true;
+  repeated NativeArtifact artifacts = 1;
+}
+
+message NativeArtifact {
+  string name = 1;
+  uint64 id = 2;
+  uint64 size_in_bytes = 3 [json_name = "size_in_bytes"];
+  bool expired = 4;
+  optional string digest = 5 [(nullable) = true];
+}
+
+message PortalStatus {
+  option (input) = true;
+  string deployment_id = 1;
+  string deployment_state = 2;
+  repeated string purls = 3 [(absent_list) = true];
+}

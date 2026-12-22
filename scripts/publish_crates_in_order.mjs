@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodeCargoMetadata } from "../gen/publication.mjs";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { constants, copyFileSync, mkdirSync, readFileSync } from "node:fs";
@@ -78,7 +79,7 @@ if (metadataResult.status !== 0) {
   process.exit(metadataResult.status ?? 1);
 }
 
-const metadata = JSON.parse(metadataResult.stdout);
+const metadata = decodeCargoMetadata(metadataResult.stdout);
 
 function isPublishablePackage(pkg) {
   return !(Array.isArray(pkg.publish) && pkg.publish.length === 0);

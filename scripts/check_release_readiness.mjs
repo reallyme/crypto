@@ -29,6 +29,7 @@ if (process.env.RELEASE_READINESS_CORE_URL === undefined) {
   ], { cwd: fileURLToPath(new URL("../", import.meta.url)), stdio: "inherit" });
   process.exit(Number.isInteger(delegated.status) ? delegated.status : 1);
 }
+const { decodeCargoMetadata } = await import("../gen/publication.mjs");
 const { assertCryptoOperationRouteReadiness } = await import("./crypto_operation_route_readiness.mjs");
 const { LOCKED_DEPENDENCY_AUDIT, REQUIRED_WORKFLOW_GATES, publishingCredentialViolation, workflowGateViolation } =
   await import("./workflow_gate_policy.mjs");
@@ -2992,7 +2993,7 @@ const assertRepositoryPolicy = () => {
   }
   assertCargoWorkspacePolicy(repositoryPolicy.cargoWorkspace);
   if (managedPolicy) {
-    const workspace = JSON.parse(run("cargo", ["metadata", "--locked", "--no-deps", "--format-version", "1"], { capture: true }).stdout);
+    const workspace = decodeCargoMetadata(run("cargo", ["metadata", "--locked", "--no-deps", "--format-version", "1"], { capture: true }).stdout);
     const workflow = ".github/workflows/rust-ci.yml";
     assertRustReleasePolicy({
       release: { workflow, job: "rust", step: "Test on the release toolchain" },

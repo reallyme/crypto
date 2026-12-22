@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodePortalStatus } from "../gen/publication.mjs";
 import { spawnSync } from "node:child_process";
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -109,7 +110,12 @@ export async function uploadMavenCentralBundle(bundlePath, version, {
     if (!response.ok) {
       fail(`portal-status-failed-${response.status}`);
     }
-    const deployment = await response.json();
+    let deployment;
+    try {
+      deployment = decodePortalStatus(await response.text());
+    } catch {
+      fail("portal-status-invalid");
+    }
     if (deployment === null || typeof deployment !== "object" || Array.isArray(deployment) ||
         deployment.deploymentId !== deploymentId || typeof deployment.deploymentState !== "string") {
       fail("portal-status-invalid");

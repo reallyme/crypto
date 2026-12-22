@@ -3,6 +3,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { decodeWorkflowJobs, decodeWorkflowRuns } from "../gen/publication.mjs";
 import { appendFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -276,7 +277,7 @@ const queryWorkflowRuns = ({ cwd, env, releaseSha, repository, workflow }) => {
     { cwd, env, errorCode: `query-${workflow}-failed` },
   );
   try {
-    return JSON.parse(encoded);
+    return decodeWorkflowRuns(encoded);
   } catch {
     fail("invalid-workflow-run-response");
   }
@@ -294,7 +295,7 @@ const queryWorkflowJobs = ({ cwd, env, repository, workflow, successfulRun }) =>
     { cwd, env, errorCode: `query-${workflow}-jobs-failed` },
   );
   try {
-    return JSON.parse(encoded).jobs;
+    return decodeWorkflowJobs(encoded).jobs;
   } catch {
     fail("invalid-workflow-jobs-response");
   }
