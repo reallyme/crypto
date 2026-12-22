@@ -131,6 +131,15 @@ class StackInspectionTests(unittest.TestCase):
         with self.assertRaises(MODULE.StackCheckError):
             apple_clang_arch("aarch64-linux-android")
 
+    def test_probe_strings_preserve_paths_without_injecting_manifest_keys(self) -> None:
+        for value in ("", "C:\\space here\\crate", "source/📦", 'a"\nadded=true\n#', "\t\r\n"):
+            literal = MODULE.probe_string(value)
+            self.assertEqual(tomllib.loads("path=" + literal), {"path": value})
+            self.assertTrue(literal.isprintable())
+        for value in ("\x00", "\x07", "\x7f", "\udfff"):
+            with self.assertRaisesRegex(MODULE.StackCheckError, "^STACK_PROBE_STRING_INVALID$"):
+                MODULE.probe_string(value)
+
     def test_exact_reader_lto_profile(self) -> None:
         workspace = {"profile": {"release": {"opt-level": 3, "lto": True, "overflow-checks": True},
                                  "release-ffi": {"inherits": "release", "panic": "unwind"}}}

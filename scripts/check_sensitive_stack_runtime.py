@@ -19,7 +19,7 @@ import tomllib
 
 from check_sensitive_stack import (
     CORE, ROOT, PROFILES, check_build_environment, check_inherited_configuration,
-    check_probe_lock, profile_settings, registry_identities,
+    check_probe_lock, probe_string, profile_settings, registry_identities,
 )
 from sensitive_stack_error import StackCheckError, require
 
@@ -91,7 +91,7 @@ def execute(kind: str, profile: str, *, check_unwind: bool = False,
         environment.pop("CARGO_ENCODED_RUSTFLAGS", None)
         library = "cdylib" if kind == "wasm" else "staticlib"
         dependencies = (
-            f'crypto-core={{package="reallyme-crypto-core",path={json.dumps(str(CORE))},default-features=false}}\n'
+            f'crypto-core={{package="reallyme-crypto-core",path={probe_string(str(CORE))},default-features=false}}\n'
             f'primefield={{version="={version("primefield")}",default-features=false}}\n'
             f'zeroize={{version="={version("zeroize")}",default-features=false}}\n'
             f'hybrid-array={{version="={version("hybrid-array", "0.4.")}",features=["zeroize"]}}\n'

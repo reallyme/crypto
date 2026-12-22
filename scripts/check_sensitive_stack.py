@@ -40,6 +40,15 @@ def dependency_minimum(requirement: object, reason: str) -> str:
     raise StackCheckError(reason)
 
 
+def probe_string(value: str) -> str:
+    # The same checkout path is embedded in Cargo basic strings and Rust
+    # path attributes. Use only escapes accepted with the same meaning by both.
+    require(re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff]", value) is None,
+            "STACK_PROBE_STRING_INVALID")
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return '"' + escaped.replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r") + '"'
+
+
 def profile_settings(workspace: dict) -> str:
     profiles = workspace.get("profile", {})
     allowed = {"opt-level", "lto", "codegen-units", "panic", "overflow-checks",
@@ -53,14 +62,16 @@ def profile_settings(workspace: dict) -> str:
                 "STACK_PROFILE_UNREVIEWED")
         require(values.get("incremental", False) is False, "STACK_PROFILE_UNREVIEWED")
         sections.append(f"[profile.{name}]")
-        sections.extend(f"{key}={json.dumps(value)}" for key, value in sorted(values.items()))
+        for key, value in sorted(values.items()):
+            literal = probe_string(value) if isinstance(value, str) else str(value).lower()
+            sections.append(f"{key}={literal}")
     # Downstream workspaces do not inherit this workspace's LTO profile.
     # Exercise Cargo's release defaults with both reader overflow policies.
     for name, overflow in (("consumer", False), ("consumer-overflow", True)):
         sections.extend((f"[profile.{name}]", 'inherits="release"', 'opt-level=3',
                          'lto=false', 'codegen-units=16', 'panic="unwind"',
                          'debug=false', 'debug-assertions=false', 'incremental=false',
-                         f"overflow-checks={json.dumps(overflow)}"))
+                         f"overflow-checks={str(overflow).lower()}"))
     # SSI ships this profile: full LTO, one codegen unit, abort, and Cargo's
     # default release overflow policy. It differs from our checked release.
     sections.extend(('[profile.consumer-lto]', 'inherits="release"', 'opt-level=3',
@@ -235,7 +246,7 @@ zeroize={{version="={zeroize}",default-features=false}}
 [target.'cfg(any(target_arch="x86",target_arch="x86_64"))'.dependencies]
 cpufeatures="={cpufeatures}"
 {settings}""")
-        source = json.dumps(str(CORE / "src/clear_retired_stack.rs"))
+        source = probe_string(str(CORE / "src/clear_retired_stack.rs"))
         (minimal / "src/lib.rs").write_text(
             f"#![no_std]\n#[path={source}]\npub mod sensitive_stack;\n")
         build(minimal, target, profile, root / "minimum.log", emit=False)
@@ -251,7 +262,7 @@ publish=false
 [lib]
 crate-type=["staticlib"]
 [dependencies]
-crypto-core={{package="reallyme-crypto-core",path={json.dumps(str(CORE))},default-features=false}}
+crypto-core={{package="reallyme-crypto-core",path={probe_string(str(CORE))},default-features=false}}
 primefield={{version="={fields_in_lock[0]}",default-features=false}}
 {settings}""")
         # Start from the production pins, then verify Cargo retained every
@@ -300,8 +311,9 @@ def inspect_operations(probe: Path, fields: str, production: dict, target: str,
         ("crypto-hpke", "reallyme-crypto-hpke", "crates/hpke", [lane, "base-p256-aes128gcm"]),
         ("reallyme-crypto", "reallyme-crypto", "crates/crypto", [lane, "hkdf", "prime-groups"]),
     ):
-        dependencies += (f"{alias}={{package={json.dumps(name)},path={json.dumps(str(ROOT / relative))},"
-                         f"default-features=false,features={json.dumps(features)}" + "}\n")
+        feature_list = ", ".join(probe_string(feature) for feature in features)
+        dependencies += (f"{alias}={{package={probe_string(name)},path={probe_string(str(ROOT / relative))},"
+                         f"default-features=false,features=[{feature_list}]" + "}\n")
     manifest = probe / "Cargo.toml"
     manifest.write_text(manifest.read_text().replace("[dependencies]\n", "[dependencies]\n" + dependencies))
     (probe / "Cargo.lock").write_bytes((ROOT / "Cargo.lock").read_bytes())
