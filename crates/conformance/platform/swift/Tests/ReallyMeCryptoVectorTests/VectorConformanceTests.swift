@@ -223,12 +223,12 @@ final class VectorConformanceTests: XCTestCase {
     }
 
     let vectors: HpkeVectors = try loadVector("hpke.json")
-    try openP256HpkeCase(vectors.p256Sha256Aes256Gcm)
-    try openX25519HpkeCase(vectors.x25519Sha256ChaCha20Poly1305)
+    try openP256HpkeCase(vectors.p256Sha256Aes256gcm)
+    try openX25519HpkeCase(vectors.x25519Sha256Chacha20poly1305)
   }
 
   func testCryptoKitAes256GcmVector() throws {
-    let vector: Aes256GcmVector = try loadVector("aes256gcm.json")
+    let vector: AesGcmVector = try loadVector("aes256gcm.json")
     let key = SymmetricKey(data: try Data(base64Url: vector.key))
     let nonceData = try Data(base64Url: vector.nonce)
     _ = try AES.GCM.Nonce(data: nonceData)
@@ -292,7 +292,7 @@ final class VectorConformanceTests: XCTestCase {
   }
 
   func testRustFfiKmac256Vector() throws {
-    let vector: Kmac256Vector = try loadVector("kmac256.json")
+    let vector: KmacVector = try loadVector("kmac256.json")
     let ffi = try RustCryptoFfi()
     let key = [UInt8](try Data(base64Url: vector.key))
     let context = [UInt8](try Data(base64Url: vector.context))
@@ -300,13 +300,13 @@ final class VectorConformanceTests: XCTestCase {
     let derivedKey = try Data(base64Url: vector.derivedKey)
 
     XCTAssertEqual(vector.alg, "KMAC256")
-    XCTAssertEqual(vector.outputLength, derivedKey.count)
+    XCTAssertEqual(Int(vector.outputLength), derivedKey.count)
     XCTAssertEqual(
       try ffi.kmac256(
         key: key,
         context: context,
         customization: customization,
-        outputLength: vector.outputLength
+        outputLength: Int(vector.outputLength)
       ),
       derivedKey
     )
@@ -384,12 +384,12 @@ final class VectorConformanceTests: XCTestCase {
     let expected = try Data(base64Url: vector.okm)
     XCTAssertEqual(vector.alg, algorithm)
     XCTAssertEqual(vector.hash, hashName)
-    XCTAssertEqual(vector.outputLen, expected.count)
+    XCTAssertEqual(Int(vector.outputLen), expected.count)
     let derived = HKDF<H>.deriveKey(
       inputKeyMaterial: ikm,
       salt: salt,
       info: info,
-      outputByteCount: vector.outputLen
+      outputByteCount: Int(vector.outputLen)
     )
     XCTAssertEqual(derived.withUnsafeBytes { Data($0) }, expected)
   }
@@ -423,13 +423,10 @@ final class VectorConformanceTests: XCTestCase {
     let password = [UInt8](try Data(base64Url: vector.password))
     let salt = [UInt8](try Data(base64Url: vector.salt))
     let derivedKey = try Data(base64Url: vector.derivedKey)
-    guard let iterations = UInt32(exactly: vector.iterations) else {
-      throw VectorError.invalidField
-    }
 
-    XCTAssertEqual(vector.outputLen, expectedLength)
+    XCTAssertEqual(Int(vector.outputLen), expectedLength)
     XCTAssertEqual(derivedKey.count, expectedLength)
-    XCTAssertEqual(try derive(password, salt, iterations, vector.outputLen), derivedKey)
+    XCTAssertEqual(try derive(password, salt, vector.iterations, Int(vector.outputLen)), derivedKey)
   }
 
   func testRustFfiSha3Vector() throws {
@@ -662,7 +659,7 @@ final class VectorConformanceTests: XCTestCase {
     let ffi = try RustCryptoFfi()
     let vectors: XWingVectors = try loadVector("x_wing.json")
     try assertXWingKnownAnswer(
-      vector: vectors.xWing768,
+      vector: vectors.xWing_768,
       publicKeyLength: 1_216,
       ciphertextLength: 1_120,
       derivePublicKey: ffi.xWing768PublicKey,

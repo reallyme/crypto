@@ -512,6 +512,10 @@ plugins:
     strategy: all
     opt: [fixtures]
   - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/conformance/platform/swift/Tests/ReallyMeCryptoVectorTests/gen
+    strategy: all
+    opt: [swift-fixtures]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
     out: packages/swift/Sources/ReallyMeCrypto/gen
     strategy: all
     opt: [sdk=swift]

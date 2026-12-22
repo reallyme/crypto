@@ -16,9 +16,9 @@ enum VectorError: Error {
   case invalidField
 }
 
-func loadVector<T: Decodable>(_ name: String) throws -> T {
+func loadVector<T: VectorFixture>(_ name: String) throws -> T {
   let data = try Data(contentsOf: vectorsDirectory().appendingPathComponent(name))
-  return try JSONDecoder().decode(T.self, from: data)
+  return try T.decodeFixture(data)
 }
 
 func vectorsDirectory() throws -> URL {

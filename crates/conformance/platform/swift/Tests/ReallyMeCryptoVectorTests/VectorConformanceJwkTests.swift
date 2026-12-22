@@ -14,7 +14,7 @@ extension VectorConformanceTests {
     let vectors: JwkVectors = try loadVector("jwk.json")
     for vector in vectors.vectors {
       let publicKey = try Data(base64Url: vector.publicKey)
-      XCTAssertEqual(publicKey.count, vector.publicKeyLength)
+      XCTAssertEqual(publicKey.count, Int(vector.publicKeyLength))
       XCTAssertEqual(try SwiftJwk.toJcs(alg: vector.alg, publicKey: publicKey), vector.jwkJcs)
       let parsed = try SwiftJwk.fromJcs(vector.jwkJcs)
       XCTAssertEqual(parsed.alg, vector.alg)
@@ -41,7 +41,7 @@ extension VectorConformanceTests {
     XCTAssertEqual(vectors.vectors.count, expectedAlgorithms.count)
     for vector in vectors.vectors {
       let publicKey = try Data(base64Url: vector.publicKey)
-      XCTAssertEqual(publicKey.count, vector.publicKeyLength)
+      XCTAssertEqual(publicKey.count, Int(vector.publicKeyLength))
       XCTAssertFalse(vector.jwkJcs.isEmpty)
     }
   }

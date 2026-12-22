@@ -10,6 +10,19 @@ import Security
 import XCTest
 
 extension VectorConformanceTests {
+  func testFixtureDecoderRejectsInvalidCountsAndMissingFields() throws {
+    let valid =
+      #"{"alg":"a","password":"","salt":"","iterations":1,"output_len":32,"derived_key":""}"#
+    XCTAssertEqual(try Pbkdf2Vector.decodeFixture(Data(valid.utf8)).iterations, 1)
+    for value in ["-1", "4294967296", "1.5", "null"] {
+      let invalid = valid.replacingOccurrences(of: ":1,", with: ":\(value),")
+      XCTAssertThrowsError(try Pbkdf2Vector.decodeFixture(Data(invalid.utf8))) { error in
+        XCTAssertTrue(error is DecodingError)
+      }
+    }
+    XCTAssertThrowsError(try Pbkdf2Vector.decodeFixture(Data("{}".utf8)))
+  }
+
   func testLatestSwiftProviderPackagesCompile() {
     XCTAssertEqual(
       SwiftProviderProbe.compiledProviderNames,
@@ -227,7 +240,7 @@ extension VectorConformanceTests {
     XCTAssertEqual(vector.secretKeyFormat, "fips-204-seed")
     XCTAssertEqual(try Data(base64Url: vector.secretKey).count, 32)
     XCTAssertEqual(publicKey.count, publicKeyLength)
-    XCTAssertEqual(vector.publicKeyLength, publicKeyLength)
+    XCTAssertEqual(Int(vector.publicKeyLength), publicKeyLength)
     XCTAssertEqual(try Data(base64Url: vector.signature).count, signatureLength)
   }
 
@@ -241,7 +254,7 @@ extension VectorConformanceTests {
     XCTAssertEqual(try Data(base64Url: vector.keygenSkPrf).count, 16)
     XCTAssertEqual(try Data(base64Url: vector.keygenPkSeed).count, 16)
     XCTAssertEqual(try Data(base64Url: vector.signature).count, 7_856)
-    XCTAssertEqual(vector.publicKeyLength, 32)
+    XCTAssertEqual(Int(vector.publicKeyLength), 32)
     XCTAssertEqual(vector.secretKeyLength, 64)
     XCTAssertEqual(vector.signatureLength, 7_856)
   }
@@ -256,12 +269,12 @@ extension VectorConformanceTests {
     XCTAssertEqual(vector.secretKeyFormat, "fips-203-seed")
     XCTAssertEqual(try Data(base64Url: vector.publicKey).count, publicKeyLength)
     XCTAssertEqual(try Data(base64Url: vector.secretKey).count, secretKeyLength)
-    XCTAssertEqual(vector.publicKeyLength, publicKeyLength)
+    XCTAssertEqual(Int(vector.publicKeyLength), publicKeyLength)
   }
 
   func validateXWingShape() throws {
     let vectors: XWingVectors = try loadVector("x_wing.json")
-    try validateXWingCase(vectors.xWing768, publicKeyLength: 1_216, ciphertextLength: 1_120)
+    try validateXWingCase(vectors.xWing_768, publicKeyLength: 1_216, ciphertextLength: 1_120)
   }
 
   func validateXWingCase(
@@ -272,10 +285,10 @@ extension VectorConformanceTests {
     XCTAssertEqual(vector.secretKeyFormat, "x-wing-seed")
     XCTAssertEqual(try Data(base64Url: vector.secretKey).count, 32)
     XCTAssertEqual(try Data(base64Url: vector.publicKey).count, publicKeyLength)
-    XCTAssertEqual(vector.publicKeyLength, publicKeyLength)
+    XCTAssertEqual(Int(vector.publicKeyLength), publicKeyLength)
     XCTAssertEqual(try Data(base64Url: vector.encapsSeed).count, 64)
     XCTAssertEqual(try Data(base64Url: vector.ciphertext).count, ciphertextLength)
-    XCTAssertEqual(vector.ciphertextLength, ciphertextLength)
+    XCTAssertEqual(Int(vector.ciphertextLength), ciphertextLength)
     XCTAssertEqual(try Data(base64Url: vector.sharedSecret).count, 32)
   }
 
@@ -358,7 +371,7 @@ extension VectorConformanceTests {
   func validateHpkeShape() throws {
     let vectors: HpkeVectors = try loadVector("hpke.json")
     try validateHpkeCase(
-      vectors.p256Sha256Aes256Gcm,
+      vectors.p256Sha256Aes256gcm,
       kemId: 0x0010,
       kdfId: 0x0001,
       aeadId: 0x0002,
@@ -367,7 +380,7 @@ extension VectorConformanceTests {
       encapsulatedKeyLength: 65
     )
     try validateHpkeCase(
-      vectors.x25519Sha256ChaCha20Poly1305,
+      vectors.x25519Sha256Chacha20poly1305,
       kemId: 0x0020,
       kdfId: 0x0001,
       aeadId: 0x0003,
@@ -390,9 +403,9 @@ extension VectorConformanceTests {
     let ciphertext = try Data(base64Url: vector.ciphertext)
 
     XCTAssertEqual(vector.mode, "base")
-    XCTAssertEqual(vector.kemId, kemId)
-    XCTAssertEqual(vector.kdfId, kdfId)
-    XCTAssertEqual(vector.aeadId, aeadId)
+    XCTAssertEqual(Int(vector.kemId), kemId)
+    XCTAssertEqual(Int(vector.kdfId), kdfId)
+    XCTAssertEqual(Int(vector.aeadId), aeadId)
     XCTAssertEqual(try Data(base64Url: vector.recipientSecretKey).count, secretKeyLength)
     XCTAssertEqual(try Data(base64Url: vector.recipientPublicKey).count, publicKeyLength)
     XCTAssertEqual(try Data(base64Url: vector.encapsSeed).count, 32)
@@ -404,7 +417,7 @@ extension VectorConformanceTests {
   }
 
   func validateAes256GcmShape() throws {
-    let vector: Aes256GcmVector = try loadVector("aes256gcm.json")
+    let vector: AesGcmVector = try loadVector("aes256gcm.json")
     let ciphertextWithTag = try Data(base64Url: vector.ciphertextWithTag)
 
     XCTAssertEqual(try Data(base64Url: vector.key).count, 32)
@@ -427,19 +440,19 @@ extension VectorConformanceTests {
   }
 
   func validateKmac256Shape() throws {
-    let vector: Kmac256Vector = try loadVector("kmac256.json")
+    let vector: KmacVector = try loadVector("kmac256.json")
 
     XCTAssertEqual(vector.alg, "KMAC256")
     XCTAssertEqual(try Data(base64Url: vector.key).count, 32)
     XCTAssertFalse(try Data(base64Url: vector.context).isEmpty)
     XCTAssertFalse(try Data(base64Url: vector.customization).isEmpty)
-    XCTAssertEqual(try Data(base64Url: vector.derivedKey).count, vector.outputLength)
+    XCTAssertEqual(try Data(base64Url: vector.derivedKey).count, Int(vector.outputLength))
   }
 
   func validateChaCha20Poly1305Shape() throws {
     let vectors: ChaCha20Poly1305Vectors = try loadVector("chacha20poly1305.json")
     try validateChaCha20Poly1305Case(vectors.chacha20Poly1305, nonceLength: 12)
-    try validateChaCha20Poly1305Case(vectors.xChaCha20Poly1305, nonceLength: 24)
+    try validateChaCha20Poly1305Case(vectors.xchacha20Poly1305, nonceLength: 24)
   }
 
   func validateChaCha20Poly1305Case(
@@ -489,7 +502,7 @@ extension VectorConformanceTests {
     XCTAssertFalse(try Data(base64Url: vector.password).isEmpty)
     XCTAssertFalse(try Data(base64Url: vector.salt).isEmpty)
     XCTAssertGreaterThanOrEqual(vector.iterations, 1)
-    XCTAssertEqual(vector.outputLen, outputLength)
+    XCTAssertEqual(Int(vector.outputLen), outputLength)
     XCTAssertEqual(try Data(base64Url: vector.derivedKey).count, outputLength)
   }
 
