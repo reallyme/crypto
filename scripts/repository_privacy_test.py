@@ -111,6 +111,21 @@ class RepositoryPrivacyTests(unittest.TestCase):
         self.git("add", "--force", ".gitignore", "private/local.key")
         self.assertEqual(self.check("--index").returncode, 1)
 
+    def test_terminal_controls_cannot_inject_a_second_diagnostic(self):
+        path = "private/fake\n::error::\x1b[31m.txt"
+        self.write(path, "private data")
+        self.git("add", "--force", path)
+        result = self.check("--index")
+        self.assertEqual(result.returncode, 1)
+        lines = result.stderr.splitlines()
+        self.assertTrue(lines[-1].startswith(b"repository privacy check rejected "))
+        for line in lines[:-1]:
+            self.assertTrue(line.startswith(b"repository privacy violation: "))
+            self.assertIn(ascii(path).encode("ascii"), line)
+        self.assertGreater(len(lines), 1)
+        self.assertNotIn(b"\x1b", result.stderr)
+        self.assertNotIn(b"private data", result.stderr)
+
     def test_nested_rules_and_escaped_diagnostics(self):
         self.write("nested/.gitignore", "local-data/\n")
         self.write("nested/local-data/new\nline.txt", "local test data\n")

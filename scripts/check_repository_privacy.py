@@ -6,7 +6,6 @@
 """Reject tracked or outbound files excluded by repository privacy policy."""
 
 import argparse
-import json
 import os
 import sys
 
@@ -91,12 +90,12 @@ def main():
     violations = sorted(set(violations), key=lambda item: (item.revision, item.path, item.rule))
     if violations:
         for item in violations[:100]:
-            record = {
-                "path": os.fsdecode(item.path),
-                "rule": os.fsdecode(item.rule),
-                "revision": item.revision,
-            }
-            sys.stderr.write("repository privacy violation: " + json.dumps(record, ensure_ascii=True) + "\n")
+            # Git paths can contain line breaks, terminal escapes and non-UTF-8
+            # bytes. Keep every violation on one printable diagnostic line.
+            sys.stderr.write(
+                f"repository privacy violation: path={os.fsdecode(item.path)!a} "
+                f"rule={os.fsdecode(item.rule)!a} revision={item.revision!a}\n"
+            )
         sys.stderr.write(f"repository privacy check rejected {len(violations)} excluded file records\n")
         return 1
     sys.stdout.write("repository privacy check passed\n")
