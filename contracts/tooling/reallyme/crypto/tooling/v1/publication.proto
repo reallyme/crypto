@@ -13,6 +13,7 @@ import "google/protobuf/descriptor.proto";
 extend google.protobuf.MessageOptions {
   bool input = 52301;
   bool array_input = 52302;
+  bool canonical_file = 52305;
 }
 
 extend google.protobuf.FieldOptions {
@@ -112,4 +113,59 @@ message PortalStatus {
   string deployment_id = 1;
   string deployment_state = 2;
   repeated string purls = 3 [(absent_list) = true];
+}
+
+// Both the vendoring command and the independent corpus verifier consume
+// this record. Missing digests or locations must fail before file access.
+message ExternalProvenance {
+  option (input) = true;
+  option (canonical_file) = true;
+  uint32 schema_version = 1 [json_name = "schema_version"];
+  string retrieved_at = 2 [json_name = "retrieved_at"];
+  repeated CorpusSource sources = 3;
+  repeated CorpusCoverage coverage = 4;
+  repeated CorpusFile files = 5;
+  repeated DerivedFile derived_files = 6 [json_name = "derived_files"];
+}
+
+message CorpusSource {
+  string source_id = 1 [json_name = "source_id"];
+  string name = 2;
+  string website_url = 3 [json_name = "website_url"];
+  string source_tree_url = 4 [json_name = "source_tree_url"];
+  string commit = 5;
+  optional string schema_or_revision = 6 [json_name = "schema_or_revision"];
+  optional string retrieved_at = 7 [json_name = "retrieved_at"];
+  CorpusLicense license = 8;
+}
+
+message CorpusLicense {
+  string declared = 1;
+  string note = 2;
+}
+
+message CorpusCoverage {
+  string reallyme_algorithm = 1 [json_name = "reallyme_algorithm"];
+  string source_id = 2 [json_name = "source_id"];
+  string status = 3;
+  string upstream_path = 4 [json_name = "upstream_path", (nullable) = true];
+}
+
+message CorpusFile {
+  string source_id = 1 [json_name = "source_id"];
+  string upstream_url = 2 [json_name = "upstream_url"];
+  string local_path = 3 [json_name = "local_path"];
+  string sha256 = 4;
+  string format = 5;
+}
+
+message DerivedFile {
+  string source_id = 1 [json_name = "source_id"];
+  string generator = 2;
+  string input_path = 3 [json_name = "input_path"];
+  string local_path = 4 [json_name = "local_path"];
+  string reference_archive_url = 5 [json_name = "reference_archive_url"];
+  string reference_archive_sha256 = 6 [json_name = "reference_archive_sha256"];
+  string sha256 = 7;
+  string format = 8;
 }

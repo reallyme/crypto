@@ -11,6 +11,7 @@ import sys
 import tarfile
 import tempfile
 from pathlib import Path
+from runpy import run_path
 
 from rejection_vectors import ACVP_CORPUS, X_WING, cases_for_row, check_acvp, x_wing_classical_cases
 from verify import (
@@ -59,7 +60,10 @@ OBSERVATION = """
 
 def read_corpus(relative_path):
     directory = ROOT / "vectors" / "external"
-    provenance = json.loads((directory / "provenance.json").read_bytes())
+    decode = run_path(str(ROOT / "gen/external_provenance.py"))["decode_external_provenance"]
+    provenance = decode((directory / "provenance.json").read_bytes())
+    if provenance["schema_version"] != 1:
+        raise VerificationError("unsupported external provenance schema")
     record = exactly_one(
         [entry for entry in provenance["files"] + provenance.get("derived_files", [])
          if entry["local_path"] == relative_path],

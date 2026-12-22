@@ -15,6 +15,20 @@ READERS = run_path(str(ROOT / "gen/vector_metadata.py"))
 
 
 class VectorMetadataTests(unittest.TestCase):
+    def test_external_inventory_requires_unique_fields_and_both_file_digests(self):
+        source = (ROOT / "vectors/external/provenance.json").read_bytes()
+        decode = run_path(str(ROOT / "gen/external_provenance.py"))["decode_external_provenance"]
+        record = decode(source)
+        self.assertTrue(record["files"])
+        self.assertTrue(record["derived_files"])
+        for invalid in (
+            source.replace(b'"sha256"', b'"other"', 1),
+            source.replace(b'"reference_archive_sha256"', b'"other"', 1),
+            source.replace(b'"schema_version":', b'"schema_version":2,"schema_version":', 1),
+        ):
+            with self.assertRaisesRegex(ValueError, "^invalid external provenance$"):
+                decode(invalid)
+
     def test_required_fields_and_duplicate_keys(self):
         for name, method in (
             ("p256", "decode_p256_vector"),

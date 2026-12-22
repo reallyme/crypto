@@ -68,6 +68,22 @@ export function publicationReaders(document) {
     if (array && option(message, "input")) throw new TypeError("ambiguous publication input");
     const check = visit(message, []);
     const valid = array ? `Array.isArray(value) && value.every(${check})` : `${check}(value)`;
+    if (option(message, "canonical_file")) {
+      if (array) throw new TypeError("unsupported publication file");
+      readers.push(`export function encode${message.name}(value) {
+  if (!${check}(value)) throw new TypeError("invalid ${message.name} record");
+  const source = JSON.stringify(value, null, 2) + "\\n";
+  if (!${check}(JSON.parse(source))) throw new TypeError("invalid serialized ${message.name} record");
+  return source;
+}
+
+export function decode${message.name}(source) {
+  const value = JSON.parse(source);
+  if (encode${message.name}(value) !== source) throw new TypeError("noncanonical ${message.name} record");
+  return value;
+}`);
+      continue;
+    }
     readers.push(`export function decode${message.name}${array ? "s" : ""}(source) {
   const value = JSON.parse(source);
   if (!(${valid})) throw new TypeError("invalid ${message.name} record");
@@ -91,5 +107,9 @@ ${definitions}
 
 ${readers.join("\n\n")}
 `;
-  return { javascript, python: pythonReaders(models, ["CargoMetadata"], "publication") };
+  return {
+    javascript,
+    python: pythonReaders(models, ["CargoMetadata"], "publication"),
+    external: pythonReaders(models, ["ExternalProvenance"], "publication", "external provenance"),
+  };
 }

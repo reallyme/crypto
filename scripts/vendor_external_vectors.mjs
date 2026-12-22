@@ -19,6 +19,7 @@
 // With no positional args every source is vendored. Positional arguments
 // select individual sources.
 
+import { decodeExternalProvenance, encodeExternalProvenance } from "../gen/publication.mjs";
 import { createHash } from "node:crypto";
 import { gunzipSync } from "node:zlib";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -387,14 +388,8 @@ async function main() {
     }
   }
 
-  const provenance = JSON.parse(await readFile(PROVENANCE_PATH, "utf8"));
-  if (
-    !Array.isArray(provenance.sources) ||
-    !Array.isArray(provenance.files) ||
-    !Array.isArray(provenance.coverage)
-  ) {
-    throw new Error("provenance manifest arrays are missing or invalid");
-  }
+  const provenance = decodeExternalProvenance(await readFile(PROVENANCE_PATH, "utf8"));
+  if (provenance.schema_version !== 1) throw new TypeError("unsupported external provenance schema");
 
   if (checkMode) {
     await checkCommittedCorpus(provenance, requested.map((name) => SOURCES[name].source_id));
@@ -406,7 +401,7 @@ async function main() {
   }
 
   provenance.files.sort((a, b) => a.local_path.localeCompare(b.local_path));
-  await writeFile(PROVENANCE_PATH, `${JSON.stringify(provenance, null, 2)}\n`);
+  await writeFile(PROVENANCE_PATH, encodeExternalProvenance(provenance));
   process.stdout.write("updated provenance.json\n");
 }
 

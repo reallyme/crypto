@@ -83,6 +83,51 @@ const isPortalStatus = value => object(value) &&
   Object.hasOwn(value, "deploymentState") && text(value.deploymentState) &&
   (!Object.hasOwn(value, "purls") || (Array.isArray(value.purls) && value.purls.every(text)));
 
+const isCorpusLicense = value => object(value) &&
+  Object.hasOwn(value, "declared") && text(value.declared) &&
+  Object.hasOwn(value, "note") && text(value.note);
+
+const isCorpusSource = value => object(value) &&
+  Object.hasOwn(value, "source_id") && text(value.source_id) &&
+  Object.hasOwn(value, "name") && text(value.name) &&
+  Object.hasOwn(value, "website_url") && text(value.website_url) &&
+  Object.hasOwn(value, "source_tree_url") && text(value.source_tree_url) &&
+  Object.hasOwn(value, "commit") && text(value.commit) &&
+  (!Object.hasOwn(value, "schema_or_revision") || text(value.schema_or_revision)) &&
+  (!Object.hasOwn(value, "retrieved_at") || text(value.retrieved_at)) &&
+  Object.hasOwn(value, "license") && isCorpusLicense(value.license);
+
+const isCorpusCoverage = value => object(value) &&
+  Object.hasOwn(value, "reallyme_algorithm") && text(value.reallyme_algorithm) &&
+  Object.hasOwn(value, "source_id") && text(value.source_id) &&
+  Object.hasOwn(value, "status") && text(value.status) &&
+  Object.hasOwn(value, "upstream_path") && (value.upstream_path === null || text(value.upstream_path));
+
+const isCorpusFile = value => object(value) &&
+  Object.hasOwn(value, "source_id") && text(value.source_id) &&
+  Object.hasOwn(value, "upstream_url") && text(value.upstream_url) &&
+  Object.hasOwn(value, "local_path") && text(value.local_path) &&
+  Object.hasOwn(value, "sha256") && text(value.sha256) &&
+  Object.hasOwn(value, "format") && text(value.format);
+
+const isDerivedFile = value => object(value) &&
+  Object.hasOwn(value, "source_id") && text(value.source_id) &&
+  Object.hasOwn(value, "generator") && text(value.generator) &&
+  Object.hasOwn(value, "input_path") && text(value.input_path) &&
+  Object.hasOwn(value, "local_path") && text(value.local_path) &&
+  Object.hasOwn(value, "reference_archive_url") && text(value.reference_archive_url) &&
+  Object.hasOwn(value, "reference_archive_sha256") && text(value.reference_archive_sha256) &&
+  Object.hasOwn(value, "sha256") && text(value.sha256) &&
+  Object.hasOwn(value, "format") && text(value.format);
+
+const isExternalProvenance = value => object(value) &&
+  Object.hasOwn(value, "schema_version") && uint32(value.schema_version) &&
+  Object.hasOwn(value, "retrieved_at") && text(value.retrieved_at) &&
+  Object.hasOwn(value, "sources") && (Array.isArray(value.sources) && value.sources.every(isCorpusSource)) &&
+  Object.hasOwn(value, "coverage") && (Array.isArray(value.coverage) && value.coverage.every(isCorpusCoverage)) &&
+  Object.hasOwn(value, "files") && (Array.isArray(value.files) && value.files.every(isCorpusFile)) &&
+  Object.hasOwn(value, "derived_files") && (Array.isArray(value.derived_files) && value.derived_files.every(isDerivedFile));
+
 export function decodeCargoMetadata(source) {
   const value = JSON.parse(source);
   if (!(isCargoMetadata(value))) throw new TypeError("invalid CargoMetadata record");
@@ -116,5 +161,18 @@ export function decodeNativeArtifacts(source) {
 export function decodePortalStatus(source) {
   const value = JSON.parse(source);
   if (!(isPortalStatus(value))) throw new TypeError("invalid PortalStatus record");
+  return value;
+}
+
+export function encodeExternalProvenance(value) {
+  if (!isExternalProvenance(value)) throw new TypeError("invalid ExternalProvenance record");
+  const source = JSON.stringify(value, null, 2) + "\n";
+  if (!isExternalProvenance(JSON.parse(source))) throw new TypeError("invalid serialized ExternalProvenance record");
+  return source;
+}
+
+export function decodeExternalProvenance(source) {
+  const value = JSON.parse(source);
+  if (encodeExternalProvenance(value) !== source) throw new TypeError("noncanonical ExternalProvenance record");
   return value;
 }

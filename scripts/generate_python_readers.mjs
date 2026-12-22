@@ -4,7 +4,7 @@
 
 // Native verification runs without a JavaScript or protobuf runtime. Emit
 // only the requested subtrees from the same validated field model.
-export function pythonReaders(models, roots, schema) {
+export function pythonReaders(models, roots, schema, description = schema === "publication" ? "Cargo metadata" : "vector metadata") {
   const checks = new Map();
   const validator = name => "_" + name.replace(/[A-Z]/gu, letter => "_" + letter.toLowerCase());
   const active = new Set();
@@ -33,7 +33,6 @@ export function pythonReaders(models, roots, schema) {
         and ${lines.join("\n        and ")}
     )`);
   }
-  const description = schema === "publication" ? "Cargo metadata" : "vector metadata";
   const readers = roots.map(root => {
     const name = "is" + root;
     emit(name);

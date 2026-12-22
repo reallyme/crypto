@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  decodeExternalProvenance, encodeExternalProvenance,
   decodeCargoMetadata, decodeNativeArtifacts, decodeNativeRuns, decodePortalStatus,
   decodeWorkflowJobs, decodeWorkflowRuns,
 } from "../gen/publication.mjs";
@@ -13,7 +14,8 @@ import { publicationReaders, publicationSchema } from "./generate_publication.mj
 
 test("publication readers reproduce exactly and reject recursive input schemas", () => {
   const schema = publicationSchema();
-  const { javascript, python } = publicationReaders(schema);
+  const { javascript, python, external } = publicationReaders(schema);
+  assert.equal(external, readFileSync(new URL("../gen/external_provenance.py", import.meta.url), "utf8"));
   assert.equal(python, readFileSync(new URL("../gen/cargo_metadata.py", import.meta.url), "utf8"));
   assert.equal(javascript, readFileSync(new URL("../gen/publication.mjs", import.meta.url), "utf8"));
   const root = schema.file[0].messageType.find(message => message.name === "CargoMetadata");
@@ -58,4 +60,14 @@ test("Portal status permits unrelated fields but requires typed publication evid
   assert.equal(decodePortalStatus('{"deploymentId":"abc","deploymentState":"PENDING","extra":1}').deploymentId, "abc");
   assert.throws(() => decodePortalStatus('{"deploymentId":"abc","deploymentState":"PUBLISHED","purls":[false]}'), TypeError);
   for (const value of ["null", "[]", "{}", "false"]) assert.throws(() => decodePortalStatus(value), TypeError);
+});
+
+test("external corpus provenance preserves exact bytes and rejects missing or ambiguous evidence", () => {
+  const source = readFileSync(new URL("../vectors/external/provenance.json", import.meta.url), "utf8");
+  const record = decodeExternalProvenance(source);
+  assert.equal(encodeExternalProvenance(record), source);
+  assert.throws(() => decodeExternalProvenance(source.replace("{", '{"schema_version":2,')), TypeError);
+  assert.throws(() => decodeExternalProvenance(source.replace('"sha256"', '"other"')), TypeError);
+  delete record.derived_files[0].reference_archive_sha256;
+  assert.throws(() => encodeExternalProvenance(record), TypeError);
 });
