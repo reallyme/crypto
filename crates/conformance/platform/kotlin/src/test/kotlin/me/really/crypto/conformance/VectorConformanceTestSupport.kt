@@ -61,14 +61,14 @@ import kotlin.test.assertTrue
 
 internal abstract class VectorConformanceTestSupport {
     protected fun validateP256Shape() {
-        val vector = JsonObject.parse(readVector("p256.json"))
-        val secretKey = Base64Url.decode(vector.requiredString("secret_key"))
-        val compressedPublicKey = Base64Url.decode(vector.requiredString("public_key_compressed"))
-        val uncompressedPublicKey = Base64Url.decode(vector.requiredString("public_key_uncompressed"))
-        val peerSecretKey = Base64Url.decode(vector.requiredString("peer_secret_key"))
-        val peerCompressedPublicKey = Base64Url.decode(vector.requiredString("peer_public_key_compressed"))
-        val peerUncompressedPublicKey = Base64Url.decode(vector.requiredString("peer_public_key_uncompressed"))
-        val sharedSecret = Base64Url.decode(vector.requiredString("shared_secret"))
+        val vector = loadVector<P256Vector>("p256.json")
+        val secretKey = Base64Url.decode(vector.secretKey)
+        val compressedPublicKey = Base64Url.decode(vector.publicKeyCompressed)
+        val uncompressedPublicKey = Base64Url.decode(vector.publicKeyUncompressed)
+        val peerSecretKey = Base64Url.decode(vector.peerSecretKey)
+        val peerCompressedPublicKey = Base64Url.decode(vector.peerPublicKeyCompressed)
+        val peerUncompressedPublicKey = Base64Url.decode(vector.peerPublicKeyUncompressed)
+        val sharedSecret = Base64Url.decode(vector.sharedSecret)
 
         assertEquals(32, secretKey.size)
         assertEquals(33, compressedPublicKey.size)
@@ -92,12 +92,12 @@ internal abstract class VectorConformanceTestSupport {
         compressedLength: Int,
         uncompressedLength: Int,
     ) {
-        val vector = JsonObject.parse(readVector(vectorName))
-        val secretKey = Base64Url.decode(vector.requiredString("secret_key"))
-        val compressedPublicKey = Base64Url.decode(vector.requiredString("public_key_compressed"))
-        val uncompressedPublicKey = Base64Url.decode(vector.requiredString("public_key_uncompressed"))
-        val message = Base64Url.decode(vector.requiredString("message"))
-        val signature = Base64Url.decode(vector.requiredString("signature_der"))
+        val vector = loadVector<Sec1EcdsaVector>(vectorName)
+        val secretKey = Base64Url.decode(vector.secretKey)
+        val compressedPublicKey = Base64Url.decode(vector.publicKeyCompressed)
+        val uncompressedPublicKey = Base64Url.decode(vector.publicKeyUncompressed)
+        val message = Base64Url.decode(vector.message)
+        val signature = Base64Url.decode(vector.signatureDer)
 
         assertEquals(secretKeyLength, secretKey.size)
         assertEquals(compressedLength, compressedPublicKey.size)
@@ -110,11 +110,11 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun validateEd25519Shape() {
-        val vector = JsonObject.parse(readVector("ed25519.json"))
-        val secretKey = Base64Url.decode(vector.requiredString("secret_key"))
-        val publicKey = Base64Url.decode(vector.requiredString("public_key"))
-        val message = Base64Url.decode(vector.requiredString("message"))
-        val signature = Base64Url.decode(vector.requiredString("signature"))
+        val vector = loadVector<Ed25519Vector>("ed25519.json")
+        val secretKey = Base64Url.decode(vector.secretKey)
+        val publicKey = Base64Url.decode(vector.publicKey)
+        val message = Base64Url.decode(vector.message)
+        val signature = Base64Url.decode(vector.signature)
 
         assertEquals(32, secretKey.size)
         assertEquals(32, publicKey.size)
@@ -124,9 +124,9 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun validateSecp256k1Shape() {
-        val vector = JsonObject.parse(readVector("secp256k1.json"))
-        val secretKey = Base64Url.decode(vector.requiredString("secret_key"))
-        val compressedPublicKey = Base64Url.decode(vector.requiredString("public_key_compressed"))
+        val vector = loadVector<Secp256k1Vector>("secp256k1.json")
+        val secretKey = Base64Url.decode(vector.secretKey)
+        val compressedPublicKey = Base64Url.decode(vector.publicKeyCompressed)
 
         assertEquals(32, secretKey.size)
         assertEquals(33, compressedPublicKey.size)
@@ -135,15 +135,15 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun validateBip340SchnorrShape() {
-        val vector = JsonObject.parse(readVector("bip340_schnorr.json"))
-        val secretKey = Base64Url.decode(vector.requiredString("secret_key"))
-        val publicKey = Base64Url.decode(vector.requiredString("public_key_xonly"))
-        val message = Base64Url.decode(vector.requiredString("message"))
-        val auxRand = Base64Url.decode(vector.requiredString("aux_rand"))
-        val signature = Base64Url.decode(vector.requiredString("signature"))
+        val vector = loadVector<Bip340SchnorrVector>("bip340_schnorr.json")
+        val secretKey = Base64Url.decode(vector.secretKey)
+        val publicKey = Base64Url.decode(vector.publicKeyXonly)
+        val message = Base64Url.decode(vector.message)
+        val auxRand = Base64Url.decode(vector.auxRand)
+        val signature = Base64Url.decode(vector.signature)
 
         try {
-            assertEquals("x-only", vector.requiredString("public_key_format"))
+            assertEquals("x-only", vector.publicKeyFormat)
             assertEquals(32, secretKey.size)
             assertEquals(32, publicKey.size)
             assertEquals(32, message.size)
@@ -156,29 +156,29 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun validateRsaShape() {
-        val vector = JsonObject.parse(readVector("rsa.json"))
-        val publicKey = Base64Url.decode(vector.requiredString("public_key_der"))
-        val message = Base64Url.decode(vector.requiredString("message"))
-        val pkcs1Sha1Signature = Base64Url.decode(vector.requiredString("pkcs1v15_sha1_signature"))
-        val pkcs1Sha256Signature = Base64Url.decode(vector.requiredString("pkcs1v15_sha256_signature"))
-        val pssSignature = Base64Url.decode(vector.requiredString("pss_sha256_mgf1_sha256_signature"))
+        val vector = loadVector<RsaVector>("rsa.json")
+        val publicKey = Base64Url.decode(vector.publicKeyDer)
+        val message = Base64Url.decode(vector.message)
+        val pkcs1Sha1Signature = Base64Url.decode(vector.pkcs1v15Sha1Signature)
+        val pkcs1Sha256Signature = Base64Url.decode(vector.pkcs1v15Sha256Signature)
+        val pssSignature = Base64Url.decode(vector.pssSha256Mgf1Sha256Signature)
 
-        assertEquals("PKCS1-DER-RSAPublicKey", vector.requiredString("key_format"))
+        assertEquals("PKCS1-DER-RSAPublicKey", vector.keyFormat)
         assertEquals(0x30.toByte(), publicKey[0])
         assertTrue(message.isNotEmpty())
         assertEquals(256, pkcs1Sha1Signature.size)
         assertEquals(256, pkcs1Sha256Signature.size)
-        assertEquals(32, vector.requiredLong("pss_sha256_mgf1_sha256_salt_len").toInt())
+        assertEquals(32, vector.pssSha256Mgf1Sha256SaltLen.fixtureCount())
         assertEquals(256, pssSignature.size)
     }
 
     protected fun validateX25519Shape() {
-        val vector = JsonObject.parse(readVector("x25519.json"))
-        val secretKey = Base64Url.decode(vector.requiredString("secret_key"))
-        val publicKey = Base64Url.decode(vector.requiredString("public_key"))
-        val peerSecretKey = Base64Url.decode(vector.requiredString("peer_secret_key"))
-        val peerPublicKey = Base64Url.decode(vector.requiredString("peer_public_key"))
-        val sharedSecret = Base64Url.decode(vector.requiredString("shared_secret"))
+        val vector = loadVector<X25519Vector>("x25519.json")
+        val secretKey = Base64Url.decode(vector.secretKey)
+        val publicKey = Base64Url.decode(vector.publicKey)
+        val peerSecretKey = Base64Url.decode(vector.peerSecretKey)
+        val peerPublicKey = Base64Url.decode(vector.peerPublicKey)
+        val sharedSecret = Base64Url.decode(vector.sharedSecret)
 
         assertEquals(32, secretKey.size)
         assertEquals(32, publicKey.size)
@@ -190,38 +190,38 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun validateMlDsaShape(vectorName: String, publicKeyLength: Int, signatureLength: Int) {
-        val vector = JsonObject.parse(readVector(vectorName))
-        val secretKey = Base64Url.decode(vector.requiredString("secret_key"))
-        val publicKey = Base64Url.decode(vector.requiredString("public_key"))
-        val signature = Base64Url.decode(vector.requiredString("signature"))
+        val vector = loadVector<MlDsaVector>(vectorName)
+        val secretKey = Base64Url.decode(vector.secretKey)
+        val publicKey = Base64Url.decode(vector.publicKey)
+        val signature = Base64Url.decode(vector.signature)
 
-        assertEquals("fips-204-seed", vector.requiredString("secret_key_format"))
+        assertEquals("fips-204-seed", vector.secretKeyFormat)
         assertEquals(32, secretKey.size)
         assertEquals(publicKeyLength, publicKey.size)
-        assertEquals(publicKeyLength, vector.requiredLong("public_key_length").toInt())
+        assertEquals(publicKeyLength, vector.publicKeyLength.fixtureCount())
         assertEquals(signatureLength, signature.size)
         secretKey.fill(0)
     }
 
     protected fun validateSlhDsaShape() {
-        val vector = JsonObject.parse(readVector("slh_dsa_sha2_128s.json"))
-        val secretKey = Base64Url.decode(vector.requiredString("secret_key"))
-        val publicKey = Base64Url.decode(vector.requiredString("public_key"))
-        val skSeed = Base64Url.decode(vector.requiredString("keygen_sk_seed"))
-        val skPrf = Base64Url.decode(vector.requiredString("keygen_sk_prf"))
-        val pkSeed = Base64Url.decode(vector.requiredString("keygen_pk_seed"))
-        val signature = Base64Url.decode(vector.requiredString("signature"))
+        val vector = loadVector<SlhDsaVector>("slh_dsa_sha2_128s.json")
+        val secretKey = Base64Url.decode(vector.secretKey)
+        val publicKey = Base64Url.decode(vector.publicKey)
+        val skSeed = Base64Url.decode(vector.keygenSkSeed)
+        val skPrf = Base64Url.decode(vector.keygenSkPrf)
+        val pkSeed = Base64Url.decode(vector.keygenPkSeed)
+        val signature = Base64Url.decode(vector.signature)
 
-        assertEquals("fips-205-serialized-secret-key", vector.requiredString("secret_key_format"))
+        assertEquals("fips-205-serialized-secret-key", vector.secretKeyFormat)
         assertEquals(32, publicKey.size)
         assertEquals(64, secretKey.size)
         assertEquals(16, skSeed.size)
         assertEquals(16, skPrf.size)
         assertEquals(16, pkSeed.size)
         assertEquals(7_856, signature.size)
-        assertEquals(publicKey.size, vector.requiredLong("public_key_length").toInt())
-        assertEquals(secretKey.size, vector.requiredLong("secret_key_length").toInt())
-        assertEquals(signature.size, vector.requiredLong("signature_length").toInt())
+        assertEquals(publicKey.size, vector.publicKeyLength.fixtureCount())
+        assertEquals(secretKey.size, vector.secretKeyLength.fixtureCount())
+        assertEquals(signature.size, vector.signatureLength.fixtureCount())
         secretKey.fill(0)
         skSeed.fill(0)
         skPrf.fill(0)
@@ -229,45 +229,45 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun validateMlKemShape(vectorName: String, publicKeyLength: Int, secretKeyLength: Int) {
-        val vector = JsonObject.parse(readVector(vectorName))
-        val secretKey = Base64Url.decode(vector.requiredString("secret_key"))
-        val publicKey = Base64Url.decode(vector.requiredString("public_key"))
+        val vector = loadVector<MlKemVector>(vectorName)
+        val secretKey = Base64Url.decode(vector.secretKey)
+        val publicKey = Base64Url.decode(vector.publicKey)
 
-        assertEquals("fips-203-seed", vector.requiredString("secret_key_format"))
+        assertEquals("fips-203-seed", vector.secretKeyFormat)
         assertEquals(secretKeyLength, secretKey.size)
         assertEquals(publicKeyLength, publicKey.size)
-        assertEquals(publicKeyLength, vector.requiredLong("public_key_length").toInt())
+        assertEquals(publicKeyLength, vector.publicKeyLength.fixtureCount())
         secretKey.fill(0)
     }
 
     protected fun validateXWingShape() {
-        val vectors = JsonObject.parse(readVector("x_wing.json"))
-        validateXWingCase(vectors.requiredObject("x_wing_768"), publicKeyLength = 1_216, ciphertextLength = 1_120)
+        val vectors = loadVector<XWingVectors>("x_wing.json")
+        validateXWingCase(vectors.xWing_768, publicKeyLength = 1_216, ciphertextLength = 1_120)
     }
 
-    protected fun validateXWingCase(vector: JsonObject, publicKeyLength: Int, ciphertextLength: Int) {
-        val secretKey = Base64Url.decode(vector.requiredString("secret_key"))
-        val publicKey = Base64Url.decode(vector.requiredString("public_key"))
-        val encapsSeed = Base64Url.decode(vector.requiredString("encaps_seed"))
-        val ciphertext = Base64Url.decode(vector.requiredString("ciphertext"))
-        val sharedSecret = Base64Url.decode(vector.requiredString("shared_secret"))
+    protected fun validateXWingCase(vector: XWingVector, publicKeyLength: Int, ciphertextLength: Int) {
+        val secretKey = Base64Url.decode(vector.secretKey)
+        val publicKey = Base64Url.decode(vector.publicKey)
+        val encapsSeed = Base64Url.decode(vector.encapsSeed)
+        val ciphertext = Base64Url.decode(vector.ciphertext)
+        val sharedSecret = Base64Url.decode(vector.sharedSecret)
 
-        assertEquals("x-wing-seed", vector.requiredString("secret_key_format"))
+        assertEquals("x-wing-seed", vector.secretKeyFormat)
         assertEquals(32, secretKey.size)
         assertEquals(publicKeyLength, publicKey.size)
-        assertEquals(publicKeyLength, vector.requiredLong("public_key_length").toInt())
+        assertEquals(publicKeyLength, vector.publicKeyLength.fixtureCount())
         assertEquals(64, encapsSeed.size)
         assertEquals(ciphertextLength, ciphertext.size)
-        assertEquals(ciphertextLength, vector.requiredLong("ciphertext_length").toInt())
+        assertEquals(ciphertextLength, vector.ciphertextLength.fixtureCount())
         assertEquals(32, sharedSecret.size)
         secretKey.fill(0)
         encapsSeed.fill(0)
     }
 
     protected fun validateHpkeShape() {
-        val vectors = JsonObject.parse(readVector("hpke.json"))
+        val vectors = loadVector<HpkeVectors>("hpke.json")
         validateHpkeCase(
-            vectors.requiredObject("p256_sha256_aes256gcm"),
+            vectors.p256Sha256Aes256gcm,
             kemId = 0x0010,
             kdfId = 0x0001,
             aeadId = 0x0002,
@@ -276,7 +276,7 @@ internal abstract class VectorConformanceTestSupport {
             encapsulatedKeyLength = 65,
         )
         validateHpkeCase(
-            vectors.requiredObject("x25519_sha256_chacha20poly1305"),
+            vectors.x25519Sha256Chacha20poly1305,
             kemId = 0x0020,
             kdfId = 0x0001,
             aeadId = 0x0003,
@@ -287,7 +287,7 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun validateHpkeCase(
-        vector: JsonObject,
+        vector: HpkeVector,
         kemId: Int,
         kdfId: Int,
         aeadId: Int,
@@ -295,20 +295,20 @@ internal abstract class VectorConformanceTestSupport {
         publicKeyLength: Int,
         encapsulatedKeyLength: Int,
     ) {
-        val secretKey = Base64Url.decode(vector.requiredString("recipient_secret_key"))
-        val publicKey = Base64Url.decode(vector.requiredString("recipient_public_key"))
-        val encapsSeed = Base64Url.decode(vector.requiredString("encaps_seed"))
-        val info = Base64Url.decode(vector.requiredString("info"))
-        val aad = Base64Url.decode(vector.requiredString("aad"))
-        val plaintext = Base64Url.decode(vector.requiredString("plaintext"))
-        val encapsulatedKey = Base64Url.decode(vector.requiredString("encapsulated_key"))
-        val ciphertext = Base64Url.decode(vector.requiredString("ciphertext"))
-        val tamperedCiphertext = Base64Url.decode(vector.requiredString("tampered_ciphertext"))
+        val secretKey = Base64Url.decode(vector.recipientSecretKey)
+        val publicKey = Base64Url.decode(vector.recipientPublicKey)
+        val encapsSeed = Base64Url.decode(vector.encapsSeed)
+        val info = Base64Url.decode(vector.info)
+        val aad = Base64Url.decode(vector.aad)
+        val plaintext = Base64Url.decode(vector.plaintext)
+        val encapsulatedKey = Base64Url.decode(vector.encapsulatedKey)
+        val ciphertext = Base64Url.decode(vector.ciphertext)
+        val tamperedCiphertext = Base64Url.decode(vector.tamperedCiphertext)
 
-        assertEquals("base", vector.requiredString("mode"))
-        assertEquals(kemId, vector.requiredLong("kem_id").toInt())
-        assertEquals(kdfId, vector.requiredLong("kdf_id").toInt())
-        assertEquals(aeadId, vector.requiredLong("aead_id").toInt())
+        assertEquals("base", vector.mode)
+        assertEquals(kemId, vector.kemId.fixtureCount())
+        assertEquals(kdfId, vector.kdfId.fixtureCount())
+        assertEquals(aeadId, vector.aeadId.fixtureCount())
         assertEquals(secretKeyLength, secretKey.size)
         assertEquals(publicKeyLength, publicKey.size)
         assertEquals(32, encapsSeed.size)
@@ -323,10 +323,10 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun validateAes256GcmShape() {
-        val vector = JsonObject.parse(readVector("aes256gcm.json"))
-        assertEquals(32, Base64Url.decode(vector.requiredString("key")).size)
-        assertEquals(12, Base64Url.decode(vector.requiredString("nonce")).size)
-        assertTrue(Base64Url.decode(vector.requiredString("ciphertext_with_tag")).size >= 16)
+        val vector = loadVector<AesGcmVector>("aes256gcm.json")
+        assertEquals(32, Base64Url.decode(vector.key).size)
+        assertEquals(12, Base64Url.decode(vector.nonce).size)
+        assertTrue(Base64Url.decode(vector.ciphertextWithTag).size >= 16)
     }
 
     protected fun validateAesKwShape(
@@ -335,13 +335,13 @@ internal abstract class VectorConformanceTestSupport {
         kekLength: Int,
         keyDataLength: Int,
     ) {
-        val vector = JsonObject.parse(readVector(vectorName))
-        val kek = Base64Url.decode(vector.requiredString("kek"))
-        val keyData = Base64Url.decode(vector.requiredString("key_data"))
-        val wrappedKey = Base64Url.decode(vector.requiredString("wrapped_key"))
+        val vector = loadVector<AesKwVector>(vectorName)
+        val kek = Base64Url.decode(vector.kek)
+        val keyData = Base64Url.decode(vector.keyData)
+        val wrappedKey = Base64Url.decode(vector.wrappedKey)
 
         try {
-            assertEquals(expectedAlgorithm, vector.requiredString("alg"))
+            assertEquals(expectedAlgorithm, vector.alg)
             assertEquals(kekLength, kek.size)
             assertEquals(keyDataLength, keyData.size)
             assertEquals(keyDataLength + 8, wrappedKey.size)
@@ -352,18 +352,18 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun validateKmac256Shape() {
-        val vector = JsonObject.parse(readVector("kmac256.json"))
-        val key = Base64Url.decode(vector.requiredString("key"))
-        val context = Base64Url.decode(vector.requiredString("context"))
-        val customization = Base64Url.decode(vector.requiredString("customization"))
-        val derivedKey = Base64Url.decode(vector.requiredString("derived_key"))
+        val vector = loadVector<KmacVector>("kmac256.json")
+        val key = Base64Url.decode(vector.key)
+        val context = Base64Url.decode(vector.context)
+        val customization = Base64Url.decode(vector.customization)
+        val derivedKey = Base64Url.decode(vector.derivedKey)
 
         try {
-            assertEquals("KMAC256", vector.requiredString("alg"))
+            assertEquals("KMAC256", vector.alg)
             assertEquals(32, key.size)
             assertTrue(context.isNotEmpty())
             assertTrue(customization.isNotEmpty())
-            assertEquals(vector.requiredLong("output_length").toInt(), derivedKey.size)
+            assertEquals(vector.outputLength.fixtureCount(), derivedKey.size)
         } finally {
             key.fill(0)
             derivedKey.fill(0)
@@ -371,15 +371,15 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun validateChaCha20Poly1305Shape() {
-        val vectors = JsonObject.parse(readVector("chacha20poly1305.json"))
-        validateChaCha20Poly1305Case(vectors.requiredObject("chacha20_poly1305"), nonceLength = 12)
-        validateChaCha20Poly1305Case(vectors.requiredObject("xchacha20_poly1305"), nonceLength = 24)
+        val vectors = loadVector<ChaCha20Poly1305Vectors>("chacha20poly1305.json")
+        validateChaCha20Poly1305Case(vectors.chacha20Poly1305, nonceLength = 12)
+        validateChaCha20Poly1305Case(vectors.xchacha20Poly1305, nonceLength = 24)
     }
 
-    protected fun validateChaCha20Poly1305Case(vector: JsonObject, nonceLength: Int) {
-        val key = Base64Url.decode(vector.requiredString("key"))
-        val nonce = Base64Url.decode(vector.requiredString("nonce"))
-        val ciphertextWithTag = Base64Url.decode(vector.requiredString("ciphertext_with_tag"))
+    protected fun validateChaCha20Poly1305Case(vector: ChaCha20Poly1305Vector, nonceLength: Int) {
+        val key = Base64Url.decode(vector.key)
+        val nonce = Base64Url.decode(vector.nonce)
+        val ciphertextWithTag = Base64Url.decode(vector.ciphertextWithTag)
 
         assertEquals(32, key.size)
         assertEquals(nonceLength, nonce.size)
@@ -388,36 +388,36 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun validateHashShape() {
-        val vector = JsonObject.parse(readVector("hashes.json"))
-        assertTrue(Base64Url.decode(vector.requiredString("message")).isNotEmpty())
-        assertEquals(32, Base64Url.decode(vector.requiredString("sha2_256")).size)
-        assertEquals(48, Base64Url.decode(vector.requiredString("sha2_384")).size)
-        assertEquals(64, Base64Url.decode(vector.requiredString("sha2_512")).size)
-        assertEquals(28, Base64Url.decode(vector.requiredString("sha3_224")).size)
-        assertEquals(32, Base64Url.decode(vector.requiredString("sha3_256")).size)
-        assertEquals(48, Base64Url.decode(vector.requiredString("sha3_384")).size)
-        assertEquals(64, Base64Url.decode(vector.requiredString("sha3_512")).size)
+        val vector = loadVector<HashVector>("hashes.json")
+        assertTrue(Base64Url.decode(vector.message).isNotEmpty())
+        assertEquals(32, Base64Url.decode(vector.sha2_256).size)
+        assertEquals(48, Base64Url.decode(vector.sha2_384).size)
+        assertEquals(64, Base64Url.decode(vector.sha2_512).size)
+        assertEquals(28, Base64Url.decode(vector.sha3_224).size)
+        assertEquals(32, Base64Url.decode(vector.sha3_256).size)
+        assertEquals(48, Base64Url.decode(vector.sha3_384).size)
+        assertEquals(64, Base64Url.decode(vector.sha3_512).size)
     }
 
     protected fun validateHmacShape() {
-        val vectors = JsonObject.parse(readVector("hmac.json"))
-        validateHmacShapeCase(vectors.requiredObject("hmac_sha256"), tagLength = 32)
-        validateHmacShapeCase(vectors.requiredObject("hmac_sha384"), tagLength = 48)
-        validateHmacShapeCase(vectors.requiredObject("hmac_sha512"), tagLength = 64)
+        val vectors = loadVector<HmacVectors>("hmac.json")
+        validateHmacShapeCase(vectors.hmacSha256, tagLength = 32)
+        validateHmacShapeCase(vectors.hmacSha384, tagLength = 48)
+        validateHmacShapeCase(vectors.hmacSha512, tagLength = 64)
     }
 
-    protected fun validateHmacShapeCase(vector: JsonObject, tagLength: Int) {
-        val key = Base64Url.decode(vector.requiredString("key"))
+    protected fun validateHmacShapeCase(vector: HmacVector, tagLength: Int) {
+        val key = Base64Url.decode(vector.key)
         assertTrue(key.isNotEmpty())
-        assertTrue(Base64Url.decode(vector.requiredString("message")).isNotEmpty())
-        assertEquals(tagLength, Base64Url.decode(vector.requiredString("tag")).size)
+        assertTrue(Base64Url.decode(vector.message).isNotEmpty())
+        assertEquals(tagLength, Base64Url.decode(vector.tag).size)
         key.fill(0)
     }
 
-    protected fun validateHmacVector(vector: JsonObject, algorithm: String, tagLength: Int) {
-        val key = Base64Url.decode(vector.requiredString("key"))
-        val message = Base64Url.decode(vector.requiredString("message"))
-        val tag = Base64Url.decode(vector.requiredString("tag"))
+    protected fun validateHmacVector(vector: HmacVector, algorithm: String, tagLength: Int) {
+        val key = Base64Url.decode(vector.key)
+        val message = Base64Url.decode(vector.message)
+        val tag = Base64Url.decode(vector.tag)
 
         try {
             val mac = Mac.getInstance(algorithm)
@@ -437,17 +437,17 @@ internal abstract class VectorConformanceTestSupport {
         expectedAlgorithm: String,
         expectedHash: String,
     ) {
-        val vector = JsonObject.parse(readVector(vectorName))
-        val inputKeyMaterial = Base64Url.decode(vector.requiredString("ikm"))
-        val salt = Base64Url.decode(vector.requiredString("salt"))
-        val info = Base64Url.decode(vector.requiredString("info"))
-        val expected = Base64Url.decode(vector.requiredString("okm"))
-        val outputLength = vector.requiredLong("output_len").toInt()
+        val vector = loadVector<HkdfVector>(vectorName)
+        val inputKeyMaterial = Base64Url.decode(vector.ikm)
+        val salt = Base64Url.decode(vector.salt)
+        val info = Base64Url.decode(vector.info)
+        val expected = Base64Url.decode(vector.okm)
+        val outputLength = vector.outputLen.fixtureCount()
         val derived = ByteArray(outputLength)
 
         try {
-            assertEquals(expectedAlgorithm, vector.requiredString("alg"))
-            assertEquals(expectedHash, vector.requiredString("hash"))
+            assertEquals(expectedAlgorithm, vector.alg)
+            assertEquals(expectedHash, vector.hash)
             assertEquals(expected.size, outputLength)
             val generator = HKDFBytesGenerator(digest)
             generator.init(HKDFParameters(inputKeyMaterial, salt, info))
@@ -462,22 +462,22 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun validatePbkdf2Shape() {
-        val vectors = JsonObject.parse(readVector("pbkdf2.json"))
-        validatePbkdf2Case(vectors.requiredObject("pbkdf2_hmac_sha256"), alg = "PBKDF2-HMAC-SHA-256", outputLength = 32)
-        validatePbkdf2Case(vectors.requiredObject("pbkdf2_hmac_sha512"), alg = "PBKDF2-HMAC-SHA-512", outputLength = 64)
+        val vectors = loadVector<Pbkdf2Vectors>("pbkdf2.json")
+        validatePbkdf2Case(vectors.pbkdf2HmacSha256, alg = "PBKDF2-HMAC-SHA-256", outputLength = 32)
+        validatePbkdf2Case(vectors.pbkdf2HmacSha512, alg = "PBKDF2-HMAC-SHA-512", outputLength = 64)
     }
 
-    protected fun validatePbkdf2Case(vector: JsonObject, alg: String, outputLength: Int) {
-        val password = Base64Url.decode(vector.requiredString("password"))
-        val salt = Base64Url.decode(vector.requiredString("salt"))
-        val derivedKey = Base64Url.decode(vector.requiredString("derived_key"))
+    protected fun validatePbkdf2Case(vector: Pbkdf2Vector, alg: String, outputLength: Int) {
+        val password = Base64Url.decode(vector.password)
+        val salt = Base64Url.decode(vector.salt)
+        val derivedKey = Base64Url.decode(vector.derivedKey)
 
         try {
-            assertEquals(alg, vector.requiredString("alg"))
+            assertEquals(alg, vector.alg)
             assertTrue(password.isNotEmpty())
             assertTrue(salt.isNotEmpty())
-            assertTrue(vector.requiredLong("iterations") >= 1)
-            assertEquals(outputLength, vector.requiredLong("output_len").toInt())
+            assertTrue(vector.iterations >= 1u)
+            assertEquals(outputLength, vector.outputLen.fixtureCount())
             assertEquals(outputLength, derivedKey.size)
         } finally {
             password.fill(0)
@@ -486,20 +486,20 @@ internal abstract class VectorConformanceTestSupport {
         }
     }
 
-    protected fun validatePbkdf2Vector(vector: JsonObject, algorithm: String, alg: String, outputLength: Int) {
-        val password = Base64Url.decode(vector.requiredString("password"))
-        val salt = Base64Url.decode(vector.requiredString("salt"))
-        val derivedKey = Base64Url.decode(vector.requiredString("derived_key"))
+    protected fun validatePbkdf2Vector(vector: Pbkdf2Vector, algorithm: String, alg: String, outputLength: Int) {
+        val password = Base64Url.decode(vector.password)
+        val salt = Base64Url.decode(vector.salt)
+        val derivedKey = Base64Url.decode(vector.derivedKey)
         val passwordChars = String(password, Charsets.UTF_8).toCharArray()
 
         try {
-            assertEquals(alg, vector.requiredString("alg"))
-            assertEquals(outputLength, vector.requiredLong("output_len").toInt())
+            assertEquals(alg, vector.alg)
+            assertEquals(outputLength, vector.outputLen.fixtureCount())
             val spec =
                 PBEKeySpec(
                     passwordChars,
                     salt,
-                    vector.requiredLong("iterations").toInt(),
+                    vector.iterations.fixtureCount(),
                     outputLength * 8,
                 )
             val computed = SecretKeyFactory.getInstance(algorithm).generateSecret(spec).encoded
@@ -547,12 +547,12 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun verifyBouncyCastleMlKemVector(vectorName: String, parameters: MLKEMParameters, publicKeyLength: Int) {
-        val vector = JsonObject.parse(readVector(vectorName))
-        val secretSeed = Base64Url.decode(vector.requiredString("secret_key"))
-        val expectedPublicKey = Base64Url.decode(vector.requiredString("public_key"))
+        val vector = loadVector<MlKemVector>(vectorName)
+        val secretSeed = Base64Url.decode(vector.secretKey)
+        val expectedPublicKey = Base64Url.decode(vector.publicKey)
 
         try {
-            assertEquals("fips-203-seed", vector.requiredString("secret_key_format"))
+            assertEquals("fips-203-seed", vector.secretKeyFormat)
             assertEquals(64, secretSeed.size)
             assertEquals(publicKeyLength, expectedPublicKey.size)
 
@@ -564,8 +564,8 @@ internal abstract class VectorConformanceTestSupport {
             // ciphertext must yield the committed shared secret. ML-KEM
             // decapsulation is deterministic (FIPS 203), so an independent
             // implementation must reproduce it exactly.
-            val committedCiphertext = Base64Url.decode(vector.requiredString("ciphertext"))
-            val expectedSharedSecret = Base64Url.decode(vector.requiredString("shared_secret"))
+            val committedCiphertext = Base64Url.decode(vector.ciphertext)
+            val expectedSharedSecret = Base64Url.decode(vector.sharedSecret)
             val extractor = MLKEMExtractor(privateKey)
             val sharedSecret = extractor.extractSecret(committedCiphertext)
             assertTrue(
@@ -577,8 +577,8 @@ internal abstract class VectorConformanceTestSupport {
             // Implicit rejection: a tampered ciphertext must decapsulate to
             // the committed pseudorandom secret (FIPS 203 J), never to an
             // error and never to the real shared secret.
-            val tamperedCiphertext = Base64Url.decode(vector.requiredString("tampered_ciphertext"))
-            val expectedTamperedSecret = Base64Url.decode(vector.requiredString("tampered_shared_secret"))
+            val tamperedCiphertext = Base64Url.decode(vector.tamperedCiphertext)
+            val expectedTamperedSecret = Base64Url.decode(vector.tamperedSharedSecret)
             val rejectedSecret = extractor.extractSecret(tamperedCiphertext)
             assertTrue(
                 rejectedSecret.contentEquals(expectedTamperedSecret),
@@ -595,20 +595,20 @@ internal abstract class VectorConformanceTestSupport {
     }
 
     protected fun verifyBouncyCastleXWingVector(
-        vector: JsonObject,
+        vector: XWingVector,
         parameters: MLKEMParameters,
         mlKemPublicKeyLength: Int,
         mlKemCiphertextLength: Int,
     ) {
-        val secretSeed = Base64Url.decode(vector.requiredString("secret_key"))
-        val publicKey = Base64Url.decode(vector.requiredString("public_key"))
-        val encapsSeed = Base64Url.decode(vector.requiredString("encaps_seed"))
-        val ciphertext = Base64Url.decode(vector.requiredString("ciphertext"))
-        val expectedSharedSecret = Base64Url.decode(vector.requiredString("shared_secret"))
+        val secretSeed = Base64Url.decode(vector.secretKey)
+        val publicKey = Base64Url.decode(vector.publicKey)
+        val encapsSeed = Base64Url.decode(vector.encapsSeed)
+        val ciphertext = Base64Url.decode(vector.ciphertext)
+        val expectedSharedSecret = Base64Url.decode(vector.sharedSecret)
         val xWingLabel = byteArrayOf(0x5c, 0x2e, 0x2f, 0x2f, 0x5e, 0x5c)
 
         try {
-            assertEquals("x-wing-seed", vector.requiredString("secret_key_format"))
+            assertEquals("x-wing-seed", vector.secretKeyFormat)
             assertEquals(32, secretSeed.size)
             assertEquals(64, encapsSeed.size)
             assertEquals(mlKemPublicKeyLength + 32, publicKey.size)

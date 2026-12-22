@@ -20,36 +20,33 @@ enum SwiftJwk {
       let uncompressed = try decompressEcPublicKey(alg: alg, publicKey: publicKey)
       let x = uncompressed.subdata(in: 1..<33).base64UrlEncodedString()
       let y = uncompressed.subdata(in: 33..<65).base64UrlEncodedString()
-      return try
-        #"{"alg":\#(jsonString(spec.alg)),"crv":\#(jsonString(spec.crv)),"kty":"EC","use":"sig","x":\#(jsonString(x)),"y":\#(jsonString(y))}"#
+      return try PublicJwkJsonFields(
+        alg: spec.alg, crv: spec.crv, kty: spec.kty, usage: spec.keyUse, x: x, y: y
+      ).encodeFixture()
     }
 
     let encodedPublicKey = publicKey.base64UrlEncodedString()
     if spec.kty == "AKP" {
-      return try
-        #"{"alg":\#(jsonString(spec.alg)),"kty":"AKP","pub":\#(jsonString(encodedPublicKey)),"use":\#(jsonString(spec.keyUse))}"#
+      return try PublicJwkJsonFields(
+        alg: spec.alg, kty: spec.kty, publicKey: encodedPublicKey, usage: spec.keyUse
+      ).encodeFixture()
     }
-    return try
-      #"{"alg":\#(jsonString(spec.alg)),"crv":\#(jsonString(spec.crv)),"kty":"OKP","use":\#(jsonString(spec.keyUse)),"x":\#(jsonString(encodedPublicKey))}"#
+    return try PublicJwkJsonFields(
+      alg: spec.alg, crv: spec.crv, kty: spec.kty, usage: spec.keyUse, x: encodedPublicKey
+    ).encodeFixture()
   }
 
   static func fromJcs(_ value: String) throws -> ParsedJwk {
-    guard let data = value.data(using: .utf8) else {
-      throw VectorError.invalidField
-    }
-    let object = try JSONSerialization.jsonObject(with: data)
-    guard
-      let jwk = object as? [String: Any],
-      let kty = jwk["kty"] as? String
-    else {
+    let jwk = try PublicJwkJsonFields.decodeFixture(Data(value.utf8))
+    guard let kty = jwk.kty else {
       throw VectorError.invalidField
     }
     let keyIdentifier: String
     let publicKeyMember: String
     if kty == "AKP" {
       guard
-        let alg = jwk["alg"] as? String,
-        let encodedPublicKey = jwk["pub"] as? String
+        let alg = jwk.alg,
+        let encodedPublicKey = jwk.publicKey
       else {
         throw VectorError.invalidField
       }
@@ -57,8 +54,8 @@ enum SwiftJwk {
       publicKeyMember = encodedPublicKey
     } else {
       guard
-        let crv = jwk["crv"] as? String,
-        let encodedPublicKey = jwk["x"] as? String
+        let crv = jwk.crv,
+        let encodedPublicKey = jwk.x
       else {
         throw VectorError.invalidField
       }
@@ -68,14 +65,14 @@ enum SwiftJwk {
     let spec = try spec(for: keyIdentifier)
     guard
       kty == spec.kty,
-      (jwk["alg"] as? String) == spec.alg,
-      (jwk["use"] as? String) == spec.keyUse
+      jwk.alg == spec.alg,
+      jwk.usage == spec.keyUse
     else {
       throw VectorError.invalidField
     }
 
     if spec.kty == "EC" {
-      guard let y = jwk["y"] as? String else {
+      guard let y = jwk.y else {
         throw VectorError.invalidField
       }
       let compressed = try compressEcPublicKey(
@@ -179,13 +176,5 @@ enum SwiftJwk {
       throw VectorError.invalidField
     }
     return compressed
-  }
-
-  static func jsonString(_ value: String) throws -> String {
-    let data = try JSONEncoder().encode(value)
-    guard let encoded = String(data: data, encoding: .utf8) else {
-      throw VectorError.invalidField
-    }
-    return encoded
   }
 }

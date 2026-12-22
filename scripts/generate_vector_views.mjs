@@ -88,11 +88,44 @@ export function vectorViews(document, fixtures) {
   return format(lines);
 }
 
+function propertyName(name) {
+  return name.replace(/_([a-z])/gu, (_, letter) => letter.toUpperCase());
+}
+
+function swiftCodingKey(member, key) {
+  return "    case " + member + (key === member ? "" : ' = "' + key + '"');
+}
+
+function swiftJwkFixture(document) {
+  const fields = publicJwkFields(document);
+  const lines = ["", "struct PublicJwkJsonFields: VectorFixture, Encodable {"];
+  for (const field of fields) lines.push("  let " + propertyName(field.name) + ": String?");
+  lines.push("", "  init(");
+  for (const [index, field] of fields.entries()) {
+    const comma = index + 1 < fields.length ? "," : "";
+    lines.push("    " + propertyName(field.name) + ": String? = nil" + comma);
+  }
+  lines.push("  ) {");
+  for (const field of fields) {
+    const member = propertyName(field.name);
+    lines.push("    self." + member + " = " + member);
+  }
+  lines.push("  }", "", "  enum CodingKeys: String, CodingKey {");
+  for (const field of fields) lines.push(swiftCodingKey(propertyName(field.name), field.jsonName));
+  lines.push("  }", "",
+    "  func encodeFixture() throws -> String {",
+    "    let encoder = JSONEncoder()",
+    "    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]",
+    "    return String(decoding: try encoder.encode(self), as: UTF8.self)",
+    "  }", "}");
+  return lines;
+}
+
 // Keep the field names explicit. Automatic snake-case conversion is lossy
 // for numeric identifiers such as sha2_256 and x_wing_768.
-export function swiftVectorViews(fixtures) {
+export function swiftVectorViews(document, fixtures) {
   const records = fixtureRecords(fixtures);
-  const lines = [...header.slice(0, -1), "// source: " + schema, "", "import Foundation", "",
+  const lines = [...header, "// source: " + schema, "", "import Foundation", "",
     "protocol VectorFixture: Decodable {}", "",
     "extension VectorFixture {",
     "  static func decodeFixture(_ data: Data) throws -> Self {",
@@ -101,7 +134,7 @@ export function swiftVectorViews(fixtures) {
     const keys = new Map();
     lines.push("", "struct " + name + ": VectorFixture {");
     for (const field of fields) {
-      const member = field.name.replace(/_([a-z])/gu, (_, letter) => letter.toUpperCase());
+      const member = propertyName(field.name);
       if (keys.has(member)) throw new TypeError("duplicate vector property");
       keys.set(member, field.name);
       let type;
@@ -115,11 +148,77 @@ export function swiftVectorViews(fixtures) {
     if (fields.some(field => field.name.includes("_"))) {
       lines.push("", "  enum CodingKeys: String, CodingKey {");
       for (const [member, key] of keys) {
-        lines.push("    case " + member + (key === member ? "" : ' = "' + key + '"'));
+        lines.push(swiftCodingKey(member, key));
       }
       lines.push("  }");
     }
     lines.push("}");
+  }
+  lines.push(...swiftJwkFixture(document));
+  return lines.join("\n") + "\n";
+}
+
+// Public JWK conformance vectors use a fixed set of ASCII member names.
+// Sorting those names, before generation, gives their canonical order without
+// relying on map iteration order or maintaining another list of wire names.
+function publicJwkFields(document) {
+  const source = document.file.find(file => file.package === "reallyme.crypto.v1" && file.name === "reallyme/crypto/v1/crypto.proto");
+  const fields = source?.messageType.find(record => record.name === "PublicJwkJsonFields")?.field;
+  if (!fields?.length) throw new TypeError("missing public JWK fields");
+  const names = new Set();
+  const properties = new Set();
+  for (const field of fields) {
+    if (field.type !== "TYPE_STRING" || field.label !== "LABEL_OPTIONAL" || !field.proto3Optional ||
+        !/^[a-z][a-z_]*$/u.test(field.name) || !/^[a-z]+$/u.test(field.jsonName) ||
+        names.has(field.jsonName) || properties.has(propertyName(field.name))) {
+      throw new TypeError("invalid public JWK field");
+    }
+    names.add(field.jsonName);
+    properties.add(propertyName(field.name));
+  }
+  return [...fields].sort((a, b) => {
+    if (a.jsonName === b.jsonName) return 0;
+    return a.jsonName < b.jsonName ? -1 : 1;
+  });
+}
+
+export function kotlinVectorViews(document, fixtures) {
+  const records = fixtureRecords(fixtures);
+  const lines = [...header, "// source: " + schema, "",
+    "package me.really.crypto.conformance", "",
+    "import kotlinx.serialization.SerialName", "import kotlinx.serialization.Serializable",
+    "import kotlinx.serialization.json.Json", "",
+    "internal sealed interface VectorFixture", "",
+    "internal inline fun <reified T : VectorFixture> decodeFixture(input: String): T = Json.decodeFromString(input)", "",
+    "internal fun PublicJwkJsonFields.encodeFixture(): String = Json.encodeToString(this)"];
+  for (const [name, fields] of [...records, ["PublicJwkJsonFields", publicJwkFields(document)]]) {
+    const members = new Set();
+    const parameters = [];
+    for (const field of fields) {
+      const member = propertyName(field.name);
+      if (members.has(member)) throw new TypeError("duplicate vector property");
+      members.add(member);
+      let type;
+      if (field.type === "TYPE_STRING") type = "String";
+      else if (field.type === "TYPE_UINT32") type = "UInt";
+      else type = messageType(field, records);
+      if (field.label === "LABEL_REPEATED") type = "List<" + type + ">";
+      if (field.proto3Optional) type += "? = null";
+      const serialName = member === field.jsonName ? "" : '@SerialName("' + field.jsonName + '") ';
+      const identifier = member === "package" ? "`package`" : member;
+      parameters.push(serialName + "val " + identifier + ": " + type);
+    }
+    const start = "internal class " + name + "(";
+    const compact = start + parameters.join(", ") + ")";
+    const suffix = " : VectorFixture";
+    lines.push("", "@Serializable");
+    if (compact.length > 120 || parameters.some(param => param.startsWith("@"))) {
+      lines.push(start, ...parameters.map(param => "    " + param + ","), ")" + suffix);
+    } else if (compact.length + suffix.length > 120) {
+      lines.push(compact + " :", "    VectorFixture");
+    } else {
+      lines.push(compact + suffix);
+    }
   }
   return lines.join("\n") + "\n";
 }

@@ -10,6 +10,13 @@ import Security
 import XCTest
 
 extension VectorConformanceTests {
+  func testJwkReaderRequiresTypedPublicMembers() {
+    XCTAssertThrowsError(try SwiftJwk.fromJcs(#"{"kty":"AKP","alg":"ML-DSA-44","use":"sig"}"#))
+    XCTAssertThrowsError(try SwiftJwk.fromJcs(#"{"kty":42}"#)) { error in
+      XCTAssertTrue(error is DecodingError)
+    }
+  }
+
   func testNativeJwkVectors() throws {
     let vectors: JwkVectors = try loadVector("jwk.json")
     for vector in vectors.vectors {

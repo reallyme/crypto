@@ -516,6 +516,10 @@ plugins:
     strategy: all
     opt: [swift-fixtures]
   - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
+    out: crates/conformance/platform/kotlin/src/test/kotlin/me/really/crypto/conformance/gen
+    strategy: all
+    opt: [kotlin-fixtures]
+  - local: [node, packages/ts/scripts/protoc-gen-crypto-views.mjs]
     out: packages/swift/Sources/ReallyMeCrypto/gen
     strategy: all
     opt: [sdk=swift]

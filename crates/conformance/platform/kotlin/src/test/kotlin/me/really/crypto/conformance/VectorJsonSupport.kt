@@ -59,7 +59,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-internal fun readVector(name: String): String {
+internal fun UInt.fixtureCount(): Int = Math.toIntExact(toLong())
+
+internal inline fun <reified T : VectorFixture> loadVector(name: String): T {
     val configured = System.getProperty("reallyme.crypto.vectors.dir")
     val vectorsDir =
         if (configured.isNullOrBlank()) {
@@ -67,7 +69,7 @@ internal fun readVector(name: String): String {
         } else {
             Path(configured)
         }
-    return Files.readString(vectorsDir.resolve(name))
+    return decodeFixture(Files.readString(vectorsDir.resolve(name)))
 }
 
 internal fun concat(vararg parts: ByteArray): ByteArray {
@@ -126,47 +128,57 @@ internal object KotlinJwk {
     fun toJcs(alg: String, publicKey: ByteArray): String {
         val spec = spec(alg)
         require(publicKey.size == spec.publicKeyLength)
-        return if (spec.kty == "EC") {
-            val uncompressed = BouncyCastleVectors.decompressEcPublicKey(curveName(alg), publicKey)
-            val x = Base64Url.encode(uncompressed.copyOfRange(1, 33))
-            val y = Base64Url.encode(uncompressed.copyOfRange(33, 65))
-            """{"alg":${jsonString(spec.alg)},"crv":${jsonString(spec.crv)},"kty":"EC","use":"sig","x":${jsonString(x)},"y":${jsonString(
-                y,
-            )}}"""
-        } else {
-            val encodedPublicKey = Base64Url.encode(publicKey)
-            if (spec.kty == "AKP") {
-                """{"alg":${jsonString(spec.alg)},"kty":"AKP","pub":${jsonString(encodedPublicKey)},"use":${jsonString(
-                    spec.keyUse,
-                )}}"""
-            } else {
-                """{"alg":${jsonString(spec.alg)},"crv":${jsonString(spec.crv)},"kty":"OKP","use":${jsonString(
-                    spec.keyUse,
-                )},"x":${jsonString(encodedPublicKey)}}"""
+        val fields =
+            when (spec.kty) {
+                "EC" -> {
+                    val uncompressed = BouncyCastleVectors.decompressEcPublicKey(curveName(alg), publicKey)
+                    PublicJwkJsonFields(
+                        alg = spec.alg,
+                        crv = spec.crv,
+                        kty = spec.kty,
+                        usage = spec.keyUse,
+                        x = Base64Url.encode(uncompressed.copyOfRange(1, 33)),
+                        y = Base64Url.encode(uncompressed.copyOfRange(33, 65)),
+                    )
+                }
+                "AKP" ->
+                    PublicJwkJsonFields(
+                        alg = spec.alg,
+                        kty = spec.kty,
+                        publicKey = Base64Url.encode(publicKey),
+                        usage = spec.keyUse,
+                    )
+                else ->
+                    PublicJwkJsonFields(
+                        alg = spec.alg,
+                        crv = spec.crv,
+                        kty = spec.kty,
+                        usage = spec.keyUse,
+                        x = Base64Url.encode(publicKey),
+                    )
             }
-        }
+        return fields.encodeFixture()
     }
 
     fun fromJcs(value: String): ParsedKotlinJwk {
-        val jwk = JsonObject.parse(value)
-        val kty = jwk.requiredString("kty")
-        val keyIdentifier = if (kty == "AKP") jwk.requiredString("alg") else jwk.requiredString("crv")
+        val jwk = decodeFixture<PublicJwkJsonFields>(value)
+        val keyIdentifier = requireNotNull(if (jwk.kty == "AKP") jwk.alg else jwk.crv)
         val spec = spec(keyIdentifier)
-        require(jwk.requiredString("kty") == spec.kty)
-        require(jwk.requiredString("alg") == spec.alg)
-        require(jwk.requiredString("use") == spec.keyUse)
+        require(jwk.kty == spec.kty)
+        require(jwk.alg == spec.alg)
+        require(jwk.usage == spec.keyUse)
 
         val publicKey =
             if (spec.kty == "EC") {
                 BouncyCastleVectors.compressEcPublicKey(
                     curveName(keyIdentifier),
-                    Base64Url.decode(jwk.requiredString("x")),
-                    Base64Url.decode(jwk.requiredString("y")),
+                    Base64Url.decode(requireNotNull(jwk.x)),
+                    Base64Url.decode(requireNotNull(jwk.y)),
                 )
             } else if (spec.kty == "AKP") {
-                Base64Url.decode(jwk.requiredString("pub"))
+                Base64Url.decode(requireNotNull(jwk.publicKey))
             } else {
-                Base64Url.decode(jwk.requiredString("x"))
+                Base64Url.decode(requireNotNull(jwk.x))
             }
         require(publicKey.size == spec.publicKeyLength)
         return ParsedKotlinJwk(keyIdentifier, publicKey)
@@ -195,198 +207,4 @@ internal object KotlinJwk {
             "secp256k1" -> "secp256k1"
             else -> error("unsupported EC JWK algorithm")
         }
-
-    private fun jsonString(value: String): String =
-        buildString {
-            append('"')
-            for (char in value) {
-                when (char) {
-                    '"' -> append("\\\"")
-                    '\\' -> append("\\\\")
-                    '\b' -> append("\\b")
-                    '\u000C' -> append("\\f")
-                    '\n' -> append("\\n")
-                    '\r' -> append("\\r")
-                    '\t' -> append("\\t")
-                    else -> append(char)
-                }
-            }
-            append('"')
-        }
-}
-
-internal class JsonObject private constructor(private val fields: Map<String, Any?>) {
-    fun requiredString(name: String): String = fields[name] as? String ?: error("missing string field $name")
-
-    fun optionalString(name: String): String? = fields[name] as? String
-
-    fun requiredLong(name: String): Long = fields[name] as? Long ?: error("missing number field $name")
-
-    fun requiredStringArray(name: String): List<String> =
-        (fields[name] as? List<*>)?.map { it as? String ?: error("invalid string array $name") }
-            ?: error("missing string array $name")
-
-    fun requiredObject(name: String): JsonObject =
-        JsonObject(requireStringKeyedMap(fields[name], "missing object field $name"))
-
-    fun requiredObjectArray(name: String): List<JsonObject> =
-        (fields[name] as? List<*>)?.map {
-            JsonObject(requireStringKeyedMap(it, "invalid object array $name"))
-        } ?: error("missing object array $name")
-
-    companion object {
-        fun parse(input: String): JsonObject {
-            val parser = JsonParser(input)
-            val value = parser.parseValue()
-            parser.requireEnd()
-
-            return JsonObject(requireStringKeyedMap(value, "expected object"))
-        }
-    }
-}
-
-private fun requireStringKeyedMap(value: Any?, failureMessage: String): Map<String, Any?> {
-    val untyped = value as? Map<*, *> ?: error(failureMessage)
-    val typed = LinkedHashMap<String, Any?>(untyped.size)
-    for ((key, entryValue) in untyped) {
-        val stringKey = key as? String ?: error(failureMessage)
-        typed[stringKey] = entryValue
-    }
-    return typed
-}
-
-internal class JsonParser(private val input: String) {
-    private var offset: Int = 0
-
-    fun parseValue(): Any? {
-        skipWhitespace()
-        return when (peek()) {
-            '{' -> parseObject()
-            '[' -> parseArray()
-            '"' -> parseString()
-            't' -> parseLiteral("true", true)
-            'f' -> parseLiteral("false", false)
-            'n' -> parseLiteral("null", null)
-            else -> parseNumber()
-        }
-    }
-
-    fun requireEnd() {
-        skipWhitespace()
-        require(offset == input.length)
-    }
-
-    private fun parseObject(): Map<String, Any?> {
-        consume('{')
-        val result = linkedMapOf<String, Any?>()
-        skipWhitespace()
-        if (tryConsume('}')) {
-            return result
-        }
-
-        while (true) {
-            val key = parseString()
-            consume(':')
-            result[key] = parseValue()
-            if (tryConsume('}')) {
-                return result
-            }
-            consume(',')
-        }
-    }
-
-    private fun parseArray(): List<Any?> {
-        consume('[')
-        val result = mutableListOf<Any?>()
-        skipWhitespace()
-        if (tryConsume(']')) {
-            return result
-        }
-
-        while (true) {
-            result.add(parseValue())
-            if (tryConsume(']')) {
-                return result
-            }
-            consume(',')
-        }
-    }
-
-    private fun parseString(): String {
-        consume('"')
-        val builder = StringBuilder()
-        while (offset < input.length) {
-            val char = input[offset++]
-            when (char) {
-                '"' -> return builder.toString()
-                '\\' -> builder.append(parseEscape())
-                else -> builder.append(char)
-            }
-        }
-        error("unterminated string")
-    }
-
-    private fun parseEscape(): Char {
-        require(offset < input.length)
-        return when (val escaped = input[offset++]) {
-            '"', '\\', '/' -> escaped
-            'b' -> '\b'
-            'f' -> '\u000C'
-            'n' -> '\n'
-            'r' -> '\r'
-            't' -> '\t'
-            'u' -> parseUnicodeEscape()
-            else -> error("invalid escape")
-        }
-    }
-
-    private fun parseUnicodeEscape(): Char {
-        require(offset + 4 <= input.length)
-        val value = input.substring(offset, offset + 4).toInt(16)
-        offset += 4
-        return value.toChar()
-    }
-
-    private fun parseLiteral(token: String, value: Any?): Any? {
-        require(input.startsWith(token, offset))
-        offset += token.length
-        return value
-    }
-
-    private fun parseNumber(): Number {
-        val start = offset
-        if (peek() == '-') {
-            offset += 1
-        }
-        while (offset < input.length && input[offset].isDigit()) {
-            offset += 1
-        }
-        return input.substring(start, offset).toLong()
-    }
-
-    private fun consume(expected: Char) {
-        skipWhitespace()
-        require(offset < input.length && input[offset] == expected)
-        offset += 1
-    }
-
-    private fun tryConsume(expected: Char): Boolean {
-        skipWhitespace()
-        if (offset < input.length && input[offset] == expected) {
-            offset += 1
-            return true
-        }
-        return false
-    }
-
-    private fun peek(): Char {
-        require(offset < input.length)
-        return input[offset]
-    }
-
-    private fun skipWhitespace() {
-        while (offset < input.length && input[offset].isWhitespace()) {
-            offset += 1
-        }
-    }
 }

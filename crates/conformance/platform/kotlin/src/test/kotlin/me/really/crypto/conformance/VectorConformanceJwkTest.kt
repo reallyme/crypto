@@ -61,9 +61,17 @@ import kotlin.test.assertTrue
 
 internal class VectorConformanceJwkTest : VectorConformanceTestSupport() {
     @Test
+    fun jwkReaderRequiresTypedPublicMembers() {
+        assertFailsWith<IllegalArgumentException> {
+            KotlinJwk.fromJcs("""{"kty":"AKP","alg":"ML-DSA-44","use":"sig"}""")
+        }
+        assertFailsWith<IllegalArgumentException> { KotlinJwk.fromJcs("""{"kty":42}""") }
+    }
+
+    @Test
     fun nativeJwkVectorsMatchRustContract() {
-        val vectorFile = JsonObject.parse(readVector("jwk.json"))
-        val vectors = vectorFile.requiredObjectArray("vectors")
+        val vectorFile = loadVector<JwkVectors>("jwk.json")
+        val vectors = vectorFile.vectors
         val expectedAlgorithms =
             setOf(
                 "Ed25519",
@@ -79,20 +87,20 @@ internal class VectorConformanceJwkTest : VectorConformanceTestSupport() {
                 "SLH-DSA-SHA2-128s",
                 "X-Wing-768",
             )
-        assertEquals(expectedAlgorithms, vectors.map { it.requiredString("alg") }.toSet())
+        assertEquals(expectedAlgorithms, vectors.map { it.alg }.toSet())
         assertEquals(expectedAlgorithms.size, vectors.size)
         for (vector in vectors) {
-            val alg = vector.requiredString("alg")
-            val publicKey = Base64Url.decode(vector.requiredString("public_key"))
-            assertEquals(vector.requiredLong("public_key_length").toInt(), publicKey.size)
-            assertEquals(vector.requiredString("jwk_jcs"), KotlinJwk.toJcs(alg, publicKey))
-            val parsed = KotlinJwk.fromJcs(vector.requiredString("jwk_jcs"))
+            val alg = vector.alg
+            val publicKey = Base64Url.decode(vector.publicKey)
+            assertEquals(vector.publicKeyLength.fixtureCount(), publicKey.size)
+            assertEquals(vector.jwkJcs, KotlinJwk.toJcs(alg, publicKey))
+            val parsed = KotlinJwk.fromJcs(vector.jwkJcs)
             assertEquals(alg, parsed.alg)
             assertTrue(parsed.publicKey.contentEquals(publicKey))
 
-            when (vector.requiredString("multikey_status")) {
-                "supported" -> assertTrue(vector.optionalString("multikey")?.startsWith("z") == true)
-                "multicodec-missing" -> assertEquals(null, vector.optionalString("multikey"))
+            when (vector.multikeyStatus) {
+                "supported" -> assertTrue(vector.multikey?.startsWith("z") == true)
+                "multicodec-missing" -> assertEquals(null, vector.multikey)
                 else -> error("invalid JWK multikey status")
             }
             publicKey.fill(0)
