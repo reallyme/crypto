@@ -93,6 +93,15 @@ export function profileSources(profiles) {
   return {swift: swift.join("\n"), kotlin: kotlin.join("\n"), ts: ts.join("\n")};
 }
 
+// These schema labels are Rust string literals. Reject anything that would
+// require escaping rather than applying a different language's escape rules.
+function rustLabel(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9-]+$/u.test(value)) {
+    throw new TypeError("invalid Rust JWK label");
+  }
+  return '"' + value + '"';
+}
+
 // Rust admits every pure SLH-DSA parameter set on input. The narrower
 // SDK profile controls which encoders exist, independently of admission.
 export function rustAdmissionProfiles(document, profiles) {
@@ -111,17 +120,17 @@ export function rustAdmissionProfiles(document, profiles) {
     for (const {id, name, alg, use, length, kty} of profiles) {
       if (kty !== kind || pure.includes(id)) continue;
       const key = "KeyAlgorithm::KEY_ALGORITHM_" + id;
-      const curve = JSON.stringify(akp ? "" : name);
-      identify.push(key + " => Some((Shape::" + shape + ", " + curve + ", " + JSON.stringify(alg) + ")),");
-      inverse.push("(Shape::" + shape + ", " + JSON.stringify(akp ? alg : name) + ") => Some(" + key + "),");
-      readers.push(JSON.stringify(akp ? alg : name) + " => Some((" + (akp ? length : JSON.stringify(alg)) +
-        ", " + JSON.stringify(use) + ")),");
+      const curve = akp ? '""' : rustLabel(name);
+      identify.push(key + " => Some((Shape::" + shape + ", " + curve + ", " + rustLabel(alg) + ")),");
+      inverse.push("(Shape::" + shape + ", " + rustLabel(akp ? alg : name) + ") => Some(" + key + "),");
+      readers.push(rustLabel(akp ? alg : name) + " => Some((" + (akp ? length : rustLabel(alg)) +
+        ", " + rustLabel(use) + ")),");
     }
     readers.push("_ => None, }}");
   }
   const slh = ["pub(crate) fn slh_dsa_algorithm(label: &str) -> Option<Algorithm> { match label {"];
   for (const id of pure) {
-    slh.push(JSON.stringify(label(id)) + " => Some(Algorithm::" + nativeName(id) + "),");
+    slh.push(rustLabel(label(id)) + " => Some(Algorithm::" + nativeName(id) + "),");
   }
   return new Map([
     ["key_profiles.rs", readers],
@@ -137,7 +146,7 @@ export function rustSpecialization(name, native, members, profiles) {
   if (!profile) throw new TypeError("missing specialized JWK profile " + name);
   const fields = members.map(({key}) => {
     if (key === "kty" || key === "crv") {
-      return key + ": " + JSON.stringify(key === "kty" ? profile.kty : profile.name) + ".to_owned(),";
+      return key + ": " + rustLabel(key === "kty" ? profile.kty : profile.name) + ".to_owned(),";
     }
     return key + ": core::mem::take(&mut source." + key + "),";
   });
