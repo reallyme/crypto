@@ -33,7 +33,12 @@ def prepare(destination: Path) -> None:
         "p256_point": [compressed, public, compressed[:-1], signature],
         "key_encodings": [public, compressed, signature, decode(point["signature_der_nonminimal_integer_length"])],
         "reader_primitives": [reader, reader[:-len(message) - 1], bytes(256)],
-        "jwk_multikey": [b'{"kty":"EC","kty":"OKP"}', b'{"keys":['],
+        # Preserve duplicate members and truncation exactly as captured.
+        # Parsing and re-encoding these fixtures would destroy the test.
+        "jwk_multikey": [
+            (VECTORS / "negative/jwk-duplicate-key.invalid").read_bytes(),
+            (VECTORS / "negative/jwk-truncated.invalid").read_bytes(),
+        ],
     }
     for vector in readers["decode_jwk_vectors"]((VECTORS / "jwk.json").read_bytes())["vectors"]:
         inputs["jwk_multikey"].append(vector["jwk_jcs"].encode("utf-8"))

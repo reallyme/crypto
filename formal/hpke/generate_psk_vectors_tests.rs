@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 // Compiled only as an integration test in the pinned IETF reference package.
+mod reference_vectors;
+
 use std::{env, fs};
 
 use hpke_ref::{
@@ -22,7 +24,8 @@ fn generate_psk_context_pairs() {
     let input = env::var_os("HPKE_PSK_VECTOR_INPUT").expect("Base vector path");
     let output = env::var_os("HPKE_PSK_VECTOR_OUTPUT").expect("PSK vector path");
     let base: Vec<TestVector> =
-        serde_json::from_slice(&fs::read(input).expect("read Base corpus")).expect("Base corpus");
+        reference_vectors::decode(&fs::read(input).expect("read Base corpus"))
+            .expect("Base corpus");
     let mut paired = Vec::new();
     append_pair::<MlKem512, HkdfSha256, Aes128Gcm>(&base, &mut paired);
     append_pair::<MlKem768, HkdfSha256, Aes128Gcm>(&base, &mut paired);
@@ -30,8 +33,7 @@ fn generate_psk_context_pairs() {
     append_pair::<MlKem768X25519, HkdfSha256, ChaChaPoly>(&base, &mut paired);
     append_pair::<MlKem768X25519, Shake256, ChaChaPoly>(&base, &mut paired);
 
-    let mut encoded = serde_json::to_vec_pretty(&paired).expect("encode PSK corpus");
-    encoded.push(b'\n');
+    let encoded = reference_vectors::encode(&paired).expect("encode PSK corpus");
     fs::write(output, encoded).expect("write PSK corpus");
 }
 

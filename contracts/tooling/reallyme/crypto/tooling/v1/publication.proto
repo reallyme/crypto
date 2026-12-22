@@ -15,6 +15,7 @@ extend google.protobuf.MessageOptions {
   bool array_input = 52302;
   bool canonical_file = 52305;
   bool python_fixture = 52306;
+  string reference_array_element = 52307;
 }
 
 extend google.protobuf.FieldOptions {
@@ -174,6 +175,7 @@ message DerivedFile {
 // Parse only the fields consumed by the independent verification tools.
 // Optional fields vary across the external corpus revisions and test modes.
 message ScheduleRow {
+  option (reference_array_element) = "hpke_ref::test_vectors::TestVector";
   option (array_input) = true;
   option (python_fixture) = true;
   uint32 mode = 1;

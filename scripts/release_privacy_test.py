@@ -214,10 +214,10 @@ class ReleasePrivacyTests(unittest.TestCase):
         self.assertEqual(self.check("--archive", str(path)).returncode, 1)
 
     def test_direct_maven_uploader_rejects_private_artifact_before_network(self):
-        for name in ("upload_maven_central_bundle.mjs", "check_release_privacy.py",
+        for name in ("upload_maven_central_bundle.mjs", "gen/publication.mjs", "check_release_privacy.py",
                      "check_repository_privacy.py", "repository_privacy.py", "read_bounded_file.mjs"):
             destination = self.root / "scripts" / name
-            destination.parent.mkdir(exist_ok=True)
+            destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(SOURCE / "scripts" / name, destination)
         archive = self.zip("bundle.zip", [("nested/AGENTS.md", b"local test data")])
         environment = dict(os.environ)

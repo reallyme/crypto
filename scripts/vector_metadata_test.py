@@ -6,7 +6,9 @@
 
 from pathlib import Path
 from runpy import run_path
+import hashlib
 import re
+import tempfile
 import unittest
 
 
@@ -15,6 +17,18 @@ READERS = run_path(str(ROOT / "scripts/gen/vector_metadata.py"))
 
 
 class VectorMetadataTests(unittest.TestCase):
+    def test_malformed_jwk_inputs_are_byte_exact(self):
+        prepare = run_path(str(ROOT / "scripts/prepare_fuzz_seeds.py"))["prepare"]
+        with tempfile.TemporaryDirectory() as temporary:
+            prepare(Path(temporary))
+            for index, digest in enumerate((
+                "33206099a66c9a249f0213a81c00403833c484018a4a4daa968979061a2b3439",
+                "c0e84e247805ec24e577b9ba85b10728fc78274803ad9fb46db12252d110b1f9",
+            )):
+                seed = Path(temporary) / "jwk_multikey" / str(index)
+                self.assertEqual(hashlib.sha256(seed.read_bytes()).hexdigest(), digest)
+
+
     def test_published_schedules_and_acvp_require_typed_unambiguous_fields(self):
         readers = run_path(str(ROOT / "scripts/gen/fixture_records.py"))
         external = ROOT / "vectors/external"

@@ -11,9 +11,10 @@ import sys
 import tarfile
 import tempfile
 from pathlib import Path
+from runpy import run_path
 
 from check_schedule_vectors import PQ_CORPUS, PQ_PSK_CORPUS, read_corpus
-from verify import VerificationError, prepare_archive
+from verify import ROOT, VerificationError, prepare_archive
 
 REFERENCE_COMMIT = "6433c8fce0b8b749dfc86c1095081a88698ccfab"
 REFERENCE_ARCHIVE_SHA256 = "e085859f84865310206fb52bb547eb7c8993a6134bbd2a4cd8f6fda6ee9ef29d"
@@ -22,13 +23,20 @@ GENERATOR = Path(__file__).with_name("generate_psk_vectors_tests.rs")
 
 def generate(archive, offline):
     # The Base corpus provides the recipient and record inputs for each pair.
+    bindings = ROOT / "scripts/gen"
+    decode = run_path(str(bindings / "fixture_records.py"))["decode_schedule_row"]
     base_corpus = read_corpus(PQ_CORPUS)
+    if not decode(base_corpus):
+        raise VerificationError("empty reference input")
     with tempfile.TemporaryDirectory(prefix="hpke-psk-vector-reference-") as directory:
         scratch = Path(directory)
         package_dir = f"hpke-pq-{REFERENCE_COMMIT}"
         prepare_archive(archive, REFERENCE_ARCHIVE_SHA256, scratch, package_dir)
         reference = scratch / package_dir / "reference-implementation"
         (reference / "tests" / GENERATOR.name).write_bytes(GENERATOR.read_bytes())
+        module = reference / "tests/reference_vectors"
+        module.mkdir()
+        (module / "mod.rs").write_bytes((bindings / "reference_vectors.rs").read_bytes())
 
         base = scratch / "base-vectors.json"
         base.write_bytes(base_corpus)
@@ -42,7 +50,11 @@ def generate(archive, offline):
         if offline:
             command.append("--offline")
         subprocess.run(command, cwd=reference, env=env, stdout=sys.stderr, check=True)
-        return output.read_bytes()
+        result = output.read_bytes()
+        rows = decode(result)
+        if not rows or any(row["mode"] != 1 or not row.get("psk") or not row.get("psk_id") for row in rows):
+            raise VerificationError("invalid reference output")
+        return result
 
 
 def main():

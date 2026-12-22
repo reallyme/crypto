@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+import { format } from "./generate_rust_views.mjs";
 import { fixtureDescriptor } from "./generate_vector_views.mjs";
 import { pythonReaders } from "./generate_python_readers.mjs";
 import { execFileSync } from "node:child_process";
@@ -133,8 +134,39 @@ ${readers.join("\n\n")}
   if (!file.messageType.every(message => owners.get("is" + message.name) === message)) throw new TypeError("unreachable publication schema");
   return {
     javascript,
+    reference: referenceBinding(file),
     fixtures: pythonReaders(models, fixtures, "publication", "fixture"),
     python: pythonReaders(models, ["CargoMetadata"], "publication"),
     external: pythonReaders(models, ["ExternalProvenance"], "publication", "external provenance"),
   };
+}
+
+// The reference crate owns the serde implementation. Its archive is
+// digest-pinned by the conformance harness, and the Python projection
+// checks both documents against the schema at the subprocess boundary.
+function referenceBinding(file) {
+  const selection = "[" + namespace + ".reference_array_element]";
+  const rows = file.messageType.filter(message => message.options?.[selection] !== undefined);
+  const row = rows[0];
+  const element = row?.options?.[selection];
+  if (rows.length !== 1 || row.name !== "ScheduleRow" || !option(row, "array_input") ||
+      !option(row, "python_fixture") || element !== "hpke_ref::test_vectors::TestVector") {
+    throw new TypeError("invalid reference fixture binding");
+  }
+  return format([
+    "// SPDX-FileCopyrightText: 2026 ReallyMe Technologies Limited",
+    "//",
+    "// SPDX-License-Identifier: MIT OR Apache-2.0",
+    "",
+    `// Generated from publication.proto (${row.name}) by generate_publication.mjs.`,
+    `use ${element} as Row;`,
+    "pub(super) fn decode(source: &[u8]) -> Result<Vec<Row>, serde_json::Error> {",
+    "    serde_json::from_slice(source)",
+    "}",
+    "pub(super) fn encode(rows: &[Row]) -> Result<Vec<u8>, serde_json::Error> {",
+    "    let mut output = serde_json::to_vec_pretty(rows)?;",
+    "    output.push(b'\\n');",
+    "    Ok(output)",
+    "}",
+  ]);
 }

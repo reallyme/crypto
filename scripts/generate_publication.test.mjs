@@ -15,7 +15,12 @@ import { publicationReaders, publicationSchema } from "./generate_publication.mj
 
 test("publication readers reproduce exactly and reject recursive input schemas", () => {
   const schema = publicationSchema();
-  const { javascript, python, external, fixtures } = publicationReaders(schema);
+  const { javascript, python, external, fixtures, reference } = publicationReaders(schema);
+  assert.equal(reference, readFileSync(new URL("./gen/reference_vectors.rs", import.meta.url), "utf8"));
+  const invalid = structuredClone(schema);
+  const row = invalid.file[0].messageType.find(message => message.name === "ScheduleRow");
+  row.options["[reallyme.crypto.tooling.v1.reference_array_element]"] = "other::Row";
+  assert.throws(() => publicationReaders(invalid), /invalid reference fixture binding/u);
   assert.equal(fixtures, readFileSync(new URL("./gen/fixture_records.py", import.meta.url), "utf8"));
   assert.equal(external, readFileSync(new URL("./gen/external_provenance.py", import.meta.url), "utf8"));
   assert.equal(python, readFileSync(new URL("./gen/cargo_metadata.py", import.meta.url), "utf8"));
