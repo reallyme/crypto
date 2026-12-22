@@ -15,6 +15,17 @@ from prove_sensitive_native_once import table_layout
 from resolve_immutable_stack_pointers import immutable_pointer
 
 
+def no_write_capture(argument: str) -> bool:
+    source = re.sub(r'"(?:\\.|[^"\\])*"', '""', argument)
+    if has_attribute(source, 'nocapture'):
+        return True
+    capture = re.search(r'(?<![@%$\w.])captures\(([^)]*)\)', source)
+    if capture is None:
+        return False
+    components = set(re.findall(r'[a-z_]+', capture[1]))
+    return bool(components) and components <= {'none', 'address', 'address_is_null', 'read_provenance', 'ret'}
+
+
 def valid_tables(callbacks, captures) -> set[str]:
     prior = getattr(callbacks, 'immutable_address_cache', None)
     callbacks.immutable_address_cache = {}
@@ -175,7 +186,6 @@ def inspect_tables(callbacks, captures) -> set[str]:
             if targets and all(not frame and not offset and target in cb.functions
                                for frame, target, offset in targets):
                 continue
-            from inspect_sensitive_once_escapes import no_write_capture
             for index in relevant:
                 if not has_attribute(args[index], 'readonly') or not no_write_capture(args[index]):
                     bad.update(affected(owner, args[index]))

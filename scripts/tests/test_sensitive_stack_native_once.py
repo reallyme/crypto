@@ -11,6 +11,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from inspect_sensitive_once_bodies import body_key, native_once_body, model_target
+from inspect_sensitive_table_access import no_write_capture
 from inspect_sensitive_stack_depth import definitions, signature, call_graph
 from resolve_sensitive_stack_calls import ClosedCallbacks
 from verify_sensitive_backend_sources import ReviewedSources, REVIEWED_PACKAGES
@@ -168,6 +169,16 @@ def fixture_callbacks(source: str, *, reviewed: bool = True):
 
 
 class NativeInitializerTests(unittest.TestCase):
+    def test_read_only_capture_requires_positive_attribute_evidence(self) -> None:
+        for arg in ("ptr nocapture %table", "ptr captures(none) %table",
+                    "ptr captures(address, read_provenance) %table"):
+            with self.subTest(arg=arg):
+                self.assertTrue(no_write_capture(arg))
+        for arg in ("ptr readonly %table", "ptr %nocapture", 'ptr %"captures(none)"',
+                    "ptr captures(provenance) %table", "ptr captures(address, provenance) %table"):
+            with self.subTest(arg=arg):
+                self.assertFalse(no_write_capture(arg))
+
     def test_first_initialization_uses_only_the_registry_initializer(self) -> None:
         callbacks = fixture_callbacks(native_fixture())
         self.assertTrue(callbacks.closed(ADAPTER, '%fn'))
