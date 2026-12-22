@@ -4,11 +4,15 @@
 
 //! CCTV ML-KEM unlucky XOF vector status checks.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 #[path = "support/cctv_ml_kem.rs"]
 mod cctv_ml_kem;
 
 use cctv_ml_kem::{load_unlucky_vector, ALL_PARAMETER_SETS};
-use external_vector_audit::support::AuditError;
+use support::AuditError;
 
 #[test]
 fn cctv_ml_kem_unlucky_vectors_are_vendored_for_final_fips_review() -> Result<(), AuditError> {

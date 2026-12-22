@@ -11,11 +11,15 @@
 //! and decapsulation recovers the shared secret. Vendored via
 //! `scripts/vendor_external_vectors.mjs`; ignored by default.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 use crypto_x_wing::{
     generate_x_wing_768_keypair_derand, x_wing_768_decapsulate, x_wing_768_encapsulate_derand,
 };
-use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 use serde::Deserialize;
+use support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 
 #[derive(Deserialize)]
 struct XWingVector {

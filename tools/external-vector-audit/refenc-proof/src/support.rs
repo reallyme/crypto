@@ -8,7 +8,7 @@
 
 /// Fixed errors emitted by the standalone reference-encoder proof crate.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum AuditError {
+pub(super) enum AuditError {
     /// Encoded bytes do not match the expected invariant.
     Mismatch,
     /// Input or encoded shape is unsupported by this bounded proof.

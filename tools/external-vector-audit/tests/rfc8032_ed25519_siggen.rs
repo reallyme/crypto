@@ -14,8 +14,12 @@
 //! signature is the first 64 bytes of the fourth field. Vendored via
 //! `scripts/vendor_external_vectors.mjs`; ignored by default.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 use crypto_ed25519::sign_ed25519;
-use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_text, AuditError};
+use support::{assert_bytes_eq, hex_bytes, load_text, AuditError};
 
 const SEED_LEN: usize = 32;
 const SIGNATURE_LEN: usize = 64;

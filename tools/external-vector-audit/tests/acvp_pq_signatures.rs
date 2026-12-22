@@ -4,6 +4,10 @@
 
 //! ACVP post-quantum signature audit adapters.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 use crypto_core::Algorithm;
 use crypto_ml_dsa_44::generate_ml_dsa_44_keypair_from_seed;
 use crypto_ml_dsa_44::verify_ml_dsa_44;
@@ -12,15 +16,13 @@ use crypto_ml_dsa_65::verify_ml_dsa_65;
 use crypto_ml_dsa_87::generate_ml_dsa_87_keypair_from_seed;
 use crypto_ml_dsa_87::verify_ml_dsa_87;
 use crypto_slh_dsa::verify as verify_slh_dsa;
-use external_vector_audit::support::{
-    assert_bytes_eq, hex_array, hex_bytes, load_json, AuditError,
-};
 use serde::Deserialize;
 use slh_dsa::{
     ParameterSet, Sha2_128f, Sha2_128s, Sha2_192f, Sha2_192s, Sha2_256f, Sha2_256s, Shake128f,
     Shake128s, Shake192f, Shake192s, Shake256f, Shake256s, Signature, VerifyingKey,
 };
 use std::collections::BTreeSet;
+use support::{assert_bytes_eq, hex_array, hex_bytes, load_json, AuditError};
 
 const PRACTICAL_SUBSET_PER_PARAMETER_SET: usize = 8;
 const ML_DSA_PUBLIC_SIGVER_CASES: usize = 3;

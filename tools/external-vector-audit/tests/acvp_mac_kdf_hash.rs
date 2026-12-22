@@ -4,10 +4,14 @@
 
 //! ACVP MAC, KDF, and hash audit adapters.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 use crypto_core::MacAlgorithm;
 use crypto_hmac::{authenticate, HmacKey};
-use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 use serde::Deserialize;
+use support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 
 const PRACTICAL_SUBSET_PER_FILE: usize = 48;
 const BITS_PER_BYTE: u32 = 8;

@@ -4,6 +4,10 @@
 
 //! ACVP AEAD and key-wrap audit adapters.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 use crypto_aes256_gcm::{
     decrypt, decrypt_aes128_gcm, decrypt_aes192_gcm, encrypt, encrypt_aes128_gcm,
     encrypt_aes192_gcm, Aes128GcmDecryptRequest, Aes128GcmEncryptRequest, Aes128GcmKey,
@@ -14,8 +18,8 @@ use crypto_aes_kw::{
     unwrap_key_aes128, unwrap_key_aes192, unwrap_key_aes256, wrap_key_aes128, wrap_key_aes192,
     wrap_key_aes256, Aes128KwKek, Aes192KwKek, Aes256KwKek,
 };
-use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 use serde::Deserialize;
+use support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 
 const PRACTICAL_SUBSET_PER_FAMILY: usize = 64;
 const AES_GCM_NONCE_BITS: u32 = 96;

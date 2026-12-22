@@ -11,11 +11,15 @@
 //! Vendored via
 //! `scripts/vendor_external_vectors.mjs`; ignored by default.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 use crypto_secp256k1::{
     verify_bip340_schnorr, BIP340_SCHNORR_MESSAGE_LEN, BIP340_SCHNORR_PUBLIC_KEY_LEN,
     BIP340_SCHNORR_SIGNATURE_LEN,
 };
-use external_vector_audit::support::{hex_bytes, load_text, AuditError};
+use support::{hex_bytes, load_text, AuditError};
 
 #[test]
 #[ignore = "vendored BIP-340 corpus; run via the external-vectors audit workflow after vendoring"]

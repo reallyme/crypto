@@ -21,10 +21,16 @@
 //! rather than a spurious mismatch. Vendored via
 //! `scripts/vendor_external_vectors.mjs`; ignored by default.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+#[path = "../src/wycheproof.rs"]
+mod wycheproof;
+
 use crypto_secp256k1::{secp256k1_ecdsa_der_to_jose_signature, verify_secp256k1};
-use external_vector_audit::support::{hex_bytes, load_json, AuditError};
-use external_vector_audit::wycheproof::{WycheproofFile, WycheproofResult};
 use serde::Deserialize;
+use support::{hex_bytes, load_json, AuditError};
+use wycheproof::{WycheproofFile, WycheproofResult};
 
 // secp256k1 group order n divided by two; s is low-S iff s <= this value.
 const SECP256K1_HALF_ORDER: [u8; 32] = [
@@ -66,7 +72,7 @@ fn wycheproof_ecdsa_secp256k1_sha256_vectors_execute_against_public_api() -> Res
         load_json("wycheproof/ecdsa_secp256k1_sha256_test.json")?;
     let mut executed = 0usize;
 
-    for group in &file.test_groups {
+    for group in file.groups("ECDSA")? {
         if group.public_key.curve != "secp256k1" || group.sha != "SHA-256" {
             continue;
         }

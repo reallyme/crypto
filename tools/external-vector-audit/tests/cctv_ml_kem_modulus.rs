@@ -4,6 +4,10 @@
 
 //! CCTV ML-KEM modulus-check vectors for invalid encapsulation keys.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 #[path = "support/cctv_ml_kem.rs"]
 mod cctv_ml_kem;
 
@@ -12,7 +16,7 @@ use crypto_core::CryptoError;
 use crypto_ml_kem_1024::ml_kem_1024_encapsulate;
 use crypto_ml_kem_512::ml_kem_512_encapsulate;
 use crypto_ml_kem_768::ml_kem_768_encapsulate;
-use external_vector_audit::support::AuditError;
+use support::AuditError;
 
 const PRACTICAL_SUBSET_PER_PARAMETER_SET: usize = 8;
 

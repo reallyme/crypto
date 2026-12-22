@@ -11,8 +11,9 @@
 //! preserves the proof without weakening the main workspace MSRV.
 
 #![forbid(unsafe_code)]
+#![cfg(any(kani, test))]
 
-pub mod support;
+mod support;
 
 #[path = "../../src/refenc.rs"]
-pub mod refenc;
+mod refenc;

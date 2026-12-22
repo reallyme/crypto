@@ -16,6 +16,9 @@
 //! the same PSK and record inputs.
 
 #![cfg(feature = "native")]
+#![forbid(unsafe_code)]
+
+pub mod support;
 
 use crypto_hpke::{
     open_base, open_psk, receiver_export, seal_base_derand, sender_export_derand,
@@ -27,8 +30,8 @@ use crypto_hpke::{
     HPKE_DHKEM_P256_HKDF_SHA256_AES256GCM, HPKE_DHKEM_P521_HKDF_SHA512_AES256GCM,
     HPKE_DHKEM_X25519_HKDF_SHA256_AES128GCM, HPKE_DHKEM_X25519_HKDF_SHA256_CHACHA20POLY1305,
 };
-use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 use serde::Deserialize;
+use support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 use zeroize::Zeroizing;
 
 const BASE_MODE: u32 = 0;

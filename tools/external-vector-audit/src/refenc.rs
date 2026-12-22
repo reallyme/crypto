@@ -27,14 +27,14 @@
 use crate::support::AuditError;
 
 /// ASN.1 `INTEGER` tag.
-pub const ASN1_INTEGER_TAG: u8 = 0x02;
+const ASN1_INTEGER_TAG: u8 = 0x02;
 /// ASN.1 `SEQUENCE` (constructed) tag.
-pub const ASN1_SEQUENCE_TAG: u8 = 0x30;
+const ASN1_SEQUENCE_TAG: u8 = 0x30;
 /// SEC1 uncompressed-point prefix byte.
-pub const SEC1_UNCOMPRESSED_PREFIX: u8 = 0x04;
+const SEC1_UNCOMPRESSED_PREFIX: u8 = 0x04;
 
 /// Returns the number of bytes [`append_der_len`] emits for `len`.
-pub fn der_len_encoded_len(len: usize) -> Result<usize, AuditError> {
+fn der_len_encoded_len(len: usize) -> Result<usize, AuditError> {
     match len {
         0..=127 => Ok(1),
         128..=255 => Ok(2),
@@ -47,7 +47,7 @@ pub fn der_len_encoded_len(len: usize) -> Result<usize, AuditError> {
 ///
 /// Supports the short form and the one- and two-byte long forms, which cover
 /// every length produced by the vendored vector adapters.
-pub fn append_der_len(output: &mut Vec<u8>, len: usize) -> Result<(), AuditError> {
+fn append_der_len(output: &mut Vec<u8>, len: usize) -> Result<(), AuditError> {
     match len {
         0..=127 => output.push(u8::try_from(len).map_err(|_| AuditError::Shape)?),
         128..=255 => {
@@ -69,7 +69,7 @@ pub fn append_der_len(output: &mut Vec<u8>, len: usize) -> Result<(), AuditError
 
 /// Strips leading zero bytes from a big-endian unsigned integer, keeping a
 /// single zero byte for a value that is entirely zero.
-pub fn trim_unsigned_integer(value: &[u8]) -> &[u8] {
+fn trim_unsigned_integer(value: &[u8]) -> &[u8] {
     match value.iter().position(|byte| *byte != 0) {
         Some(index) => &value[index..],
         None => &[0],
@@ -81,7 +81,7 @@ pub fn trim_unsigned_integer(value: &[u8]) -> &[u8] {
 /// Applies the DER minimal-integer rule and inserts a `0x00` sign prefix when
 /// the high bit of the leading content byte is set, so the value is never
 /// misread as negative.
-pub fn append_der_integer(output: &mut Vec<u8>, value: &[u8]) -> Result<(), AuditError> {
+fn append_der_integer(output: &mut Vec<u8>, value: &[u8]) -> Result<(), AuditError> {
     if value.is_empty() {
         return Err(AuditError::Shape);
     }
@@ -101,14 +101,14 @@ pub fn append_der_integer(output: &mut Vec<u8>, value: &[u8]) -> Result<(), Audi
 }
 
 /// Encodes a big-endian unsigned integer as a standalone DER `INTEGER`.
-pub fn der_integer(value: &[u8]) -> Result<Vec<u8>, AuditError> {
+fn der_integer(value: &[u8]) -> Result<Vec<u8>, AuditError> {
     let mut output = Vec::new();
     append_der_integer(&mut output, value)?;
     Ok(output)
 }
 
 /// Wraps `body` in a DER `SEQUENCE`.
-pub fn der_sequence(body: &[u8]) -> Result<Vec<u8>, AuditError> {
+fn der_sequence(body: &[u8]) -> Result<Vec<u8>, AuditError> {
     let capacity = body
         .len()
         .checked_add(der_len_encoded_len(body.len())?)
@@ -123,7 +123,7 @@ pub fn der_sequence(body: &[u8]) -> Result<Vec<u8>, AuditError> {
 
 /// Builds a DER `SEQUENCE { INTEGER r, INTEGER s }` ECDSA signature from the
 /// raw big-endian `r` and `s` integers supplied by an upstream vector.
-pub fn ecdsa_signature_der(r: &[u8], s: &[u8]) -> Result<Vec<u8>, AuditError> {
+pub(super) fn ecdsa_signature_der(r: &[u8], s: &[u8]) -> Result<Vec<u8>, AuditError> {
     let mut body = Vec::new();
     append_der_integer(&mut body, r)?;
     append_der_integer(&mut body, s)?;
@@ -132,7 +132,10 @@ pub fn ecdsa_signature_der(r: &[u8], s: &[u8]) -> Result<Vec<u8>, AuditError> {
 
 /// Builds a PKCS#1 `RSAPublicKey ::= SEQUENCE { INTEGER n, INTEGER e }` from the
 /// raw big-endian modulus and exponent supplied by an upstream vector.
-pub fn rsa_pkcs1_public_key_der(modulus: &[u8], exponent: &[u8]) -> Result<Vec<u8>, AuditError> {
+pub(super) fn rsa_pkcs1_public_key_der(
+    modulus: &[u8],
+    exponent: &[u8],
+) -> Result<Vec<u8>, AuditError> {
     let mut body = Vec::new();
     append_der_integer(&mut body, modulus)?;
     append_der_integer(&mut body, exponent)?;
@@ -141,7 +144,7 @@ pub fn rsa_pkcs1_public_key_der(modulus: &[u8], exponent: &[u8]) -> Result<Vec<u
 
 /// Assembles a SEC1 uncompressed point (`0x04 || x || y`) from equal-length
 /// big-endian coordinates.
-pub fn sec1_uncompressed_point(x: &[u8], y: &[u8]) -> Result<Vec<u8>, AuditError> {
+pub(super) fn sec1_uncompressed_point(x: &[u8], y: &[u8]) -> Result<Vec<u8>, AuditError> {
     if x.is_empty() || x.len() != y.len() {
         return Err(AuditError::Shape);
     }

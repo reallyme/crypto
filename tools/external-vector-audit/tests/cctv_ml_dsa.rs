@@ -4,10 +4,12 @@
 
 //! CCTV ML-DSA accumulated and benchmark vectors.
 
-use external_vector_audit::support::{
-    assert_bytes_eq, hex_bytes, load_json, load_text, AuditError,
-};
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 use shake::{ExtendableOutput, Shake128, Update, XofReader};
+use support::{assert_bytes_eq, hex_bytes, load_json, load_text, AuditError};
 
 use crypto_ml_dsa_44::{generate_ml_dsa_44_keypair_from_seed, sign_ml_dsa_44, verify_ml_dsa_44};
 use crypto_ml_dsa_65::{generate_ml_dsa_65_keypair_from_seed, sign_ml_dsa_65, verify_ml_dsa_65};

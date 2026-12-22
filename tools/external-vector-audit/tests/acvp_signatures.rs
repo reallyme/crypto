@@ -4,14 +4,19 @@
 
 //! ACVP signature audit adapters.
 
+#![forbid(unsafe_code)]
+
+#[path = "../src/refenc.rs"]
+mod refenc;
+pub mod support;
+
 use crypto_ed25519::verify_ed25519;
 use crypto_p256::verify_p256_sha256_message_der_interoperable;
 use crypto_p384::verify_p384_sha384_message_der;
 use crypto_p521::verify_p521_sha512_message_der;
 use crypto_rsa::{verify_rsa_pkcs1v15, RsaHash, RsaPublicKeyDerEncoding};
-use external_vector_audit::refenc;
-use external_vector_audit::support::{hex_bytes, load_json, AuditError};
 use serde::Deserialize;
+use support::{hex_bytes, load_json, AuditError};
 
 // DER/SEC1 byte construction is delegated to the intentionally independent
 // `refenc` reference encoder (see its module docs); this adapter only owns the

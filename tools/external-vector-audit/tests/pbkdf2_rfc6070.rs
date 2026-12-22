@@ -12,10 +12,14 @@
 //! (it would dominate runtime). Vendored via
 //! `scripts/vendor_external_vectors.mjs`; ignored by default.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 use crypto_pbkdf2::{
     derive_key, Pbkdf2Iterations, Pbkdf2Password, Pbkdf2Prf, Pbkdf2Request, Pbkdf2Salt,
 };
-use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_text, AuditError};
+use support::{assert_bytes_eq, hex_bytes, load_text, AuditError};
 
 const SKIP_ITERATIONS: u32 = 16_777_216;
 

@@ -4,8 +4,12 @@
 
 //! CCTV RFC6979 P-256 rejection-sampling vector.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 use crypto_p256::{p256_ecdsa_der_to_jose_signature, sign_p256_sha256_message_low_s_der};
-use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_text, AuditError};
+use support::{assert_bytes_eq, hex_bytes, load_text, AuditError};
 
 const PRIVATE_KEY_HEX: &str = "C9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721";
 const MESSAGE: &[u8] = b"wv[vnX";

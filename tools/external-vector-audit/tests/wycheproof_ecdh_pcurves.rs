@@ -22,13 +22,19 @@
 //!   Wycheproof `valid` case whose shared secret is all-zero is expected to be
 //!   rejected here.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+#[path = "../src/wycheproof.rs"]
+mod wycheproof;
+
 use crypto_core::CryptoError;
 use crypto_p256::derive_p256_shared_secret;
 use crypto_p384::derive_p384_shared_secret;
 use crypto_p521::derive_p521_shared_secret;
-use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
-use external_vector_audit::wycheproof::{WycheproofFile, WycheproofResult};
 use serde::Deserialize;
+use support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
+use wycheproof::{WycheproofFile, WycheproofResult};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -95,7 +101,7 @@ fn run_ecdh(
     let mut executed = 0usize;
     let mut acceptable = 0usize;
 
-    for group in &file.test_groups {
+    for group in file.groups("ECDH")? {
         if group.curve != curve {
             continue;
         }

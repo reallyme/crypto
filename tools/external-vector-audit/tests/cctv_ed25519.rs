@@ -4,9 +4,13 @@
 
 //! CCTV Ed25519 strict-verification edge-case vectors.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 use crypto_ed25519::verify_ed25519;
-use external_vector_audit::support::{hex_bytes, load_json, AuditError};
 use serde::Deserialize;
+use support::{hex_bytes, load_json, AuditError};
 
 #[derive(Deserialize)]
 struct Ed25519Vector {

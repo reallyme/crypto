@@ -4,14 +4,16 @@
 
 //! ACVP key-agreement and KEM audit adapters.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 use crypto_ml_kem_1024::{generate_ml_kem_1024_keypair_from_seed, ml_kem_1024_encapsulate_derand};
 use crypto_ml_kem_512::{generate_ml_kem_512_keypair_from_seed, ml_kem_512_encapsulate_derand};
 use crypto_ml_kem_768::{generate_ml_kem_768_keypair_from_seed, ml_kem_768_encapsulate_derand};
 use crypto_x25519::derive_x25519_shared_secret;
-use external_vector_audit::support::{
-    assert_bytes_eq, hex_array, hex_bytes, load_json, AuditError,
-};
 use serde::Deserialize;
+use support::{assert_bytes_eq, hex_array, hex_bytes, load_json, AuditError};
 
 const PRACTICAL_SUBSET_PER_PARAMETER_SET: usize = 8;
 

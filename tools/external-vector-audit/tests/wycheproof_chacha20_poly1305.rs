@@ -8,13 +8,19 @@
 //! executed through the external-vectors audit workflow. Fails closed (the file
 //! load errors) when the corpus has not been vendored.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+#[path = "../src/wycheproof.rs"]
+mod wycheproof;
+
 use crypto_chacha20_poly1305::{
     decrypt, encrypt, ChaCha20Poly1305Key, ChaCha20Poly1305Nonce, CiphertextWithTagRef,
     DecryptRequest, EncryptRequest, CHACHA20_POLY1305_KEY_LENGTH, CHACHA20_POLY1305_NONCE_LENGTH,
 };
-use external_vector_audit::support::{hex_bytes, load_json, AuditError};
-use external_vector_audit::wycheproof::{WycheproofFile, WycheproofResult};
 use serde::Deserialize;
+use support::{hex_bytes, load_json, AuditError};
+use wycheproof::{WycheproofFile, WycheproofResult};
 
 const KEY_SIZE_BITS: u32 = 256;
 const IV_SIZE_BITS: u32 = 96;
@@ -48,7 +54,7 @@ fn wycheproof_chacha20_poly1305_vectors_execute_against_public_api() -> Result<(
     let mut executed = 0usize;
     let mut invalid_nonce_cases = 0usize;
 
-    for group in &file.test_groups {
+    for group in file.groups("CHACHA20-POLY1305")? {
         if group.key_size != KEY_SIZE_BITS || group.tag_size != TAG_SIZE_BITS {
             continue;
         }

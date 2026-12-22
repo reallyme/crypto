@@ -4,10 +4,14 @@
 
 //! ACVP KDA-HKDF audit adapter for the public raw HKDF primitive.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 use crypto_hkdf::{derive, DeriveRequest, HkdfInfo, HkdfInputKeyMaterial, HkdfSalt, HkdfSuite};
-use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 use serde::Deserialize;
 use serde_json::Value;
+use support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 
 const HKDF_ACVP_OUTPUT_BYTES: usize = 128;
 const HKDF_ACVP_OUTPUT_BITS: u32 = 1024;

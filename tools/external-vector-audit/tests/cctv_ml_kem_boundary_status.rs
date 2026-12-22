@@ -4,13 +4,17 @@
 
 //! CCTV ML-KEM vector classes that are present but outside public APIs.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+
 #[path = "support/cctv_ml_kem.rs"]
 mod cctv_ml_kem;
 
 use cctv_ml_kem::{
     intermediate_text_has_internal_markers, load_strcmp_vector_shape, ALL_PARAMETER_SETS,
 };
-use external_vector_audit::support::{load_text, AuditError};
+use support::{load_text, AuditError};
 
 const REALLYME_ML_KEM_SECRET_SEED_LEN: usize = 64;
 const ML_KEM_SHARED_SECRET_LEN: usize = 32;

@@ -5,6 +5,9 @@
 //! Public HPKE checks against published Base vectors and the IETF reference PSK fixtures.
 
 #![cfg(feature = "native")]
+#![forbid(unsafe_code)]
+
+pub mod support;
 
 use crypto_hpke::{
     open_base, receiver_export, seal_base_derand, sender_export_derand, setup_receiver_psk,
@@ -13,8 +16,8 @@ use crypto_hpke::{
     HpkePskIdRef, HpkePskReceiverSetupRequest, HpkePskRef, HpkePskSenderSetupOutput,
     HpkeReceiverContext, HpkeReceiverExportRequest, HpkeSuite,
 };
-use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 use serde::Deserialize;
+use support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
 use zeroize::Zeroizing;
 
 const CORPUS: &str = "hpke/hpke_pq_draft05_test_vectors.json";

@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{
-    append_der_len, der_integer, der_len_encoded_len, ecdsa_signature_der, sec1_uncompressed_point,
-    AuditError,
+    append_der_len, der_integer, der_len_encoded_len, ecdsa_signature_der,
+    rsa_pkcs1_public_key_der, sec1_uncompressed_point, AuditError,
 };
 
 fn decode_der_len(bytes: &[u8]) -> Option<(usize, usize)> {
@@ -91,6 +91,14 @@ fn ecdsa_signature_wraps_two_integers() -> Result<(), AuditError> {
     expect(
         &ecdsa_signature_der(&[0x10], &[0x80])?,
         &[0x30, 0x07, 0x02, 0x01, 0x10, 0x02, 0x02, 0x00, 0x80],
+    )
+}
+
+#[test]
+fn rsa_public_key_encodes_unsigned_values() -> Result<(), AuditError> {
+    expect(
+        &rsa_pkcs1_public_key_der(&[0x80], &[0x03])?,
+        &[0x30, 0x07, 0x02, 0x02, 0x00, 0x80, 0x02, 0x01, 0x03],
     )
 }
 

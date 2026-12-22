@@ -7,7 +7,7 @@
 // another.
 #![allow(dead_code)]
 
-use external_vector_audit::support::{hex_array, hex_bytes, load_gzip_text, load_text, AuditError};
+use crate::support::{hex_array, hex_bytes, load_gzip_text, load_text, AuditError};
 
 const ML_KEM_SEED_LEN: usize = 64;
 const ML_KEM_RANDOMNESS_LEN: usize = 32;

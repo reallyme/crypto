@@ -12,10 +12,16 @@
 //! `acceptable` cases have no ReallyMe policy direction and are skipped.
 //! Vendored via `scripts/vendor_external_vectors.mjs`; ignored by default.
 
+#![forbid(unsafe_code)]
+
+pub mod support;
+#[path = "../src/wycheproof.rs"]
+mod wycheproof;
+
 use crypto_x448::{derive_x448_shared_secret, X448PrivateKey, X448PublicKey};
-use external_vector_audit::support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
-use external_vector_audit::wycheproof::{WycheproofFile, WycheproofResult};
 use serde::Deserialize;
+use support::{assert_bytes_eq, hex_bytes, load_json, AuditError};
+use wycheproof::{WycheproofFile, WycheproofResult};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -66,7 +72,7 @@ fn wycheproof_x448_vectors_execute_against_public_api() -> Result<(), AuditError
     let mut policy_rejections = 0usize;
     let mut acceptable = 0usize;
 
-    for group in &file.test_groups {
+    for group in file.groups("XDH")? {
         if group.curve != "curve448" {
             continue;
         }
