@@ -3,7 +3,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, readlinkSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 import { REQUIRED_WORKFLOW_GATES, workflowGateViolation } from "./workflow_gate_policy.mjs";
@@ -83,4 +86,43 @@ test("only ordinary push and PR checks cancel superseded runs", () => {
     const source = readFileSync(new URL(`../.github/workflows/${name}-release.yml`, import.meta.url), "utf8");
     assert.ok(source.includes("cancel-in-progress: false"), name);
   }
+});
+
+test("release verification selects Cargo even with a standalone Rustup launcher", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "verification-cargo-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const tool = join(home, "toolchain-cargo");
+  writeFileSync(tool, `#!/bin/sh
+case "$*" in
+  --version) echo "cargo 1.100.1 (test)" ;;
+  "fetch --help") exit 0 ;;
+  *) exit 1 ;;
+esac
+`, { mode: 0o700 });
+  const rustup = join(home, "rustup");
+  writeFileSync(rustup, `#!/bin/sh
+case "$*" in
+  "toolchain install "*) exit 0 ;;
+  "run 1.100.1 cargo "*) shift 3; exec "$CARGO_HOME/toolchain-cargo" "$@" ;;
+  --version) echo "rustup 1.29.3" ;;
+  *) exit 1 ;;
+esac
+`, { mode: 0o700 });
+  const run = () => spawnSync("/bin/bash", ["scripts/prepare_verification_cargo.sh"], {
+    env: { ...process.env, CARGO_HOME: home, PATH: `${home}:/usr/bin:/bin` },
+    encoding: "utf8",
+  });
+  assert.equal(run().status, 0);
+  assert.equal(run().status, 0);
+  const proxy = join(home, "bin", "cargo");
+  const version = (selector) => spawnSync(proxy, [selector, "--version"], {
+    env: { CARGO_HOME: home, PATH: "/usr/bin:/bin" },
+    encoding: "utf8",
+  });
+  assert.equal(version("+1.100.1").status, 0);
+  assert.equal(version("+nightly").status, 1);
+  unlinkSync(proxy);
+  symlinkSync(rustup, proxy);
+  assert.equal(run().status, 1);
+  assert.equal(readlinkSync(proxy), rustup);
 });
