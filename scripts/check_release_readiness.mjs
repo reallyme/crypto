@@ -182,11 +182,11 @@ for (const path of ["packages/kotlin/build.gradle.kts", "packages/kotlin-android
   assertContains(path, 'name.set("Apache License, Version 2.0")');
 }
 
-const rustRootVersion = "0.6.0";
-const cryptoProtoPackageVersion = "0.6.0";
-const typescriptPackageVersion = "0.6.0";
-const kotlinPackageVersion = "0.6.0";
-const kotlinAndroidPackageVersion = "0.6.0";
+const rustRootVersion = "0.6.1";
+const cryptoProtoPackageVersion = "0.6.1";
+const typescriptPackageVersion = "0.6.1";
+const kotlinPackageVersion = "0.6.1";
+const kotlinAndroidPackageVersion = "0.6.1";
 const codecMinimumVersion = "0.5.2";
 const codecNextMinorVersion = "0.6.0";
 // Use the same reviewed release in every repository lock while consumer

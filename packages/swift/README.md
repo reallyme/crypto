@@ -9,7 +9,7 @@ providers with explicit Rust C ABI routes behind one typed Swift facade.
 ```swift
 .package(
     url: "https://github.com/reallyme/crypto",
-    .upToNextMinor(from: "0.5.4")
+    .upToNextMinor(from: "0.6.1")
 )
 ```
 

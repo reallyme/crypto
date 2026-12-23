@@ -1,5 +1,12 @@
 # Release Notes
 
+## 0.6.1
+
+- Native public-key conversion now rejects overlapping input and output
+  buffers before parsing the key, including when the input is malformed.
+- The minimum supported Codec version is 0.5.2. Compatible 0.5.x patch
+  releases remain supported.
+
 ## 0.6.0
 
 - Rust protobuf bindings use `reallyme-buffa` 0.1.5. The generated

@@ -10,7 +10,7 @@ package-owned WASM providers.
 ## Installation
 
 ```sh
-npm install '@reallyme/crypto@^0.5.4'
+npm install '@reallyme/crypto@^0.6.1'
 ```
 
 ## Example
