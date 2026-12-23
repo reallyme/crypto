@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(kani)]
+
 use array::{Array, typenum::U12};
 
 use crate::{DecodedValue, Elem, EncodedPolynomial, Field, byte_decode, byte_encode};

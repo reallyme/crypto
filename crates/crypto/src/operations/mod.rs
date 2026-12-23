@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! Operation-layer domain conventions shared by Rust and adapter boundaries.
+
 //! Operation families share generated contracts and canonical errors across adapters.
 pub mod aead;
 #[cfg(feature = "constant-time")]

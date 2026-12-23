@@ -2,6 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! ChaCha20-Poly1305 and XChaCha20-Poly1305 authenticated encryption
+//! primitives with typed key and nonce wrappers.
+#![cfg(feature = "chacha20-poly1305")]
+
 //! ChaCha20-Poly1305 facade routes backed by the semantic AEAD operation owner.
 
 use crypto_core::{AeadAlgorithm, CryptoError};

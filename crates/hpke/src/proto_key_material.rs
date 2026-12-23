@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(all(feature = "proto", feature = "backend-native"))]
+
 //! Existing ordinary HPKE key derivation contracts. Flexible IKM and exact
 //! suite-width IKM remain distinct; neither imports live protocol state.
 

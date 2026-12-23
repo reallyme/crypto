@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! JNI adapters for Rust-owned post-quantum operations.
+#![allow(unsafe_code)]
+
 //! JNI adapters for the Rust-owned post-quantum operations.
 
 use crypto_core::{Algorithm, CryptoError};

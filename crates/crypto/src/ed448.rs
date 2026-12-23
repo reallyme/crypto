@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "ed448")]
+
 //! Ordinary RFC 8032 Ed448 with empty context.
 //!
 //! The portable owner protects seeds, expanded material and signing scalars.

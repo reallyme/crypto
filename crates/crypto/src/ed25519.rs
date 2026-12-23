@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! Ed25519 signatures: keypair generation, sign/verify, and public-key encoding.
+#![cfg(feature = "ed25519")]
+
 //! Ed25519 root facade routed through the signature operation layer.
 
 use crypto_core::{Algorithm, CryptoError};

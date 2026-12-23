@@ -2,6 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! NIST P-384 (secp384r1) ECDSA and ECDH, with public-key
+//! compression/decompression helpers.
+#![cfg(feature = "p384")]
+
 //! P-384 root facade with signature and key agreement routed through operations.
 
 use crypto_core::{Algorithm, CryptoError};

@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! Protected standalone retained-record compatibility operation.
+#![cfg(feature = "operation-response")]
+
 //! Protected standalone retained-record decryption boundary.
 
 use crypto_core::CryptoError;

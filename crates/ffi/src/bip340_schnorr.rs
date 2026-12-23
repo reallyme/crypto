@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! C ABI surface for BIP-340 Schnorr signing and x-only public-key encoding.
+#![allow(unsafe_code)]
+
 use crate::error_status::sign_status as bip340_sign_status;
 use crate::pointer::{read_slice, write_fixed};
 use crate::signature_status::{key_management_status, verify_status};

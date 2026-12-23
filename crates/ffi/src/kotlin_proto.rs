@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! JNI bridge for the Kotlin protobuf process lane.
+#![allow(unsafe_code)]
+
 //! JNI bridge for the Kotlin executable protobuf boundary.
 //!
 //! Kotlin receives raw binary protobuf operation output; operation failures

@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "backend-native")]
+
 //! Translate backend failures at the operation that gives them meaning.
 //! Receiver authentication and export setup have distinct failure policies.
 

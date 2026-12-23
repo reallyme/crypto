@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "key-identifier-sha1")]
+
 //! RFC 5280 §4.2.1.2 method (1) legacy key identifiers only.
 //! This feature does not enable SHA-1 signatures, MACs or document digests.
 

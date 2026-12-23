@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(any(feature = "ecdsa-explicit", feature = "ed448"))]
+
 use crypto_core::CryptoError;
 use secrecy::{ExposeSecretMut, SecretSlice};
 use zeroize::Zeroizing;

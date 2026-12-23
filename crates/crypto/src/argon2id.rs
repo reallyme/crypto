@@ -2,6 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! Argon2id password-based key derivation, including platform-tuned cost
+//! profiles and typed salt/secret/derived-key wrappers.
+#![cfg(feature = "argon2id")]
+
 //! Argon2id facade routes backed by the semantic KDF operation owner.
 
 pub use crypto_argon2id::{

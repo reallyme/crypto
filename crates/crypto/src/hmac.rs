@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! HMAC authentication tags over SHA-256, SHA-384, and SHA-512.
+#![cfg(feature = "hmac")]
+
 //! HMAC facade routes backed by the semantic MAC operation owner.
 
 #[cfg(any(feature = "native", feature = "wasm"))]

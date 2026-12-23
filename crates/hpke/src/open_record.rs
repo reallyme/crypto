@@ -2,6 +2,12 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(any(
+    feature = "aead-aes128-gcm",
+    feature = "aead-aes256-gcm",
+    feature = "aead-chacha20-poly1305"
+))]
+
 use hpke::{
     aead::{Aead, AeadCtxR, AeadTag},
     kdf::Kdf,

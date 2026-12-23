@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! RSA signature verification for PKCS#1 v1.5 and PSS.
+#![cfg(feature = "rsa")]
+
 //! RSA signature verification facade over the semantic operation owner.
 
 use crypto_core::CryptoError;

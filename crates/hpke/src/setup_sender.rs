@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "backend-native")]
+
 #[cfg(any(
     feature = "aead-aes128-gcm",
     feature = "aead-aes256-gcm",

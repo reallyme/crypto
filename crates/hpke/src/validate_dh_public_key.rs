@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(any(feature = "kem-x25519", feature = "kem-x448"))]
+
 use crate::identifiers::HpkeKemId;
 
 /// Reject non-contributory DH inputs before backend setup can erase the

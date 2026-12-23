@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "kem-x448")]
+
 //! DHKEM(X448, HKDF-SHA512) adapter for RFC 9180 KEM `0x0021`.
 
 use crypto_x448::{

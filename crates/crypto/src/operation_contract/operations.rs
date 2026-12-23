@@ -2,6 +2,33 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(all(
+    any(feature = "native", feature = "wasm"),
+    any(
+        feature = "sha2",
+        feature = "sha3",
+        feature = "aes",
+        feature = "aes-gcm-siv",
+        feature = "chacha20-poly1305",
+        feature = "hmac",
+        feature = "aes-kw",
+        feature = "kmac",
+        feature = "hkdf",
+        feature = "argon2id",
+        feature = "pbkdf2",
+        feature = "concat-kdf",
+        feature = "hpke-api",
+        feature = "p256",
+        feature = "p384",
+        feature = "p521",
+        feature = "x25519",
+        feature = "ml-kem-512",
+        feature = "ml-kem-768",
+        feature = "ml-kem-1024",
+        feature = "x-wing"
+    )
+))]
+
 //! Operation-specific protobuf execution functions.
 #[cfg(all(
     any(

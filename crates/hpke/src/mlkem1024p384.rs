@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "kem-ml-kem-1024-p384")]
+
 //! HPKE KEM adapter for the draft ML-KEM-1024/P-384 hybrid.
 
 use hpke::hybrid_array::sizes::{U1665, U32};

@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! Generated operation-response C ABI entrypoint.
+#![allow(unsafe_code)]
+
 //! C ABI wrapper for the generated operation-response lane.
 
 use crate::guard::ffi_guard;

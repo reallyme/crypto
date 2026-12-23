@@ -2,6 +2,23 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(all(
+    any(feature = "native", feature = "wasm"),
+    feature = "dispatch",
+    any(
+        feature = "rsa",
+        feature = "ed25519",
+        feature = "p256",
+        feature = "p384",
+        feature = "p521",
+        feature = "secp256k1",
+        feature = "ml-dsa-44",
+        feature = "ml-dsa-65",
+        feature = "ml-dsa-87",
+        feature = "slh-dsa"
+    )
+))]
+
 //! Signature-specific generated algorithm mapping.
 
 use buffa::{EnumValue, MessageField, ProtoBox};

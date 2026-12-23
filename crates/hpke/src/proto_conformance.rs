@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(all(feature = "proto", feature = "test-vectors"))]
+
 //! Standalone deterministic conformance inputs, never serialized live contexts.
 //! Existing test-vectors features and native validation remain authoritative.
 

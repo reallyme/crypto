@@ -2,6 +2,14 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(any(
+    feature = "prime-groups",
+    all(
+        feature = "brainpool",
+        not(all(feature = "brainpool-openssl", not(target_arch = "wasm32")))
+    )
+))]
+
 // One parameter type per RFC 5639 group, shared by the signature and supplied-
 // base group interfaces. Neither interface defines a separate arithmetic engine.
 include!("gen/curve_markers.rs");

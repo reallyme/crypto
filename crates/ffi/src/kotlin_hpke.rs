@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! JNI adapters for Rust-owned HPKE operations.
+#![allow(unsafe_code)]
+
 //! JNI adapters for Rust-owned RFC 9180 HPKE Base operations.
 
 use crypto_core::CryptoError;

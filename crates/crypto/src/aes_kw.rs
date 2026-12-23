@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! AES-128, AES-192, and AES-256 Key Wrap (RFC 3394) for compact key material.
+#![cfg(feature = "aes-kw")]
+
 //! AES-KW facade routes backed by the semantic key-wrap operation owner.
 
 use crypto_core::{CryptoError, KeyWrapAlgorithm};

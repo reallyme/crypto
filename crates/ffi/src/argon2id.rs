@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! C ABI surface for Argon2id password-based key derivation.
+#![allow(unsafe_code)]
+
 use crate::error_status::kdf_status as map_operation_error;
 use crate::guard::ffi_guard;
 use crate::pointer::{read_slice, validate_derivation_buffers, write_fixed};

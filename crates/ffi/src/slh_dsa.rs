@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! C ABI surface for SLH-DSA (FIPS 205) signing and verification.
+#![allow(unsafe_code)]
+
 use crate::pointer::{read_slice, validate_disjoint_output_pair, write_fixed, write_fixed_pair};
 use crate::signature_status::{key_management_status, sign_status, verify_status};
 use crate::status::{

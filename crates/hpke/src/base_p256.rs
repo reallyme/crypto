@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "base-p256-aes128gcm")]
+
 //! Bounded, single-record RFC 9180 Base/P-256/HKDF-SHA256/AES-128-GCM.
 //!
 //! `info` is borrowed verbatim. This interface uses empty AAD; the generic HPKE

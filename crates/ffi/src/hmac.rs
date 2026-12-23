@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! C ABI surface for HMAC authentication (SHA-256 / SHA-512 suites).
+#![allow(unsafe_code)]
+
 use crate::error_status::mac_status as status_from_error;
 use crate::pointer::{read_slice, write_fixed};
 use crate::status::{CryptoStatus, CRYPTO_INVALID_ARGUMENT};

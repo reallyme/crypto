@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! JNI adapters for Rust-owned software P-curve key agreement.
+#![allow(unsafe_code)]
+
 //! JNI transport for constant-time Rust-owned P-curve key agreement.
 
 use crypto_core::{Algorithm, CryptoError};

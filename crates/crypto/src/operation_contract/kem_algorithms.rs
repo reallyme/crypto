@@ -2,6 +2,17 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(all(
+    any(feature = "native", feature = "wasm"),
+    feature = "dispatch",
+    any(
+        feature = "ml-kem-512",
+        feature = "ml-kem-768",
+        feature = "ml-kem-1024",
+        feature = "x-wing"
+    )
+))]
+
 //! KEM-specific generated algorithm mapping.
 
 use buffa::{EnumValue, MessageField, ProtoBox};

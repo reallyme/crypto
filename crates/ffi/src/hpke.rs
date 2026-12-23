@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! C ABI surface for HPKE Base-mode encryption.
+#![allow(unsafe_code)]
+
 use crate::error_status::{hpke_status, hpke_status as seal_status};
 use crate::guard::ffi_guard;
 use crate::pointer::{

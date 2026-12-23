@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! SHA-3-256 hashing and its fixed-length digest wrapper.
+#![cfg(feature = "sha3")]
+
 //! SHA-3 facade routes backed by the semantic hash operation owner.
 
 pub use crypto_sha3::{

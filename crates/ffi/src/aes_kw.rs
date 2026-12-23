@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! C ABI surface for AES-128/192/256-KW key wrapping.
+#![allow(unsafe_code)]
+
 use crate::error_status::{unwrap_status as map_unwrap_error, wrap_status as map_wrap_error};
 use crate::guard::ffi_guard;
 use crate::pointer::{read_slice, validate_output_len_pair, write_fixed, write_len};

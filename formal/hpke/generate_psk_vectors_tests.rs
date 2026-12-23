@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(test)]
+
 // Compiled only as an integration test in the pinned IETF reference package.
 mod reference_vectors;
 

@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "operation-response")]
+
 //! Shared protected output construction for standalone native contracts.
 
 #[cfg(any(feature = "ecdsa-explicit", feature = "prime-groups"))]

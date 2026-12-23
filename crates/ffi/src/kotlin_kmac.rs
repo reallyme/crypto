@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! JNI bridge used by the Kotlin package for Rust-only KMAC derivation.
+#![allow(unsafe_code)]
+
 //! JNI bridge for Kotlin KMAC256.
 
 use crate::kmac::rm_crypto_kmac256_derive;

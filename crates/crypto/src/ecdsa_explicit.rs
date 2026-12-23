@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "ecdsa-explicit")]
+
 //! ECDSA with explicit hash, input semantics and encoding.
 //!
 //! Certificate callers supply exact validated TBS bytes and select the hash

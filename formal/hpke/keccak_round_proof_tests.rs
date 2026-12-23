@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(kani)]
+
 use super::{LaneSize, keccak_p};
 
 const WIDTH: usize = 5;

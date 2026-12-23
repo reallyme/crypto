@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! SLH-DSA-SHA2-128s (FIPS 205) hash-based post-quantum signatures.
+#![cfg(feature = "slh-dsa")]
+
 //! SLH-DSA-SHA2-128s root facade routed through the signature operation layer.
 
 use crypto_core::{Algorithm, CryptoError};

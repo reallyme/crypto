@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(kani)]
+
 use super::{MontgomeryPoint, SharedSecret};
 
 #[kani::proof]

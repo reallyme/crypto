@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(kani)]
+
 use super::{PublicKey, SharedKey, combiner};
 
 const FIELD_BYTES: usize = 32;

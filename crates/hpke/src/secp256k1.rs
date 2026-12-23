@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "kem-secp256k1")]
+
 //! DHKEM(secp256k1, HKDF-SHA256) adapter for IANA KEM `0x0016`.
 
 use crypto_secp256k1::{derive_secp256k1_shared_secret, Secp256k1SharedSecret};

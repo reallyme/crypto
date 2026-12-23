@@ -2,6 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! secp256k1 ECDSA signs SHA-256(message) once, returns compact low-S `r || s`,
+//! and uses compressed SEC1 public keys as the canonical API representation.
+#![cfg(feature = "secp256k1")]
+
 //! secp256k1 root facade with ECDSA routed through the operation layer.
 
 use crypto_core::{Algorithm, CryptoError};

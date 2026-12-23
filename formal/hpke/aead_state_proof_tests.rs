@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(kani)]
+
 // This module is appended to the locked backend's aead.rs in a temporary copy.
 // It needs private access to initialize a context near sequence exhaustion.
 

@@ -2,6 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! NIST P-256 (secp256r1) ECDSA message and SHA-256 digest helpers, with
+//! public-key compression and Secure Enclave handle encoding.
+#![cfg(feature = "p256")]
+
 //! P-256 root facade with signature and key agreement routed through operations.
 
 use crypto_core::{Algorithm, CryptoError};

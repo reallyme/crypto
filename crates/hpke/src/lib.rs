@@ -6,60 +6,37 @@
 #![doc = "\nP-256 KEM operations reserve 64 KiB on native targets and 192 KiB on WASM for retired-stack clearing; P-384, P-521 and NIST/ML-KEM hybrids reserve 192 KiB. Caller stacks also need headroom for live frames and backend work."]
 #![forbid(unsafe_code)]
 
-#[cfg(feature = "base-p256-aes128gcm")]
 pub mod base_p256;
 mod constants;
 #[cfg(feature = "backend-native")]
 #[macro_use]
 mod dispatch;
-#[cfg(any(feature = "kem-secp256k1", feature = "kem-x448"))]
 mod dhkem;
-#[cfg(feature = "backend-native")]
 mod error;
-#[cfg(feature = "backend-native")]
 mod export;
 mod identifiers;
-#[cfg(feature = "backend-native")]
 mod keypair;
-#[cfg(feature = "kem-ml-kem-1024-p384")]
 mod mlkem1024p384;
 #[cfg(feature = "kem-ml-kem-512")]
 mod mlkem512;
-#[cfg(feature = "kem-ml-kem-768-p256")]
 mod mlkem768p256;
-#[cfg(any(
-    feature = "aead-aes128-gcm",
-    feature = "aead-aes256-gcm",
-    feature = "aead-chacha20-poly1305"
-))]
 mod open_record;
-#[cfg(feature = "proto")]
 mod proto;
-#[cfg(all(feature = "proto", feature = "test-vectors"))]
 pub mod proto_conformance;
-#[cfg(all(feature = "proto", feature = "backend-native"))]
 pub mod proto_key_material;
-/// Protected protocol request adapters and native context borrows.
-#[cfg(feature = "proto")]
 pub mod proto_protocol;
 #[cfg(feature = "backend-native")]
 mod random;
-#[cfg(feature = "backend-native")]
 mod seal;
-#[cfg(feature = "kem-secp256k1")]
 mod secp256k1;
 #[cfg(feature = "backend-native")]
 #[path = "gen/kem_stack.rs"]
 mod sensitive_stack;
-#[cfg(feature = "backend-native")]
 mod setup_receiver;
-#[cfg(feature = "backend-native")]
 mod setup_sender;
 mod types;
-#[cfg(any(feature = "kem-x25519", feature = "kem-x448"))]
 mod validate_dh_public_key;
 mod validation;
-#[cfg(feature = "kem-x448")]
 mod x448;
 
 pub use constants::{

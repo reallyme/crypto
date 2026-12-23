@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! C ABI surface for HKDF key derivation (SHA-256 / SHA3-256 suites).
+#![allow(unsafe_code)]
+
 use crate::guard::ffi_guard;
 use crate::pointer::{read_slice, validate_derivation_buffers, write_fixed};
 use crate::status::{CryptoStatus, CRYPTO_INVALID_ARGUMENT};

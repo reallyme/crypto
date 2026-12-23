@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "kem-ml-kem-768-p256")]
+
 //! Fixed-width entropy adapter for the MLKEM768-P256 HPKE backend.
 
 use hpke::kem::{MlKem768P256 as Backend, SharedSecret};

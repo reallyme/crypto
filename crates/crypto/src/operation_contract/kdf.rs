@@ -2,6 +2,17 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(all(
+    any(feature = "native", feature = "wasm"),
+    any(
+        feature = "kmac",
+        feature = "hkdf",
+        feature = "argon2id",
+        feature = "pbkdf2",
+        feature = "concat-kdf"
+    )
+))]
+
 //! KDF-specific generated request conversion and semantic execution.
 
 #[cfg(any(

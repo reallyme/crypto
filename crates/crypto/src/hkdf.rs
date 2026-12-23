@@ -2,6 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! HKDF (RFC 5869) extract-and-expand key derivation over the SHA-2/SHA-3 suites,
+//! with domain-separated key derivation helpers.
+#![cfg(feature = "hkdf")]
+
 //! HKDF facade routes backed by the semantic KDF operation owner.
 
 pub use crypto_hkdf::{

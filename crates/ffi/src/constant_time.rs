@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! C ABI surface for constant-time byte-slice comparison.
+#![allow(unsafe_code)]
+
 use crate::guard::ffi_guard;
 use crate::pointer::{read_slice, write_i32};
 use crate::status::CryptoStatus;

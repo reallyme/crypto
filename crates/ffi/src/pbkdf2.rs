@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! C ABI surface for PBKDF2-HMAC-SHA-256/SHA-512 derivation.
+#![allow(unsafe_code)]
+
 use crate::error_status::kdf_status as map_error;
 use crate::pointer::{read_slice, validate_derivation_buffers, write_fixed};
 use crate::status::{CryptoStatus, CRYPTO_INVALID_ARGUMENT};

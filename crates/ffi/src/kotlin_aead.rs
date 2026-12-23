@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! JNI bridge used by the Kotlin package for Rust-only AEAD providers.
+#![allow(unsafe_code)]
+
 //! JNI bridge for Kotlin AEADs that intentionally use Rust providers.
 //!
 //! Kotlin keeps AES-GCM on JCE/JCA. GCM-SIV and XChaCha are not portable JCE

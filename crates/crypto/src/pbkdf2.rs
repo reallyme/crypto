@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! PBKDF2 password-based key derivation conforming to RFC 8018.
+#![cfg(feature = "pbkdf2")]
+
 //! PBKDF2 facade routes backed by the semantic KDF operation owner.
 
 pub use crypto_pbkdf2::{

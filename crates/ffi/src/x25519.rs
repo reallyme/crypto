@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! C ABI surface for X25519 Diffie-Hellman and key encoding.
+#![allow(unsafe_code)]
+
 use crate::pointer::{read_slice, validate_disjoint_output_pair, write_fixed_pair};
 use crate::status::{CryptoStatus, CRYPTO_INTERNAL_ERROR, CRYPTO_INVALID_KEY, CRYPTO_OK};
 use crypto_core::Algorithm;

@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! X-Wing hybrid KEM over X25519 plus ML-KEM-768.
+#![cfg(feature = "x-wing")]
+
 //! X-Wing root facade routed through the KEM operation layer.
 
 use crypto_core::{Algorithm, CryptoError};

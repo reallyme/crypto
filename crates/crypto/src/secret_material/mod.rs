@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! Typed ownership, retention, export, and destruction contracts for secrets.
+
 //! Typed secret-material ownership and cleanup contracts.
 //!
 //! These records describe the security contract enforced by semantic

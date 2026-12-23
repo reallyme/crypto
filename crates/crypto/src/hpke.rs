@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! RFC 9180 HPKE Base-mode encryption over supported DHKEM/HKDF/AEAD suites.
+#![cfg(feature = "hpke-api")]
+
 //! Typed HPKE identifiers, suites, key management, encryption, and exporters.
 //!
 //! Operations share the facade's secret-material policy and typed errors.

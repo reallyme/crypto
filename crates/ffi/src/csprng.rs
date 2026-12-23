@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! C ABI surface for the operating-system CSPRNG helpers.
+#![allow(unsafe_code)]
+
 use crate::pointer::{write_fixed, write_slice};
 use crate::status::{
     CryptoStatus, CRYPTO_BUFFER_TOO_SMALL, CRYPTO_INTERNAL_ERROR, CRYPTO_INVALID_ARGUMENT,

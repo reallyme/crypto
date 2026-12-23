@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! Standalone adapters for existing signature and public-key format helpers.
+#![cfg(feature = "operation-response")]
+
 //! Standalone adapters for existing public-key representation helpers.
 //!
 //! These functions preserve each leaf's validation strength and error policy.

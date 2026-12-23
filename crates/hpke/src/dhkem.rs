@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(any(feature = "kem-secp256k1", feature = "kem-x448"))]
+
 //! Shared RFC 9180 DHKEM adapter machinery for locally integrated groups.
 
 use core::marker::PhantomData;

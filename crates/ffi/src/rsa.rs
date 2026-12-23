@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! C ABI surface for RSA signature verification.
+#![allow(unsafe_code)]
+
 use crate::guard::ffi_guard;
 use crate::pointer::read_slice;
 use crate::signature_status::verify_status;

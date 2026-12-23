@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "backend-native")]
+
 use hpke::{Kem as HpkeKem, Serializable};
 use zeroize::Zeroizing;
 

@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! JNI bridge used by the Kotlin package for Rust-only primitives.
+#![allow(unsafe_code)]
+
 //! JNI bridge for Kotlin Argon2id.
 //!
 //! The Kotlin package deliberately uses Rust for Argon2id rather than a JVM or

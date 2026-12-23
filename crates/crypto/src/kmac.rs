@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! KMAC256 key derivation for protocols using NIST SP 800-108 and SP 800-185.
+#![cfg(feature = "kmac")]
+
 //! KMAC facade routes backed by the semantic KDF operation owner.
 
 pub use crypto_kmac::{

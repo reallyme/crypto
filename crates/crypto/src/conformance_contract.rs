@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! Deterministic conformance adapters under the existing test-vectors feature.
+#![cfg(all(feature = "operation-response", feature = "test-vectors"))]
+
 //! Deterministic KEM inputs for conformance, distinct from randomized requests.
 //! Existing native/WASM feature and typed-error policies remain authoritative.
 

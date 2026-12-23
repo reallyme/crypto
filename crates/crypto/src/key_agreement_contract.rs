@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! Standalone generation contract for existing key-agreement operations.
+#![cfg(feature = "operation-response")]
+
 //! Standalone generation through the existing key-agreement semantic owner.
 //!
 //! The request does not extend executable operation oneofs or select a provider.

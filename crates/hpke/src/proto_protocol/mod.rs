@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! Protected protocol request adapters and native context borrows.
+#![cfg(feature = "proto")]
+
 //! Native protocol ownership remains authoritative at every protobuf boundary.
 //!
 //! Live context state stays non-cloneable, non-serializable and non-shared.

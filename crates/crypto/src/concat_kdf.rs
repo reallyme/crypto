@@ -2,6 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! JWA ECDH-ES Concat KDF over SHA-256 for deriving content-encryption keys
+//! from an ECDH shared secret.
+#![cfg(feature = "concat-kdf")]
+
 //! JWA Concat KDF facade routes backed by the semantic KDF operation owner.
 
 pub use crypto_concat_kdf::{

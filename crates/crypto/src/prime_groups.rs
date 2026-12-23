@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "prime-groups")]
+
 //! Validated prime-order groups with protected supplied-base operations.
 //!
 //! Elements can represent secret intermediate points. Encoding is therefore an

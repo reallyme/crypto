@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(feature = "backend-native")]
+
 //! HPKE Base-mode exporter entry points.
 
 mod receiver;

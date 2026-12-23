@@ -2,6 +2,11 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+#![cfg(all(
+    any(feature = "brainpool-openssl", feature = "ed448-openssl"),
+    not(target_arch = "wasm32")
+))]
+
 // Generic EC signing in older provider releases has a nonce timing leak
 // (CVE-2026-54872). Restrict the optional provider to maintained release
 // families containing that fix. Existing portable backends do not use it.

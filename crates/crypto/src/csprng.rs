@@ -2,6 +2,10 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! OS-backed cryptographically secure randomness and typed generators for AEAD
+//! nonces and Argon2 salts.
+#![cfg(feature = "csprng")]
+
 // Keep the umbrella's reviewed 0.3.9 randomness surface explicit. Callers
 // receive the stable types and functions without a wildcard crate export.
 pub use crypto_csprng::{

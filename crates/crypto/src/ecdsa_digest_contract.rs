@@ -2,6 +2,9 @@
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+//! Protected standalone PKI ECDSA digest verification operation.
+#![cfg(feature = "operation-response")]
+
 //! Protected PKI ECDSA digest verification without device low-S policy changes.
 use crypto_core::{Algorithm, CryptoError};
 use crypto_proto::generated::proto::reallyme::crypto::v1::{
