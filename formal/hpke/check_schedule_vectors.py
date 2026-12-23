@@ -254,34 +254,41 @@ def instrument_record_nonce(package):
     aead.write_text(source.replace(nonce, nonce + observe), encoding="utf-8")
 
 
-def main():
+def prepare_schedule_test(directory: Path) -> Path:
+    """Stage the same locked test package for execution and compiler evidence."""
     lock_text, packages, backend = locked_backend()
+    manifest = prepare_backend_package(directory, lock_text, backend)
+    package = manifest.parent
+    instrument_schedule(package)
+    instrument_record_nonce(package)
+    tests = package / "tests"
+    tests.mkdir(exist_ok=True)
+    test = HERE / "rfc9180_schedule_tests.rs"
+    (tests / test.name).write_bytes(test.read_bytes())
+    # Published crate manifests disable automatic test discovery.
+    with manifest.open("a", encoding="utf-8") as cargo_manifest:
+        cargo_manifest.write(f'\n[[test]]\nname = "{test.stem}"\npath = "tests/{test.name}"\n')
+    # ML-KEM-512 is owned by the workspace, so exercise its exact KEM
+    # adapter source with the same locked backend and published vectors.
+    mlkem512 = ROOT / "crates" / "hpke" / "src" / "mlkem512.rs"
+    (tests / "mlkem512.rs").write_bytes(mlkem512.read_bytes())
+    randomness = ROOT / "crates" / "hpke" / "src" / "random.rs"
+    (tests / "random.rs").write_bytes(randomness.read_bytes())
+    write_vectors(tests / "hpke_schedule_vectors.inc")
+    write_rejection_vectors(package / "hpke_rejection_vectors.inc")
+    write_acvp_vectors(package / "ml_kem_acvp_decapsulation.inc")
+    write_x_wing_classical_vectors(package / "x_wing_classical_vectors.inc")
+    resolve_backend_package(manifest, FEATURES, packages, backend)
+    return manifest
+
+
+def main():
     with tempfile.TemporaryDirectory(prefix="hpke-vector-audit-") as directory:
-        manifest = prepare_backend_package(Path(directory), lock_text, backend)
+        manifest = prepare_schedule_test(Path(directory))
         package = manifest.parent
-        instrument_schedule(package)
-        instrument_record_nonce(package)
-        tests = package / "tests"
-        tests.mkdir(exist_ok=True)
-        test = HERE / "rfc9180_schedule_tests.rs"
-        (tests / test.name).write_bytes(test.read_bytes())
-        # Published crate manifests disable automatic test discovery.
-        with manifest.open("a", encoding="utf-8") as cargo_manifest:
-            cargo_manifest.write(f'\n[[test]]\nname = "{test.stem}"\npath = "tests/{test.name}"\n')
-        # ML-KEM-512 is owned by the workspace, so exercise its exact KEM
-        # adapter source with the same locked backend and published vectors.
-        mlkem512 = ROOT / "crates" / "hpke" / "src" / "mlkem512.rs"
-        (tests / "mlkem512.rs").write_bytes(mlkem512.read_bytes())
-        randomness = ROOT / "crates" / "hpke" / "src" / "random.rs"
-        (tests / "random.rs").write_bytes(randomness.read_bytes())
-        write_vectors(tests / "hpke_schedule_vectors.inc")
-        write_rejection_vectors(package / "hpke_rejection_vectors.inc")
-        write_acvp_vectors(package / "ml_kem_acvp_decapsulation.inc")
-        write_x_wing_classical_vectors(package / "x_wing_classical_vectors.inc")
-        resolve_backend_package(manifest, FEATURES, packages, backend)
         subprocess.run(
             ["cargo", "test", "--locked", "--offline", "--manifest-path", manifest,
-             "--target-dir", package / "target", *FEATURES, "--test", test.stem],
+             "--target-dir", package / "target", *FEATURES, "--test", "rfc9180_schedule_tests"],
             cwd=ROOT,
             check=True,
         )

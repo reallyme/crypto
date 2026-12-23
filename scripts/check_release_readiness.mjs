@@ -197,7 +197,7 @@ const swiftCodecRequirement = `"${codecMinimumVersion}"..<"${codecNextMinorVersi
 const mavenCodecRequirement = `[${codecMinimumVersion},${codecNextMinorVersion})`;
 const cargoSemverChecksVersion = "0.52.0";
 const buffaVersion = "0.1.5";
-const releaseReadinessCommit = "63277c04fdd26e291052ab21604d0adc7dec1160";
+const releaseReadinessCommit = "c493a43b743d8a6439a7eb5a2776cab0fafb6410";
 const releaseReadinessCommand = "node scripts/run_pinned_release_readiness.mjs";
 const gradleWrapperValidationAction =
   "gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb";

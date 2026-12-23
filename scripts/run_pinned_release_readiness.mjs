@@ -10,11 +10,11 @@ import { fileURLToPath } from "node:url";
 
 // The upstream core and this repository's policy checker are separate inputs.
 // Pinning both makes an unreviewed policy edit fail before the checker runs.
-const RELEASE_READINESS_COMMIT = "63277c04fdd26e291052ab21604d0adc7dec1160";
+const RELEASE_READINESS_COMMIT = "c493a43b743d8a6439a7eb5a2776cab0fafb6410";
 const RELEASE_READINESS_CORE_SHA256 =
   "74223345c31a1bb8018139b0e2626d2127900ec7fac20315142e551d86c08e6d";
 const LOCAL_CHECKER_SHA256 =
-  "7149f4dd0f960e7c5013326ba60c901d6223e258354291ad052dba8fc1e3c7a8";
+  "9886658b6e946d8d4ae01795d1e1162b8fbcbfe9e57579fe1c8c1d49f7518305";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
