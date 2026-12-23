@@ -196,6 +196,17 @@ jobs:
       - name: Install locked release-readiness dependencies
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
 
+      - name: Provide the Cargo proxy for release verification
+        shell: bash
+        run: |
+          # Homebrew installs Rustup outside the Cargo home used by the verifier.
+          proxy="${CARGO_HOME:-$HOME/.cargo}/bin/cargo"
+          if [[ ! -e "$proxy" ]]; then
+            mkdir -p "$(dirname "$proxy")"
+            ln -s "$(command -v rustup)" "$proxy"
+          fi
+          "$proxy" --version
+
       - name: Prepare trusted release verification
         uses: reallyme/release-readiness/.github/actions/prepare-readiness@c493a43b743d8a6439a7eb5a2776cab0fafb6410
 
