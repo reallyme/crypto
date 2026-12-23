@@ -8,56 +8,18 @@ import fr.acinq.secp256k1.Secp256k1
 import org.bouncycastle.asn1.ASN1Integer
 import org.bouncycastle.asn1.ASN1Sequence
 import org.bouncycastle.asn1.sec.SECNamedCurves
-import org.bouncycastle.crypto.Digest
 import org.bouncycastle.crypto.agreement.X25519Agreement
-import org.bouncycastle.crypto.digests.SHA256Digest
 import org.bouncycastle.crypto.digests.SHA384Digest
-import org.bouncycastle.crypto.digests.SHA3Digest
 import org.bouncycastle.crypto.digests.SHA512Digest
-import org.bouncycastle.crypto.digests.SHAKEDigest
-import org.bouncycastle.crypto.generators.HKDFBytesGenerator
-import org.bouncycastle.crypto.kems.MLKEMExtractor
-import org.bouncycastle.crypto.kems.MLKEMGenerator
-import org.bouncycastle.crypto.macs.KMAC
 import org.bouncycastle.crypto.params.ECDomainParameters
 import org.bouncycastle.crypto.params.ECPublicKeyParameters
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters
-import org.bouncycastle.crypto.params.HKDFParameters
-import org.bouncycastle.crypto.params.MLDSAParameters
-import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters
-import org.bouncycastle.crypto.params.MLKEMParameters
-import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
-import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
 import org.bouncycastle.crypto.params.X25519PrivateKeyParameters
 import org.bouncycastle.crypto.params.X25519PublicKeyParameters
 import org.bouncycastle.crypto.signers.ECDSASigner
 import org.bouncycastle.crypto.signers.Ed25519Signer
-import org.bouncycastle.crypto.signers.MLDSASigner
 import java.math.BigInteger
-import java.nio.file.Files
-import java.security.GeneralSecurityException
-import java.security.KeyFactory
-import java.security.MessageDigest
-import java.security.Signature
-import java.security.spec.MGF1ParameterSpec
-import java.security.spec.PSSParameterSpec
-import java.security.spec.RSAPublicKeySpec
-import java.util.Arrays
-import javax.crypto.Cipher
-import javax.crypto.Mac
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.IvParameterSpec
-import javax.crypto.spec.PBEKeySpec
-import javax.crypto.spec.SecretKeySpec
-import kotlin.io.path.Path
-import kotlin.test.Test
-import kotlin.test.assertContains
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 internal object LibSecp256k1Vectors {
     private val provider: Secp256k1 by lazy {
@@ -65,7 +27,9 @@ internal object LibSecp256k1Vectors {
     }
 
     fun deriveSecp256k1PublicKey(secretKey: ByteArray): ByteArray {
-        require(secretKey.size == 32)
+        if (secretKey.size != 32) {
+            throw InvalidVector(InvalidVector.Reason.INVALID_LENGTH)
+        }
         return provider.pubKeyCompress(provider.pubkeyCreate(secretKey))
     }
 }
@@ -80,7 +44,9 @@ internal object BouncyCastleVectors {
     // / Returns the P-256 public key derived from `secretKey`, SEC1-encoded
     // / (`compressed = true` -> 33 bytes, else 65 bytes uncompressed).
     fun deriveP256PublicKey(secretKey: ByteArray, compressed: Boolean): ByteArray {
-        require(secretKey.size == 32)
+        if (secretKey.size != 32) {
+            throw InvalidVector(InvalidVector.Reason.INVALID_LENGTH)
+        }
         val scalar = p256Domain.validatePrivateScalar(BigInteger(1, secretKey))
         return p256Domain.g
             .multiply(scalar)
@@ -89,7 +55,9 @@ internal object BouncyCastleVectors {
     }
 
     fun deriveP256SharedSecret(secretKey: ByteArray, publicKey: ByteArray): ByteArray {
-        require(secretKey.size == 32)
+        if (secretKey.size != 32) {
+            throw InvalidVector(InvalidVector.Reason.INVALID_LENGTH)
+        }
         val scalar = p256Domain.validatePrivateScalar(BigInteger(1, secretKey))
         val point =
             p256Domain.curve
@@ -117,8 +85,12 @@ internal object BouncyCastleVectors {
     }
 
     fun compressEcPublicKey(curveName: String, x: ByteArray, y: ByteArray): ByteArray {
-        require(x.size == 32)
-        require(y.size == 32)
+        if (x.size != 32) {
+            throw InvalidVector(InvalidVector.Reason.INVALID_LENGTH)
+        }
+        if (y.size != 32) {
+            throw InvalidVector(InvalidVector.Reason.INVALID_LENGTH)
+        }
         return decompressEcPublicKey(curveName, concat(byteArrayOf(0x04), x, y))
             .let { uncompressed ->
                 val curveDomain = domain(curveName)

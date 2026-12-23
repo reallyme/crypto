@@ -4,60 +4,22 @@
 
 package me.really.crypto.conformance
 
-import fr.acinq.secp256k1.Secp256k1
-import org.bouncycastle.asn1.ASN1Integer
-import org.bouncycastle.asn1.ASN1Sequence
-import org.bouncycastle.asn1.sec.SECNamedCurves
-import org.bouncycastle.crypto.Digest
-import org.bouncycastle.crypto.agreement.X25519Agreement
-import org.bouncycastle.crypto.digests.SHA256Digest
-import org.bouncycastle.crypto.digests.SHA384Digest
 import org.bouncycastle.crypto.digests.SHA3Digest
-import org.bouncycastle.crypto.digests.SHA512Digest
 import org.bouncycastle.crypto.digests.SHAKEDigest
-import org.bouncycastle.crypto.generators.HKDFBytesGenerator
-import org.bouncycastle.crypto.kems.MLKEMExtractor
-import org.bouncycastle.crypto.kems.MLKEMGenerator
-import org.bouncycastle.crypto.macs.KMAC
-import org.bouncycastle.crypto.params.ECDomainParameters
-import org.bouncycastle.crypto.params.ECPublicKeyParameters
-import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
-import org.bouncycastle.crypto.params.Ed25519PublicKeyParameters
-import org.bouncycastle.crypto.params.HKDFParameters
-import org.bouncycastle.crypto.params.MLDSAParameters
-import org.bouncycastle.crypto.params.MLDSAPrivateKeyParameters
-import org.bouncycastle.crypto.params.MLKEMParameters
-import org.bouncycastle.crypto.params.MLKEMPrivateKeyParameters
-import org.bouncycastle.crypto.params.MLKEMPublicKeyParameters
-import org.bouncycastle.crypto.params.X25519PrivateKeyParameters
-import org.bouncycastle.crypto.params.X25519PublicKeyParameters
-import org.bouncycastle.crypto.signers.ECDSASigner
-import org.bouncycastle.crypto.signers.Ed25519Signer
-import org.bouncycastle.crypto.signers.MLDSASigner
-import java.math.BigInteger
 import java.nio.file.Files
-import java.security.GeneralSecurityException
-import java.security.KeyFactory
-import java.security.MessageDigest
-import java.security.Signature
-import java.security.spec.MGF1ParameterSpec
-import java.security.spec.PSSParameterSpec
-import java.security.spec.RSAPublicKeySpec
-import java.util.Arrays
-import javax.crypto.Cipher
-import javax.crypto.Mac
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.IvParameterSpec
-import javax.crypto.spec.PBEKeySpec
-import javax.crypto.spec.SecretKeySpec
 import kotlin.io.path.Path
-import kotlin.test.Test
-import kotlin.test.assertContains
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+
+internal class InvalidVector(val reason: Reason) : Exception() {
+    enum class Reason {
+        MISSING_FIELD,
+        INVALID_ENCODING,
+        INVALID_LENGTH,
+        UNEXPECTED_METADATA,
+        UNSUPPORTED_ALGORITHM,
+    }
+}
+
+private fun field(value: String?): String = value ?: throw InvalidVector(InvalidVector.Reason.MISSING_FIELD)
 
 internal fun UInt.fixtureCount(): Int = Math.toIntExact(toLong())
 
@@ -101,7 +63,9 @@ internal fun sha3_256(input: ByteArray): ByteArray {
 
 internal object Base64Url {
     fun decode(value: String): ByteArray {
-        require(value.all { it.isLetterOrDigit() || it == '-' || it == '_' })
+        if (!value.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
+            throw InvalidVector(InvalidVector.Reason.INVALID_ENCODING)
+        }
         return java.util.Base64
             .getUrlDecoder()
             .decode(value)
@@ -127,7 +91,9 @@ internal data class ParsedKotlinJwk(val alg: String, val publicKey: ByteArray)
 internal object KotlinJwk {
     fun toJcs(alg: String, publicKey: ByteArray): String {
         val spec = spec(alg)
-        require(publicKey.size == spec.publicKeyLength)
+        if (publicKey.size != spec.publicKeyLength) {
+            throw InvalidVector(InvalidVector.Reason.INVALID_LENGTH)
+        }
         val fields =
             when (spec.kty) {
                 "EC" -> {
@@ -162,25 +128,33 @@ internal object KotlinJwk {
 
     fun fromJcs(value: String): ParsedKotlinJwk {
         val jwk = decodeFixture<PublicJwkJsonFields>(value)
-        val keyIdentifier = requireNotNull(if (jwk.kty == "AKP") jwk.alg else jwk.crv)
+        val keyIdentifier = field(if (jwk.kty == "AKP") jwk.alg else jwk.crv)
         val spec = spec(keyIdentifier)
-        require(jwk.kty == spec.kty)
-        require(jwk.alg == spec.alg)
-        require(jwk.usage == spec.keyUse)
+        if (jwk.kty != spec.kty) {
+            throw InvalidVector(InvalidVector.Reason.UNEXPECTED_METADATA)
+        }
+        if (jwk.alg != spec.alg) {
+            throw InvalidVector(InvalidVector.Reason.UNEXPECTED_METADATA)
+        }
+        if (jwk.usage != spec.keyUse) {
+            throw InvalidVector(InvalidVector.Reason.UNEXPECTED_METADATA)
+        }
 
         val publicKey =
             if (spec.kty == "EC") {
                 BouncyCastleVectors.compressEcPublicKey(
                     curveName(keyIdentifier),
-                    Base64Url.decode(requireNotNull(jwk.x)),
-                    Base64Url.decode(requireNotNull(jwk.y)),
+                    Base64Url.decode(field(jwk.x)),
+                    Base64Url.decode(field(jwk.y)),
                 )
             } else if (spec.kty == "AKP") {
-                Base64Url.decode(requireNotNull(jwk.publicKey))
+                Base64Url.decode(field(jwk.publicKey))
             } else {
-                Base64Url.decode(requireNotNull(jwk.x))
+                Base64Url.decode(field(jwk.x))
             }
-        require(publicKey.size == spec.publicKeyLength)
+        if (publicKey.size != spec.publicKeyLength) {
+            throw InvalidVector(InvalidVector.Reason.INVALID_LENGTH)
+        }
         return ParsedKotlinJwk(keyIdentifier, publicKey)
     }
 
@@ -198,13 +172,13 @@ internal object KotlinJwk {
             "ML-KEM-1024" -> KotlinJwkSpec(alg, alg, "AKP", "enc", 1_568)
             "SLH-DSA-SHA2-128s" -> KotlinJwkSpec(alg, alg, "AKP", "sig", 32)
             "X-Wing-768" -> KotlinJwkSpec(alg, alg, "AKP", "enc", 1_216)
-            else -> error("unsupported JWK algorithm")
+            else -> throw InvalidVector(InvalidVector.Reason.UNSUPPORTED_ALGORITHM)
         }
 
     private fun curveName(alg: String): String =
         when (alg) {
             "P-256" -> "secp256r1"
             "secp256k1" -> "secp256k1"
-            else -> error("unsupported EC JWK algorithm")
+            else -> throw InvalidVector(InvalidVector.Reason.UNSUPPORTED_ALGORITHM)
         }
 }

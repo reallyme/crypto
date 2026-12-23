@@ -62,10 +62,29 @@ import kotlin.test.assertTrue
 internal class VectorConformanceJwkTest : VectorConformanceTestSupport() {
     @Test
     fun jwkReaderRequiresTypedPublicMembers() {
-        assertFailsWith<IllegalArgumentException> {
-            KotlinJwk.fromJcs("""{"kty":"AKP","alg":"ML-DSA-44","use":"sig"}""")
-        }
+        val failure =
+            assertFailsWith<InvalidVector> {
+                KotlinJwk.fromJcs("""{"kty":"AKP","alg":"ML-DSA-44","use":"sig"}""")
+            }
+        assertEquals(InvalidVector.Reason.MISSING_FIELD, failure.reason)
         assertFailsWith<IllegalArgumentException> { KotlinJwk.fromJcs("""{"kty":42}""") }
+    }
+
+    @Test
+    fun malformedVectorInputsFailBeforeProviderCalls() {
+        assertEquals("-_8", Base64Url.encode(Base64Url.decode("-_8")))
+        assertEquals(
+            InvalidVector.Reason.INVALID_ENCODING,
+            assertFailsWith<InvalidVector> { Base64Url.decode("!") }.reason,
+        )
+        assertEquals(
+            InvalidVector.Reason.INVALID_LENGTH,
+            assertFailsWith<InvalidVector> { LibSecp256k1Vectors.deriveSecp256k1PublicKey(byteArrayOf()) }.reason,
+        )
+        assertEquals(
+            InvalidVector.Reason.UNSUPPORTED_ALGORITHM,
+            assertFailsWith<InvalidVector> { KotlinJwk.toJcs("unsupported", byteArrayOf()) }.reason,
+        )
     }
 
     @Test
