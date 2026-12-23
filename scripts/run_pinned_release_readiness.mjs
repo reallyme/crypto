@@ -10,15 +10,15 @@ import { fileURLToPath } from "node:url";
 
 // The upstream core and this repository's policy checker are separate inputs.
 // Pinning both makes an unreviewed policy edit fail before the checker runs.
-const RELEASE_READINESS_COMMIT = "bbc691f2c24b5356796f7f6dde605376b3c783ce";
+const RELEASE_READINESS_COMMIT = "63277c04fdd26e291052ab21604d0adc7dec1160";
 const RELEASE_READINESS_CORE_SHA256 =
-  "67f6aa98c1bf85c5defcf2fe41d076e4f50f3ab46a1fad9577fa0a168e029f7f";
+  "74223345c31a1bb8018139b0e2626d2127900ec7fac20315142e551d86c08e6d";
 const LOCAL_CHECKER_SHA256 =
-  "9b93fe6c85c89692c24fa0004bf23d2a2ffdbc0e29e325be90c4a95cdce1f149";
+  "24f02a4f5f5d5465020f513cd064d3aa681ef1328e38c2228be4b899fd4d0e92";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
-  ["scripts/load_release_readiness_core.mjs", "b96731a85732a525f98e06370417addad064c99b2c31effae6bba612128ab6ca"],
+  ["scripts/load_release_readiness_core.mjs", "ed03fb58241acde5cc565cb17e025e6c306de29098ee131acfe972ea8ea39712"],
   ["scripts/read_bounded_file.mjs", "4bc8516fd12972477ddf740bad58c155fd49f38962288bf1e3d71c077afde640"],
   ["scripts/publish_crates_in_order.mjs", "81b8fc59e98f72a4baaac7bc5d1fc72e9ed2c90b51dc35a20764f5a87d0e4002"],
   ["scripts/publish_retry_policy.mjs", "2a49eb365ccc0f1f4a1d40a02b7ed4287d3f7f6ca30fc06794e56d3e7e6dc7b3"],
@@ -101,7 +101,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "3e3521d7c046cca2318ef4a63f2b5dd456ed347ccd4d0c2c6e16f253e1f3de7e"],
   ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],
-  ["scripts/release-readiness/tooling-compatibility.mjs", "dff55c0c24e1d67495d195fef167d7bf2911d730d51158b2616ed16674f08393"],
+  ["scripts/release-readiness/tooling-compatibility.mjs", "ff77be5f6a388ab72646451e7e64fc8ba67062eb205d2826da7baafce4678bdd"],
   ["scripts/verify_release_attestation.mjs", "b76df8a9c15626d20cca480fe1c28a58511c931d39f1cf2899d09b22cbc653c7"],
 ];
 const RELEASE_READINESS_CORE_URL =

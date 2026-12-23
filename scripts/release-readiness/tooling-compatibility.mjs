@@ -5,18 +5,9 @@
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { inspect } from "node:util";
-import { captureReleasePackage, ReadinessCoreError } from "../load_release_readiness_core.mjs";
+import { loadToolingCompatibility } from "../load_release_readiness_core.mjs";
 
-// This standalone policy imports Node builtins only. Import the verified
-// bytes directly so a subsequent path replacement cannot change the check.
-async function loadTooling() {
-  const url = new URL("../../.release-readiness/scripts/tooling-compatibility.mjs", import.meta.url);
-  const source = captureReleasePackage().get(url.href);
-  if (!source) throw new ReadinessCoreError();
-  return import(`data:text/javascript;base64,${source.toString("base64")}`);
-}
-
-const { assertToolingCompatibility, runToolingCompatibility, ToolingCompatibilityError } = await loadTooling();
+const { assertToolingCompatibility, runToolingCompatibility, ToolingCompatibilityError } = await loadToolingCompatibility();
 export { assertToolingCompatibility, ToolingCompatibilityError };
 
 export function describeToolingFailure(error) {

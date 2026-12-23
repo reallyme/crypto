@@ -240,7 +240,7 @@ test("scoped jobs authenticate workflows first and cannot issue full source rece
       if (!verified || path !== "scripts/check_release_readiness.mjs" ||
           env.RELEASE_READINESS_SOURCE_POLICY_FD !== undefined ||
           !env.RELEASE_READINESS_CORE_URL.endsWith("/.release-readiness/core.mjs") ||
-          env.RELEASE_READINESS_ENFORCED_VERSION !== "0.9.24") process.exit(97);
+          env.RELEASE_READINESS_ENFORCED_VERSION !== "0.10.0") process.exit(97);
       process.stdout.write(JSON.stringify(args));
       return { status: 73 };
     };
@@ -288,7 +288,7 @@ test("explicit upstream verification authenticates downloaded bytes and request 
   const source = `
     import { readFileSync } from "node:fs";
     globalThis.fetch = async (url, options) => {
-      if (url !== "https://raw.githubusercontent.com/reallyme/release-readiness/bbc691f2c24b5356796f7f6dde605376b3c783ce/core.mjs" ||
+      if (url !== "https://raw.githubusercontent.com/reallyme/release-readiness/63277c04fdd26e291052ab21604d0adc7dec1160/core.mjs" ||
           options.redirect !== "error" || options.cache !== "no-store" ||
           !(options.signal instanceof AbortSignal)) {
         process.exit(96);

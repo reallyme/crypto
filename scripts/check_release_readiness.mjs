@@ -197,7 +197,7 @@ const swiftCodecRequirement = `"${codecMinimumVersion}"..<"${codecNextMinorVersi
 const mavenCodecRequirement = `[${codecMinimumVersion},${codecNextMinorVersion})`;
 const cargoSemverChecksVersion = "0.52.0";
 const buffaVersion = "0.1.5";
-const releaseReadinessCommit = "bbc691f2c24b5356796f7f6dde605376b3c783ce";
+const releaseReadinessCommit = "63277c04fdd26e291052ab21604d0adc7dec1160";
 const releaseReadinessCommand = "node scripts/run_pinned_release_readiness.mjs";
 const gradleWrapperValidationAction =
   "gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb";
@@ -2474,7 +2474,7 @@ const primaryOperationBoundaryPolicy = {
 const repositoryPolicy = {
   generatedFreshnessMode,
   releasePackage: {
-    version: "0.9.24",
+    version: "0.10.0",
     scriptPath: "scripts/check_release_readiness.mjs",
   },
   workflowActions: {},
@@ -2493,14 +2493,9 @@ const repositoryPolicy = {
   rustSource: {
     roots: ["."],
     generatedPrefixes: [
-      "crates/proto/src/generated.rs",
       "crates/proto/src/generated",
       "crates/proto/tests/fixtures/guarded/generated",
     ],
-    // The umbrella facade is documentation-heavy but contains only declarations
-    // and re-exports. Keep a bounded allowance without relaxing implementation
-    // modules beyond the shared 500-line production ceiling.
-    moduleHardLines: 250,
   },
   // SDK jobs own source policy and runtime checks in CI. Full local and release
   // validation still execute all three policies through this same definition.
@@ -2544,6 +2539,7 @@ const repositoryPolicy = {
       "gen/swift",
       "packages/swift/Sources/ReallyMeCrypto/gen",
       "packages/swift/Sources/ReallyMeCryptoProtoAdapters/gen",
+      "crates/conformance/platform/swift/Tests/ReallyMeCryptoVectorTests/gen/VectorFixtures.swift",
     ],
     configuration: {
       files: [
@@ -2778,7 +2774,7 @@ const repositoryPolicy = {
         path: "scripts/run_pinned_release_readiness.mjs",
         required: [
           `const RELEASE_READINESS_COMMIT = "${releaseReadinessCommit}";`,
-          'const RELEASE_READINESS_CORE_SHA256 =\n  "67f6aa98c1bf85c5defcf2fe41d076e4f50f3ab46a1fad9577fa0a168e029f7f";',
+          'const RELEASE_READINESS_CORE_SHA256 =\n  "74223345c31a1bb8018139b0e2626d2127900ec7fac20315142e551d86c08e6d";',
           "const LOCAL_CHECKER_SHA256 =",
           "const LOCAL_CHECKER_DEPENDENCIES =",
           "scripts/crypto_operation_route_readiness.mjs",
