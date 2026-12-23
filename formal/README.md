@@ -32,10 +32,10 @@ result. Cipher, provider or decoder stubs prove only the modeled handoff or
 selection behavior. Ownership proofs do not establish that every physical copy
 has been erased. A host proof of WASM routing does not execute a WASM target.
 
-Install Kani 0.68.0 and cache the locked dependencies:
+Install Kani 0.69.0 and cache the locked dependencies:
 
 ```sh
-cargo install --locked kani-verifier@0.68.0
+cargo install --locked kani-verifier@0.69.0
 cargo kani setup
 cargo fetch --locked
 ```
