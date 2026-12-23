@@ -14,7 +14,7 @@ const RELEASE_READINESS_COMMIT = "63277c04fdd26e291052ab21604d0adc7dec1160";
 const RELEASE_READINESS_CORE_SHA256 =
   "74223345c31a1bb8018139b0e2626d2127900ec7fac20315142e551d86c08e6d";
 const LOCAL_CHECKER_SHA256 =
-  "24f02a4f5f5d5465020f513cd064d3aa681ef1328e38c2228be4b899fd4d0e92";
+  "7149f4dd0f960e7c5013326ba60c901d6223e258354291ad052dba8fc1e3c7a8";
 // The checker imports local policy modules. Pinning only its entry file
 // would let an unreviewed dependency change the release decision.
 const LOCAL_CHECKER_DEPENDENCIES = [
@@ -100,7 +100,7 @@ const LOCAL_CHECKER_DEPENDENCIES = [
   ["scripts/native_buffa_readiness.mjs", "bd0d1d53ed9c8a6e2683e9f71640f83624da98f5524c6d7c234ba5554ac8b363"],
   ["scripts/proto_scalar_policy.mjs", "f7b071722aa93a0f75a7fe57f994ae7a12e030ee0bedb1be7058e48543cac377"],
   ["scripts/crypto_operation_route_readiness.mjs", "3e3521d7c046cca2318ef4a63f2b5dd456ed347ccd4d0c2c6e16f253e1f3de7e"],
-  ["scripts/workflow_gate_policy.mjs", "5c65867869928bcff46245f4800826134a03c39b7d422ca2c76ca5bcc56d7b09"],
+  ["scripts/workflow_gate_policy.mjs", "f268eedc7ff95c566c4a54ebe4bb7462e5a85c38772570c3791442ea32cb6ccf"],
   ["scripts/release-readiness/tooling-compatibility.mjs", "ff77be5f6a388ab72646451e7e64fc8ba67062eb205d2826da7baafce4678bdd"],
   ["scripts/verify_release_attestation.mjs", "b76df8a9c15626d20cca480fe1c28a58511c931d39f1cf2899d09b22cbc653c7"],
 ];

@@ -119,6 +119,23 @@ export const workflowGateViolation = (rawSource, requiredCommands) => {
   return null;
 };
 
+// Only the read-only verifier needs the pinned compiler. The OIDC job
+// publishes the reviewed archive without installing or rebuilding anything.
+const RUNNER_INSTALL = "        run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund";
+
+function hasScopedRunnerInstall(lines) {
+  const steps = lines.filter((line) => line.trim() !== "");
+  const install = steps.indexOf(RUNNER_INSTALL);
+  if (install < 3 || steps[install - 1] !== "      - name: Install locked release-readiness dependencies" ||
+      steps[install - 2] !== "        run: node scripts/run_pinned_release_readiness.mjs --check-pins" ||
+      steps[install - 3] !== "      - name: Authenticate release-readiness pins" ||
+      !steps[install + 1]?.startsWith("      - name: ")) return false;
+  const job = steps.slice(0, install).findLast((line) => /^ {2}\S/u.test(line));
+  if (job !== "  verify-release-sha:") return false;
+  return !steps.some((line, index) => index !== install &&
+    /\bnpm\s+(?:[^\n]*?\s+)?(?:ci|clean-install|install|i|add|rebuild)\b/iu.test(line));
+}
+
 // Release credentials belong to the verified publication step. Crates uses
 // the configured registry secret; npm obtains its publishing identity via OIDC.
 export const publishingCredentialViolation = (source, ecosystem) => {
@@ -152,6 +169,7 @@ export const publishingCredentialViolation = (source, ecosystem) => {
         [...source.matchAll(/^\s*CARGO_REGISTRY_TOKEN\s*:/gmu)].length !== 1 ||
         [...source.matchAll(/\bsecrets\s*(?:\.|\[)/giu)].length !== 1) return "unscoped-crates-token";
   } else {
+    if (!hasScopedRunnerInstall(lines)) return "unscoped-npm-installation";
     const oidcGrants = lines.filter((line) => /^\s*id-token:\s*write\s*$/u.test(line));
     if (oidcGrants.length !== 1 || !/^ {6}id-token:\s*write\s*$/mu.test(job)) return "unscoped-oidc-permission";
     if (/\bsecrets\s*(?:\.|\[)/iu.test(source)) return "stored-publishing-secret";

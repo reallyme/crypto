@@ -38,6 +38,17 @@ for (const [ecosystem, file, environment] of [
     ["a token expanded into the shell script", source.replace("        run: |", "        run: |\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}").replace("        env:\n          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}", "        env:")],
     ["a duplicate registry-token binding", source + "\nenv:\n  CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}\n"],
   ] : [
+    ["a missing compiler install", source.replace("npm ci", "true")],
+    ["a package install", source.replace("--prefix .release-readiness", "--prefix packages/ts")],
+    ["enabled install hooks", source.replace("--ignore-scripts", "--foreground-scripts")],
+    ["another install", source.replace("          npm publish", "          npm ci\n          npm publish")],
+    ["a prefixed install", source.replace("          npm publish", "          npm --prefix packages/ts install\n          npm publish")],
+    ["an unauthenticated install", source.replace("--check-pins", "--version")],
+    ["a redirected install", source.replace("--no-fund", "--no-fund\n        working-directory: packages/ts")],
+    ["the runner install in the OIDC job", source.replace(
+      /(      - name: Authenticate release-readiness pins[\s\S]*?--no-fund\n)([\s\S]*?  publish:[\s\S]*?    steps:\n)/u,
+      "$2$1",
+    )],
     ["missing OIDC permission", source.replace("      id-token: write", "      id-token: read")],
     ["legacy npm environment authentication", source + "          NODE_AUTH_TOKEN: old-token\n"],
     ["ambient npm user configuration", source.replace("NPM_CONFIG_USERCONFIG: /dev/null", "NPM_CONFIG_USERCONFIG: ~/.npmrc")],

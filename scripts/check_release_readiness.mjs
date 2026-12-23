@@ -2854,7 +2854,6 @@ const assertReleaseWorkflowCredentialGates = () => {
   assertNotContains(".github/workflows/npm-package-release.yml", "secrets.NPM_TOKEN");
   assertContains(".github/workflows/npm-package-release.yml", "--provenance --access public --ignore-scripts");
   assertContains(".github/workflows/npm-package-release.yml", "sha256sum --check");
-  assertNotContains(".github/workflows/npm-package-release.yml", "npm ci");
 
   assertContains(".github/workflows/kotlin-android-package-release.yml", "environment: maven-release");
   assertContains(".github/workflows/kotlin-android-package-release.yml", "promote_maven_publications.sh");
