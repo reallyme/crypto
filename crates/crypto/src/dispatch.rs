@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Algorithm-selected dispatch: keygen, sign/verify, key agreement, KEM, AEAD,
-//! hashing, and multikey binding routed by an [`core::Algorithm`] selector.
+//! hashing, and multikey binding routed by an [`crate::core::Algorithm`] selector.
 #![cfg(feature = "dispatch")]
 
 //! Root dispatch facade.

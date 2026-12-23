@@ -7,7 +7,11 @@ set -euo pipefail
 
 # The workflow checks the candidate SHA before and after this script. Keep each
 # matrix scope self-contained so any unfinished proof fails its own job.
-kani_args=(-Z unstable-options --harness-timeout 15m --jobs 2 --output-format terse)
+jobs=2
+if [[ "${FORMAL_SCOPE:-}" == ml-kem-key-admission ]]; then
+  jobs=1
+fi
+kani_args=(-Z unstable-options --harness-timeout 15m --jobs "$jobs" --output-format terse)
 export CARGO_NET_OFFLINE=true
 # Kani cannot execute inline assembly. Select the portable implementations,
 # including zeroize's barrier, while retaining the writes being verified.
@@ -57,9 +61,12 @@ case "${FORMAL_SCOPE:-}" in
     RUSTFLAGS="--cfg miri" python3 -B formal/hpke/verify.py module-lattice
     ;;
   ml-kem-key-admission)
-    cargo kani -p reallyme-crypto-ml-kem-512 -p reallyme-crypto-ml-kem-768 -p reallyme-crypto-ml-kem-1024 \
-      --no-default-features --features native --lib --harness key_import_and_encapsulation_share_the_fail_closed_gate \
-      -Z stubbing "${kani_args[@]}"
+    # Reduce the large intermediate models before verification and keep
+    # only one in memory. Preserve debug assertions and overflow checks.
+    CARGO_PROFILE_DEV_OPT_LEVEL=3 CARGO_PROFILE_DEV_DEBUG_ASSERTIONS=true CARGO_PROFILE_DEV_OVERFLOW_CHECKS=true \
+      cargo kani -p reallyme-crypto-ml-kem-512 -p reallyme-crypto-ml-kem-768 -p reallyme-crypto-ml-kem-1024 \
+        --no-default-features --features native --lib --harness key_import_and_encapsulation_share_the_fail_closed_gate \
+        -Z stubbing "${kani_args[@]}"
     cargo test --locked -p reallyme-crypto --no-default-features --features native,ml-kem-512,ml-kem-768,ml-kem-1024 \
       --test ml_kem_public_key_validation_tests
     ;;

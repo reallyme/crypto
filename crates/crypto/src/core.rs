@@ -5,9 +5,6 @@
 //! Shared schema types. Provider callbacks and stack management stay internal
 //! to the primitive crates.
 
-//! Shared schema types. Provider callbacks and stack management stay internal
-//! to the primitive crates.
-
 #[cfg(feature = "operation-response")]
 pub use crypto_core::convert;
 pub use crypto_core::{

@@ -101,3 +101,28 @@ test("proof commands retain portable zeroization and inherited compiler flags", 
     rmSync(temporary, { recursive: true, force: true });
   }
 });
+
+test("key admission runs every parameter set sequentially and propagates proof failures", (t) => {
+  const temporary = mkdtempSync(join(tmpdir(), "crypto-proof-jobs-"));
+  t.after(() => rmSync(temporary, { recursive: true, force: true }));
+  const cargo = join(temporary, "cargo");
+  writeFileSync(cargo, [
+    "#!/bin/sh",
+    'printf "%s %s %s %s\\n" "$CARGO_PROFILE_DEV_OPT_LEVEL" "$CARGO_PROFILE_DEV_DEBUG_ASSERTIONS" "$CARGO_PROFILE_DEV_OVERFLOW_CHECKS" "$*"',
+    'exit "$PROOF_STATUS"',
+  ].join("\n"), { mode: 0o700 });
+  const run = (status) => spawnSync("/bin/bash", ["scripts/verify_formal_scope.sh"], {
+    env: { ...process.env, PATH: `${temporary}:${process.env.PATH}`, FORMAL_SCOPE: "ml-kem-key-admission", PROOF_STATUS: String(status) },
+    encoding: "utf8",
+  });
+  const success = run(0);
+  assert.equal(success.status, 0, success.stderr);
+  const [proof, regression] = success.stdout.trim().split("\n");
+  assert.match(proof, /^3 true true kani /u);
+  for (const size of [512, 768, 1024]) assert.ok(proof.includes(`-p reallyme-crypto-ml-kem-${size} `));
+  assert.match(proof, /--harness-timeout 15m --jobs 1 /u);
+  assert.match(regression, /--test ml_kem_public_key_validation_tests/u);
+  const failed = run(7);
+  assert.equal(failed.status, 7);
+  assert.equal(failed.stdout.trim(), proof);
+});
