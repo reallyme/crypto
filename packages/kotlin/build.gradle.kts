@@ -361,7 +361,7 @@ dependencies {
         version { strictly("[0.25.0,0.26.0)") }
     }
     implementation("me.really:codec") {
-        version { strictly("[0.5.1,0.6.0)") }
+        version { strictly("[0.5.2,0.6.0)") }
     }
 
     testImplementation("org.junit.jupiter:junit-jupiter-api:6.1.3")

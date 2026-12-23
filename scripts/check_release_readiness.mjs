@@ -187,11 +187,11 @@ const cryptoProtoPackageVersion = "0.6.0";
 const typescriptPackageVersion = "0.6.0";
 const kotlinPackageVersion = "0.6.0";
 const kotlinAndroidPackageVersion = "0.6.0";
-const codecMinimumVersion = "0.5.1";
+const codecMinimumVersion = "0.5.2";
 const codecNextMinorVersion = "0.6.0";
 // Use the same reviewed release in every repository lock while consumer
 // manifests allow compatible patch releases.
-const codecLockedVersion = "0.5.1";
+const codecLockedVersion = "0.5.2";
 const codecCaretRequirement = `^${codecMinimumVersion}`;
 const swiftCodecRequirement = `"${codecMinimumVersion}"..<"${codecNextMinorVersion}"`;
 const mavenCodecRequirement = `[${codecMinimumVersion},${codecNextMinorVersion})`;
@@ -478,14 +478,14 @@ const assertCodecDependencyProvenance = () => {
   }
 
   const registryCodecChecksums = new Map([
-    ["reallyme-codec", "a4bf6cacf0f581fa24c88f1d8c32b936f7713c15dc4a0ec0fd1f2b92bc183820"],
-    ["reallyme-codec-base64url", "ed7fbff3aa9a50b83bf520106f04a956ffc249ac6dee5579305a4514a2171847"],
-    ["reallyme-codec-jcs", "708f574d27cba407ef0d36295ddeeb5fe6777a95a49d89369bf5f84e1c01c79a"],
-    ["reallyme-codec-multibase", "170e80ee6865e73abad62d16689f048b22e86ae0ad056b22afaaf47994a7869f"],
-    ["reallyme-codec-multicodec", "5ac2202d0a71a39037f30c445e4b9b65932ce3f1e10febfa4f2d07fc42d27c48"],
-    ["reallyme-codec-multikey", "10833dbd9bf6096654088b00647205aa03883e25794e947fb46290719de7a09d"],
-    ["reallyme-codec-pem", "dca8b4b3824ec6035a3529396b5f9edc11973990ee4a2fd763aecde9b398014b"],
-    ["reallyme-codec-proto", "4c952c5f8f444e7ea8fefaeda9d38e58a3646854d2d33ed05f578d1b50b824df"],
+    ["reallyme-codec", "143a71d1d8708a2b9f7ae26f96edce84d323840ba71e8730a39706e1e044fe51"],
+    ["reallyme-codec-base64url", "add3a29d502a6eecdc7a17f14e3e884c269c8286a57d529619798261d4476f7b"],
+    ["reallyme-codec-jcs", "d53d409d632757dc846281fa6ef3bda059bd2279c90933086689ef94701352b3"],
+    ["reallyme-codec-multibase", "7c2e750bb83ff082fa0de8a32270e5b9e58feeec07c64e7629fdd69eedcd4cc7"],
+    ["reallyme-codec-multicodec", "58444a1867ec19bffcb09e79d57c90a0499055b020bad2ae340ff873198ca658"],
+    ["reallyme-codec-multikey", "258796c4ab3e333d0b7addc342477549522a28fc70d99fc07d4eca09721b299a"],
+    ["reallyme-codec-pem", "33577c20f2ab1c71a430604e2d69a13ad60f753f08983f87fc5079356fc44513"],
+    ["reallyme-codec-proto", "3270d70178dbcfd6a38915f3ec37967f559720f13ba666d2aaabb415072b50ad"],
   ]);
   for (const lockPath of ["Cargo.lock", "fuzz/Cargo.lock"]) {
     for (const [packageName, checksum] of registryCodecChecksums) {

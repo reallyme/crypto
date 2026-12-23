@@ -56,7 +56,7 @@
     "@bufbuild/protobuf": "^2.17.0",
     "@noble/curves": "^2.5.1",
     "@noble/hashes": "^2.5.1",
-    "@reallyme/codec": "^0.5.1"
+    "@reallyme/codec": "^0.5.2"
   },
   "devDependencies": {
     "@bufbuild/protoc-gen-es": "2.17.0",

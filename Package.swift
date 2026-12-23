@@ -135,7 +135,7 @@ let package = Package(
   dependencies: [
     .package(
       url: "https://github.com/reallyme/codec",
-      "0.5.1"..<"0.6.0"
+      "0.5.2"..<"0.6.0"
     ),
     .package(
       url: "https://github.com/reallyme/CSecp256k1",

@@ -1,13 +1,13 @@
 {
-  "originHash" : "a8f7371639ff8c2d8509961c002419e53ba401c8a7e863285b91c41932e6e43b",
+  "originHash" : "2320dc93fa82b55a46956c6fd5338820f82da08e3302316548eb75c1919973de",
   "pins" : [
     {
       "identity" : "codec",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/reallyme/codec",
       "state" : {
-        "revision" : "64b3604636c4b6e7179e27bc35b8346b0b592779",
-        "version" : "0.5.1"
+        "revision" : "a725c6e1f2e16fab30073aba72b7770fc7dc45d4",
+        "version" : "0.5.2"
       }
     },
     {

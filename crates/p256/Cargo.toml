@@ -45,8 +45,8 @@ wasm = [
 [dependencies]
 der-core.workspace = true
 crypto-core = { package = "reallyme-crypto-core", version = "^0.6.0", path = "../crypto/core" }
-codec-der = { package = "reallyme-codec", version = "^0.5.1", default-features = false, features = ["der"] }
-codec-pem = { package = "reallyme-codec-pem", version = "^0.5.1", optional = true }
+codec-der = { package = "reallyme-codec", version = "^0.5.2", default-features = false, features = ["der"] }
+codec-pem = { package = "reallyme-codec-pem", version = "^0.5.2", optional = true }
 zeroize = { workspace = true, features = ["derive"] }
 
 # -----------------------------
