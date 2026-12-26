@@ -54,8 +54,8 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     testImplementation("org.junit.jupiter:junit-jupiter-api:6.1.3")
     testImplementation("org.bouncycastle:bcprov-jdk18on:1.87")
-    testImplementation("fr.acinq.secp256k1:secp256k1-kmp-jvm:0.25.0")
-    testImplementation("fr.acinq.secp256k1:secp256k1-kmp-jni-jvm:0.25.0")
+    testImplementation("fr.acinq.secp256k1:secp256k1-kmp-jvm:0.26.0")
+    testImplementation("fr.acinq.secp256k1:secp256k1-kmp-jni-jvm:0.26.0")
     testRuntimeOnly("org.junit.jupiter:junit-jupiter-engine:6.1.3")
 }
 
