@@ -84,7 +84,7 @@ jobs:
         run: npm ci --prefix .release-readiness --include=dev --ignore-scripts --no-audit --no-fund
 
       - name: Prepare trusted release verification
-        uses: reallyme/release-readiness/.github/actions/prepare-readiness@c493a43b743d8a6439a7eb5a2776cab0fafb6410
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@7f49bbcb2d7b2eba42dbcb9b0c6c481b85ecad2b
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1

@@ -73,7 +73,7 @@ jobs:
         run: bash scripts/prepare_verification_cargo.sh
 
       - name: Prepare trusted release verification
-        uses: reallyme/release-readiness/.github/actions/prepare-readiness@c493a43b743d8a6439a7eb5a2776cab0fafb6410
+        uses: reallyme/release-readiness/.github/actions/prepare-readiness@7f49bbcb2d7b2eba42dbcb9b0c6c481b85ecad2b
 
       - name: Verify release readiness pins
         run: node scripts/run_pinned_release_readiness.mjs --check-pins
